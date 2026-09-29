@@ -5,6 +5,7 @@
 #include "Shader.h"
 #include "Camera.h"
 #include "Ground.h"
+#include "SphereMesh.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -168,6 +169,8 @@ int main(int argc, char* argv[])
         const auto executableDirectory = std::filesystem::canonical(argv[0]).parent_path();
         const auto assetRoot = executableDirectory / "assets";
         Shader groundShader(assetRoot / "shaders/ground.vert", assetRoot / "shaders/ground.frag");
+        Shader skyShader(assetRoot / "shaders/sky.vert", assetRoot / "shaders/sky.frag");
+        SphereMesh skySphere;
         Ground ground;
         std::cout << "Ground shader loaded. Ground ready." << std::endl;
         const glm::mat4 model(1.0f);
@@ -193,16 +196,41 @@ int main(int argc, char* argv[])
                                  / static_cast<float>(state.framebufferSize.y);
             const auto projection = glm::perspective(glm::radians(state.camera.GetZoom()),
                                                      aspect, NEAR_PLANE, FAR_PLANE);
+            const auto view = state.camera.GetViewMatrix();
+            // 球体随相机平移：保留旋转，去掉观察矩阵的平移部分。
+            const glm::mat4 skyView = glm::mat4(glm::mat3(view));
+            skyShader.use();
+            skyShader.setMat4("view", skyView);
+            skyShader.setMat4("projection", projection);
+
+            // 保存并恢复天空绘制涉及的状态，Ground 不继承天空的状态变更。
+            GLboolean previousDepthWrite = GL_TRUE;
+            glGetBooleanv(GL_DEPTH_WRITEMASK, &previousDepthWrite);
+            const GLboolean previousCulling = glIsEnabled(GL_CULL_FACE);
+            GLint previousCullMode = GL_BACK;
+            GLint previousFrontFace = GL_CCW;
+            glGetIntegerv(GL_CULL_FACE_MODE, &previousCullMode);
+            glGetIntegerv(GL_FRONT_FACE, &previousFrontFace);
+            glDepthMask(GL_FALSE);
+            glEnable(GL_CULL_FACE);
+            glCullFace(GL_BACK);
+            glFrontFace(GL_CCW);
+            skySphere.draw();
+            glDepthMask(previousDepthWrite);
+            glCullFace(static_cast<GLenum>(previousCullMode));
+            glFrontFace(static_cast<GLenum>(previousFrontFace));
+            if (!previousCulling) glDisable(GL_CULL_FACE);
+
             groundShader.use();
             groundShader.setMat4("model", model);
-            groundShader.setMat4("view", state.camera.GetViewMatrix());
+            groundShader.setMat4("view", view);
             groundShader.setMat4("projection", projection);
             groundShader.setVec3("groundColor", glm::vec3(0.38f, 0.53f, 0.35f));
             ground.draw();
             glfwSwapBuffers(window);
             glfwPollEvents();
         }
-        // ground / shader 在这里析构，此时 OpenGL 上下文仍有效。
+        // sphere / ground / shaders 在这里析构，此时 OpenGL 上下文仍有效。
     } catch (const std::exception& error) {
         std::cerr << "Scene initialization/rendering failed: " << error.what() << std::endl;
         exitCode = 1;

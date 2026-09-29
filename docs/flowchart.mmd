@@ -3,19 +3,24 @@ flowchart TD
     B --> C[Create OpenGL Context]
     C --> D[Load GLAD]
     D --> E[Create Camera and register callbacks]
-    E --> F[Load Ground Shader]
-    F --> G[Create Ground]
+    E --> F[Load Ground and Sky Shaders]
+    F --> G[Create Ground and SphereMesh]
     G --> H[Calculate Delta Time]
     H --> I[Process Input and Update Camera]
     I --> J{Close requested?}
-    J -- Yes --> X[Release Ground and Shader]
+    J -- Yes --> X[Release Meshes and Shaders]
     J -- No --> K{Framebuffer nonzero?}
     K -- No --> L[Wait Events and Reset Timer]
     L --> H
     K -- Yes --> M[Clear Framebuffer]
     M --> N[Build View Matrix]
     N --> O[Build Projection from framebuffer aspect]
-    O --> P[Set MVP and Draw Ground]
+    O --> S[Build Sky View Without Translation]
+    S --> T[Save Depth and Culling State]
+    T --> U[Disable Sky Depth Write and Enable Back-face Culling]
+    U --> V[Draw SphereMesh]
+    V --> V2[Restore Depth and Culling State]
+    V2 --> P[Set Ground MVP and Draw Ground]
     P --> Q[Swap Buffers]
     Q --> R[Poll Events]
     R --> H

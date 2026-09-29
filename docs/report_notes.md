@@ -89,3 +89,33 @@ Shader/Ground 的作用域早于 GLFW 窗口销毁结束，因此资源释放发
 仅删除 build/debug/bin/assets 后重建，copy_assets 再次运行，运行资源全部恢复且哈希与源资源一致；源资源哈希与可执行文件修改时间均未改变，确认恢复不依赖重新链接。
 此复制方案使用通用 CMake target dependency，不依赖生成器的链接后事件；本机实际验证仍为 Unix Makefiles，未运行 Xcode 或 Visual Studio 构建。
 程序已实际启动，并输出 Ground shader loaded. Ground ready.；用户确认本轮地面显示、W/A/S/D、右键拖动、滚轮 FOV 和 ESC 全部正常；进程正常清理，退出码 0。
+
+
+# Stage 1C：程序化 SphereMesh
+
+## 参数化、UV 与索引
+
+半径 r=50，经度分段 L=64，纬度分段 B=32。参数 u=x/L，v=y/B；theta=2πu，phi=πv。
+位置公式：x=r sin(phi) cos(theta)，y=r cos(phi)，z=r sin(phi) sin(theta)。v=0 为 +Y 北极，v=1 为 -Y 南极；u=0 位于 +X，经度朝 +Z 增长。
+U/V 均为 [0,1]。每一行保留 u=0 与 u=1 的两个独立顶点，它们位置完全相同但 UV 不同，为未来等距柱状纹理预留接缝。最后一列使用 theta=0 的位置确保几何闭合；两极使用精确坐标 (0,±r,0)。
+顶点总数为 (L+1)(B+1)=2145。每个经纬格子使用两个朝内三角形，共 6LB=12288 个索引、4096 个提交三角形。每个极点行保留 64 个退化三角形，两极共 128 个，非退化三角形为 3968。退化三角形无面积，不生成片段；相邻非退化扇形覆盖极区。
+启动时实际遍历全部索引验证不越界；对非退化三角形，检查叉积法线与径向量的点积小于零，确认朝内。索引数量直接作为 glDrawElements 计数。位置与 UV 使用 sizeof/offsetof 描述布局。
+CPU 几何生成、检查和 VAO/VBO/EBO 上传只在构造阶段执行；每帧只提交绘制，析构在上下文有效时释放 GPU 资源，禁止复制。
+
+## 内表面、视图与深度
+
+选择方法 A：生成朝内绕序，从球心观察是逆时针。天空绘制显式启用背面剔除（GL_BACK、GL_CCW），不依赖默认关闭剔除才看见球内。
+V_sky = mat4(mat3(V_camera))。提取左上 3×3 旋转部分再扩成 4×4，删除相机平移；球心等效跟随相机，旋转仍改变观察方向，WASD 不产生天空平移视差。地面仍使用完整 V_camera。
+继续使用相机 FOV 和实际 framebuffer aspect ratio，近/远面保持 0.1/100；半径 50 在远面以内。
+绘制顺序：清除颜色和深度，绘制天空，再绘制地面。天空保留深度测试但关闭深度写入；因此地面不会被天空的深度挡住。
+天空绘制前保存 depth write mask、cull enable、cull mode、front-face winding；绘制后逐项恢复。未更改 depth func、blending 或 polygon mode。没有使用 wireframe。
+测试 Shader 使用 GLSL 330 core，根据 V 在顶部深蓝与底部浅蓝间线性渐变，不加载图片、不采样纹理。
+
+## 实际构建与问题修复
+
+基线 HEAD=e03a067，修改前工作区干净。新模块加入和主循环接入分别 Debug 编译通过。
+首次运行被朝向自检中止：极点重合顶点的叉积有微小浮点残差，使用叉积精确等于零检测退化不可靠。临时 CPU 诊断确认出错三角形的两个位置相等。修复为先检测顶点重合，再对非退化三角形检查朝向；重新编译通过。
+修复后实际运行输出：radius=50, longitude=64, latitude=32, vertices=2145, indices=12288, triangles=4096, pole degenerates=128。索引和朝向检查均通过；两个天空 shader 加载成功。
+copy_assets 目标保持不变。构建后逐一比较运行目录的 sky.vert/sky.frag 与源文件，内容一致。
+OpenGL 仍为 Apple / Apple M5 Pro / 4.1 Metal - 90.5，GLSL 4.10；初始窗口 1280×720、framebuffer 2560×1440。
+用户已人工确认天空可见、南北极完整、无明显接缝或缺失三角形，Ground 可见，W/A/S/D、右键、滚轮、resize、ESC 正常；平移时地面移动而天空无平移视差。真实 resize 日志从初始 2560×1440 变化到最终 1130×448，进程正常清理，退出码 0。未使用 wireframe；无图片纹理，因此本阶段的接缝检查仅针对几何与渐变颜色连续性。

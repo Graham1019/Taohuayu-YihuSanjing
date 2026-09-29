@@ -17,6 +17,7 @@ add_executable(CGHomework1
     src/Shader.cpp
     src/Camera.cpp
     src/Ground.cpp
+    src/SphereMesh.cpp
 )
 target_include_directories(CGHomework1 PRIVATE include)
 

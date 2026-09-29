@@ -1,6 +1,6 @@
 # Computer Graphics Homework 1
 
-当前状态：Stage 1B。实现 Shader、Camera、纯色 Ground 和 MVP；没有天空球、纹理、树或芽苞。
+当前状态：Stage 1C。在 Stage 1B 基础上新增程序化 UV SphereMesh 和无纹理蓝色渐变天空；没有图片纹理、树或芽苞。
 
 ## 开发环境
 
@@ -19,7 +19,7 @@ macOS 26.5.1 / Apple Silicon，Apple clang 21.0.0，C++17。
 
 上述 CMake 路径是本机工具位置，不是程序运行时资源路径；CMake 已加入 PATH 时可直接使用 `cmake`。
 CMake 使用 find_package 查找依赖，未硬编码 Homebrew include/lib 路径。
-输出为原生 arm64 可执行文件。窗口标题为 CG Homework 1，蓝灰色背景上显示灰绿色地面。
+输出为原生 arm64 可执行文件。窗口标题为 CG Homework 1，蓝色渐变天空球内显示灰绿色地面。
 操作：W/S 沿视线前后移动，A/D 左右移动；按住右键拖动旋转；滚轮调整 FOV；ESC 关闭。
 CMake 自动复制 assets 到可执行文件旁。请使用带相对或绝对路径的可执行文件启动命令；本阶段不支持通过 PATH 裸名称启动。修改 shader 后请重新构建以更新副本。
 
@@ -37,3 +37,5 @@ Framebuffer size: 2560 x 1440
 阶段 1B 的 shader 加载和程序启动成功；用户已人工确认地面透视、W/A/S/D、右键拖动及自由鼠标、滚轮、resize 比例与 ESC。Shader 缺失/编译/链接失败均实测明确报错并退出；从其他工作目录启动也能加载资源。GUI 自动化工具无法定位未打包应用，未自动截图。
 仅验证 Debug；Release 尚未验证。Windows build is designed but not verified.
 GLAD 来源、生成参数和许可证见 third_party/README.md。
+
+Stage 1C：半径 50、64×32 分段，2145 顶点、12288 索引。球体朝内，绘制时开启背面剔除并关闭深度写入，随后恢复状态绘制地面。天空 view 去掉平移，随相机移动。用户已确认天空内侧、南北极、接缝、地面、相机操作与 resize 正常；进程退出码 0。详见 docs/report_notes.md。
