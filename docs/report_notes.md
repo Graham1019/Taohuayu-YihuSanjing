@@ -32,3 +32,60 @@ GUI 自动化工具无法按名称或可执行文件路径定位此未打包应�
 
 本轮没有构建失败。Homebrew 依赖由用户提前安装，本轮仅验证；GLAD 使用本地固定版本生成器附带的规格文件，构建不依赖 Python 或网络。
 未验证 Release 或 Windows，不作成功声明。
+
+
+# 阶段 1B：Shader、Camera 与 Ground
+
+## Shader Pipeline
+
+CPU 将顶点数据上传到 GPU。Vertex Shader 将模型空间顶点变换到裁剪空间；三角形经过图元装配、裁剪和光栅化后，Fragment Shader 输出固定灰绿色。当前不使用纹理或光照。GLSL 固定为 330 core，与请求的 OpenGL 3.3 Core 接口一致。
+Shader 类读取两个文本文件，分别编译，检查编译日志，再链接并检查链接日志。任一步失败抛出异常，由主程序报告并以非零状态退出；成功或失败都清理中间 shader 对象。程序对象在上下文仍有效时析构。禁止复制持有 GL 资源的对象，避免重复释放。
+
+## MVP 与透视投影
+
+核心公式：p_clip = P × V × M × p_model。
+M 为单位矩阵，因为地面顶点已位于 y=0。V 使用 lookAt，由相机位置、前向量与上向量确定，将世界空间转换到观察空间。P 使用 perspective，将观察空间坐标转换到裁剪空间；随后由 GPU 进行透视除法和 viewport 映射。
+默认垂直视场角为 45°，近裁剪面 0.1，远裁剪面 100。透视投影使远处尺寸缩小。宽高比每帧取实际 framebuffer 宽除以高，而不是固定窗口初始尺寸。
+
+## Camera coordinate system 与输入
+
+初始位置 (0,3,7)，Yaw=-90°，Pitch=-25°，朝地面观察。
+前向量由 yaw 和 pitch 的三角函数得到；Right=normalize(Front×WorldUp)，Up=normalize(Right×Front)。Pitch 限制为 [-89°,89°]，避免前向量与世界上向量平行导致叉乘退化。滚轮控制 FOV，限制为 [1°,90°]。
+移动距离 = movementSpeed × deltaTime；速度为 4 单位/秒，时间来自 glfwGetTime 相邻帧之差。保留真实帧间隔与时间戳更新，仅将传给相机交互的 deltaTime 限制为至多 0.1 秒，避免调试暂停或系统卡顿后突然远移；这不是固定时间步长。W/S 沿 Front，A/D 沿 Right，因此这是可升降的自由相机，不是约束于地面的步行相机。
+只有右键按住时鼠标位移才更新 yaw/pitch；右键按下重置历史鼠标位置，释放或窗口失焦结束拖动。未禁用鼠标光标，为后续左键交互保留自由鼠标。屏幕 y 向下，pitch 增量需反转鼠标 y 差值。
+
+## Ground geometry
+
+地面大小 20×20，x、z 范围均为 [-10,10]，y=0。
+4 个顶点、6 个索引，组成两个朝 +Y 的逆时针三角形。每个顶点包括 position、normal、texCoord；法线为 (0,1,0)，UV 两轴范围 [0,10]。normal 与 UV 已保存在顶点布局中，但本阶段纯色 shader 不使用它们，编译器可能将其优化掉。
+VAO/VBO/EBO 只初始化一次，每帧以 glDrawElements 提交 6 个索引，结束时删除资源。
+
+## Retina、资源路径与生命周期
+
+resize 回调更新 framebuffer 尺寸和 viewport。每帧从当前尺寸计算投影宽高比；零尺寸时等待事件，恢复时重置计时以避免累积暂停时间。
+CMake 使用独立 copy_assets 自定义目标，每次构建都将 assets 复制到可执行文件旁；CGHomework1 依赖该目标。资源刷新不依赖重新链接，不使用 LINK_DEPENDS 或 POST_BUILD。
+通过带相对或绝对路径的 argv[0] 和 filesystem::canonical 定位可执行文件，拼接 assets/shaders；不使用源码目录作为运行时路径。不支持仅通过 PATH 裸名称启动，此阶段请使用 README 中的显式路径命令。
+Shader/Ground 的作用域早于 GLFW 窗口销毁结束，因此资源释放发生在有效上下文中。
+
+## 实际测试记录
+
+- 开始前工作区干净，阶段 1A 提交 a05f305。
+- 新模块添加后编译通过；接入主循环后再次编译通过，无编译警告。
+- 两个输出目录 shader 文件已逐一与源文件比较一致。
+- 实际启动打印 Ground shader loaded. Ground ready.；GLSL 编译链接通过。
+- OpenGL：Apple / Apple M5 Pro / 4.1 Metal - 90.5 / GLSL 4.10。
+- 初始逻辑窗口 1280×720，framebuffer 2560×1440。
+- 用户人工确认 Ground 外观与透视、W/A/S/D、右键门控及重按无跳变、滚轮、resize 比例、ESC 全部通过；进程正常退出，退出码 0。首轮未捕获 resize 日志，已完成第二轮补测。
+- 临时程序副本的缺文件、GLSL 语法错误、顶点/片段接口类型不匹配测试均得到对应错误日志，退出码均为 1；未修改正式 shader。
+- 从 /private/tmp 以正式程序绝对路径启动，仍输出 Ground shader loaded. Ground ready.，证实资源不依赖项目当前工作目录。
+- 系统输出过键盘输入法诊断信息（TSM/IMK）；用户确认交互正常，程序正常退出，未观察到对应功能故障。
+
+- resize 补测真实日志节选：初始 framebuffer 2560×1440，拖动中 2076×934、392×392、290×690，最终 2188×1016。回调实际触发；用户确认各比例下地面无异常拉伸，ESC 正常关闭，进程退出码 0。
+- 保留 framebuffer resize 日志以便课程审阅；连续拖动时输出较多。
+
+## 阶段 1B 提交前小清理验证
+
+将资源复制改为独立 copy_assets 目标，交互 deltaTime 上限设为 0.1 秒。Debug 配置与编译通过。
+仅删除 build/debug/bin/assets 后重建，copy_assets 再次运行，运行资源全部恢复且哈希与源资源一致；源资源哈希与可执行文件修改时间均未改变，确认恢复不依赖重新链接。
+此复制方案使用通用 CMake target dependency，不依赖生成器的链接后事件；本机实际验证仍为 Unix Makefiles，未运行 Xcode 或 Visual Studio 构建。
+程序已实际启动，并输出 Ground shader loaded. Ground ready.；用户确认本轮地面显示、W/A/S/D、右键拖动、滚轮 FOV 和 ESC 全部正常；进程正常清理，退出码 0。

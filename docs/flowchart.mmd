@@ -1,21 +1,28 @@
 flowchart TD
-    A[启动程序] --> B[设置 GLFW 错误回调并初始化]
-    B --> C{初始化成功?}
-    C -- 否 --> X[输出错误并清理退出]
-    C -- 是 --> D[请求 OpenGL 3.3 Core 并创建窗口]
-    D --> E{窗口创建成功?}
-    E -- 否 --> X
-    E -- 是 --> F[绑定当前上下文并加载 GLAD]
-    F --> G{加载成功且支持 3.3?}
-    G -- 否 --> X
-    G -- 是 --> H[查询 framebuffer 并设置 viewport 和尺寸回调]
-    H --> I[开启深度测试并打印真实环境信息]
-    I --> J[处理窗口事件与 ESC]
-    J --> K{请求关闭?}
-    K -- 是 --> Z[销毁窗口并终止 GLFW]
-    K -- 否 --> L{framebuffer 非零?}
-    L -- 否 --> M[等待事件]
-    M --> J
-    L -- 是 --> N[清除颜色和深度缓冲区]
-    N --> O[Swap Buffers]
-    O --> J
+    A[Start] --> B[Initialize GLFW]
+    B --> C[Create OpenGL Context]
+    C --> D[Load GLAD]
+    D --> E[Create Camera and register callbacks]
+    E --> F[Load Ground Shader]
+    F --> G[Create Ground]
+    G --> H[Calculate Delta Time]
+    H --> I[Process Input and Update Camera]
+    I --> J{Close requested?}
+    J -- Yes --> X[Release Ground and Shader]
+    J -- No --> K{Framebuffer nonzero?}
+    K -- No --> L[Wait Events and Reset Timer]
+    L --> H
+    K -- Yes --> M[Clear Framebuffer]
+    M --> N[Build View Matrix]
+    N --> O[Build Projection from framebuffer aspect]
+    O --> P[Set MVP and Draw Ground]
+    P --> Q[Swap Buffers]
+    Q --> R[Poll Events]
+    R --> H
+    B -. Failure .-> W[Report Error and Clean Up]
+    C -. Failure .-> W
+    D -. Failure .-> W
+    F -. Failure .-> W
+    X --> Y[Destroy Window and Terminate GLFW]
+    W --> Z[End with failure]
+    Y --> AA[End]

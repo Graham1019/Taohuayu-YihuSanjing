@@ -12,7 +12,22 @@ find_package(glm CONFIG REQUIRED)
 add_library(glad STATIC third_party/glad/src/glad.c)
 target_include_directories(glad PUBLIC third_party/glad/include)
 
-add_executable(CGHomework1 src/main.cpp)
+add_executable(CGHomework1
+    src/main.cpp
+    src/Shader.cpp
+    src/Camera.cpp
+    src/Ground.cpp
+)
+target_include_directories(CGHomework1 PRIVATE include)
+
+# 每次构建都复制资源，不依赖可执行文件是否重新链接。
+add_custom_target(copy_assets
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_SOURCE_DIR}/assets"
+        "$<TARGET_FILE_DIR:CGHomework1>/assets"
+    VERBATIM
+)
+add_dependencies(CGHomework1 copy_assets)
 target_compile_definitions(CGHomework1 PRIVATE GLFW_INCLUDE_NONE)
 target_link_libraries(CGHomework1 PRIVATE glad glfw glm::glm OpenGL::GL)
 set_target_properties(CGHomework1 PROPERTIES

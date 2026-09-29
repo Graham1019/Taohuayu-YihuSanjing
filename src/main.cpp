@@ -1,15 +1,30 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include <glm/vec2.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include "Shader.h"
+#include "Camera.h"
+#include "Ground.h"
+
+#include <algorithm>
+#include <filesystem>
+#include <stdexcept>
 
 #include <iostream>
 
 namespace {
 constexpr int INITIAL_WINDOW_WIDTH = 1280;
 constexpr int INITIAL_WINDOW_HEIGHT = 720;
+constexpr float NEAR_PLANE = 0.1f;
+constexpr float FAR_PLANE = 100.0f;
+constexpr float MAX_INTERACTIVE_DELTA_TIME = 0.1f;
 
 struct WindowState {
     glm::ivec2 framebufferSize{0, 0};
+    Camera camera;
+    bool rightDragging = false;
+    double previousMouseX = 0.0;
+    double previousMouseY = 0.0;
 };
 
 void errorCallback(int code, const char* description)
@@ -26,6 +41,54 @@ void framebufferSizeCallback(GLFWwindow* window, int width, int height)
     std::cout << "Framebuffer resized: " << width << " x " << height << std::endl;
 }
 
+void mouseButtonCallback(GLFWwindow* window, int button, int action, int)
+{
+    if (button != GLFW_MOUSE_BUTTON_RIGHT) return;
+    auto& state = *static_cast<WindowState*>(glfwGetWindowUserPointer(window));
+    state.rightDragging = (action == GLFW_PRESS);
+    // 每次重新按下时以当前位置为起点，避免把自由移动的距离计入旋转。
+    glfwGetCursorPos(window, &state.previousMouseX, &state.previousMouseY);
+}
+
+void cursorPositionCallback(GLFWwindow* window, double x, double y)
+{
+    auto& state = *static_cast<WindowState*>(glfwGetWindowUserPointer(window));
+    if (state.rightDragging) {
+        state.camera.ProcessMouseMovement(static_cast<float>(x - state.previousMouseX),
+                                          static_cast<float>(state.previousMouseY - y));
+    }
+    state.previousMouseX = x;
+    state.previousMouseY = y;
+}
+
+void scrollCallback(GLFWwindow* window, double, double yOffset)
+{
+    auto& state = *static_cast<WindowState*>(glfwGetWindowUserPointer(window));
+    state.camera.ProcessMouseScroll(static_cast<float>(yOffset));
+}
+
+void focusCallback(GLFWwindow* window, int focused)
+{
+    if (!focused) {
+        auto& state = *static_cast<WindowState*>(glfwGetWindowUserPointer(window));
+        state.rightDragging = false;
+    }
+}
+
+void processInput(GLFWwindow* window, Camera& camera, float deltaTime)
+{
+    if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
+        glfwSetWindowShouldClose(window, GLFW_TRUE);
+    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
+        camera.ProcessKeyboard(CameraMovement::Forward, deltaTime);
+    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
+        camera.ProcessKeyboard(CameraMovement::Backward, deltaTime);
+    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
+        camera.ProcessKeyboard(CameraMovement::Left, deltaTime);
+    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
+        camera.ProcessKeyboard(CameraMovement::Right, deltaTime);
+}
+
 void printGlString(const char* label, GLenum name)
 {
     const auto* value = glGetString(name);
@@ -35,7 +98,7 @@ void printGlString(const char* label, GLenum name)
 }
 } // namespace
 
-int main()
+int main(int argc, char* argv[])
 {
     glfwSetErrorCallback(errorCallback);
     if (!glfwInit()) {
@@ -79,6 +142,10 @@ int main()
     glfwGetFramebufferSize(window, &state.framebufferSize.x, &state.framebufferSize.y);
     glViewport(0, 0, state.framebufferSize.x, state.framebufferSize.y);
     glfwSetFramebufferSizeCallback(window, framebufferSizeCallback);
+    glfwSetMouseButtonCallback(window, mouseButtonCallback);
+    glfwSetCursorPosCallback(window, cursorPositionCallback);
+    glfwSetScrollCallback(window, scrollCallback);
+    glfwSetWindowFocusCallback(window, focusCallback);
     glfwSwapInterval(1);
     glEnable(GL_DEPTH_TEST);
 
@@ -93,26 +160,56 @@ int main()
     std::cout << "Framebuffer size: " << state.framebufferSize.x << " x "
               << state.framebufferSize.y << std::endl;
 
-    while (!glfwWindowShouldClose(window)) {
-        glfwPollEvents();
-        if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
-            glfwSetWindowShouldClose(window, GLFW_TRUE);
+    int exitCode = 0;
+    try {
+        if (argc < 1 || !argv[0] || !*argv[0])
+            throw std::runtime_error("Executable path is unavailable");
+        // 以带路径的 argv[0] 定位可执行文件；支持相对或绝对启动路径。
+        const auto executableDirectory = std::filesystem::canonical(argv[0]).parent_path();
+        const auto assetRoot = executableDirectory / "assets";
+        Shader groundShader(assetRoot / "shaders/ground.vert", assetRoot / "shaders/ground.frag");
+        Ground ground;
+        std::cout << "Ground shader loaded. Ground ready." << std::endl;
+        const glm::mat4 model(1.0f);
+        double lastTime = glfwGetTime();
+
+        while (!glfwWindowShouldClose(window)) {
+            const double currentTime = glfwGetTime();
+            const float deltaTime = static_cast<float>(currentTime - lastTime);
+            lastTime = currentTime;
+            // 保留真实帧间隔，仅限制交互步长，避免长暂停后相机突然远移。
+            const float interactiveDeltaTime = std::min(deltaTime, MAX_INTERACTIVE_DELTA_TIME);
+            processInput(window, state.camera, interactiveDeltaTime);
+            if (glfwWindowShouldClose(window)) break;
+
+            if (state.framebufferSize.x == 0 || state.framebufferSize.y == 0) {
+                glfwWaitEvents();
+                lastTime = glfwGetTime();
+                continue;
+            }
+            glClearColor(0.12f, 0.20f, 0.28f, 1.0f);
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+            const float aspect = static_cast<float>(state.framebufferSize.x)
+                                 / static_cast<float>(state.framebufferSize.y);
+            const auto projection = glm::perspective(glm::radians(state.camera.GetZoom()),
+                                                     aspect, NEAR_PLANE, FAR_PLANE);
+            groundShader.use();
+            groundShader.setMat4("model", model);
+            groundShader.setMat4("view", state.camera.GetViewMatrix());
+            groundShader.setMat4("projection", projection);
+            groundShader.setVec3("groundColor", glm::vec3(0.38f, 0.53f, 0.35f));
+            ground.draw();
+            glfwSwapBuffers(window);
+            glfwPollEvents();
         }
-        if (glfwWindowShouldClose(window)) {
-            break;
-        }
-        // 最小化可能产生零尺寸 framebuffer，此时暂停绘制，避免后续投影除零。
-        if (state.framebufferSize.x == 0 || state.framebufferSize.y == 0) {
-            glfwWaitEvents();
-            continue;
-        }
-        glClearColor(0.12f, 0.20f, 0.28f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        glfwSwapBuffers(window);
+        // ground / shader 在这里析构，此时 OpenGL 上下文仍有效。
+    } catch (const std::exception& error) {
+        std::cerr << "Scene initialization/rendering failed: " << error.what() << std::endl;
+        exitCode = 1;
     }
 
     glfwDestroyWindow(window);
     glfwTerminate();
     std::cout << "Window closed. GLFW terminated." << std::endl;
-    return 0;
+    return exitCode;
 }
