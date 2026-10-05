@@ -10,6 +10,7 @@ public:
     void ProcessKeyboard(CameraMovement direction, float deltaTime);
     void ProcessMouseMovement(float xOffset, float yOffset);
     void ProcessMouseScroll(float yOffset);
+    glm::vec3 GetPosition() const { return Position; }
     float GetZoom() const { return Zoom; }
 private:
     void updateVectors();

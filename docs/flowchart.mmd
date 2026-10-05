@@ -20,7 +20,17 @@ flowchart TD
     K -- Yes --> M[Clear Framebuffer]
     M --> N[Build View Matrix]
     N --> O[Build Projection from framebuffer aspect]
-    O --> S[Build Sky View Without Translation]
+    O --> PP{Pending Ground Pick?}
+    PP -- No --> S[Build Sky View Without Translation]
+    PP -- Yes --> PC[Consume Pick and Query Current Window Size]
+    PC --> ND[Screen Coordinate to NDC]
+    ND --> IV[Inverse View-Projection and Perspective Division]
+    IV --> WR[Construct World Ray from Camera Position]
+    WR --> IP[Intersect y=0 Plane]
+    IP --> HB{Forward hit inside Ground bounds?}
+    HB -- No --> S
+    HB -- Yes --> CY[Cycle Selected Grass Texture]
+    CY --> S
     S --> BT[Save Texture State and Bind Sky Texture]
     BT --> T[Save Depth and Culling State]
     T --> U[Disable Sky Depth Write and Enable Back-face Culling]
@@ -41,3 +51,10 @@ flowchart TD
     X --> Y[Destroy Window and Terminate GLFW]
     W --> Z[End with failure]
     Y --> AA[End]
+
+    R -. Left Button PRESS .-> LP[Double-Click Timing and Distance Test]
+    LP --> DC{Valid Double-Click?}
+    DC -- Yes --> RP[Record Pending Pick and Reset First Click]
+    DC -- No --> FC[Store New First Click Without Changing Texture]
+    RP -. Next Frame .-> H
+    FC -. Next Frame .-> H

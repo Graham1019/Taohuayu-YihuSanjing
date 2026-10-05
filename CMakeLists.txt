@@ -16,6 +16,7 @@ add_executable(CGHomework1
     src/main.cpp
     src/Shader.cpp
     src/Camera.cpp
+    src/Picking.cpp
     src/Ground.cpp
     src/SphereMesh.cpp
     src/Texture2D.cpp

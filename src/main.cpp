@@ -5,6 +5,7 @@
 #include "Shader.h"
 #include "Camera.h"
 #include "Ground.h"
+#include "Picking.h"
 #include "SphereMesh.h"
 #include "Texture2D.h"
 
@@ -22,12 +23,19 @@ constexpr float NEAR_PLANE = 0.1f;
 constexpr float FAR_PLANE = 100.0f;
 constexpr float MAX_INTERACTIVE_DELTA_TIME = 0.1f;
 constexpr std::size_t GRASS_TEXTURE_COUNT = 3;
+constexpr double DOUBLE_CLICK_TIME = 0.30;
+constexpr double DOUBLE_CLICK_DISTANCE = 8.0;
 
 struct WindowState {
     glm::ivec2 framebufferSize{0, 0};
     Camera camera;
     std::size_t selectedGrassTexture = 0;
     std::array<bool, GRASS_TEXTURE_COUNT> previousGrassKeyPressed{};
+    bool firstLeftClick = false;
+    double firstClickTime = 0.0;
+    glm::dvec2 firstClickCursor{0.0};
+    bool pendingGroundPick = false;
+    glm::dvec2 pendingCursor{0.0};
     bool rightDragging = false;
     double previousMouseX = 0.0;
     double previousMouseY = 0.0;
@@ -49,11 +57,27 @@ void framebufferSizeCallback(GLFWwindow* window, int width, int height)
 
 void mouseButtonCallback(GLFWwindow* window, int button, int action, int)
 {
-    if (button != GLFW_MOUSE_BUTTON_RIGHT) return;
     auto& state = *static_cast<WindowState*>(glfwGetWindowUserPointer(window));
-    state.rightDragging = (action == GLFW_PRESS);
-    // 每次重新按下时以当前位置为起点，避免把自由移动的距离计入旋转。
-    glfwGetCursorPos(window, &state.previousMouseX, &state.previousMouseY);
+    if (button == GLFW_MOUSE_BUTTON_RIGHT) {
+        state.rightDragging = (action == GLFW_PRESS);
+        // 重新按下时更新起点，避免自由鼠标移动造成旋转跳变。
+        glfwGetCursorPos(window, &state.previousMouseX, &state.previousMouseY);
+    } else if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS) {
+        glm::dvec2 cursor;
+        glfwGetCursorPos(window, &cursor.x, &cursor.y);
+        const double now = glfwGetTime();
+        if (state.firstLeftClick && now - state.firstClickTime <= DOUBLE_CLICK_TIME &&
+            glm::distance(cursor, state.firstClickCursor) <= DOUBLE_CLICK_DISTANCE) {
+            state.pendingGroundPick = true;
+            state.pendingCursor = cursor;
+            // 消耗这两个按下事件，第三次点击不能与第二次重叠配对。
+            state.firstLeftClick = false;
+        } else {
+            state.firstLeftClick = true;
+            state.firstClickTime = now;
+            state.firstClickCursor = cursor;
+        }
+    }
 }
 
 void cursorPositionCallback(GLFWwindow* window, double x, double y)
@@ -78,6 +102,8 @@ void focusCallback(GLFWwindow* window, int focused)
     if (!focused) {
         auto& state = *static_cast<WindowState*>(glfwGetWindowUserPointer(window));
         state.rightDragging = false;
+        state.firstLeftClick = false;
+        state.pendingGroundPick = false;
     }
 }
 
@@ -104,6 +130,25 @@ void processInput(GLFWwindow* window, WindowState& state, float deltaTime)
             std::cout << "Grass texture selected: " << i + 1 << std::endl;
         }
         state.previousGrassKeyPressed[i] = pressed;
+    }
+}
+
+void processGroundPick(GLFWwindow* window, WindowState& state,
+                       const glm::mat4& projection, const glm::mat4& view)
+{
+    if (!state.pendingGroundPick) return;
+    state.pendingGroundPick = false;
+    glm::ivec2 windowSize;
+    glfwGetWindowSize(window, &windowSize.x, &windowSize.y);
+    const auto ray = Picking::worldRay(state.pendingCursor, windowSize, projection, view,
+                                      state.camera.GetPosition());
+    const auto hit = ray ? Picking::groundHit(*ray, Ground::HALF_SIZE) : std::nullopt;
+    if (hit) {
+        state.selectedGrassTexture = (state.selectedGrassTexture + 1) % GRASS_TEXTURE_COUNT;
+        std::cout << "Ground double-click hit: (" << hit->x << ", 0, " << hit->z
+                  << "), grass texture: " << state.selectedGrassTexture + 1 << std::endl;
+    } else {
+        std::cout << "Ground double-click missed." << std::endl;
     }
 }
 
@@ -214,7 +259,8 @@ int main(int argc, char* argv[])
             processInput(window, state, interactiveDeltaTime);
             if (glfwWindowShouldClose(window)) break;
 
-            if (state.framebufferSize.x == 0 || state.framebufferSize.y == 0) {
+            if (state.framebufferSize.x <= 0 || state.framebufferSize.y <= 0) {
+                state.pendingGroundPick = false;
                 glfwWaitEvents();
                 lastTime = glfwGetTime();
                 continue;
@@ -226,6 +272,8 @@ int main(int argc, char* argv[])
             const auto projection = glm::perspective(glm::radians(state.camera.GetZoom()),
                                                      aspect, NEAR_PLANE, FAR_PLANE);
             const auto view = state.camera.GetViewMatrix();
+            // 拾取直接复用本帧地面绘制矩阵，不使用去掉平移的 skyView。
+            processGroundPick(window, state, projection, view);
             // 球体随相机平移：保留旋转，去掉观察矩阵的平移部分。
             const glm::mat4 skyView = glm::mat4(glm::mat3(view));
             skyShader.use();

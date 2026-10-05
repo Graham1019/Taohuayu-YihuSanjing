@@ -2,7 +2,6 @@
 #include <cstddef>
 
 namespace {
-constexpr float HALF_SIZE = 10.0f;
 constexpr float UV_REPEAT = 10.0f;
 struct Vertex {
     float position[3];

@@ -3,6 +3,7 @@
 
 class Ground {
 public:
+    static constexpr float HALF_SIZE = 10.0f;
     Ground();
     ~Ground();
     Ground(const Ground&) = delete;
