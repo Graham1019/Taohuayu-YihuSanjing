@@ -8,11 +8,14 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(OpenGL REQUIRED)
 find_package(glfw3 CONFIG REQUIRED)
 find_package(glm CONFIG REQUIRED)
+find_package(assimp CONFIG REQUIRED)
 
 add_library(glad STATIC third_party/glad/src/glad.c)
 target_include_directories(glad PUBLIC third_party/glad/include)
 
 add_executable(CGHomework1
+    src/Mesh.cpp
+    src/Model.cpp
     src/main.cpp
     src/Shader.cpp
     src/Camera.cpp
@@ -34,7 +37,7 @@ add_custom_target(copy_assets
 )
 add_dependencies(CGHomework1 copy_assets)
 target_compile_definitions(CGHomework1 PRIVATE GLFW_INCLUDE_NONE)
-target_link_libraries(CGHomework1 PRIVATE glad glfw glm::glm OpenGL::GL)
+target_link_libraries(CGHomework1 PRIVATE glad glfw glm::glm OpenGL::GL assimp::assimp)
 set_target_properties(CGHomework1 PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
 )

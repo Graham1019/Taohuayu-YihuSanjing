@@ -234,3 +234,28 @@ Retina 光标和点击距离使用逻辑窗口坐标；viewport 和 perspective 
 两次小步 Debug 编译成功，无编译警告。临时 CPU 数学检查通过：Retina 中心、平行/后方拒绝、地面边界内外、零窗口、奇异矩阵、改变相机位置/FOV及窗口比例；测试文件位于临时目录，不加入工程。
 真实窗口运行初始逻辑尺寸 1280×720、framebuffer 2560×1440。用户人工确认全部测试通过：单击、慢双击、相距超过阈值不切换；中心及左右/远近边缘内双击命中；天空和地面外不切换；连续循环 1→2→3→1；三连击不重叠；改变相机位置/朝向/FOV后拾取正确；天空、WASD、右键、滚轮、数字键与 ESC 正常。
 终端实际记录 framebuffer 缩小到 848×600 后仍命中，如 (−2.62261,0,8.48495)。resize 后逻辑窗口尺寸未打印，不能提供实测数值；处理每次请求时仍实际调用 glfwGetWindowSize。日志记录连续纹理 2、3、1；用户确认天空/范围外未切换，但终端已获取输出中未见 miss 行，不能将该项声称为独立日志验证。正常关闭与 GLFW 释放已打印，退出码 0。
+
+
+## Stage 3A：Assimp 静态树模型导入
+
+### 目的、来源和方案
+使用 Assimp 将真实生成的无叶树 GLB 转换为统一顶点和三角形索引，避免手写各文件格式解析。素材为 Summer Engine 的 Stylized Gnarled Dead Tree，Texas Ritter，页面明确 text-to-3D 和 CC0；原始文件保留，未用程序化圆柱代替。具体文件、下载地址和校验值见 attribution。
+
+处理标志：Triangulate（三角化）、GenSmoothNormals（缺少时生成平滑法线）、JoinIdenticalVertices（合并相同顶点）、ImproveCacheLocality（索引缓存优化）、SortByPType（分离图元类型）、PreTransformVertices（烘焙节点变换）。不启用动画、MakeLeftHanded 或 FlipUVs。源 GLB 的 NORMAL 属性实际存在；不据处理后结果推测原文件属性。
+只接受三角形网格；逐面检查三索引、索引范围、有限顶点和有效法线；无 UV 时用零。不读取 tangent。空或退化 AABB 拒绝。VAO/VBO/EBO 初始化一次，drawElements 每帧复用；Mesh 禁止复制，Model 用独占所有权保存 Mesh，异常展开也能释放已完成资源，销毁发生在 context 仍有效时。
+
+### AABB 与变换
+p_min / p_max 为全部导入顶点的分量最小／最大，size=p_max−p_min。h=max_y−min_y，s=H_target/h，目标高度 H_target=6。
+模型矩阵 M=T*S：translation_x=−s(min_x+max_x)/2，translation_y=−s min_y，translation_z=−s(min_z+max_z)/2。统一缩放、水平居中、底部 y=0；场景矩阵独立于导入几何，不改变后续模型局部坐标。
+实测导入 1 个 mesh、2 个 Assimp materials、28,835 顶点、120,000 索引、40,000 三角形。min=(−0.455033,−3.62802×10⁻⁹,−0.277227)，max=(0.4618,1.05237,0.260295)，尺寸=(0.916833,1.05237,0.537522)。scale=5.70142，translation=(−0.0192908,2.06848×10⁻⁸,0.0482683)。打印精度下的近似值。
+
+### Shader 和材质
+p_clip=P V M p_model；法线矩阵 N=transpose(inverse(mat3(M)))。法线在世界空间归一化，与固定方向光做 Lambert：I_d=max(dot(n,l),0)。树皮 RGB=(0.34,0.25,0.18)，颜色为树皮色乘 (0.30+0.70 I_d)，只有 ambient+diffuse，没有 PBR／阴影／高光。
+Assimp 两个材质均存在 diffuse/baseColor 值；材质 0 的 diffuse/baseColor 纹理引用均为 *0，同一张内嵌 PNG。没有发现外部纹理引用。当前统一颜色忽略这些材质纹理，不声称支持嵌入贴图。
+天空、Ground 后绘制树；保持深度测试。树不改变 culling 状态（应用原本关闭模型背面剔除；GLB 材质也标双面），不隐藏额外状态修改。
+
+### 路径、失败与测试
+同一 executable-relative assets/models/tree 路径，copy_assets 每次构建复制模型。缺少文件或 Assimp 导入失败时抛出带路径的明确错误，不生成替代网格。两次小步 Debug 编译通过、无警告，实际运行得到上述统计。
+用户在真实窗口确认树干、多枝、无叶、接触草地、尺度、几何完整性、法线与光照、深度遮挡均正常；天空、草地双击、1/2/3、WASD、右键、滚轮、resize、ESC 无异常。正常运行终端记录纹理循环并退出码 0；第二次异目录运行中也确认 resize，framebuffer 从 2560×1440 改为最后 2610×1184，之后日志仍记录草地命中。
+缺失模型测试仅重命名运行副本，程序输出 Tree model loading failed、完整模型路径和 Tree model not found，退出码 1；随后自动恢复。异常展开中场景资源先析构、再销毁 context；未使用 GPU 泄漏分析器，不宣称进行了独立泄漏测量。
+从 /private/tmp 使用可执行文件绝对路径再次启动，日志加载同一运行模型，用户确认显示正常并 ESC 关闭，退出码 0。源/运行 GLB 的 SHA-256 一致。仅 macOS Debug；Windows/Release 和运行库打包未验证，当前动态链接 Homebrew Assimp。

@@ -6,6 +6,7 @@
 #include "Camera.h"
 #include "Ground.h"
 #include "Picking.h"
+#include "Model.h"
 #include "SphereMesh.h"
 #include "Texture2D.h"
 
@@ -21,6 +22,7 @@ constexpr int INITIAL_WINDOW_WIDTH = 1280;
 constexpr int INITIAL_WINDOW_HEIGHT = 720;
 constexpr float NEAR_PLANE = 0.1f;
 constexpr float FAR_PLANE = 100.0f;
+constexpr float TREE_TARGET_HEIGHT = 6.0f;
 constexpr float MAX_INTERACTIVE_DELTA_TIME = 0.1f;
 constexpr std::size_t GRASS_TEXTURE_COUNT = 3;
 constexpr double DOUBLE_CLICK_TIME = 0.30;
@@ -245,6 +247,23 @@ int main(int argc, char* argv[])
         groundShader.setInt("groundTexture", 0);
         SphereMesh skySphere;
         Ground ground;
+        Shader treeShader(assetRoot / "shaders/tree.vert", assetRoot / "shaders/tree.frag");
+        Model tree(assetRoot / "models/tree/3d_b2cde0e95ffc42e69389a8e2_1789761101592.glb");
+        const float treeScale = TREE_TARGET_HEIGHT / tree.size().y;
+        const auto treeMin = tree.boundsMin();
+        const auto treeMax = tree.boundsMax();
+        // M=T*S：缩放后水平居中，AABB 底部落在 y=0；不修改导入顶点。
+        const glm::vec3 treeTranslation(-treeScale * (treeMin.x + treeMax.x) * 0.5f,
+                                       -treeScale * treeMin.y,
+                                       -treeScale * (treeMin.z + treeMax.z) * 0.5f);
+        const auto treeModel = glm::translate(glm::mat4(1), treeTranslation)
+                             * glm::scale(glm::mat4(1), glm::vec3(treeScale));
+        std::cout << "Tree transform: target height=" << TREE_TARGET_HEIGHT << ", scale=" << treeScale
+                  << ", translation=(" << treeTranslation.x << ", " << treeTranslation.y
+                  << ", " << treeTranslation.z << ')' << std::endl;
+        treeShader.use();
+        treeShader.setVec3("barkColor", {0.34f, 0.25f, 0.18f});
+        treeShader.setVec3("lightDirection", {-0.5f, -1.0f, -0.3f});
         std::cout << "Ground shader loaded. Ground ready." << std::endl;
         std::cout << "Grass texture selected: " << state.selectedGrassTexture + 1 << std::endl;
         const glm::mat4 model(1.0f);
@@ -322,6 +341,11 @@ int main(int argc, char* argv[])
             ground.draw();
             glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(groundPreviousTextureBinding));
             glActiveTexture(static_cast<GLenum>(groundPreviousActiveTexture));
+            treeShader.use();
+            treeShader.setMat4("model", treeModel);
+            treeShader.setMat4("view", view);
+            treeShader.setMat4("projection", projection);
+            tree.draw();
             glfwSwapBuffers(window);
             glfwPollEvents();
         }

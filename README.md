@@ -1,6 +1,6 @@
 # Computer Graphics Homework 1
 
-当前状态：Stage 2B。真实天空球、三种重复铺贴草地，以及左键双击有限地面的射线拾取。
+当前状态：Stage 3A。真实天空球、三种草地及双击拾取；Assimp 导入真实无叶树，使用简单棕色光照。尚无芽苞。
 
 ## 开发环境
 
@@ -45,3 +45,6 @@ Stage 1C：半径 50、64×32 分段，2145 顶点、12288 索引。球体朝内
 Stage 1D 天空图片位于 `assets/textures/sky/sky_panorama.jpg`，来源和 CC0 授权见 `assets/ATTRIBUTION.md`。每次构建由 copy_assets 复制到可执行文件旁；操作方式保持不变。Texture2D 和 stb_image 均随项目源码构建，无新增 Homebrew 包。
 
 草地图片位于 `assets/textures/grass/grass_01.jpg`、`grass_02.jpg`、`grass_03.jpg`，均为 1K CC0 diffuse JPG；详细来源见 `assets/ATTRIBUTION.md`。三张图片在初始化时加载一次，切换只绑定已有纹理。
+
+Stage 3A 新增 Assimp 6.0.5（本机 Homebrew 安装）；CMake 使用 `find_package(assimp CONFIG REQUIRED)` 和 `assimp::assimp`，不硬编码 include/lib 路径。缺少时使用 `brew install assimp`。
+树文件位于 `assets/models/tree/3d_b2cde0e95ffc42e69389a8e2_1789761101592.glb`，按同一 copy_assets 机制复制。模型来源和 CC0/text-to-3D 说明见 attribution。控制不变；地面拾取仍忽略树遮挡。树内嵌纹理暂不支持，使用统一树皮色。

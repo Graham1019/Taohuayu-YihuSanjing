@@ -60,3 +60,20 @@ All three use official 1K diffuse JPGs, 1024×1024, RGB (3 channels). Downloaded
 - Official and local MD5: `a6e00946839a9ab1975457ae4a39823b`
 - Local SHA-256: `8bebfb639ef74f651bc445526c46c845beee52a86d831848b82eb2bbbf2d98ee`
 - Purpose: repeating Ground diffuse color; no normal/displacement/roughness maps loaded.
+
+
+## Stage 3A — Leafless Tree
+
+- 本地文件：`models/tree/3d_b2cde0e95ffc42e69389a8e2_1789761101592.glb`
+- 标题：Stylized Gnarled Dead Tree
+- 原始页面：https://www.summerengine.com/asset-store/stylized-gnarled-dead-tree-288dd856
+- 作者：Texas Ritter
+- 授权：页面明确标注 CC0；https://creativecommons.org/publicdomain/zero/1.0/
+- 生成来源：页面明确标注 Made with text-to-3d，描述为无叶、扭曲枝干的独立枯树；AI 生成状态亦在页面元数据中标为 true。
+- 下载／访问日期：2026-10-05
+- 原格式：GLB（glTF 2.0），保留官方文件名，项目副本未修改。
+- 公开下载地址：https://res.cloudinary.com/dol86wsz1/raw/upload/v1789761102/summer_3d/3d_b2cde0e95ffc42e69389a8e2_1789761101592.glb
+- 实测大小：12,673,024 字节。
+- 本地 SHA-256：`f5903cf5409f430b5335e9a1f6e1a4701841217ef633ae1d5c8899aaa2027728`
+- 文件检查：GLB 含一个 mesh、一个源 material、位置／法线／UV 与一张内嵌 PNG，无外部 sidecar 引用。Assimp 导入后报告两个材质（含额外默认材质）；不能混同源文件与导入后统计。
+- 本阶段仅使用几何／法线，内嵌材质纹理不渲染；统一棕色 Lambert 材质。

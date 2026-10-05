@@ -8,7 +8,13 @@ flowchart TD
     TX --> GPU[Create OpenGL Texture]
     GPU --> GR[Load Three Grass Textures]
     GR --> G[Create Ground Resources and SphereMesh]
-    G --> H[Calculate Delta Time]
+    G --> TS[Load Tree Shader]
+    TS --> TM[Load Tree Model with Assimp]
+    TM --> TI[Triangulate / Generate Normals / Bake Node Transforms]
+    TI --> TB[Validate and Build Mesh VAO/VBO/EBO]
+    TB --> TA[Compute Tree AABB]
+    TA --> TT[Compute Uniform Tree Scene Transform]
+    TT --> H[Calculate Delta Time]
     H --> I[Process Input and Update Camera]
     I --> GK[Keys 1 / 2 / 3: Detect Press Edges]
     GK --> GS[Update Selected Grass Texture]
@@ -38,7 +44,9 @@ flowchart TD
     V --> V2[Restore Depth, Culling and Texture State]
     V2 --> GB[Set Ground MVP and Bind Selected Grass Texture]
     GB --> P[Draw Ground and Restore Texture State]
-    P --> Q[Swap Buffers]
+    P --> TL[Set Tree MVP / Normal Matrix / Lighting]
+    TL --> TD[Draw Tree Meshes with Depth Testing]
+    TD --> Q[Swap Buffers]
     Q --> R[Poll Events]
     R --> H
     B -. Failure .-> W[Report Error and Clean Up]
@@ -58,3 +66,8 @@ flowchart TD
     DC -- No --> FC[Store New First Click Without Changing Texture]
     RP -. Next Frame .-> H
     FC -. Next Frame .-> H
+
+    TS -. Failure .-> W
+    TM -. Failure .-> W
+    TB -. Failure .-> W
+    TA -. Failure .-> W
