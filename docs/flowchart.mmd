@@ -6,10 +6,13 @@ flowchart TD
     E --> F[Load Ground and Sky Shaders]
     F --> TX[Load Sky Texture]
     TX --> GPU[Create OpenGL Texture]
-    GPU --> G[Create Ground and SphereMesh]
+    GPU --> GR[Load Three Grass Textures]
+    GR --> G[Create Ground Resources and SphereMesh]
     G --> H[Calculate Delta Time]
     H --> I[Process Input and Update Camera]
-    I --> J{Close requested?}
+    I --> GK[Keys 1 / 2 / 3: Detect Press Edges]
+    GK --> GS[Update Selected Grass Texture]
+    GS --> J{Close requested?}
     J -- Yes --> X[Release Texture, Meshes and Shaders]
     J -- No --> K{Framebuffer nonzero?}
     K -- No --> L[Wait Events and Reset Timer]
@@ -23,7 +26,8 @@ flowchart TD
     T --> U[Disable Sky Depth Write and Enable Back-face Culling]
     U --> V[Draw Textured SphereMesh]
     V --> V2[Restore Depth, Culling and Texture State]
-    V2 --> P[Set Ground MVP and Draw Ground]
+    V2 --> GB[Set Ground MVP and Bind Selected Grass Texture]
+    GB --> P[Draw Ground and Restore Texture State]
     P --> Q[Swap Buffers]
     Q --> R[Poll Events]
     R --> H
@@ -33,6 +37,7 @@ flowchart TD
     F -. Failure .-> W
     TX -. Failure .-> W
     GPU -. Failure .-> W
+    GR -. Failure .-> W
     X --> Y[Destroy Window and Terminate GLFW]
     W --> Z[End with failure]
     Y --> AA[End]

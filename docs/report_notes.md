@@ -168,3 +168,36 @@ Debug 编译通过。临时测试程序在真实隐藏 GL 上下文中分别向 
 测试预设非默认 alignment=8、活动纹理单元=3 以及已有纹理绑定；失败后逐一检查恢复，glIsTexture 确认新纹理删除，glGetError 确认无残留错误；正常上传及析构同样通过，测试进程退出码 0。
 未实际耗尽显存，未实测 GL_OUT_OF_MEMORY；其检测使用相同错误检查路径。测试代码只存于 /private/tmp，未添加项目测试框架或改变正式 GLAD 指针。
 修复后正式窗口实际启动，所有 GL 检查通过并打印 Texture loaded。用户确认天空和 Ground 正常、ESC 正常关闭；正式程序退出码 0。
+
+
+# Stage 2A：三种草地纹理（2026-10-05）
+
+## 目的、UV 与采样
+
+地面原有 position、normal 和 UV，无需修改 Ground 几何。vertex shader 将 texCoord 传给 fragment shader；fragment shader 使用 groundTexture 和插值 UV 输出原图颜色，不加 tint 或光照。
+公式：C_ground = texture(T_ground, uv)，uv_ground ∈ [0,10]²。
+S/T 都设为 GL_REPEAT，每轴重复 10 次。20×20 地面对应每块约 2×2 世界单位，避免一张图片铺满地面而严重拉伸。边缘采样也使用重复环绕，不使用 clamp。
+缩小采用 GL_LINEAR_MIPMAP_LINEAR，放大为 GL_LINEAR，初始化时生成 mipmaps。远处或斜视时使用较小层级，降低纹理采样的高频走样；本轮不加入各向异性过滤或比较模式。
+
+## 来源与一次性加载
+
+三张官方 1K diffuse JPG：Leafy Grass（Charlotte Baglioni）、Sparse Grass（Amal Kumar）、Withered Grass（Charlotte Baglioni），均为 Poly Haven CC0。下载及本地尺寸为 1024×1024，RGB 三通道；图片未修改，仅重命名为 grass_01/02/03.jpg。
+官方大小、MD5 已核对；作者、授权、直接下载地址、原始版本尺寸及校验信息逐张写入 assets/ATTRIBUTION.md。未下载其余 PBR 通道或增加库。
+复用 Stage 1D Texture2D 的解码、上传错误检测、mipmap 和析构。三张纹理在渲染循环前构造为固定数组；任一缺图会抛出异常，已构造资源随异常展开释放，不允许只加载两张继续运行。
+
+## 状态与临时键盘验证
+
+selectedGrassTexture 存储于 WindowState，默认值 0；previousGrassKeyPressed 数组保存各数字键的上一帧状态。
+1/2/3 的松开到按下边沿将选中索引更新为 0/1/2，只有真正改变选中项才打印一次。初始化打印默认选中 1；长按不重复切换，相同已选项不重复报告。
+切换只改变绑定的数组索引，不重新读文件、上传或删除纹理。此接口为 Stage 2A 临时验证；后续 Stage 2B 再加入作业要求的草地双击交互，本阶段没有左键、拾取或射线逻辑。
+地面 sampler 显式设置为单元 0。天空绘制恢复状态后，保存活动单元和单元 0 原绑定，绑定当前草地、绘制 Ground，再恢复纹理绑定和活动单元。相机、天空几何、天空图片与 UV 约定未改变。
+
+## 实际构建、资源和失败测试
+
+开始时工作区干净，HEAD=1564768。地面采样与一次性加载接入后 Debug configure/build 通过；数字键边沿接入后再次编译通过，无编译警告。
+copy_assets 不作修改，运行三张 JPG 位于 executable 旁 assets/textures/grass；逐一与源文件比较，字节及 SHA-256 均一致。
+缺图测试仅将运行草地 grass_03.jpg 临时改名；程序成功加载天空和前两张草地后报告 Texture loading failed（含 grass_03.jpg 的运行路径）及 can't fopen，退出码 1，未进入渲染循环。finally 恢复运行文件，源资源未修改。
+恢复后实际启动，三张草地逐张输出 1024×1024、channels=3、format=GL_RGB；shader 编译链接和纹理 GPU 错误检查均通过。默认 Grass texture selected: 1。
+静态 diff 确认 Texture2D 的 Stage 1D 错误检测、SphereMesh、sky shader 和 sky_panorama.jpg 均未修改。
+用户人工确认三种草地均可见且可区分、纹理重复铺贴、地面边缘无明显破损；天空、W/A/S/D、右键、滚轮、resize、ESC 全部正常。用户确认按 2 长按约两秒后切换 3、1 无重复刷屏。
+终端首组切换为 2→3→1，其后用户继续测试多次切换，共 20 条状态改变日志，相邻日志均非同一选择；切换期间没有新增 Texture loaded 日志。初始化四张图只各加载一次。resize 最后记录 2370×1454，程序正常清理、退出码 0。未加入非 mipmap 对比模式，不宣称定量闪烁改善或性能提升。

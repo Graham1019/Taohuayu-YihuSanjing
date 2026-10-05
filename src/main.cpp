@@ -9,6 +9,7 @@
 #include "Texture2D.h"
 
 #include <algorithm>
+#include <array>
 #include <filesystem>
 #include <stdexcept>
 
@@ -20,10 +21,13 @@ constexpr int INITIAL_WINDOW_HEIGHT = 720;
 constexpr float NEAR_PLANE = 0.1f;
 constexpr float FAR_PLANE = 100.0f;
 constexpr float MAX_INTERACTIVE_DELTA_TIME = 0.1f;
+constexpr std::size_t GRASS_TEXTURE_COUNT = 3;
 
 struct WindowState {
     glm::ivec2 framebufferSize{0, 0};
     Camera camera;
+    std::size_t selectedGrassTexture = 0;
+    std::array<bool, GRASS_TEXTURE_COUNT> previousGrassKeyPressed{};
     bool rightDragging = false;
     double previousMouseX = 0.0;
     double previousMouseY = 0.0;
@@ -77,8 +81,9 @@ void focusCallback(GLFWwindow* window, int focused)
     }
 }
 
-void processInput(GLFWwindow* window, Camera& camera, float deltaTime)
+void processInput(GLFWwindow* window, WindowState& state, float deltaTime)
 {
+    auto& camera = state.camera;
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
         glfwSetWindowShouldClose(window, GLFW_TRUE);
     if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
@@ -89,6 +94,17 @@ void processInput(GLFWwindow* window, Camera& camera, float deltaTime)
         camera.ProcessKeyboard(CameraMovement::Left, deltaTime);
     if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
         camera.ProcessKeyboard(CameraMovement::Right, deltaTime);
+
+    // Stage 2A 临时验证键：仅在松开→按下的边沿更新，不重复加载纹理。
+    constexpr std::array<int, GRASS_TEXTURE_COUNT> keys{GLFW_KEY_1, GLFW_KEY_2, GLFW_KEY_3};
+    for (std::size_t i = 0; i < keys.size(); ++i) {
+        const bool pressed = glfwGetKey(window, keys[i]) == GLFW_PRESS;
+        if (pressed && !state.previousGrassKeyPressed[i] && state.selectedGrassTexture != i) {
+            state.selectedGrassTexture = i;
+            std::cout << "Grass texture selected: " << i + 1 << std::endl;
+        }
+        state.previousGrassKeyPressed[i] = pressed;
+    }
 }
 
 void printGlString(const char* label, GLenum name)
@@ -174,9 +190,18 @@ int main(int argc, char* argv[])
         Texture2D skyTexture(assetRoot / "textures/sky/sky_panorama.jpg");
         skyShader.use();
         skyShader.setInt("skyTexture", 0);
+        const auto grassRoot = assetRoot / "textures/grass";
+        const std::array<Texture2D, GRASS_TEXTURE_COUNT> grassTextures{
+            Texture2D(grassRoot / "grass_01.jpg", GL_REPEAT, GL_REPEAT),
+            Texture2D(grassRoot / "grass_02.jpg", GL_REPEAT, GL_REPEAT),
+            Texture2D(grassRoot / "grass_03.jpg", GL_REPEAT, GL_REPEAT)
+        };
+        groundShader.use();
+        groundShader.setInt("groundTexture", 0);
         SphereMesh skySphere;
         Ground ground;
         std::cout << "Ground shader loaded. Ground ready." << std::endl;
+        std::cout << "Grass texture selected: " << state.selectedGrassTexture + 1 << std::endl;
         const glm::mat4 model(1.0f);
         double lastTime = glfwGetTime();
 
@@ -186,7 +211,7 @@ int main(int argc, char* argv[])
             lastTime = currentTime;
             // 保留真实帧间隔，仅限制交互步长，避免长暂停后相机突然远移。
             const float interactiveDeltaTime = std::min(deltaTime, MAX_INTERACTIVE_DELTA_TIME);
-            processInput(window, state.camera, interactiveDeltaTime);
+            processInput(window, state, interactiveDeltaTime);
             if (glfwWindowShouldClose(window)) break;
 
             if (state.framebufferSize.x == 0 || state.framebufferSize.y == 0) {
@@ -239,8 +264,16 @@ int main(int argc, char* argv[])
             groundShader.setMat4("model", model);
             groundShader.setMat4("view", view);
             groundShader.setMat4("projection", projection);
-            groundShader.setVec3("groundColor", glm::vec3(0.38f, 0.53f, 0.35f));
+            // 与天空一致：地面使用单元 0，绘制后恢复绑定及活动单元。
+            GLint groundPreviousActiveTexture = GL_TEXTURE0;
+            GLint groundPreviousTextureBinding = 0;
+            glGetIntegerv(GL_ACTIVE_TEXTURE, &groundPreviousActiveTexture);
+            glActiveTexture(GL_TEXTURE0);
+            glGetIntegerv(GL_TEXTURE_BINDING_2D, &groundPreviousTextureBinding);
+            grassTextures[state.selectedGrassTexture].bind(0);
             ground.draw();
+            glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(groundPreviousTextureBinding));
+            glActiveTexture(static_cast<GLenum>(groundPreviousActiveTexture));
             glfwSwapBuffers(window);
             glfwPollEvents();
         }

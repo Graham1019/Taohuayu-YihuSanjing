@@ -1,6 +1,6 @@
 # Computer Graphics Homework 1
 
-当前状态：Stage 1D。程序化 SphereMesh 采样真实等距柱状天空 JPG；Ground 仍为纯色。
+当前状态：Stage 2A。真实天空球与三种重复铺贴的草地纹理；数字键临时选择草地，尚无鼠标双击拾取。
 
 ## 开发环境
 
@@ -19,8 +19,9 @@ macOS 26.5.1 / Apple Silicon，Apple clang 21.0.0，C++17。
 
 上述 CMake 路径是本机工具位置，不是程序运行时资源路径；CMake 已加入 PATH 时可直接使用 `cmake`。
 CMake 使用 find_package 查找依赖，未硬编码 Homebrew include/lib 路径。
-输出为原生 arm64 可执行文件。窗口标题为 CG Homework 1，真实全景天空球内显示灰绿色地面。
+输出为原生 arm64 可执行文件。窗口标题为 CG Homework 1，真实全景天空球内显示草地纹理地面。
 操作：W/S 沿视线前后移动，A/D 左右移动；按住右键拖动旋转；滚轮调整 FOV；ESC 关闭。
+Stage 2A 临时验证键：1 / 2 / 3 选择草地纹理，仅按下边沿切换。
 CMake 自动复制 assets 到可执行文件旁。请使用带相对或绝对路径的可执行文件启动命令；本阶段不支持通过 PATH 裸名称启动。修改 shader 后请重新构建以更新副本。
 
 实际程序输出：
@@ -41,3 +42,5 @@ GLAD 来源、生成参数和许可证见 third_party/README.md。
 Stage 1C：半径 50、64×32 分段，2145 顶点、12288 索引。球体朝内，绘制时开启背面剔除并关闭深度写入，随后恢复状态绘制地面。天空 view 去掉平移，随相机移动。用户已确认天空内侧、南北极、接缝、地面、相机操作与 resize 正常；进程退出码 0。详见 docs/report_notes.md。
 
 Stage 1D 天空图片位于 `assets/textures/sky/sky_panorama.jpg`，来源和 CC0 授权见 `assets/ATTRIBUTION.md`。每次构建由 copy_assets 复制到可执行文件旁；操作方式保持不变。Texture2D 和 stb_image 均随项目源码构建，无新增 Homebrew 包。
+
+草地图片位于 `assets/textures/grass/grass_01.jpg`、`grass_02.jpg`、`grass_03.jpg`，均为 1K CC0 diffuse JPG；详细来源见 `assets/ATTRIBUTION.md`。三张图片在初始化时加载一次，切换只绑定已有纹理。

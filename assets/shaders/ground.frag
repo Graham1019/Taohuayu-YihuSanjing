@@ -1,8 +1,9 @@
 #version 330 core
+in vec2 groundUV;
 out vec4 FragColor;
-uniform vec3 groundColor;
+uniform sampler2D groundTexture;
 
 void main()
 {
-    FragColor = vec4(groundColor, 1.0);
+    FragColor = texture(groundTexture, groundUV);
 }
