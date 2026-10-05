@@ -4,11 +4,13 @@ flowchart TD
     C --> D[Load GLAD]
     D --> E[Create Camera and register callbacks]
     E --> F[Load Ground and Sky Shaders]
-    F --> G[Create Ground and SphereMesh]
+    F --> TX[Load Sky Texture]
+    TX --> GPU[Create OpenGL Texture]
+    GPU --> G[Create Ground and SphereMesh]
     G --> H[Calculate Delta Time]
     H --> I[Process Input and Update Camera]
     I --> J{Close requested?}
-    J -- Yes --> X[Release Meshes and Shaders]
+    J -- Yes --> X[Release Texture, Meshes and Shaders]
     J -- No --> K{Framebuffer nonzero?}
     K -- No --> L[Wait Events and Reset Timer]
     L --> H
@@ -16,10 +18,11 @@ flowchart TD
     M --> N[Build View Matrix]
     N --> O[Build Projection from framebuffer aspect]
     O --> S[Build Sky View Without Translation]
-    S --> T[Save Depth and Culling State]
+    S --> BT[Save Texture State and Bind Sky Texture]
+    BT --> T[Save Depth and Culling State]
     T --> U[Disable Sky Depth Write and Enable Back-face Culling]
-    U --> V[Draw SphereMesh]
-    V --> V2[Restore Depth and Culling State]
+    U --> V[Draw Textured SphereMesh]
+    V --> V2[Restore Depth, Culling and Texture State]
     V2 --> P[Set Ground MVP and Draw Ground]
     P --> Q[Swap Buffers]
     Q --> R[Poll Events]
@@ -28,6 +31,8 @@ flowchart TD
     C -. Failure .-> W
     D -. Failure .-> W
     F -. Failure .-> W
+    TX -. Failure .-> W
+    GPU -. Failure .-> W
     X --> Y[Destroy Window and Terminate GLFW]
     W --> Z[End with failure]
     Y --> AA[End]

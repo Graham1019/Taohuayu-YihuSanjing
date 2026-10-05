@@ -6,6 +6,7 @@
 #include "Camera.h"
 #include "Ground.h"
 #include "SphereMesh.h"
+#include "Texture2D.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -170,6 +171,9 @@ int main(int argc, char* argv[])
         const auto assetRoot = executableDirectory / "assets";
         Shader groundShader(assetRoot / "shaders/ground.vert", assetRoot / "shaders/ground.frag");
         Shader skyShader(assetRoot / "shaders/sky.vert", assetRoot / "shaders/sky.frag");
+        Texture2D skyTexture(assetRoot / "textures/sky/sky_panorama.jpg");
+        skyShader.use();
+        skyShader.setInt("skyTexture", 0);
         SphereMesh skySphere;
         Ground ground;
         std::cout << "Ground shader loaded. Ground ready." << std::endl;
@@ -203,6 +207,14 @@ int main(int argc, char* argv[])
             skyShader.setMat4("view", skyView);
             skyShader.setMat4("projection", projection);
 
+            // 使用纹理单元 0；保存其原绑定及当前活动单元，绘制后恢复。
+            GLint previousActiveTexture = GL_TEXTURE0;
+            GLint previousTextureBinding = 0;
+            glGetIntegerv(GL_ACTIVE_TEXTURE, &previousActiveTexture);
+            glActiveTexture(GL_TEXTURE0);
+            glGetIntegerv(GL_TEXTURE_BINDING_2D, &previousTextureBinding);
+            skyTexture.bind(0);
+
             // 保存并恢复天空绘制涉及的状态，Ground 不继承天空的状态变更。
             GLboolean previousDepthWrite = GL_TRUE;
             glGetBooleanv(GL_DEPTH_WRITEMASK, &previousDepthWrite);
@@ -220,6 +232,8 @@ int main(int argc, char* argv[])
             glCullFace(static_cast<GLenum>(previousCullMode));
             glFrontFace(static_cast<GLenum>(previousFrontFace));
             if (!previousCulling) glDisable(GL_CULL_FACE);
+            glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(previousTextureBinding));
+            glActiveTexture(static_cast<GLenum>(previousActiveTexture));
 
             groundShader.use();
             groundShader.setMat4("model", model);
@@ -230,7 +244,7 @@ int main(int argc, char* argv[])
             glfwSwapBuffers(window);
             glfwPollEvents();
         }
-        // sphere / ground / shaders 在这里析构，此时 OpenGL 上下文仍有效。
+        // texture / sphere / ground / shaders 在这里析构，此时 OpenGL 上下文仍有效。
     } catch (const std::exception& error) {
         std::cerr << "Scene initialization/rendering failed: " << error.what() << std::endl;
         exitCode = 1;

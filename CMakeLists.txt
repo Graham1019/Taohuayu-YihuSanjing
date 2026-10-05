@@ -18,8 +18,11 @@ add_executable(CGHomework1
     src/Camera.cpp
     src/Ground.cpp
     src/SphereMesh.cpp
+    src/Texture2D.cpp
+    src/stb_image_impl.cpp
 )
 target_include_directories(CGHomework1 PRIVATE include)
+target_include_directories(CGHomework1 SYSTEM PRIVATE third_party/stb)
 
 # 每次构建都复制资源，不依赖可执行文件是否重新链接。
 add_custom_target(copy_assets

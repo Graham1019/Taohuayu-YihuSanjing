@@ -119,3 +119,52 @@ V_sky = mat4(mat3(V_camera))。提取左上 3×3 旋转部分再扩成 4×4，�
 copy_assets 目标保持不变。构建后逐一比较运行目录的 sky.vert/sky.frag 与源文件，内容一致。
 OpenGL 仍为 Apple / Apple M5 Pro / 4.1 Metal - 90.5，GLSL 4.10；初始窗口 1280×720、framebuffer 2560×1440。
 用户已人工确认天空可见、南北极完整、无明显接缝或缺失三角形，Ground 可见，W/A/S/D、右键、滚轮、resize、ESC 正常；平移时地面移动而天空无平移视差。真实 resize 日志从初始 2560×1440 变化到最终 1130×448，进程正常清理，退出码 0。未使用 wireframe；无图片纹理，因此本阶段的接缝检查仅针对几何与渐变颜色连续性。
+
+
+# Stage 1D：等距柱状天空纹理（2026-10-05）
+
+## 映射与朝向
+
+等距柱状图将经度与纬度展开成矩形：u=theta/(2π)，v=phi/π。U 环绕球体一周，V 从北极到南极，2:1 图像与 360°×180° 角范围对应。
+复用 Stage 1C SphereMesh 拓扑和重复接缝顶点；未改动球体。sky vertex shader 继续插值 UV，fragment shader 按 UV 直接采样，无光照、无额外颜色处理。
+实际查看原始 JPG：图像顶部是天空，地平线约在中间。stb_image 不翻转，图片第一行上传为 v=0，与本项目北极 V=0 一致；shader 不反转 V。U 直接使用，无水平镜像修正；球内看向 +X 时 U 增大对应屏幕向右，与图像从左到右一致。用户实际确认天空未倒置、地平线和水平朝向正常，因此保留无垂直翻转、无水平 UV 镜像。
+
+## 图像来源与加载
+
+素材为 Poly Haven 的 Kloppenheim 05 (Pure Sky) 官方 8K tone-mapped JPG，8192×4096，RGB 三通道；作者 Greg Zaal（原始拍摄）、Jarod Guest（天空编辑），CC0。来源、下载地址、授权、访问日期和校验信息见 assets/ATTRIBUTION.md。本次直接使用官方 LDR JPG，不在程序中加入 HDR 映射。
+stb_image v2.30 固定到提交 2c980bb59875b0d32144a71867fbdebb2f77cd20。原 GitHub raw 下载超时，改用同一提交的完整镜像文件。头文件及许可证 vendored；唯一实现翻译单元为 stb_image_impl.cpp，构建不需要全局 stb 安装。
+Texture2D 加载原始通道，1/2/3/4 通道分别用 GL_RED/GL_RG/GL_RGB/GL_RGBA，内部格式为 R8/RG8/RGB8/RGBA8；灰度通道设置纹理 swizzle，双通道保留灰度及 alpha。天空实际使用 GL_RGB/GL_RGB8。检查图像尺寸不超过 GL_MAX_TEXTURE_SIZE。
+CPU 图像内存使用 stbi_image_free 在上传后释放；Texture2D 析构删除 GL 纹理，禁止复制，生命周期早于上下文销毁结束。
+
+## 采样与 OpenGL 状态
+
+水平 S 使用 GL_REPEAT，将接缝两边连续采样；垂直 T 使用 GL_CLAMP_TO_EDGE，避免南北极互相重复。放大过滤为 GL_LINEAR，缩小为 GL_LINEAR_MIPMAP_LINEAR，上传后生成 mipmaps。
+上传时保存 GL_UNPACK_ALIGNMENT，临时设为 1，随后恢复，避免 RGB 行字节数不能被 4 整除时产生错位；同时恢复上传前当前纹理单元的 2D 绑定。
+天空明确使用纹理单元 0，sampler skyTexture 显式设置为 0。绘制前保存活动单元以及单元 0 的 2D 绑定，绘制后恢复。天空视图去平移、朝内绕序、深度写入与剔除状态恢复仍沿用 Stage 1C；Ground 正常绘制。
+
+## 资源路径与失败行为
+
+从带路径的 argv[0] 经 filesystem::canonical 定位可执行文件，加载其旁 assets/textures/sky/sky_panorama.jpg。运行代码没有远程 URL 或源码目录绝对路径。
+copy_assets 自定义目标保持每次构建复制，无生成器专有事件。源图与运行副本 SHA-256 均为 a09c8bb8f362ec5bb584b49c2b6332f9b3cffc1edf26801e7eb0c96178256b7b，逐字节比较一致；MD5 与官方元数据 eb5ccb8e34091820dbe96679bcbc6e4f 一致。
+加载失败抛出带文件路径和解码错误的异常，主程序捕获、清理并以 1 退出，不使用替代天空。
+
+## 实际测试
+
+基线 HEAD=77c890f，工作区开始时干净。Texture2D/stb_image 添加后 Debug 编译通过；接入 sampler 与纹理状态后再次编译通过，无编译警告。
+缺图测试仅将运行目录 sky_panorama.jpg 临时改名，源资源未变。实际输出 Texture loading failed（包含运行 JPG 完整路径）及 can't fopen，退出码 1；finally 恢复运行图片，未遗留改名。
+恢复后实际启动，诊断输出 width=8192, height=4096, channels=3, format=GL_RGB；球体计数仍为 2145 顶点/12288 索引/4096 三角形。
+用户人工确认真实纹理、上下和水平朝向、接缝、南北极、Ground、W/A/S/D、右键、滚轮、resize、ESC 全部通过；天空平移无视差、旋转方向自然。首轮正常退出码 0，resize 日志由 2560×1440 变化到 1074×1344。
+从 /private/tmp 以正式可执行文件绝对路径再次实际启动，仍从可执行文件旁运行 assets 加载天空 JPG，并打印同样的 8192×4096 / 3 channels / GL_RGB 诊断。用户确认异目录天空显示正常并使用 ESC 关闭；第二轮退出码亦为 0。
+本阶段不验证 HDR 动态范围、曝光或最终草地视觉；官方 tone-mapped JPG 为 LDR。当前 8K 图片约 15.9 MB，未做降采样。Windows/Release 未验证。
+
+
+## Stage 1D 审查修复：GPU 上传错误检测
+
+仅修复纹理构造过程，不进入 Stage 2；8K 资源未降采样。glGenTextures 的非零名称不能保证显存分配成功。
+初始化前检查并明确报告已有 GL 错误；创建纹理、上传、参数配置、mipmap 生成和状态恢复后分别读取 GL 错误。失败异常包含图片路径、操作名及十六进制错误码，对常见错误含名称；全部检查通过才输出 Texture loaded。
+纹理 ID 先由局部 pendingTexture 持有，try/catch 在异常时恢复原 alignment 与绑定并删除该 ID，成功日志完成后才交给成员持有。因此新增异常路径及日志异常都不会依赖未完成对象的析构函数清理。
+明确当前上传前置条件：pixel-unpack buffer 未绑定，unpack row length/skip 使用默认值；本项目满足此条件。Windows 非 ASCII 路径支持仍未扩展。
+Debug 编译通过。临时测试程序在真实隐藏 GL 上下文中分别向 glTexImage2D 和 glGenerateMipmap 提供非法参数，两次驱动返回 GL_INVALID_ENUM (0x500)，均被转换为带路径与操作名的异常。
+测试预设非默认 alignment=8、活动纹理单元=3 以及已有纹理绑定；失败后逐一检查恢复，glIsTexture 确认新纹理删除，glGetError 确认无残留错误；正常上传及析构同样通过，测试进程退出码 0。
+未实际耗尽显存，未实测 GL_OUT_OF_MEMORY；其检测使用相同错误检查路径。测试代码只存于 /private/tmp，未添加项目测试框架或改变正式 GLAD 指针。
+修复后正式窗口实际启动，所有 GL 检查通过并打印 Texture loaded。用户确认天空和 Ground 正常、ESC 正常关闭；正式程序退出码 0。
