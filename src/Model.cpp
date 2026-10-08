@@ -73,6 +73,8 @@ Model::Model(const std::filesystem::path& path)
         vertexCount += vertices.size();
         indexCount += indices.size();
         meshes_.push_back(std::make_unique<Mesh>(vertices, indices));
+        // 唯一保留的 CPU 副本；上传后移动所有权，不再复制或从 GPU 读回。
+        cpuMeshes_.push_back({std::move(vertices), std::move(indices)});
     }
     const auto dimensions = size();
     if (meshes_.empty() || !finite(dimensions) || dimensions.x <= 1e-6f ||

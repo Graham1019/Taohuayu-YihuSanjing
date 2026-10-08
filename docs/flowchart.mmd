@@ -14,7 +14,10 @@ flowchart TD
     TI --> TB[Validate and Build Mesh VAO/VBO/EBO]
     TB --> TA[Compute Tree AABB]
     TA --> TT[Compute Uniform Tree Scene Transform]
-    TT --> H[Calculate Delta Time]
+    TT --> AL[Load Final Anchors If Present / Validate Geometry Signature]
+    AL --> AE[Evaluate Barycentric Surface and Tangent]
+    AE --> AR[Create Debug VAO/VBO Once]
+    AR --> H[Calculate Delta Time]
     H --> I[Process Input and Update Camera]
     I --> GK[Keys 1 / 2 / 3: Detect Press Edges]
     GK --> GS[Update Selected Grass Texture]
@@ -26,17 +29,48 @@ flowchart TD
     K -- Yes --> M[Clear Framebuffer]
     M --> N[Build View Matrix]
     N --> O[Build Projection from framebuffer aspect]
-    O --> PP{Pending Ground Pick?}
-    PP -- No --> S[Build Sky View Without Translation]
-    PP -- Yes --> PC[Consume Pick and Query Current Window Size]
-    PC --> ND[Screen Coordinate to NDC]
-    ND --> IV[Inverse View-Projection and Perspective Division]
-    IV --> WR[Construct World Ray from Camera Position]
-    WR --> IP[Intersect y=0 Plane]
-    IP --> HB{Forward hit inside Ground bounds?}
-    HB -- No --> S
-    HB -- Yes --> CY[Cycle Selected Grass Texture]
-    CY --> S
+    O --> EQ[Consume Callback Events Sequentially]
+    EQ --> EN{Another Event?}
+    EN -- No --> S[Build Sky View Without Translation]
+    EN -- Yes --> ET{Event Type}
+    ET -- B --> AT[Toggle Debug and Clear First Click]
+    AT --> EN
+    ET -- Focus --> EF[Apply Focus State / Skip Cancelled Inputs]
+    EF --> EN
+    ET -- Left PRESS --> EM{Debug Enabled?}
+    EM -- No --> DC{Time and Distance Double-Click?}
+    DC -- No --> FC[Store First Click]
+    FC --> EN
+    DC -- Yes --> PC[Build World Ray from Recorded Cursor]
+    PC --> IP[Intersect y=0 and Finite Bounds]
+    IP --> HB{Ground Hit?}
+    HB -- Yes --> CY[Cycle Grass Texture]
+    HB -- No --> EN
+    CY --> EN
+    EM -- Yes --> AW[Build World Ray from Recorded Cursor]
+    AW --> AX[Transform Ray to Tree Local Space]
+    AX --> AI[Nearest Triangle Hit]
+    AI --> AH{Valid Tree Surface?}
+    AH -- No --> AN[Print Miss / Rejection]
+    AN --> EN
+    AH -- Yes --> AC[Create Surface Candidate and Update Markers]
+    AC --> EN
+    ET -- Edit Key --> EK{Debug Enabled?}
+    EK -- No --> EN
+    EK -- Yes --> EE{Enter?}
+    EE -- No --> DE[Edit / Select / Delete Current Candidate]
+    DE --> EN
+    EE -- Yes --> EX[Validate and Serialize Candidates]
+    EX --> TMP[Create Exclusive Same-Directory Temporary File]
+    TMP --> IO[Write / Flush / Close and Check]
+    IO --> RN[Rename to Candidate Destination]
+    RN --> OK[Report Success]
+    OK --> EN
+    EX -. Failure .-> ER[Report Export Error / Keep Editor State]
+    TMP -. Failure .-> ER
+    IO -. Failure .-> ER
+    RN -. Failure .-> ER
+    ER --> EN
     S --> BT[Save Texture State and Bind Sky Texture]
     BT --> T[Save Depth and Culling State]
     T --> U[Disable Sky Depth Write and Enable Back-face Culling]
@@ -46,7 +80,11 @@ flowchart TD
     GB --> P[Draw Ground and Restore Texture State]
     P --> TL[Set Tree MVP / Normal Matrix / Lighting]
     TL --> TD[Draw Tree Meshes with Depth Testing]
-    TD --> Q[Swap Buffers]
+    TD --> AD{Anchor Debug Enabled?}
+    AD -- No --> Q[Swap Buffers]
+    AD -- Yes --> AM[Draw Anchor Crosses / Normal and Tangent Arrows]
+    AM --> AS[Restore Debug Program / VAO / Line State]
+    AS --> Q
     Q --> R[Poll Events]
     R --> H
     B -. Failure .-> W[Report Error and Clean Up]
@@ -60,14 +98,10 @@ flowchart TD
     W --> Z[End with failure]
     Y --> AA[End]
 
-    R -. Left Button PRESS .-> LP[Double-Click Timing and Distance Test]
-    LP --> DC{Valid Double-Click?}
-    DC -- Yes --> RP[Record Pending Pick and Reset First Click]
-    DC -- No --> FC[Store New First Click Without Changing Texture]
-    RP -. Next Frame .-> H
-    FC -. Next Frame .-> H
-
+    R -. Callbacks .-> REC[Record Keys / Cursor Presses / Focus in Order]
+    REC -. Next Frame .-> EQ
     TS -. Failure .-> W
     TM -. Failure .-> W
     TB -. Failure .-> W
     TA -. Failure .-> W
+    AL -. Invalid .-> W

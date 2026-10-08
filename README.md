@@ -1,6 +1,6 @@
 # Computer Graphics Homework 1
 
-当前状态：Stage 3A。真实天空球、三种草地及双击拾取；Assimp 导入真实无叶树，使用简单棕色光照。尚无芽苞。
+当前状态：Stage 3B 已完成。3B-1 基础验证、3B-2 人工选点与重启验证通过；15 个真实表面锚点（ID 1–15）已持久化。尚无芽苞或动画。
 
 ## 开发环境
 
@@ -48,3 +48,38 @@ Stage 1D 天空图片位于 `assets/textures/sky/sky_panorama.jpg`，来源和 C
 
 Stage 3A 新增 Assimp 6.0.5（本机 Homebrew 安装）；CMake 使用 `find_package(assimp CONFIG REQUIRED)` 和 `assimp::assimp`，不硬编码 include/lib 路径。缺少时使用 `brew install assimp`。
 树文件位于 `assets/models/tree/3d_b2cde0e95ffc42e69389a8e2_1789761101592.glb`，按同一 copy_assets 机制复制。模型来源和 CC0/text-to-3D 说明见 attribution。控制不变；地面拾取仍忽略树遮挡。树内嵌纹理暂不支持，使用统一树皮色。
+
+## 枝条锚点调试
+
+B：开关 Anchor Debug（按下边沿触发）。调试 ON 时左键单击真实树表面新增候选，暂停草地双击；OFF 时标记隐藏且草地双击恢复。右键/WASD/滚轮不变。
+Q / E：当前绿色方向绕蓝色法线旋转 −10° / +10°；F：反向；[ / ]：选择前后锚点（较大的黄色十字）；Backspace：删除当前选中候选；Enter：导出候选到运行副本 `assets/config/anchor_candidates.txt`。
+黄色十字是表面点、蓝箭头是法线、绿箭头是切向提示。初始绿色方向不代表正确的枝条方向，必须人工调整和多角度检查。
+最终配置读取 `assets/config/tree_anchors.txt`。候选导出不会自动覆盖最终配置或源 assets；审核后将导出数据复制为源配置，再构建更新运行副本。数据格式与几何签名见 `assets/config/README.md`。
+
+### 选点和修改点的操作流程
+
+1. 在项目根目录构建并运行程序，按 B 开启调试。按住右键转动视角，用 WASD / 滚轮靠近清晰枝条；不要把草地或天空当作树表面。
+2. 单击枝条表面新增一个候选。黄色十字表示附件位置，蓝箭头是表面法线，绿色箭头是待调整的枝条方向；新点自动成为当前点，黄色十字稍大。终端打印其 ID、三角形和局部坐标。未命中不创建点。
+3. 用 Q / E 每次旋转 −10° / +10°，使绿色箭头沿该枝条朝外端；若朝向相反，按 F。初始箭头只是提示，不能跳过检查。
+4. 重复选点，覆盖左右不同枝条、不同高度、中段与近枝梢，避免基部、交叉处和聚集。建议约 12 个，最终允许 8–15 个。按 Enter 时终端会打印实际 count，以此核对数量。
+5. 修改已有点：用 [ / ] 循环选择，核对终端 ID 和较大的黄色十字，再用 Q / E / F 调整。**再次点击会新增点，不是选择或移动旧点。**
+6. 要修改位置：先选中旧点，Backspace 删除，再单击新的真实表面位置，重新调整方向。删除后不能自动恢复；新点使用新 ID。此工具不支持拖拽 3D 点。
+7. 从正面、侧面、相反侧和近处检查贴附、向外法线、朝枝梢的方向及邻点间距。正常深度测试会遮住背后的标记，需转动相机查看；B 关闭可检查普通场景与草地双击，再开启继续编辑。
+8. 满意后在调试 ON 时按 Enter，查看导出路径和 count。数据只写入 `build/debug/bin/assets/config/anchor_candidates.txt`，**不会自动覆盖最终配置或源文件**。继续修改后必须再按 Enter，否则导出还是旧版本。未导出的修改在退出后丢失。
+9. 审阅后按 ESC 关闭，在项目根目录执行以下命令固化和更新运行副本：
+
+```sh
+cp build/debug/bin/assets/config/anchor_candidates.txt assets/config/tree_anchors.txt
+cmake --build build/debug --parallel
+./build/debug/bin/CGHomework1
+```
+
+10. 重启后先查看 `Anchor configuration validated` 的 count，按 B 显示已保存锚点，重新核对同一位置和方向。仅 Enter 导出而没有固化为 `tree_anchors.txt` 时，重启不会自动恢复候选。
+
+之后继续编辑会先加载最终锚点；导出仍写入候选文件，满意后重复步骤 8–10。若模型、导入标志或几何顺序变化导致 signature mismatch，停止使用旧配置并重新选点/验证，不手工跳过签名检查。
+
+### Stage 3B 清理：输入顺序和安全导出
+
+作者输入在 GLFW 回调中记录到同一有序队列，左键保留当时的逻辑坐标和时间，主循环按收到顺序处理。点击后 Enter 会包含新点；Enter 后点击则先导出旧集合。B 与点击也遵守同一顺序。失焦取消未消费的点击/编辑并清除未完成双击；恢复焦点后只接受新输入。
+Enter 先验证数据，在候选文件同目录创建独占临时文件，完整写入、flush、close 全部成功后才 rename 替换。在当前 macOS 上已验证可安全替换已有文件。导出失败会显示路径和原因，窗口、候选、选中点和模式保留，修正路径/权限等问题后可再次 Enter。
+临时文件清理仅针对本次创建的文件，不先删除旧候选；最终 `tree_anchors.txt` 始终单独保留，固化流程不变。Windows 临时文件创建/已有目的文件替换尚未实测；不支持或失败时没有删除目的文件的回退操作。

@@ -7,6 +7,8 @@
 #include "Ground.h"
 #include "Picking.h"
 #include "Model.h"
+#include "AnchorAuthoring.h"
+#include "AuthoringInput.h"
 #include "SphereMesh.h"
 #include "Texture2D.h"
 
@@ -25,19 +27,13 @@ constexpr float FAR_PLANE = 100.0f;
 constexpr float TREE_TARGET_HEIGHT = 6.0f;
 constexpr float MAX_INTERACTIVE_DELTA_TIME = 0.1f;
 constexpr std::size_t GRASS_TEXTURE_COUNT = 3;
-constexpr double DOUBLE_CLICK_TIME = 0.30;
-constexpr double DOUBLE_CLICK_DISTANCE = 8.0;
 
 struct WindowState {
     glm::ivec2 framebufferSize{0, 0};
     Camera camera;
     std::size_t selectedGrassTexture = 0;
     std::array<bool, GRASS_TEXTURE_COUNT> previousGrassKeyPressed{};
-    bool firstLeftClick = false;
-    double firstClickTime = 0.0;
-    glm::dvec2 firstClickCursor{0.0};
-    bool pendingGroundPick = false;
-    glm::dvec2 pendingCursor{0.0};
+    AuthoringInput authoringInput;
     bool rightDragging = false;
     double previousMouseX = 0.0;
     double previousMouseY = 0.0;
@@ -67,18 +63,20 @@ void mouseButtonCallback(GLFWwindow* window, int button, int action, int)
     } else if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS) {
         glm::dvec2 cursor;
         glfwGetCursorPos(window, &cursor.x, &cursor.y);
-        const double now = glfwGetTime();
-        if (state.firstLeftClick && now - state.firstClickTime <= DOUBLE_CLICK_TIME &&
-            glm::distance(cursor, state.firstClickCursor) <= DOUBLE_CLICK_DISTANCE) {
-            state.pendingGroundPick = true;
-            state.pendingCursor = cursor;
-            // 消耗这两个按下事件，第三次点击不能与第二次重叠配对。
-            state.firstLeftClick = false;
-        } else {
-            state.firstLeftClick = true;
-            state.firstClickTime = now;
-            state.firstClickCursor = cursor;
-        }
+        state.authoringInput.record({AuthoringEvent::Type::LeftPress, cursor, glfwGetTime()});
+    }
+}
+
+void keyCallback(GLFWwindow* window, int key, int, int action, int)
+{
+    if (action != GLFW_PRESS) return; // GLFW_REPEAT 不重复触发编辑。
+    auto& state = *static_cast<WindowState*>(glfwGetWindowUserPointer(window));
+    if (key == GLFW_KEY_B) {
+        state.authoringInput.record({AuthoringEvent::Type::ToggleDebug});
+    } else if (key == GLFW_KEY_Q || key == GLFW_KEY_E || key == GLFW_KEY_F ||
+               key == GLFW_KEY_BACKSPACE || key == GLFW_KEY_ENTER ||
+               key == GLFW_KEY_LEFT_BRACKET || key == GLFW_KEY_RIGHT_BRACKET) {
+        state.authoringInput.record({AuthoringEvent::Type::EditKey, {0,0}, 0, key});
     }
 }
 
@@ -101,12 +99,9 @@ void scrollCallback(GLFWwindow* window, double, double yOffset)
 
 void focusCallback(GLFWwindow* window, int focused)
 {
-    if (!focused) {
-        auto& state = *static_cast<WindowState*>(glfwGetWindowUserPointer(window));
-        state.rightDragging = false;
-        state.firstLeftClick = false;
-        state.pendingGroundPick = false;
-    }
+    auto& state = *static_cast<WindowState*>(glfwGetWindowUserPointer(window));
+    if (!focused) state.rightDragging = false;
+    state.authoringInput.record({focused ? AuthoringEvent::Type::FocusGained : AuthoringEvent::Type::FocusLost});
 }
 
 void processInput(GLFWwindow* window, WindowState& state, float deltaTime)
@@ -135,14 +130,12 @@ void processInput(GLFWwindow* window, WindowState& state, float deltaTime)
     }
 }
 
-void processGroundPick(GLFWwindow* window, WindowState& state,
+void processGroundPick(GLFWwindow* window, WindowState& state, glm::dvec2 cursor,
                        const glm::mat4& projection, const glm::mat4& view)
 {
-    if (!state.pendingGroundPick) return;
-    state.pendingGroundPick = false;
     glm::ivec2 windowSize;
     glfwGetWindowSize(window, &windowSize.x, &windowSize.y);
-    const auto ray = Picking::worldRay(state.pendingCursor, windowSize, projection, view,
+    const auto ray = Picking::worldRay(cursor, windowSize, projection, view,
                                       state.camera.GetPosition());
     const auto hit = ray ? Picking::groundHit(*ray, Ground::HALF_SIZE) : std::nullopt;
     if (hit) {
@@ -208,6 +201,7 @@ int main(int argc, char* argv[])
     glViewport(0, 0, state.framebufferSize.x, state.framebufferSize.y);
     glfwSetFramebufferSizeCallback(window, framebufferSizeCallback);
     glfwSetMouseButtonCallback(window, mouseButtonCallback);
+    glfwSetKeyCallback(window, keyCallback);
     glfwSetCursorPosCallback(window, cursorPositionCallback);
     glfwSetScrollCallback(window, scrollCallback);
     glfwSetWindowFocusCallback(window, focusCallback);
@@ -261,6 +255,7 @@ int main(int argc, char* argv[])
         std::cout << "Tree transform: target height=" << TREE_TARGET_HEIGHT << ", scale=" << treeScale
                   << ", translation=(" << treeTranslation.x << ", " << treeTranslation.y
                   << ", " << treeTranslation.z << ')' << std::endl;
+        AnchorAuthoring anchorAuthoring(tree, treeModel, TREE_TARGET_HEIGHT, assetRoot);
         treeShader.use();
         treeShader.setVec3("barkColor", {0.34f, 0.25f, 0.18f});
         treeShader.setVec3("lightDirection", {-0.5f, -1.0f, -0.3f});
@@ -278,21 +273,31 @@ int main(int argc, char* argv[])
             processInput(window, state, interactiveDeltaTime);
             if (glfwWindowShouldClose(window)) break;
 
-            if (state.framebufferSize.x <= 0 || state.framebufferSize.y <= 0) {
-                state.pendingGroundPick = false;
+            const bool drawable = state.framebufferSize.x > 0 && state.framebufferSize.y > 0;
+            const auto projection = drawable
+                ? glm::perspective(glm::radians(state.camera.GetZoom()),
+                    static_cast<float>(state.framebufferSize.x)/state.framebufferSize.y, NEAR_PLANE, FAR_PLANE)
+                : glm::mat4(1);
+            const auto view = state.camera.GetViewMatrix();
+            // 一条队列：点击、编辑和切换按 GLFW 回调收到的顺序消费。
+            state.authoringInput.consume(
+                [&](glm::dvec2 cursor, bool treePick) {
+                    if (!treePick) { processGroundPick(window,state,cursor,projection,view); return; }
+                    glm::ivec2 size;
+                    glfwGetWindowSize(window,&size.x,&size.y);
+                    const auto ray=Picking::worldRay(cursor,size,projection,view,state.camera.GetPosition());
+                    if (ray) anchorAuthoring.pick(*ray);
+                },
+                [&](int key) { anchorAuthoring.key(key); },
+                [](bool enabled) { std::cout<<"Anchor Debug "<<(enabled?"ON":"OFF")<<std::endl; },
+                drawable);
+            if (!drawable) {
                 glfwWaitEvents();
-                lastTime = glfwGetTime();
+                lastTime=glfwGetTime();
                 continue;
             }
-            glClearColor(0.12f, 0.20f, 0.28f, 1.0f);
-            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-            const float aspect = static_cast<float>(state.framebufferSize.x)
-                                 / static_cast<float>(state.framebufferSize.y);
-            const auto projection = glm::perspective(glm::radians(state.camera.GetZoom()),
-                                                     aspect, NEAR_PLANE, FAR_PLANE);
-            const auto view = state.camera.GetViewMatrix();
-            // 拾取直接复用本帧地面绘制矩阵，不使用去掉平移的 skyView。
-            processGroundPick(window, state, projection, view);
+            glClearColor(0.12f,0.20f,0.28f,1.0f);
+            glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
             // 球体随相机平移：保留旋转，去掉观察矩阵的平移部分。
             const glm::mat4 skyView = glm::mat4(glm::mat3(view));
             skyShader.use();
@@ -346,6 +351,7 @@ int main(int argc, char* argv[])
             treeShader.setMat4("view", view);
             treeShader.setMat4("projection", projection);
             tree.draw();
+            if (state.authoringInput.debugEnabled()) anchorAuthoring.draw(view, projection);
             glfwSwapBuffers(window);
             glfwPollEvents();
         }
