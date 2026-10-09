@@ -36,6 +36,9 @@ struct WindowState {
     std::array<bool, GRASS_TEXTURE_COUNT> previousGrassKeyPressed{};
     AuthoringInput authoringInput;
     bool staticBudsVisible = true;
+    BudAnimation* budAnimation = nullptr;
+    bool animationFocused = true;
+    bool resetAnimationDelta = false;
     bool rightDragging = false;
     double previousMouseX = 0.0;
     double previousMouseY = 0.0;
@@ -73,7 +76,13 @@ void keyCallback(GLFWwindow* window, int key, int, int action, int)
 {
     if (action != GLFW_PRESS) return; // GLFW_REPEAT 不重复触发编辑。
     auto& state = *static_cast<WindowState*>(glfwGetWindowUserPointer(window));
-    if (key == GLFW_KEY_G) {
+    if (key == GLFW_KEY_SPACE || key == GLFW_KEY_R) {
+        if (state.budAnimation) {
+            if (key == GLFW_KEY_R) state.budAnimation->restart();
+            else state.budAnimation->togglePause();
+            state.resetAnimationDelta = true; // 控制事件后的首帧不补算旧时间。
+        }
+    } else if (key == GLFW_KEY_G) {
         state.staticBudsVisible=!state.staticBudsVisible;
         std::cout<<"Static Buds "<<(state.staticBudsVisible?"ON":"OFF")<<std::endl;
     } else if (key == GLFW_KEY_B) {
@@ -106,6 +115,8 @@ void focusCallback(GLFWwindow* window, int focused)
 {
     auto& state = *static_cast<WindowState*>(glfwGetWindowUserPointer(window));
     if (!focused) state.rightDragging = false;
+    state.animationFocused = focused != 0;
+    state.resetAnimationDelta = true;
     state.authoringInput.record({focused ? AuthoringEvent::Type::FocusGained : AuthoringEvent::Type::FocusLost});
 }
 
@@ -263,6 +274,8 @@ int main(int argc, char* argv[])
         const auto persistentAnchors=BudAnchors::load(assetRoot/"config/tree_anchors.txt",tree.surfaceMeshes());
         AnchorAuthoring anchorAuthoring(tree, treeModel, TREE_TARGET_HEIGHT, assetRoot, persistentAnchors);
         BudRenderer buds(persistentAnchors,treeModel,assetRoot/"shaders",15); // 原始 ID 1–15；不跟随作者临时候选。
+        BudAnimation animation;
+        state.budAnimation = &animation;
         treeShader.use();
         treeShader.setVec3("barkColor", {0.34f, 0.25f, 0.18f});
         treeShader.setVec3("lightDirection", {-0.5f, -1.0f, -0.3f});
@@ -281,6 +294,9 @@ int main(int argc, char* argv[])
             if (glfwWindowShouldClose(window)) break;
 
             const bool drawable = state.framebufferSize.x > 0 && state.framebufferSize.y > 0;
+            animation.advance(state.resetAnimationDelta ? 0.0 : static_cast<double>(deltaTime),
+                              state.animationFocused && drawable);
+            state.resetAnimationDelta = false;
             const auto projection = drawable
                 ? glm::perspective(glm::radians(state.camera.GetZoom()),
                     static_cast<float>(state.framebufferSize.x)/state.framebufferSize.y, NEAR_PLANE, FAR_PLANE)
@@ -358,7 +374,7 @@ int main(int argc, char* argv[])
             treeShader.setMat4("view", view);
             treeShader.setMat4("projection", projection);
             tree.draw();
-            if (state.staticBudsVisible) buds.draw(view,projection);
+            if (state.staticBudsVisible) buds.draw(view,projection,animation);
             if (state.authoringInput.debugEnabled()) anchorAuthoring.draw(view, projection);
             glfwSwapBuffers(window);
             glfwPollEvents();
@@ -369,6 +385,7 @@ int main(int argc, char* argv[])
         exitCode = 1;
     }
 
+    state.budAnimation = nullptr;
     glfwDestroyWindow(window);
     glfwTerminate();
     std::cout << "Window closed. GLFW terminated." << std::endl;

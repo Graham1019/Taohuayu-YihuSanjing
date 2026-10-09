@@ -68,6 +68,13 @@ BudRenderer::Instance BudRenderer::place(const BudAnchor& a,const glm::mat4& tre
     const auto normalMatrix=glm::transpose(glm::inverse(glm::mat3(result.model)));
     if (!finiteMatrix(result.model,4)||!finiteMatrix(normalMatrix,3))
         throw std::runtime_error("Non-finite bud model/normal matrix");
+    const auto roll=glm::rotate(glm::mat4(1),glm::radians(result.rollDegrees),glm::vec3(0,1,0));
+    result.finalRotation=glm::normalize(glm::quat_cast(frame*glm::mat3(roll)));
+    const auto initialAxis=unit(0.90f*tangent+0.45f*normal,"initial axis");
+    // 仅向枝条收拢约 22.5 度；以最小轴向旋转保留已有 longitudinal roll。
+    const float openingAngle=std::acos(std::clamp(glm::dot(axis,initialAxis),-1.f,1.f));
+    const auto openingAxis=unit(glm::cross(axis,initialAxis),"opening rotation axis");
+    result.initialRotation=glm::normalize(glm::angleAxis(openingAngle,openingAxis)*result.finalRotation);
     return result;
 }
 BudRenderer::BudRenderer(const std::vector<BudAnchor>& anchors,const glm::mat4& treeModel,
@@ -133,9 +140,43 @@ BudRenderer::BudRenderer(const std::vector<BudAnchor>& anchors,const glm::mat4& 
              <<", min supporting-plane distance="<<minPlaneDistance
              <<" (not a tree collision guarantee)"<<std::endl;
     if (minPlaneDistance<0) std::cout<<"Warning: bud geometry extends behind an anchor tangent plane."<<std::endl;
+    // 初始化时检查相同局部进度的保守样本；不是逐帧树碰撞检测。
+    for(float progress:{0.10f,0.25f,0.50f,0.75f,1.00f}) {
+        std::vector<Bounds> sampleBounds;
+        float supportDistance=std::numeric_limits<float>::max();
+        float maxFinalError=0;
+        for(const auto& b:instances_) {
+            const auto growth=BudAnimation::evaluate({b.id,0,1},progress);
+            const auto pose=BudAnimation::orientedPose(b.model,b.initialRotation,b.finalRotation,growth);
+            const auto& a=*std::find_if(anchors.begin(),anchors.end(),[&](const auto& a){return a.id==b.id;});
+            const auto point=glm::vec3(treeModel*glm::vec4(a.localPosition,1));
+            const auto normal=unit(glm::transpose(glm::inverse(glm::mat3(treeModel)))*a.surfaceNormal,"sample normal");
+            if(!finiteMatrix(pose,4)||!finiteMatrix(glm::transpose(glm::inverse(glm::mat3(pose))),3))
+                throw std::runtime_error("Invalid intermediate bud pose");
+            if(pose[3]!=b.model[3]) throw std::runtime_error("Bud root moved during growth");
+            if(progress==1) for(int c=0;c<4;++c) for(int r=0;r<4;++r)
+                maxFinalError=std::max(maxFinalError,std::abs(pose[c][r]-b.model[c][r]));
+            Bounds box{glm::vec3(std::numeric_limits<float>::max()),glm::vec3(std::numeric_limits<float>::lowest())};
+            for(const auto& v:geometry.vertices) {
+                const auto world=glm::vec3(pose*glm::vec4(v.position,1));
+                box.low=glm::min(box.low,world);box.high=glm::max(box.high,world);
+                supportDistance=std::min(supportDistance,glm::dot(world-point,normal));
+            }
+            sampleBounds.push_back(box);
+        }
+        unsigned overlaps=0;
+        for(std::size_t i=0;i<sampleBounds.size();++i) for(std::size_t j=i+1;j<sampleBounds.size();++j)
+            if(glm::all(glm::lessThanEqual(sampleBounds[i].low,sampleBounds[j].high))&&
+               glm::all(glm::lessThanEqual(sampleBounds[j].low,sampleBounds[i].high))) {
+                ++overlaps;
+                std::cout<<"Growth AABB warning: IDs "<<instances_[i].id<<" / "<<instances_[j].id<<'\n';
+            }
+        std::cout<<"Growth sample: progress="<<progress<<", AABB overlaps="<<overlaps
+                 <<", min supporting-plane distance="<<supportDistance<<", mature matrix error="<<maxFinalError<<'\n';
+    }
     std::cout<<"Static buds: count="<<instances_.size()<<", attachment offset="<<ROOT_OFFSET<<std::endl;
 }
-void BudRenderer::draw(const glm::mat4& view,const glm::mat4& projection) const
+void BudRenderer::draw(const glm::mat4& view,const glm::mat4& projection, const BudAnimation& animation) const
 {
     GLint program,vao,cullMode,frontFace;
     glGetIntegerv(GL_CURRENT_PROGRAM,&program);glGetIntegerv(GL_VERTEX_ARRAY_BINDING,&vao);
@@ -145,7 +186,9 @@ void BudRenderer::draw(const glm::mat4& view,const glm::mat4& projection) const
     shader_.use();shader_.setMat4("view",view);shader_.setMat4("projection",projection);
     shader_.setVec3("lightDirection",{-0.5f,-1.0f,-0.3f});
     for (const auto& b:instances_) {
-        shader_.setMat4("model",b.model);shader_.setFloat("tone",b.tone);mesh_->draw();
+        const auto growth=animation.growth(b.id);
+        if (!growth.visible) continue; // 不把零缩放传入 shader 的 inverse。
+        shader_.setMat4("model",BudAnimation::orientedPose(b.model,b.initialRotation,b.finalRotation,growth));shader_.setFloat("tone",b.tone);mesh_->draw();
     }
     glCullFace(static_cast<GLenum>(cullMode));glFrontFace(static_cast<GLenum>(frontFace));
     if (!culling) glDisable(GL_CULL_FACE);

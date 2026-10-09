@@ -21,8 +21,10 @@ flowchart TD
     BA --> BG[Generate Reusable Bud Geometry]
     BG --> BU[Upload One Bud Mesh]
     BU --> BI[Compute 15 Static Bud Transforms]
-    BI --> H[Calculate Delta Time]
-    H --> I[Process Input and Update Camera]
+    BI --> ANIM[Create Deterministic Schedules / Playing at Time Zero]
+    ANIM --> H[Calculate Delta Time]
+    H --> CLOCK[Advance Playing Clock / Clamp Delta / Skip Inactive Frames / Retain Finished]
+    CLOCK --> I[Process Input and Update Camera]
     I --> GK[Keys 1 / 2 / 3: Detect Press Edges]
     GK --> GS[Update Selected Grass Texture]
     GS --> J{Close requested?}
@@ -85,7 +87,7 @@ flowchart TD
     P --> TL[Set Tree MVP / Normal Matrix / Lighting]
     TL --> TD[Draw Tree Meshes with Depth Testing]
     TD --> BV{Static Buds Visible?}
-    BV -- Yes --> BD[Draw 15 Static Buds / Restore State]
+    BV -- Yes --> BD[Evaluate Progress and Length-Width Curves / Skip Zero Size / Slerp Orientation / Draw Shared Bud Mesh / Restore State]
     BV -- No --> AD{Anchor Debug Enabled?}
     BD --> AD
     AD -- No --> Q[Swap Buffers]
@@ -117,3 +119,6 @@ flowchart TD
     BA -. Invalid .-> W
     BG -. Invalid .-> W
     BU -. Failure .-> W
+
+    R -. SPACE PRESS .-> PAUSE[Pause or Resume Animation]
+    R -. R PRESS .-> REPLAY[Reset Animation Time / Play]

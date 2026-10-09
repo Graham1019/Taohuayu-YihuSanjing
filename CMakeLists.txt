@@ -14,6 +14,7 @@ add_library(glad STATIC third_party/glad/src/glad.c)
 target_include_directories(glad PUBLIC third_party/glad/include)
 
 add_executable(CGHomework1
+    src/BudAnimation.cpp
     src/BudGeometry.cpp
     src/BudRenderer.cpp
     src/CandidateExport.cpp
