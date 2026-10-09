@@ -4,12 +4,9 @@
 #include <algorithm>
 
 AnchorAuthoring::AnchorAuthoring(const Model& tree,const glm::mat4& model,float height,
-                                 const std::filesystem::path& root)
-    :tree_(tree),treeModel_(model),height_(height),exportPath_(root/"config/anchor_candidates.txt"),renderer_(root/"shaders")
+                                 const std::filesystem::path& root,const std::vector<BudAnchor>& initialAnchors)
+    :tree_(tree),treeModel_(model),height_(height),exportPath_(root/"config/anchor_candidates.txt"),anchors_(initialAnchors),renderer_(root/"shaders")
 {
-    const auto path=root/"config/tree_anchors.txt";
-    if (std::filesystem::exists(path)) anchors_=BudAnchors::load(path,tree_.surfaceMeshes());
-    else std::cout<<"No final anchor configuration yet; authoring candidates only."<<std::endl;
     for (const auto& a:anchors_) {nextId_=std::max(nextId_,a.id+1);BudAnchors::print(a);}
     refresh();
 }

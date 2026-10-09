@@ -4,7 +4,7 @@
 class AnchorAuthoring {
 public:
     AnchorAuthoring(const Model& tree, const glm::mat4& treeModel, float height,
-                    const std::filesystem::path& assetRoot);
+                    const std::filesystem::path& assetRoot, const std::vector<BudAnchor>& initialAnchors);
     void pick(const Picking::Ray& ray);
     void key(int key);
     void draw(const glm::mat4& view,const glm::mat4& projection) const;

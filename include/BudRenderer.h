@@ -1,0 +1,23 @@
+#pragma once
+#include "BudAnchor.h"
+#include "Shader.h"
+
+class BudRenderer {
+public:
+    BudRenderer(const std::vector<BudAnchor>& persistentAnchors, const glm::mat4& treeModel,
+                const std::filesystem::path& shaderRoot, std::size_t count);
+    void draw(const glm::mat4& view,const glm::mat4& projection) const;
+    BudRenderer(const BudRenderer&) = delete;
+    BudRenderer& operator=(const BudRenderer&) = delete;
+private:
+    struct Instance {
+        unsigned id;
+        glm::vec3 base,axis;
+        float length,radius,tone,rollDegrees;
+        glm::mat4 model;
+    };
+    static Instance place(const BudAnchor& anchor,const glm::mat4& treeModel);
+    Shader shader_;
+    std::unique_ptr<Mesh> mesh_;
+    std::vector<Instance> instances_;
+};

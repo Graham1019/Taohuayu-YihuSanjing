@@ -337,3 +337,35 @@ B 在队列中的原位置切换，并清除首击状态。失焦取消尚未消
 首轮编译因 focus callback 漏取 WindowState 出现两个未声明错误和一个未用参数警告，补回状态引用后重新编译成功、无警告。正式窗口人工回归确认树与原 15 点不变，B、点击、Q/E/F、[/]、Backspace、Enter、草地双击、数字键、WASD、右键、滚轮、resize、ESC 均无异常。
 保护文件开始记录：tree_anchors.txt 1248 字节，SHA-256 faabfecc3c1f396b3da19c0835a29ad837703a9c66a183adf1e821d4f3232481，ID 1–15，无 ID 18，签名 fb6b52c057cb5717。结束校验已通过：SHA-256 与大小一致，15 个 ID 仍为 1–15，无 ID 18，签名一致；GLB SHA-256 与开始记录一致。正式进程 ESC 退出码 0。原 GLB 不变，未修改树变换、几何、导入标志、方向/法线策略或 Stage 4 功能。
 Windows replacement/临时文件创建尚未实测；rename 错误不使用删除目的文件的回退。flush/close 成功不等同断电持久性，本补丁没有实现 fsync 或故障断电测试。
+
+
+## Stage 4A：静态三维芽苞（两个检查点均已验证）
+
+### 归一化几何
+基部 (0,0,0)，主轴 +Y，尖端 (0.18,1,0)。径向 16 分段、纵向 20 分段，内部 19 圈和两个独立端点，共 306 顶点、1824 索引、608 三角形。端部用三角扇、圈间用双三角形；每条网格边有两邻面，没有重复极点或零面积面。
+径向 profile：r(t)=sin(πt)(1−0.45t)/R，R 为内部采样 profile 的最大值，使最大半径为 1。中心线 x(t)=0.18t²，y(t)=t。只在初始化生成并上传一次；使用原 ModelVertex 与 Mesh，UV 保留 t，Shader 直接从 position.y 取纵向颜色参数。
+法线为实际弯曲三角形 cross(B−A,C−A) 的面积加权累积，再归一化。检查所有索引、有限数据、正面积和朝外 winding；运行绘制显式背面剔除 CCW，并恢复 culling、program、VAO，保持正常深度测试。
+
+### 附件与方向
+已有 BudAnchors::load 只调用一次，验证原 15 个 ID 1–15 及几何签名；作者工具取得独立可编辑副本，静态芽 renderer 仅缓存验证后变换，不读取未验证候选。4A-1 只绘制 ID 1，尚未开始全组尺寸变化。
+P_world=M_tree P_local；N_world=normalize(transpose(inverse(mat3(M_tree)))N_local)，D_world=normalize(mat3(M_tree)D_local)。重新投影 D_tangent=normalize(D_world−dot(D_world,N_world)N_world)，U=normalize(0.65 D_tangent+0.75 N_world)。非法轴或矩阵明确报错，不回退全部 +Y。
+旋转基底按列设置 X=normalize(cross(U,N))、Y=U、Z=normalize(cross(X,U))；接近平行时选不平行世界轴作为 reference。检查单位轴、正交性和 determinant≈+1，无镜像。尺寸为世界单位，M_bud=T(P_world+0.0025N_world) R S(radius,length,radius)，不重复乘 treeModel。
+4A-1 length=0.19、max radius=0.043，根部偏移 0.0025 独立于调试点的 0.009；归一化基部保证未来尺寸变化不会把根移到中点。本阶段不实现动画。
+
+### Shader、生命周期与测试
+GLSL 330 core，p_clip=P V M_bud p；法线矩阵为 transpose(inverse(mat3(M_bud)))，支持非均匀尺寸缩放。纵向深绿到浅绿，使用和树一致的 ambient 0.30 + Lambert 0.70、lightDirection=(−0.5,−1,−0.3)，没有发光或新光照框架。
+复用一个 Mesh；初始化上传后检查 OpenGL 错误，失败时 unique_ptr 释放该 Mesh、异常展开释放 Shader/场景对象，均早于 context 销毁。每帧只设置矩阵和材质后绘制，无逐帧创建资源。
+Debug 配置/编译成功，无警告；临时 CPU 拓扑检查通过 306/1824/608 计数、闭合双邻面、单位法线、基部原点、尖端、无效分段拒绝。实际单芽窗口运行后，用户确认形状、平滑光照、根部贴附、方向、三维体积、遮挡及 G 切换无异常，ESC 正常退出。通过后才进入全组验证。
+开始资源校验匹配：anchor SHA-256 faabfecc3c1f396b3da19c0835a29ad837703a9c66a183adf1e821d4f3232481；GLB SHA-256 f5903cf5409f430b5335e9a1f6e1a4701841217ef633ae1d5c8899aaa2027728。源文件不改动，树变换/导入标志不改动。
+
+
+### 4A-2：全组静态实例与轻微变化
+最终使用原始 ID 1–15，位置／法线／方向仍由原三角形与重心坐标重新求值。每个 ID 经固定整数混合得到不同盐值的有界参数，重启结果一致；没有随机计时或每帧变化。长度基准 0.19，变化 ±8%；最大半径基准 0.043，变化 ±6%；颜色倍率 ±4%，绕主轴角度 ±12°。实际长度范围 [0.175028,0.201085]，半径 [0.0414633,0.0455681]，均为世界单位。
+完整模型矩阵增加绕局部 Y 的静态旋转：M_bud=T(P+εN) R_frame R_Y S。基部仍在原点，旋转与尺寸变化不会改变根部附件。每帧复用同一 GPU 网格绘制 15 次。
+初始化对变换后全部顶点计算世界 AABB；芽间潜在包围盒重叠数 0，最近锚点间距 0.293538。最小支持面有符号距离 0.00249989。支持面检查只能判断该点法线平面一侧，不能证明与其他枝条绝不相交；没有添加完整碰撞系统。
+
+### 实际验证与限制
+用户分别完成 4A-1 单芽和 4A-2 全组人工检查，均回复无异常。全组检查覆盖正面、侧面、相反侧及近处，根部贴枝、方向、形状、遮挡、无明显漂浮／穿枝／芽间重叠，以及 G、B、树点击、Q/E/F、[/]、Backspace、Enter 候选导出。天空、三草地、双击、数字键、WASD、右键、滚轮、resize、ESC 回归确认通过。实际 framebuffer 从 2560×1440 改变，日志记录到 822×1346 等尺寸；进程退出码 0。候选编辑仅影响工作副本，不改变当前静态芽或最终源配置。
+临时隐藏 OpenGL 测试重复构建完整 15 芽，诊断输出完全相同；缺少锚点、无效方向、奇异树矩阵和缺失 shader 均明确拒绝。临时测试替换 GLAD 上传函数指针，用非法 buffer target 实际产生 GL_INVALID_ENUM，初始化捕获错误并释放新 buffers、VAO、program；不是实际显存不足测试，注入没有加入项目。
+源配置仍为 1248 字节、15 个 ID 1–15、无 ID 18，签名 fb6b52c057cb5717。结束校验 SHA-256 与开始一致：faabfecc3c1f396b3da19c0835a29ad837703a9c66a183adf1e821d4f3232481。GLB SHA-256 仍为 f5903cf5409f430b5335e9a1f6e1a4701841217ef633ae1d5c8899aaa2027728。原树变换、几何与 Assimp 导入参数不变。
+仅验证本机 macOS Debug。Windows、Release 尚未验证；无动画、芽鳞细节或完整树碰撞检测。Stage 4B 未开始。

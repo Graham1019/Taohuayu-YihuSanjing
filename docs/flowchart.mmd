@@ -14,10 +14,14 @@ flowchart TD
     TI --> TB[Validate and Build Mesh VAO/VBO/EBO]
     TB --> TA[Compute Tree AABB]
     TA --> TT[Compute Uniform Tree Scene Transform]
-    TT --> AL[Load Final Anchors If Present / Validate Geometry Signature]
+    TT --> AL[Load Required Final Anchors / Validate Geometry Signature]
     AL --> AE[Evaluate Barycentric Surface and Tangent]
     AE --> AR[Create Debug VAO/VBO Once]
-    AR --> H[Calculate Delta Time]
+    AR --> BA[Require Validated Anchor IDs 1-15]
+    BA --> BG[Generate Reusable Bud Geometry]
+    BG --> BU[Upload One Bud Mesh]
+    BU --> BI[Compute 15 Static Bud Transforms]
+    BI --> H[Calculate Delta Time]
     H --> I[Process Input and Update Camera]
     I --> GK[Keys 1 / 2 / 3: Detect Press Edges]
     GK --> GS[Update Selected Grass Texture]
@@ -80,7 +84,10 @@ flowchart TD
     GB --> P[Draw Ground and Restore Texture State]
     P --> TL[Set Tree MVP / Normal Matrix / Lighting]
     TL --> TD[Draw Tree Meshes with Depth Testing]
-    TD --> AD{Anchor Debug Enabled?}
+    TD --> BV{Static Buds Visible?}
+    BV -- Yes --> BD[Draw 15 Static Buds / Restore State]
+    BV -- No --> AD{Anchor Debug Enabled?}
+    BD --> AD
     AD -- No --> Q[Swap Buffers]
     AD -- Yes --> AM[Draw Anchor Crosses / Normal and Tangent Arrows]
     AM --> AS[Restore Debug Program / VAO / Line State]
@@ -105,3 +112,8 @@ flowchart TD
     TB -. Failure .-> W
     TA -. Failure .-> W
     AL -. Invalid .-> W
+
+    R -. G PRESS .-> BTG[Toggle Static Bud Visibility]
+    BA -. Invalid .-> W
+    BG -. Invalid .-> W
+    BU -. Failure .-> W

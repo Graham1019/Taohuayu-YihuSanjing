@@ -9,6 +9,7 @@
 #include "Model.h"
 #include "AnchorAuthoring.h"
 #include "AuthoringInput.h"
+#include "BudRenderer.h"
 #include "SphereMesh.h"
 #include "Texture2D.h"
 
@@ -34,6 +35,7 @@ struct WindowState {
     std::size_t selectedGrassTexture = 0;
     std::array<bool, GRASS_TEXTURE_COUNT> previousGrassKeyPressed{};
     AuthoringInput authoringInput;
+    bool staticBudsVisible = true;
     bool rightDragging = false;
     double previousMouseX = 0.0;
     double previousMouseY = 0.0;
@@ -71,7 +73,10 @@ void keyCallback(GLFWwindow* window, int key, int, int action, int)
 {
     if (action != GLFW_PRESS) return; // GLFW_REPEAT 不重复触发编辑。
     auto& state = *static_cast<WindowState*>(glfwGetWindowUserPointer(window));
-    if (key == GLFW_KEY_B) {
+    if (key == GLFW_KEY_G) {
+        state.staticBudsVisible=!state.staticBudsVisible;
+        std::cout<<"Static Buds "<<(state.staticBudsVisible?"ON":"OFF")<<std::endl;
+    } else if (key == GLFW_KEY_B) {
         state.authoringInput.record({AuthoringEvent::Type::ToggleDebug});
     } else if (key == GLFW_KEY_Q || key == GLFW_KEY_E || key == GLFW_KEY_F ||
                key == GLFW_KEY_BACKSPACE || key == GLFW_KEY_ENTER ||
@@ -255,7 +260,9 @@ int main(int argc, char* argv[])
         std::cout << "Tree transform: target height=" << TREE_TARGET_HEIGHT << ", scale=" << treeScale
                   << ", translation=(" << treeTranslation.x << ", " << treeTranslation.y
                   << ", " << treeTranslation.z << ')' << std::endl;
-        AnchorAuthoring anchorAuthoring(tree, treeModel, TREE_TARGET_HEIGHT, assetRoot);
+        const auto persistentAnchors=BudAnchors::load(assetRoot/"config/tree_anchors.txt",tree.surfaceMeshes());
+        AnchorAuthoring anchorAuthoring(tree, treeModel, TREE_TARGET_HEIGHT, assetRoot, persistentAnchors);
+        BudRenderer buds(persistentAnchors,treeModel,assetRoot/"shaders",15); // 原始 ID 1–15；不跟随作者临时候选。
         treeShader.use();
         treeShader.setVec3("barkColor", {0.34f, 0.25f, 0.18f});
         treeShader.setVec3("lightDirection", {-0.5f, -1.0f, -0.3f});
@@ -351,6 +358,7 @@ int main(int argc, char* argv[])
             treeShader.setMat4("view", view);
             treeShader.setMat4("projection", projection);
             tree.draw();
+            if (state.staticBudsVisible) buds.draw(view,projection);
             if (state.authoringInput.debugEnabled()) anchorAuthoring.draw(view, projection);
             glfwSwapBuffers(window);
             glfwPollEvents();
