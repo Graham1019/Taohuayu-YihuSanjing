@@ -1,5 +1,5 @@
 #pragma once
-#include "Model.h"
+#include "ModelGeometry.h"
 #include "Picking.h"
 #include <optional>
 #include <string>

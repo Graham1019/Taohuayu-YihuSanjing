@@ -3,11 +3,6 @@
 #include <filesystem>
 #include <memory>
 
-struct CpuMesh {
-    std::vector<ModelVertex> vertices;
-    std::vector<GLuint> indices;
-};
-
 class Model {
 public:
     explicit Model(const std::filesystem::path& path);

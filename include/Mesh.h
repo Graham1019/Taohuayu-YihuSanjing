@@ -1,13 +1,8 @@
 #pragma once
 #include <glad/glad.h>
 #include <glm/glm.hpp>
-#include <vector>
+#include "ModelGeometry.h"
 
-struct ModelVertex {
-    glm::vec3 position;
-    glm::vec3 normal;
-    glm::vec2 texCoord;
-};
 class Mesh {
 public:
     Mesh(const std::vector<ModelVertex>& vertices, const std::vector<GLuint>& indices);

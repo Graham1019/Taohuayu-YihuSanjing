@@ -2,16 +2,15 @@
 #include <cstddef>
 #include <limits>
 #include <stdexcept>
+#include <type_traits>
+
+static_assert(std::is_same_v<GLuint, unsigned int> && sizeof(GLuint) == 4);
+static_assert(std::is_same_v<GLsizei, int>);
+static_assert(std::is_same_v<GLsizeiptr, std::ptrdiff_t>);
 
 Mesh::Mesh(const std::vector<ModelVertex>& vertices, const std::vector<GLuint>& indices)
 {
-    if (vertices.empty() || indices.empty() || indices.size() % 3 != 0 ||
-        indices.size() > static_cast<std::size_t>(std::numeric_limits<GLsizei>::max()) ||
-        vertices.size() > static_cast<std::size_t>(std::numeric_limits<GLsizeiptr>::max()) / sizeof(ModelVertex) ||
-        indices.size() > static_cast<std::size_t>(std::numeric_limits<GLsizeiptr>::max()) / sizeof(GLuint))
-        throw std::runtime_error("Invalid or oversized triangle mesh");
-    for (auto index : indices)
-        if (index >= vertices.size()) throw std::runtime_error("Mesh index out of bounds");
+    validateTriangleMesh(vertices, indices);
     indexCount_ = static_cast<GLsizei>(indices.size());
     glGenVertexArrays(1, &vao_);
     glGenBuffers(1, &vbo_);

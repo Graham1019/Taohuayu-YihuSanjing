@@ -1,5 +1,7 @@
 #pragma once
 #include "BudAnchor.h"
+#include "Mesh.h"
+#include <memory>
 #include "Shader.h"
 #include "BudAnimation.h"
 

@@ -1,6 +1,6 @@
 # Stage 5B — 平台、运行依赖与交付验证
 
-当前进度：5B-1评估已完成；5B-2的manifest和CI已准备，本地静态检查通过，真实GitHub Actions仍NOT RUN。下文5B-1描述保留当时的检查范围，5B-2当前结果见末节。
+当前进度：5B-2 已在真实 Windows CI 通过编译和资源完整性验证。5B-3A 的共享 CPU 几何诊断本机已验证，Windows 新诊断尚待提交运行。下文历史检查按当时范围保留；当前结果见末节。
 
 ## Checkpoint 5B-1：平台与依赖评估
 
@@ -15,8 +15,8 @@
 | macOS 链接依赖/架构/最低系统分析 | PASS（本次静态检查） | file、otool -L、otool -l、CMake缓存及导入配置 |
 | macOS 无Homebrew的独立分发包 | BLOCKED（当前产物） | executable仍使用绝对Homebrew dylib路径；依赖尚未捆绑 |
 | macOS ZIP解压运行/干净Mac运行 | NOT TESTED | 5B-3未开始，不能由本机开发环境运行推断 |
-| Windows MSVC x64 编译 | NOT TESTED | 本检查点只有macOS；没有可用的已连接Windows执行环境 |
-| Windows CI | NOT RUN / 已准备 | windows-release.yml已创建并通过本地actionlint；等待用户审阅提交和真实Actions结果 |
+| Windows MSVC x64 编译 | PASS（5B-2） | run 39113639329；本次共享 CPU 拆分后的版本仍待新 CI |
+| Windows CI | PASS（5B-2）／新诊断 NOT RUN | 86ed286 的完整 workflow 成功；5B-3A 待用户提交推送 |
 | Windows Assimp几何签名 | NOT TESTED | 必须真实导入并匹配fb6b52c057cb5717，不能从编译结果推断 |
 | Windows 图形/作者导出/Unicode/解压包 | NOT TESTED | 要求真实Windows运行，不以CI编译替代 |
 | 平台与依赖评估 | COMPLETE | 等待用户批准5B-2，不代表整个Stage5B通过 |
@@ -168,7 +168,7 @@ manifest的overrides固定直接版本，baseline固定默认传递依赖版本�
 checkout固定11d5960a326750d5838078e36cf38b85af677262，upload-artifact固定ea165f8d65b6e75b540449e92b4886f43607fa02，均由官方仓库v4 ref实际核实。工作流不创建提交、不推送、不改仓库设置、不发布GitHub Release，不需要写仓库权限。触发为main push、pull_request及workflow_dispatch，不使用pull_request_target。
 标准vcpkg工具链可能执行自身的app-local复制；本检查点没有新增DLL打包规则，也不据现有产物宣称DLL/许可证闭包完整。最终依赖收集与解压验收留给5B-3。
 
-### Windows CMake命令（CI待执行）
+### Windows CMake命令（5B-2 准备时记录，后续已执行）
 
 以下环境变量在workflow中定义；本机没有执行Windows命令：
 
@@ -198,7 +198,7 @@ Windows GUI、Unicode路径、事务导出替换/失败恢复均NOT TESTED。预
 - git diff --check：PASS。起止权威hash、15个ID、无ID18及签名不变。
 - 未执行完整Windows vcpkg依赖解析/安装、MSVC编译或PowerShell步骤；本地lint通过不替代这些测试。
 
-### 当前状态与停止点
+### 5B-2 准备结束时的历史状态（非当前状态）
 
 CI准备已完成，真实运行NOT RUN；Windows Release compilation: NOT TESTED。5B-2不能在Actions运行前宣称Windows编译通过。等待用户审阅、提交、推送新增manifest/workflow及文档；随后才读取真实Actions日志并做有证据的最小修复。不自动提交/推送、不进入5B-3或5C。
 
@@ -211,4 +211,70 @@ CI准备已完成，真实运行NOT RUN；Windows Release compilation: NOT TESTE
 
 新增精确路径属性 text eol=lf，固定锚点 LF，保留文本 diff；GLB 明确 -text。不改锚点、GLB、期望哈希、模型导入或图形代码。CI 在严格校验之前打印 git ls-files --eol、属性及 core.autocrlf，并直接以二进制比较依据输出 Git blob、源文件和运行副本的 SHA-256、大小、CRLF/LF 数量。Git blob 通过 subprocess 二进制捕获，避免 PowerShell 文本重编码。原有所有严格校验保持不变。
 
-本次补丁尚未在 Windows CI 运行；需人工提交并推送后检查新 revision 的 run，而非仅重跑旧 revision。Windows Release 编译已有真实 PASS；修复后的资源校验仍待 CI。Windows Assimp 实际几何签名、GUI、Unicode 路径及独立发行包仍 NOT TESTED。本次不进入 5B-3。
+换行修复提交前尚待 Windows CI；后续 run 39113639329 已通过 Release 编译和修复后的资源校验。该历史结果不包含后来新增的 CPU 几何诊断；Windows Assimp 实际几何签名、GUI、Unicode 路径及独立发行包仍 NOT TESTED。
+
+
+## Checkpoint 5B-3A：共享 CPU 几何诊断
+
+开始基线 main / 86ed286b1e3b5443805aa8deb4cb48efc6e29505，工作区干净。
+已只读查询 [run 39113639329](https://github.com/Graham1019/CG-Homework1/actions/runs/39113639329) 的实际 jobs：conclusion=success，headSha 与本次基线一致；安装、配置、MSVC Release、资源检查和产物上传均 success。这是 5B-2 结果，不是本次新增诊断结果。
+
+### 设计与行为保持
+
+- ModelGeometry.h 独立定义原 ModelVertex、CpuMesh 及 bounds，不包含 glad/GLFW/OpenGL。索引仍为原 GLuint 实际对应的 unsigned int；Mesh.cpp 静态断言同型、32 位以及 GLsizei/int、GLsizeiptr/ptrdiff_t 对应关系。没有更改浮点精度或索引宽度。
+- 从 Model.cpp 提取完整 CPU 导入到 ModelGeometry.cpp：保持原六项 flags、mesh/vertex/face 遍历顺序、UV/法线验证、AABB 运算、过滤策略和材质诊断。Mesh 的尺寸/索引合法性检查提取为共享函数。没有变换、重排或重新归一化导入数据。
+- Model 取回 CPU 数据后创建原 Mesh GPU 对象，保留单份 CPU 数组。GPU 所有权和上下文内释放规则未改；每帧绘制、芽几何、日程和树变换未改。不是重新加载或复制多套模型。
+- cg_geometry 静态库由共享 importer、原 BudAnchors.cpp、原 CandidateExport.cpp 构成。后两者源码逐字节未变。诊断直接调用正式 geometrySignature/load/evaluate，不另造 FNV 算法，不仅检查 header。
+- FNV 输入仍为有序 mesh/vertex/index 数量、交错 position/normal float bit pattern 和索引，沿用原 32 位 word 的低字节优先处理；UV 不参与。期望签名不变。
+- 诊断以键值式文本输出版本、路径、统计、bounds、实际/期望签名、锚点 IDs 和状态；异常输出理由及 exit_status=1。正常退出 0。默认运行时资产位于相邻 assets，沿用 canonical(argv[0])，仍要求带路径启动；两个显式测试路径模式完全不解析 argv[0]，支持从异目录经 PATH 调用并传入绝对资源路径。不初始化 GLFW、不创建任何窗口或 GPU 对象。
+- CMake 仍为最低 3.20，保留原 copy_assets。两个可执行文件同目录；Windows 多配置目录为 bin/Release。没有引入额外依赖。
+
+### 实际本机构建与结果
+
+```sh
+cmake -S . -B build/debug -DCMAKE_BUILD_TYPE=Debug
+cmake --build build/debug --parallel
+./build/debug/bin/CGHomework1GeometryCheck
+cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release
+cmake --build build/release --parallel
+./build/release/bin/CGHomework1GeometryCheck
+```
+
+首次 Debug 编译发现提取脚本误将 GLsizeiptr 拼为 intptr（两处）；修正为 std::ptrdiff_t 后构建通过。Debug/Release GUI 与诊断目标均成功，无新增编译警告。
+两种配置诊断均 exit=0、Assimp=6.0.5、mesh=1、vertices=28835、indices=120000、triangles=40000。
+min=(-0.455033,-3.62802e-09,-0.277227)，max=(0.4618,1.05237,0.260295)，size=(0.916833,1.05237,0.537522)。实际与期望签名均 fb6b52c057cb5717；15 anchors，IDs 1–15。
+otool -L 确认诊断的直接依赖为实际 Homebrew GLM、Assimp、系统 z/libc++/libSystem，没有 OpenGL、GLFW 或 GLAD。这只是 CPU 工具无图形上下文的证据，不代表独立发行或无 Homebrew 依赖。
+
+```sh
+python3 tests/geometry_check_failures.py build/debug/bin/CGHomework1GeometryCheck assets/models/tree/3d_b2cde0e95ffc42e69389a8e2_1789761101592.glb assets/config/tree_anchors.txt
+python3 tests/geometry_check_failures.py build/release/bin/CGHomework1GeometryCheck assets/models/tree/3d_b2cde0e95ffc42e69389a8e2_1789761101592.glb assets/config/tree_anchors.txt
+./build/release/bin/CGHomework1
+```
+
+Debug/Release 各 14 个 CPU 用例通过：合法输入、缺模型、非法模型、缺配置、非法 schema、非法条目、header 签名不符、mesh 越界、triangle 越界、非法重心权重、数量不符、ID 集合不符、重复 ID、实际导入几何签名不符。失败均有描述性错误且退出 1；合法输入退出 0。最后一项仅修改临时 GLB 中一个位置浮点，真实走同一 Assimp/FNV 路径，不是伪造签名检查。所有畸形输入在 TemporaryDirectory 中，结束清理；原资源保持逐字节一致。
+Release GUI 实际启动，日志模型/anchors/15 buds 正常；用户确认天空、草地、树、生长、B 标记和 G/SPACE/R、双击、相机控制无异常；ESC 退出，进程 exit=0。日志另有 macOS IMK/TSM 系统消息，未导致退出错误。没有本次性能基准，不宣称 FPS 改善；每帧算法和上传行为均未改。
+
+### Windows CI 改动与状态
+
+原 MSVC Release build 默认构建新增诊断；在资源验证后、成功产物上传前运行 CGHomework1GeometryCheck.exe，将输出保存 geometry-check.log 并检查原生退出码。PATH 临时加入同一固定 vcpkg 安装的 x64-windows/bin，以提供实际 Assimp 及传递 DLL；打印目录和 DLL 名。加载器的缺 DLL/错误架构/缺入口/初始化失败状态与签名失败分开报告。此搜索设置只为 CPU 测试，不宣称完成 DLL 闭包或打包。保持 actions 原固定 SHA、contents:read 和安装版本，未做 CI 现代化。
+
+当前 actionlint/YAML 语法检查通过；PowerShell 和新增 MSVC 目标未在本机执行。Windows 新 CPU 检查 **NOT TESTED**，检查点整体尚未 PASS。待用户审阅、提交、推送后取得新 run；若实际签名不符，记录版本/统计/签名并 BLOCKED，不更改期望值、不跳过 anchors。
+
+### 数据保护与停止点
+
+起止权威 SHA-256 保持：
+- tree_anchors.txt：faabfecc3c1f396b3da19c0835a29ad837703a9c66a183adf1e821d4f3232481。
+- GLB：f5903cf5409f430b5335e9a1f6e1a4701841217ef633ae1d5c8899aaa2027728。
+15 个 IDs 1–15、无 ID18、header/计算签名 fb6b52c057cb5717。没有改资源、flags、BudAnchors.cpp、main.cpp、动画或 shader。
+未开始 5B-3B/3C/3D；未创建发行目录或 ZIP，未提交推送。Windows GUI、Unicode、候选导出、独立 DLL 闭包、macOS 独立发行及干净机器验收仍 NOT TESTED。
+
+
+### 5B-3A 局部审查修复与复测
+
+仅修改 GeometryCheck.cpp、geometry_check_failures.py、README.md 与本记录。显式两路径模式直接使用资源参数，不再 canonical(argv[0])；默认模式保留原定位方式，不承诺 PATH 裸名称启动。所有 Python 验收判断改为显式 require/异常，包括 GLB 测试前提和源文件保护，python -O 不会删去检查。README 的 5B-2 编译 PASS 与 5B-3A 新 Windows CPU 检查 NOT TESTED 已分开说明；历史 CI 状态明确标注时间范围。
+
+本次真实执行 Debug/Release 的 configure、build、默认 CPU 诊断，全部通过且无新增编译警告。两配置分别执行普通 Python 与 python -O：四组各 18 个用例通过。保留原 14 项，新增默认模式、异目录 PATH 加两个绝对资源路径、两种非法参数数量。所有成功模式逐项核对 Assimp 6.0.5、1 mesh、28835 vertices、120000 indices、40000 triangles、计算签名 fb6b52c057cb5717、15 anchors 和完整 IDs 1–15。
+
+修复前真实复现 PATH 显式参数模式因 canonical 裸 argv[0] 失败；修复后四组中的同一场景均退出 0。缺失模型、缺失配置及非法参数数量均清楚报错、退出 1。另以 /usr/bin/false 作为测试脚本的故意失败输入，普通和 -O 模式均触发 AssertionError 并非零退出，证明验收守卫有效；不涉及伪造模型或修改资源。
+
+完整构建/复测日志保存在本机临时目录 /private/tmp/cg-3a-cleanup-mcotz6se。权威资源保持预期 SHA-256，原导入组件、主程序、签名/求值、shader 和动画本次未修改。新增 Windows CI 尚未提交执行，Windows 几何/GUI/独立发行包仍 NOT TESTED；本次不运行 GUI、不进入 5B-3B。

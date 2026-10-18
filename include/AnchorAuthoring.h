@@ -1,5 +1,6 @@
 #pragma once
 #include "AnchorDebugRenderer.h"
+#include "Model.h"
 
 class AnchorAuthoring {
 public:

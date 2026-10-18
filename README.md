@@ -1,6 +1,6 @@
 # Computer Graphics Homework 1
 
-当前状态：Stage 1–4B 已完成；Stage 5A 的本机 macOS Release 构建、完整人工回归、性能、失败路径及异目录启动检查均已通过。Stage 5B 正在准备 Windows CI，Stage 5C/5D 尚未开始。
+当前状态：Stage 1–4B 已完成；Stage 5A 的本机 macOS Release 构建、完整人工回归、性能、失败路径及异目录启动检查均已通过。Stage 5B-2 的 Windows Release 编译和资源完整性 CI 已通过；当前 5B-3A 新增 CPU 几何诊断，本机已验证，Windows 几何等待新 CI。Stage 5C/5D 尚未开始。
 
 ## 开发环境
 
@@ -37,7 +37,7 @@ Framebuffer size: 2560 x 1440
 ```
 
 阶段 1B 的 shader 加载和程序启动成功；用户已人工确认地面透视、W/A/S/D、右键拖动及自由鼠标、滚轮、resize 比例与 ESC。Shader 缺失/编译/链接失败均实测明确报错并退出；从其他工作目录启动也能加载资源。GUI 自动化工具无法定位未打包应用，未自动截图。
-Debug 和本机 macOS arm64 Release 已构建运行；详细结果见 docs/stage5a_validation.md。Windows build is designed but not verified.
+Debug 和本机 macOS arm64 Release 已构建运行；详细结果见 docs/stage5a_validation.md。Windows MSVC x64 Release 编译和资源检查已在 run 39113639329 通过；Windows GUI、独立发行包和本次新 CPU 几何检查仍未验证。
 GLAD 来源、生成参数和许可证见 third_party/README.md。
 
 Stage 1C：半径 50、64×32 分段，2145 顶点、12288 索引。球体朝内，绘制时开启背面剔除并关闭深度写入，随后恢复状态绘制地面。天空 view 去掉平移，随相机移动。用户已确认天空内侧、南北极、接缝、地面、相机操作与 resize 正常；进程退出码 0。详见 docs/report_notes.md。
@@ -112,11 +112,25 @@ cmake --build build/release --parallel
 
 ## Stage 5B 平台评估
 
-Stage 5A 已提交；5B-1 评估已完成，5B-2 的固定依赖和 Windows CI 已准备，详见 [验证记录](docs/stage5b_validation.md)。当前 macOS arm64 executable 仍依赖 Homebrew GLFW/GLM/Assimp，executable 和三个 dylib 的最低系统标记均为 macOS 26.0；不能声称支持更早系统或无 Homebrew 的干净 Mac。
-Windows 编译、几何签名、Unicode 路径、运行和解压包均 NOT TESTED；CI 已通过本地静态检查但尚未执行，需用户审阅提交并推送后查看真实结果；5B-3 打包验收尚未开始，不提前声明跨平台交付完成。
+Stage 5A 已提交；5B-1 评估已完成，5B-2 的固定依赖 Windows x64 Release CI 已成功执行，详见 [验证记录](docs/stage5b_validation.md)。当前 macOS arm64 executable 仍依赖 Homebrew GLFW/GLM/Assimp，executable 和三个 dylib 的最低系统标记均为 macOS 26.0；不能声称支持更早系统或无 Homebrew 的干净 Mac。
+Stage 5B-2 的 Windows x64 Release 编译和资源完整性为 PASS（run 39113639329）。Stage 5B-3A 的 macOS Debug/Release CPU 诊断已通过，新增 Windows CPU 诊断尚未在新 CI 执行；Windows 几何签名、GUI、Unicode 路径和独立发行包均 NOT TESTED。尚未开始 5B-3B 打包，不提前声明跨平台交付完成。
 
 
-### Windows Release CI（准备完成，NOT RUN）
+### Windows Release CI（5B-2 已通过；5B-3A 新诊断待执行）
 
 工作流为 `.github/workflows/windows-release.yml`，使用 windows-2022 / VS2022 / MSVC x64，固定 vcpkg commit 与 manifest：GLFW 3.5.1、GLM 1.0.3、Assimp 6.0.5。GLM 按头文件数学接口使用，所选 Windows port 强制静态链接，不要求 GLM DLL。现有 macOS 构建方式不变，未启用 vcpkg toolchain 时仍使用 Homebrew。
-提交并推送后，CI 将安装依赖、configure、Release build、核对 x64 PE 和复制资源，并上传构建产物/日志。预期输出 `build/windows-x64/bin/Release/CGHomework1.exe`；具体命令和固定SHA见 [Stage 5B 记录](docs/stage5b_validation.md)。构建产物不是已验收发行包；CI 不启动 OpenGL，也不计算导入后的 Assimp 几何签名。Windows 图形、几何签名、Unicode 路径和 DLL 分发仍未验证。
+既有 5B-2 CI 已完成安装依赖、configure、Release build、核对 x64 PE 和复制资源，并上传构建产物/日志，生成 `build/windows-x64/bin/Release/CGHomework1.exe`。具体命令和固定 SHA 见 [Stage 5B 记录](docs/stage5b_validation.md)。新增的 5B-3A 工作流将在提交推送后运行 CPU 诊断，实际计算 Assimp 导入几何签名；它不启动 OpenGL。构建产物不是已验收发行包；Windows GUI、几何签名、Unicode 路径和 DLL 独立分发仍未验证。
+
+
+## CPU 几何兼容诊断（5B-3A）
+
+`CGHomework1GeometryCheck` 不创建窗口或 OpenGL 对象，与 GUI 共用 CPU Assimp 导入、原有 FNV-1a 几何签名和锚点求值。构建后执行：
+
+```sh
+./build/debug/bin/CGHomework1GeometryCheck
+./build/release/bin/CGHomework1GeometryCheck
+```
+
+默认读取可执行文件旁的 assets；输出 Assimp 版本、统计、AABB、计算签名、15 个锚点和退出状态。预期签名为 `fb6b52c057cb5717`；不匹配直接失败，不重写配置。也支持两个显式路径参数：`CGHomework1GeometryCheck model.glb anchors.txt`；显式模式不解析 argv[0]，从其他目录经 PATH 调用时可传入两个绝对资源路径。默认无参数模式仍要求带路径启动，不承诺 PATH 裸名称支持。
+临时副本失败测试：`python3 tests/geometry_check_failures.py build/debug/bin/CGHomework1GeometryCheck assets/models/tree/3d_b2cde0e95ffc42e69389a8e2_1789761101592.glb assets/config/tree_anchors.txt`。
+Windows CI 将构建并真实执行该诊断；新 workflow 尚未提交运行，不能将既有编译 PASS 当作几何 PASS。当前未开始依赖打包或 ZIP 生成；详见 `docs/stage5b_validation.md`。

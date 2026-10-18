@@ -169,11 +169,32 @@ jobs:
           if (($ids -join ',') -ne ((1..15) -join ',')) { throw 'Expected anchor IDs 1 through 15.' }
           @'
           BUILD ARTIFACT ONLY - NOT A VERIFIED DISTRIBUTION PACKAGE
-          GUI runtime, Unicode paths, imported geometry signature, dependency packaging and extraction tests are NOT TESTED.
-          Checking the anchor-file header does NOT compute the Assimp geometry signature.
+          GUI runtime, Unicode paths, dependency packaging and extraction tests are NOT TESTED.
+          The separate CGHomework1GeometryCheck step computes the imported signature; see geometry-check.log.
           Runtime DLL deployment and licenses require Checkpoint 5B-3 verification.
           '@ | Set-Content "$output/BUILD_ARTIFACT_README.txt" -Encoding utf8
-          Write-Output 'Build and asset checks passed. Windows GUI and imported geometry remain NOT TESTED.'
+          Write-Output 'Build and asset checks passed. Windows GUI remains NOT TESTED; the CPU geometry check follows.'
+
+      - name: Validate real Assimp geometry and all 15 anchors without OpenGL
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Join-Path $env:GITHUB_WORKSPACE 'build/windows-x64/bin/Release/CGHomework1GeometryCheck.exe'
+          if (-not (Test-Path $exe -PathType Leaf)) { throw "Missing CPU diagnostic: $exe" }
+          # vcpkg app-local deployment may already copy DLLs. Also allow the exact
+          # installed triplet bin directory for this CPU test, not as packaging proof.
+          $dependencyBin = Join-Path $env:CG_VCPKG_INSTALLED 'x64-windows/bin'
+          if (-not (Test-Path $dependencyBin -PathType Container)) { throw "Missing runtime dependency directory: $dependencyBin" }
+          $env:PATH = "$dependencyBin;$env:PATH"
+          Write-Output "CPU diagnostic runtime DLL search addition: $dependencyBin"
+          Get-ChildItem $dependencyBin -Filter '*.dll' | Select-Object Name
+          & $exe 2>&1 | Tee-Object -FilePath build/windows-x64/geometry-check.log
+          $code = $LASTEXITCODE
+          $hex = '0x{0:X8}' -f ($code -band 0xffffffffL)
+          if ($hex -in @('0xC0000135', '0xC000007B', '0xC0000139', '0xC0000142')) {
+            throw "CPU diagnostic loader/DLL failure: $hex. This is not a geometry signature mismatch."
+          }
+          if ($code -ne 0) { throw "CPU geometry/anchor validation failed: exit=$code ($hex); see geometry-check.log." }
+          Write-Output 'Windows CPU geometry and 15 anchors: PASS. GUI and standalone DLL closure remain NOT TESTED.'
 
       - name: Upload successful Release build for inspection
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4, verified upstream ref
