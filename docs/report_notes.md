@@ -411,3 +411,14 @@ t_i=clamp((animationTime−delay_i)/duration_i,0,1)，e_i=t_i²(3−2t_i)。leng
 正式进程 ESC 退出码 0。真实 resize 从 2560×1440 变化到 1420×1442、1844×1460 等比例，最终 2444×1434。GPU 网格仍为一个 306 顶点／1824 索引 Mesh，没有逐帧上传；已有 Shader、BudGeometry、树模型及导入代码不改动。
 两个检查点结束时源锚点 SHA-256 均匹配 faabfecc3c1f396b3da19c0835a29ad837703a9c66a183adf1e821d4f3232481，15 个 ID 1–15，签名 fb6b52c057cb5717；GLB SHA-256 均匹配 f5903cf5409f430b5335e9a1f6e1a4701841217ef633ae1d5c8899aaa2027728。未修改权威配置、树变换或几何，未提升候选。
 限制：碰撞只用五个同局部进度样本的 AABB／支持面诊断加人工观察，不是完整窄相或连续轨迹证明。后台／最小化门控已有 CPU 测试，尚未进行单独人工失焦／调试器暂停专项验证。只验证 macOS Debug，不开始 Windows 移植、Release 打包、叶花或风动画。未执行 git add/commit/push。
+
+
+## Stage 5A：macOS Release 工程验证（2026-10-18）
+目的：验证优化构建、资源和既有交互，保持架构及图形行为。完整需求实现矩阵、逐项人工 PASS/FAIL/NOT TESTED 清单及证据见 stage5a_validation.md；矩阵基于已知任务要求，未找到官方原始任务书，不虚构评分或提交格式。
+基线 main/61f146d、工作区初始干净。独立 build/release 首次配置／全量编译成功，flags=-O3 -DNDEBUG -std=c++17 -arch arm64。性能诊断加入后 Release 与 Debug 重编译均无新增编译警告。环境仍为 CMake4.4.3、Apple clang21.0.0、GLFW3.5.1、GLM1.0.3、Assimp6.0.5，没有升级依赖。
+Release 实际加载天空／三草地／GLB／15锚点／共享芽网格／生长日程，几何统计与签名 fb6b52c057cb5717 均保持。18 个 runtime asset 起止均与 source 字节相同，无多余文件；copy_directory 不负责删除旧文件，打包要用干净 staging，不能携带候选导出。
+新增默认关闭的 --performance，只统计 CPU 帧间隔、不插入 GPU 同步、不改变动画或 VSYNC。30.009 活动秒／3089帧，平均9.715ms、中位8.302ms、P95 16.913ms、平均102.936FPS，完整采样。VSYNC 请求值1；结果包含等待，不能证明 GPU 耗时或极限吞吐。成熟正常场景参考18 draw calls、53218提交三角形（含天空128退化面），不是逐帧实测计数。统计公式：mean=ΣΔt/N，FPS=N/ΣΔt；median为排序中值，P95为nearest-rank第ceil(0.95N)个样本。
+用户完成本次 Release 全部场景／拾取／相机／作者模式／生长控制回归，暂停等待／失焦等待／最小化恢复专项无异常，ESC退出码0。绝对和相对路径均从 /private/tmp 启动，用户分别确认正常并ESC，均退出0；不支持PATH裸名称启动。
+六项临时运行副本错误测试均明确带路径报错、清理并退出1：缺天空、缺草地、缺GLB、缺芽vertex shader、缺最终配置、错误几何签名。错误注入不作用于源资源或正式 runtime，临时文件均恢复并核对；没有进行独立GPU泄漏测量。
+源锚点 SHA-256 始终为 faabfecc3c1f396b3da19c0835a29ad837703a9c66a183adf1e821d4f3232481，GLB始终为 f5903cf5409f430b5335e9a1f6e1a4701841217ef633ae1d5c8899aaa2027728；15个ID1–15、无ID18、签名不改。树/芽几何、导入标志、Shader、treeModel、作者队列和动画公式均未改动。
+Stage5A通过。当前 executable 仍动态依赖 Homebrew GLFW/GLM/Assimp，不是独立发行包。Stage5B/5C/5D未开始；整体 NOT READY，等待用户批准下一检查点。没有提交或推送。

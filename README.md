@@ -1,6 +1,6 @@
 # Computer Graphics Homework 1
 
-当前状态：Stage 4B 自然错峰芽苞生长已完成，4B-1 播放控制与 4B-2 小幅方向展开均通过编译、CPU 测试和人工验证。
+当前状态：Stage 1–4B 已完成；Stage 5A 的本机 macOS Release 构建、完整人工回归、性能、失败路径及异目录启动检查均已通过。Stage 5B–5D 尚未开始。
 
 ## 开发环境
 
@@ -37,7 +37,7 @@ Framebuffer size: 2560 x 1440
 ```
 
 阶段 1B 的 shader 加载和程序启动成功；用户已人工确认地面透视、W/A/S/D、右键拖动及自由鼠标、滚轮、resize 比例与 ESC。Shader 缺失/编译/链接失败均实测明确报错并退出；从其他工作目录启动也能加载资源。GUI 自动化工具无法定位未打包应用，未自动截图。
-仅验证 Debug；Release 尚未验证。Windows build is designed but not verified.
+Debug 和本机 macOS arm64 Release 已构建运行；详细结果见 docs/stage5a_validation.md。Windows build is designed but not verified.
 GLAD 来源、生成参数和许可证见 third_party/README.md。
 
 Stage 1C：半径 50、64×32 分段，2145 顶点、12288 索引。球体朝内，绘制时开启背面剔除并关闭深度写入，随后恢复状态绘制地面。天空 view 去掉平移，随相机移动。用户已确认天空内侧、南北极、接缝、地面、相机操作与 resize 正常；进程退出码 0。详见 docs/report_notes.md。
@@ -84,13 +84,27 @@ cmake --build build/debug --parallel
 Enter 先验证数据，在候选文件同目录创建独占临时文件，完整写入、flush、close 全部成功后才 rename 替换。在当前 macOS 上已验证可安全替换已有文件。导出失败会显示路径和原因，窗口、候选、选中点和模式保留，修正路径/权限等问题后可再次 Enter。
 临时文件清理仅针对本次创建的文件，不先删除旧候选；最终 `tree_anchors.txt` 始终单独保留，固化流程不变。Windows 临时文件创建/已有目的文件替换尚未实测；不支持或失败时没有删除目的文件的回退操作。
 
-## Stage 4A 静态芽苞
+## Stage 4A 静态芽苞（历史阶段，当前已有生长动画）
 
 G：静态芽苞 ON/OFF（默认 ON，按下边沿触发）；B 仍为原锚点调试模式。最终配置的 ID 1–15 各显示一颗静态芽。可用 B 定位，G 比较有芽／无芽；尺寸、色调和绕主轴角度仅有基于 ID 的确定性小幅变化。
-静态芽使用通过签名验证的最终 `tree_anchors.txt`。作者工具持有独立工作副本；点击/调整临时候选不实时改动芽苞。候选须按既有导出、审核、手工提升与重启流程成为权威配置。没有增长计时、延迟、风动、叶或花。
+静态芽使用通过签名验证的最终 `tree_anchors.txt`。作者工具持有独立工作副本；点击/调整临时候选不实时改动芽苞。候选须按既有导出、审核、手工提升与重启流程成为权威配置。Stage 4A 当时没有增长计时；当前 Stage 4B 已实现生长，仍无风动、叶或花。
 
 
 ## Stage 4B-1 生长播放
 启动自动播放 15 芽错峰生长，约 7.374 秒动画时间后保持 Stage 4A 成熟状态。
 SPACE 暂停／继续；完成后 SPACE 不改变成熟状态。R 从零重播并开始播放，在暂停或完成时也可用。G 仅改变可见性，不重置时间；隐藏时仍按播放状态推进。B 和作者工具不变。
 失焦、最小化时暂停时间推进但不改变播放状态；恢复后不补算离开期间的时间。单帧最大推进 0.1 秒，因此系统卡顿可能延长实际播放耗时。生长时由稍贴近枝条的初始方向，以 smoothstep + quaternion slerp 小幅向外展开，成熟姿态和颜色保持 Stage 4A。
+
+
+## macOS Release 与可选性能统计（Stage 5A）
+
+```sh
+cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release
+cmake --build build/release --parallel
+./build/release/bin/CGHomework1
+# 可选：前台采样 30 秒，仅输出一次帧间隔统计
+./build/release/bin/CGHomework1 --performance
+```
+
+统计默认关闭，不修改 VSYNC 或动画。包含 swap/event 等待，排除失焦及零 framebuffer；不是 GPU 耗时或最大 FPS 测试。完整采样及验收清单见 [Stage 5A 验证记录](docs/stage5a_validation.md)。当前 executable 动态依赖本机 Homebrew GLFW/GLM/Assimp，不是可脱离依赖环境的独立发行包。
+构建复制不会清理旧运行资源；作者导出可能留在运行目录中，最终打包必须用干净 staging 并排除候选文件。权威配置维持经验证的 15 个 ID 1–15，删除后新增的其他 ID 不能直接提升替代它们。

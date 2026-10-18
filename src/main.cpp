@@ -12,6 +12,7 @@
 #include "BudRenderer.h"
 #include "SphereMesh.h"
 #include "Texture2D.h"
+#include "PerformanceStats.h"
 
 #include <algorithm>
 #include <array>
@@ -240,6 +241,11 @@ int main(int argc, char* argv[])
         if (argc < 1 || !argv[0] || !*argv[0])
             throw std::runtime_error("Executable path is unavailable");
         // 以带路径的 argv[0] 定位可执行文件；支持相对或绝对启动路径。
+        bool performanceEnabled=false;
+        for(int i=1;i<argc;++i) {
+            if(std::string(argv[i])=="--performance") performanceEnabled=true;
+            else throw std::runtime_error("Unknown argument: "+std::string(argv[i]));
+        }
         const auto executableDirectory = std::filesystem::canonical(argv[0]).parent_path();
         const auto assetRoot = executableDirectory / "assets";
         Shader groundShader(assetRoot / "shaders/ground.vert", assetRoot / "shaders/ground.frag");
@@ -282,11 +288,13 @@ int main(int argc, char* argv[])
         std::cout << "Ground shader loaded. Ground ready." << std::endl;
         std::cout << "Grass texture selected: " << state.selectedGrassTexture + 1 << std::endl;
         const glm::mat4 model(1.0f);
+        PerformanceStats performance(performanceEnabled);
         double lastTime = glfwGetTime();
 
         while (!glfwWindowShouldClose(window)) {
             const double currentTime = glfwGetTime();
-            const float deltaTime = static_cast<float>(currentTime - lastTime);
+            const double rawFrameSeconds = currentTime - lastTime;
+            const float deltaTime = static_cast<float>(rawFrameSeconds);
             lastTime = currentTime;
             // 保留真实帧间隔，仅限制交互步长，避免长暂停后相机突然远移。
             const float interactiveDeltaTime = std::min(deltaTime, MAX_INTERACTIVE_DELTA_TIME);
@@ -294,6 +302,7 @@ int main(int argc, char* argv[])
             if (glfwWindowShouldClose(window)) break;
 
             const bool drawable = state.framebufferSize.x > 0 && state.framebufferSize.y > 0;
+            performance.record(rawFrameSeconds, state.animationFocused && drawable && !state.resetAnimationDelta);
             animation.advance(state.resetAnimationDelta ? 0.0 : static_cast<double>(deltaTime),
                               state.animationFocused && drawable);
             state.resetAnimationDelta = false;
@@ -379,6 +388,7 @@ int main(int argc, char* argv[])
             glfwSwapBuffers(window);
             glfwPollEvents();
         }
+        performance.finish();
         // texture / sphere / ground / shaders 在这里析构，此时 OpenGL 上下文仍有效。
     } catch (const std::exception& error) {
         std::cerr << "Scene initialization/rendering failed: " << error.what() << std::endl;
