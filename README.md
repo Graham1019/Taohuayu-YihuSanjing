@@ -1,6 +1,6 @@
 # Computer Graphics Homework 1
 
-当前状态：Stage 1–4B 已完成；Stage 5A 的本机 macOS Release 构建、完整人工回归、性能、失败路径及异目录启动检查均已通过。Stage 5B–5D 尚未开始。
+当前状态：Stage 1–4B 已完成；Stage 5A 的本机 macOS Release 构建、完整人工回归、性能、失败路径及异目录启动检查均已通过。Stage 5B 正在准备 Windows CI，Stage 5C/5D 尚未开始。
 
 ## 开发环境
 
@@ -108,3 +108,15 @@ cmake --build build/release --parallel
 
 统计默认关闭，不修改 VSYNC 或动画。包含 swap/event 等待，排除失焦及零 framebuffer；不是 GPU 耗时或最大 FPS 测试。完整采样及验收清单见 [Stage 5A 验证记录](docs/stage5a_validation.md)。当前 executable 动态依赖本机 Homebrew GLFW/GLM/Assimp，不是可脱离依赖环境的独立发行包。
 构建复制不会清理旧运行资源；作者导出可能留在运行目录中，最终打包必须用干净 staging 并排除候选文件。权威配置维持经验证的 15 个 ID 1–15，删除后新增的其他 ID 不能直接提升替代它们。
+
+
+## Stage 5B 平台评估
+
+Stage 5A 已提交；5B-1 评估已完成，5B-2 的固定依赖和 Windows CI 已准备，详见 [验证记录](docs/stage5b_validation.md)。当前 macOS arm64 executable 仍依赖 Homebrew GLFW/GLM/Assimp，executable 和三个 dylib 的最低系统标记均为 macOS 26.0；不能声称支持更早系统或无 Homebrew 的干净 Mac。
+Windows 编译、几何签名、Unicode 路径、运行和解压包均 NOT TESTED；CI 已通过本地静态检查但尚未执行，需用户审阅提交并推送后查看真实结果；5B-3 打包验收尚未开始，不提前声明跨平台交付完成。
+
+
+### Windows Release CI（准备完成，NOT RUN）
+
+工作流为 `.github/workflows/windows-release.yml`，使用 windows-2022 / VS2022 / MSVC x64，固定 vcpkg commit 与 manifest：GLFW 3.5.1、GLM 1.0.3、Assimp 6.0.5。GLM 按头文件数学接口使用，所选 Windows port 强制静态链接，不要求 GLM DLL。现有 macOS 构建方式不变，未启用 vcpkg toolchain 时仍使用 Homebrew。
+提交并推送后，CI 将安装依赖、configure、Release build、核对 x64 PE 和复制资源，并上传构建产物/日志。预期输出 `build/windows-x64/bin/Release/CGHomework1.exe`；具体命令和固定SHA见 [Stage 5B 记录](docs/stage5b_validation.md)。构建产物不是已验收发行包；CI 不启动 OpenGL，也不计算导入后的 Assimp 几何签名。Windows 图形、几何签名、Unicode 路径和 DLL 分发仍未验证。
