@@ -93,6 +93,35 @@ jobs:
             2>&1 | Tee-Object -FilePath build/windows-x64/build.log
           if ($LASTEXITCODE -ne 0) { throw 'MSVC Release build failed; see build.log.' }
 
+      - name: Diagnose authoritative asset bytes before verification
+        shell: python
+        run: |
+          import hashlib
+          import pathlib
+          import subprocess
+
+          paths = [
+              "assets/config/tree_anchors.txt",
+              "assets/models/tree/3d_b2cde0e95ffc42e69389a8e2_1789761101592.glb",
+          ]
+          subprocess.run(["git", "ls-files", "--eol", "--", *paths], check=True)
+          subprocess.run(["git", "check-attr", "text", "eol", "--", *paths], check=True)
+          config = subprocess.run(["git", "config", "--show-origin", "--get-all", "core.autocrlf"], check=False)
+          if config.returncode not in (0, 1):
+              raise RuntimeError("Cannot inspect core.autocrlf")
+          for name in paths:
+              # Capture Git blob as bytes, avoiding PowerShell text transcoding.
+              blob = subprocess.check_output(["git", "show", "HEAD:" + name])
+              runtime = pathlib.Path("build/windows-x64/bin/Release") / name
+              for label, data in [
+                  ("Git blob", blob),
+                  ("source", pathlib.Path(name).read_bytes()),
+                  ("runtime", runtime.read_bytes()),
+              ]:
+                  print(f"{name} [{label}] size={len(data)} "
+                        f"SHA256={hashlib.sha256(data).hexdigest()} "
+                        f"CRLF={data.count(bytes([13, 10]))} LF={data.count(bytes([10]))}", flush=True)
+
       - name: Verify x64 executable and copied runtime assets
         run: |
           $ErrorActionPreference = 'Stop'

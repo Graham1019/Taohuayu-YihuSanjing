@@ -201,3 +201,14 @@ Windows GUI、Unicode路径、事务导出替换/失败恢复均NOT TESTED。预
 ### 当前状态与停止点
 
 CI准备已完成，真实运行NOT RUN；Windows Release compilation: NOT TESTED。5B-2不能在Actions运行前宣称Windows编译通过。等待用户审阅、提交、推送新增manifest/workflow及文档；随后才读取真实Actions日志并做有证据的最小修复。不自动提交/推送、不进入5B-3或5C。
+
+
+### 首次 Windows CI 与换行修复（2026-10-18）
+
+真实 run：https://github.com/Graham1019/CG-Homework1/actions/runs/39109743836 。依赖安装、CMake configure、MSVC x64 Release 编译及 EXE 生成通过；资源检查在 `Authoritative asset hash mismatch: config/tree_anchors.txt` 失败。源文件/运行副本一致性检查已先通过，故不是 copy_assets 改写文件；CandidateExport 的 C4996 警告不是失败原因。
+
+原仓库没有 .gitattributes。Git blob 与 macOS 锚点均为 1248 字节、16 个 LF、0 个 CRLF，SHA-256 为 faabfecc3c1f396b3da19c0835a29ad837703a9c66a183adf1e821d4f3232481。在临时目录用 Git core.autocrlf=true 实际检出同一索引文件，得到 1264 字节、16 个 CRLF，SHA-256 dbdaf86e63212457100272331b8ac338f32f27f88d781abdf21945d07a1176a0，复现了 Windows 自动换行转换导致权威哈希变化的机制。原 run 未输出 Windows 原始字节/哈希，不能将此本地复现冒称为直接读取了原 runner 文件。
+
+新增精确路径属性 text eol=lf，固定锚点 LF，保留文本 diff；GLB 明确 -text。不改锚点、GLB、期望哈希、模型导入或图形代码。CI 在严格校验之前打印 git ls-files --eol、属性及 core.autocrlf，并直接以二进制比较依据输出 Git blob、源文件和运行副本的 SHA-256、大小、CRLF/LF 数量。Git blob 通过 subprocess 二进制捕获，避免 PowerShell 文本重编码。原有所有严格校验保持不变。
+
+本次补丁尚未在 Windows CI 运行；需人工提交并推送后检查新 revision 的 run，而非仅重跑旧 revision。Windows Release 编译已有真实 PASS；修复后的资源校验仍待 CI。Windows Assimp 实际几何签名、GUI、Unicode 路径及独立发行包仍 NOT TESTED。本次不进入 5B-3。

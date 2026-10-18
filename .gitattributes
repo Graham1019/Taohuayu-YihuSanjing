@@ -1,0 +1,4 @@
+# Keep checksum-validated anchor data identical on every platform.
+/assets/config/tree_anchors.txt text eol=lf
+# Binary model bytes must never undergo line-ending conversion.
+/assets/models/tree/*.glb -text
