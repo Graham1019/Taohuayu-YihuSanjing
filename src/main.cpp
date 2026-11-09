@@ -87,6 +87,8 @@ void keyCallback(GLFWwindow* window, int key, int, int action, int)
         state.staticBudsVisible=!state.staticBudsVisible;
         std::cout<<"Static Buds "<<(state.staticBudsVisible?"ON":"OFF")<<std::endl;
     } else if (key == GLFW_KEY_B) {
+        std::cout << "Bloom animation is not implemented in M0" << std::endl;
+    } else if (key == GLFW_KEY_H) {
         state.authoringInput.record({AuthoringEvent::Type::ToggleDebug});
     } else if (key == GLFW_KEY_Q || key == GLFW_KEY_E || key == GLFW_KEY_F ||
                key == GLFW_KEY_BACKSPACE || key == GLFW_KEY_ENTER ||
@@ -190,7 +192,7 @@ int main(int argc, char* argv[])
 #endif
 
     GLFWwindow* window = glfwCreateWindow(
-        INITIAL_WINDOW_WIDTH, INITIAL_WINDOW_HEIGHT, "CG Homework 1", nullptr, nullptr);
+        INITIAL_WINDOW_WIDTH, INITIAL_WINDOW_HEIGHT, "CG Homework 2", nullptr, nullptr);
     if (!window) {
         std::cerr << "Failed to create GLFW window\n";
         glfwTerminate();

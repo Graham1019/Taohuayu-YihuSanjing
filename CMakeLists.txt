@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(CGHomework1 LANGUAGES C CXX)
+project(CGHomework2 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -28,7 +28,7 @@ set_target_properties(CGHomework1GeometryCheck PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
 )
 
-add_executable(CGHomework1
+add_executable(CGHomework2
     src/PerformanceStats.cpp
     src/BudAnimation.cpp
     src/BudGeometry.cpp
@@ -46,27 +46,27 @@ add_executable(CGHomework1
     src/Texture2D.cpp
     src/stb_image_impl.cpp
 )
-target_include_directories(CGHomework1 PRIVATE include)
-target_include_directories(CGHomework1 SYSTEM PRIVATE third_party/stb)
+target_include_directories(CGHomework2 PRIVATE include)
+target_include_directories(CGHomework2 SYSTEM PRIVATE third_party/stb)
 
 # 每次构建都复制资源，不依赖可执行文件是否重新链接。
 add_custom_target(copy_assets
     COMMAND ${CMAKE_COMMAND} -E copy_directory
         "${CMAKE_SOURCE_DIR}/assets"
-        "$<TARGET_FILE_DIR:CGHomework1>/assets"
+        "$<TARGET_FILE_DIR:CGHomework2>/assets"
     VERBATIM
 )
-add_dependencies(CGHomework1 copy_assets)
+add_dependencies(CGHomework2 copy_assets)
 add_dependencies(CGHomework1GeometryCheck copy_assets)
-target_compile_definitions(CGHomework1 PRIVATE GLFW_INCLUDE_NONE)
-target_link_libraries(CGHomework1 PRIVATE glad glfw glm::glm OpenGL::GL cg_geometry)
-set_target_properties(CGHomework1 PROPERTIES
+target_compile_definitions(CGHomework2 PRIVATE GLFW_INCLUDE_NONE)
+target_link_libraries(CGHomework2 PRIVATE glad glfw glm::glm OpenGL::GL cg_geometry)
+set_target_properties(CGHomework2 PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
 )
 if(APPLE)
-    target_compile_definitions(CGHomework1 PRIVATE GL_SILENCE_DEPRECATION)
+    target_compile_definitions(CGHomework2 PRIVATE GL_SILENCE_DEPRECATION)
 endif()
-foreach(target CGHomework1 cg_geometry CGHomework1GeometryCheck)
+foreach(target CGHomework2 cg_geometry CGHomework1GeometryCheck)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4)
     else()
