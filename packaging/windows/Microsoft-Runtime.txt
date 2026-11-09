@@ -1,0 +1,20 @@
+Microsoft Visual C++ Runtime - internal candidate notice
+
+The unmodified x64 msvcp140.dll, vcruntime140.dll and vcruntime140_1.dll originate
+from the Microsoft Visual Studio 2022 installation's VC/Redist/MSVC directory.
+Copyright Microsoft Corporation. These files retain their Microsoft signatures.
+They are not copied from System32. Windows OS DLLs and API-set stubs are excluded.
+Windows 10/11 supply the Universal CRT as an OS component.
+
+Microsoft permits local deployment of eligible Redistributable files, subject
+to the applicable Visual Studio license terms and valid license eligibility.
+The project owner's eligibility has NOT been confirmed. This internal candidate
+must not be treated as approval for public distribution. No rights beyond the
+applicable Microsoft terms are granted by this notice.
+
+Official references:
+https://learn.microsoft.com/en-us/visualstudio/releases/2022/redistribution
+https://learn.microsoft.com/en-us/cpp/windows/determining-which-dlls-to-redistribute
+https://visualstudio.microsoft.com/license-terms/
+
+App-local runtimes require the package maintainer to deliver servicing updates.
