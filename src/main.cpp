@@ -4,7 +4,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include "Shader.h"
 #include "Camera.h"
-#include "Ground.h"
+#include "Terrain.h"
 #include "Picking.h"
 #include "Model.h"
 #include "AnchorAuthoring.h"
@@ -25,7 +25,7 @@ namespace {
 constexpr int INITIAL_WINDOW_WIDTH = 1280;
 constexpr int INITIAL_WINDOW_HEIGHT = 720;
 constexpr float NEAR_PLANE = 0.1f;
-constexpr float FAR_PLANE = 100.0f;
+constexpr float FAR_PLANE = 450.0f;
 constexpr float TREE_TARGET_HEIGHT = 6.0f;
 constexpr float MAX_INTERACTIVE_DELTA_TIME = 0.1f;
 constexpr std::size_t GRASS_TEXTURE_COUNT = 3;
@@ -150,16 +150,16 @@ void processInput(GLFWwindow* window, WindowState& state, float deltaTime)
 }
 
 void processGroundPick(GLFWwindow* window, WindowState& state, glm::dvec2 cursor,
-                       const glm::mat4& projection, const glm::mat4& view)
+                       const glm::mat4& projection, const glm::mat4& view, const TerrainMesh& terrainMesh)
 {
     glm::ivec2 windowSize;
     glfwGetWindowSize(window, &windowSize.x, &windowSize.y);
     const auto ray = Picking::worldRay(cursor, windowSize, projection, view,
                                       state.camera.GetPosition());
-    const auto hit = ray ? Picking::groundHit(*ray, Ground::HALF_SIZE) : std::nullopt;
+    const auto hit = ray ? terrainMesh.rayHit(ray->origin, ray->direction) : std::nullopt;
     if (hit) {
         state.selectedGrassTexture = (state.selectedGrassTexture + 1) % GRASS_TEXTURE_COUNT;
-        std::cout << "Ground double-click hit: (" << hit->x << ", 0, " << hit->z
+        std::cout << "Ground double-click hit: (" << hit->x << ", " << hit->y << ", " << hit->z
                   << "), grass texture: " << state.selectedGrassTexture + 1 << std::endl;
     } else {
         std::cout << "Ground double-click missed." << std::endl;
@@ -264,15 +264,17 @@ int main(int argc, char* argv[])
         groundShader.use();
         groundShader.setInt("groundTexture", 0);
         SphereMesh skySphere;
-        Ground ground;
+        const HeightField heightField;
+        const TerrainMesh terrainMesh(heightField);
+        Terrain ground(terrainMesh);
         Shader treeShader(assetRoot / "shaders/tree.vert", assetRoot / "shaders/tree.frag");
         Model tree(assetRoot / "models/tree/3d_b2cde0e95ffc42e69389a8e2_1789761101592.glb");
         const float treeScale = TREE_TARGET_HEIGHT / tree.size().y;
         const auto treeMin = tree.boundsMin();
         const auto treeMax = tree.boundsMax();
-        // M=T*S：缩放后水平居中，AABB 底部落在 y=0；不修改导入顶点。
+        // M=T*S：缩放后水平居中，AABB 底部落在 heightAt(0,0)；不修改导入顶点。
         const glm::vec3 treeTranslation(-treeScale * (treeMin.x + treeMax.x) * 0.5f,
-                                       -treeScale * treeMin.y,
+                                       heightField.heightAt(0, 0).value() - treeScale * treeMin.y,
                                        -treeScale * (treeMin.z + treeMax.z) * 0.5f);
         const auto treeModel = glm::translate(glm::mat4(1), treeTranslation)
                              * glm::scale(glm::mat4(1), glm::vec3(treeScale));
@@ -316,7 +318,7 @@ int main(int argc, char* argv[])
             // 一条队列：点击、编辑和切换按 GLFW 回调收到的顺序消费。
             state.authoringInput.consume(
                 [&](glm::dvec2 cursor, bool treePick) {
-                    if (!treePick) { processGroundPick(window,state,cursor,projection,view); return; }
+                    if (!treePick) { processGroundPick(window,state,cursor,projection,view,terrainMesh); return; }
                     glm::ivec2 size;
                     glfwGetWindowSize(window,&size.x,&size.y);
                     const auto ray=Picking::worldRay(cursor,size,projection,view,state.camera.GetPosition());

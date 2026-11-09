@@ -34,6 +34,6 @@ void PerformanceStats::finish()
        <<", p95 ms="<<1000*frames_[p95]<<", average FPS="<<n/elapsed_
        <<", complete="<<(elapsed_>=30.0?"yes":"no")<<'\n';
     out<<"Performance limits: CPU frame intervals include swap/event/VSYNC waits; not GPU-only time or maximum throughput.\n"
-       <<"Mature normal scene reference: approximately 18 draw calls, 53218 submitted triangles (128 sky degenerates); debug markers excluded.\n";
+       <<"Mature normal scene reference: approximately 18 draw calls, 184288 submitted triangles (128 sky degenerates); debug markers excluded.\n";
     std::cout<<out.str();
 }

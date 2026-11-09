@@ -1,6 +1,6 @@
 # Computer Graphics Homework 2
 
-当前 Milestone：**M0 — Project Bootstrap & Baseline Preservation**。
+当前 Milestone：**M1 — Procedural Terrain and Heightfield Generation**。
 继承 [CG-Homework1](https://github.com/Graham1019/CG-Homework1) main `9df95ee153e00e93e3a2782836ef9a90ddd06a1a`，在 `feat/homework2` 继续开发，不合并 main。
 原始 README 逐字节保留在 [HW1 历史说明](README_HW1.md)，其中旧程序名、B 键及阶段状态仅适用于历史版本。
 
@@ -8,7 +8,7 @@
 
 保留天空球、三种草地纹理和双击切换、树木模型、15 个权威枝条锚点、芽苞错峰自动生长、相机和锚点作者工具。
 M0 仅迁移工程身份、预留输入、冻结资产并执行回归。**B 只是未来开花接口，目前没有实现 HW2 开花要求。**
-程序化丘陵、桃花、树叶、开花状态机、树林、风场、粒子和独立发行包均尚未实现。
+M1 已实现程序化丘陵、平缓种植区、真实地形高度查询和双击拾取；算法见 [M1 设计](docs/hw2/m1_terrain_design.md)，验收见 [M1 验证](docs/hw2/m1_validation.md)。桃花、树叶、开花状态机、树林、风场、粒子和独立发行包尚未实现。
 
 ## 依赖与构建
 

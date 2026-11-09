@@ -28,6 +28,15 @@ set_target_properties(CGHomework1GeometryCheck PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
 )
 
+add_library(cg_terrain STATIC src/HeightField.cpp src/TerrainMesh.cpp)
+target_include_directories(cg_terrain PUBLIC include)
+target_link_libraries(cg_terrain PUBLIC glm::glm)
+add_executable(CGHomework2TerrainCheck tests/terrain_check.cpp)
+target_link_libraries(CGHomework2TerrainCheck PRIVATE cg_terrain)
+set_target_properties(CGHomework2TerrainCheck PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+enable_testing()
+add_test(NAME TerrainCheck COMMAND CGHomework2TerrainCheck)
+
 add_executable(CGHomework2
     src/PerformanceStats.cpp
     src/BudAnimation.cpp
@@ -41,7 +50,7 @@ add_executable(CGHomework2
     src/Shader.cpp
     src/Camera.cpp
     src/Picking.cpp
-    src/Ground.cpp
+    src/Terrain.cpp
     src/SphereMesh.cpp
     src/Texture2D.cpp
     src/stb_image_impl.cpp
@@ -59,14 +68,14 @@ add_custom_target(copy_assets
 add_dependencies(CGHomework2 copy_assets)
 add_dependencies(CGHomework1GeometryCheck copy_assets)
 target_compile_definitions(CGHomework2 PRIVATE GLFW_INCLUDE_NONE)
-target_link_libraries(CGHomework2 PRIVATE glad glfw glm::glm OpenGL::GL cg_geometry)
+target_link_libraries(CGHomework2 PRIVATE glad glfw glm::glm OpenGL::GL cg_geometry cg_terrain)
 set_target_properties(CGHomework2 PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
 )
 if(APPLE)
     target_compile_definitions(CGHomework2 PRIVATE GL_SILENCE_DEPRECATION)
 endif()
-foreach(target CGHomework2 cg_geometry CGHomework1GeometryCheck)
+foreach(target CGHomework2 cg_geometry CGHomework1GeometryCheck cg_terrain CGHomework2TerrainCheck)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4)
     else()
