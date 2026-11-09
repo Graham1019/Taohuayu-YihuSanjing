@@ -1,7 +1,7 @@
 # Computer Graphics Homework 2
 
-当前 Milestone：**M1 — Procedural Terrain and Heightfield Generation**。
-继承 [CG-Homework1](https://github.com/Graham1019/CG-Homework1) main `9df95ee153e00e93e3a2782836ef9a90ddd06a1a`，在 `feat/homework2` 继续开发，不合并 main。
+当前 Milestone：**M2 — Terrain Materials, Lighting & Sky Integration**。
+继承 [CG-Homework1](https://github.com/Graham1019/CG-Homework1) main `9df95ee153e00e93e3a2782836ef9a90ddd06a1a`，在 `feat/hw2-m2-terrain-materials` 继承 M1 开发，不合并 main。
 原始 README 逐字节保留在 [HW1 历史说明](README_HW1.md)，其中旧程序名、B 键及阶段状态仅适用于历史版本。
 
 ## 已实现与边界
@@ -9,6 +9,8 @@
 保留天空球、三种草地纹理和双击切换、树木模型、15 个权威枝条锚点、芽苞错峰自动生长、相机和锚点作者工具。
 M0 仅迁移工程身份、预留输入、冻结资产并执行回归。**B 只是未来开花接口，目前没有实现 HW2 开花要求。**
 M1 已实现程序化丘陵、平缓种植区、真实地形高度查询和双击拾取；算法见 [M1 设计](docs/hw2/m1_terrain_design.md)，验收见 [M1 验证](docs/hw2/m1_validation.md)。桃花、树叶、开花状态机、树林、风场、粒子和独立发行包尚未实现。
+
+M2 增加高度／坡度平滑材质混合和与树木同方向的 Lambert 光照。1/2/3 与草地双击选择**基础草地层**；种植区完整显示选中纹理，高山和陡坡逐渐过渡为固定的丘陵植被与稀疏草土层。天空沿用原全景球。见 [M2 设计](docs/hw2/m2_material_lighting_design.md) 与 [M2 验证](docs/hw2/m2_validation.md)。
 
 ## 依赖与构建
 
@@ -65,7 +67,7 @@ B/H/G/SPACE/R 和作者编辑仅处理 GLFW_PRESS，不处理 GLFW_REPEAT。
 
 `assets/shaders/` 保存原始 shaders，`textures/` 保存天空与草地，`models/tree/` 保存原 GLB，`config/tree_anchors.txt` 保存权威 15 锚点。来源见 [素材说明](assets/ATTRIBUTION.md)。每次构建复制 assets 到两个 executable 共用的 bin/assets（Windows 为 bin/Release/assets）；不会清理旧候选，打包应使用干净 staging。
 
-本次 macOS Debug/Release 构建、CPU 回归、Release GUI 人工验收通过。Windows M0 CI 提交前 NOT RUN；本地 YAML 解析通过不代表 MSVC 或 Windows GUI 通过。CI 路径更新为 `build/windows-x64/bin/Release/CGHomework2.exe`，诊断仍为 `CGHomework1GeometryCheck.exe`。Windows GUI、Unicode 路径和独立依赖闭包尚待验证。CI 实时结果以 PR Checks 为准。
+M2 macOS Debug/Release 构建、CPU 回归、Release GUI 用户人工验收通过；截图待补，具体证据见 M2 验证文档。Windows M0 CI 提交前 NOT RUN；本地 YAML 解析通过不代表 MSVC 或 Windows GUI 通过。CI 路径更新为 `build/windows-x64/bin/Release/CGHomework2.exe`，诊断仍为 `CGHomework1GeometryCheck.exe`。Windows GUI、Unicode 路径和独立依赖闭包尚待验证。CI 实时结果以 PR Checks 为准。
 
 ## 文档索引
 

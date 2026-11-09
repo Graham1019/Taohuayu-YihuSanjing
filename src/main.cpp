@@ -29,6 +29,7 @@ constexpr float FAR_PLANE = 450.0f;
 constexpr float TREE_TARGET_HEIGHT = 6.0f;
 constexpr float MAX_INTERACTIVE_DELTA_TIME = 0.1f;
 constexpr std::size_t GRASS_TEXTURE_COUNT = 3;
+const glm::vec3 SCENE_LIGHT_DIRECTION{-0.5f, -1.0f, -0.3f};
 
 struct WindowState {
     glm::ivec2 framebufferSize{0, 0};
@@ -263,6 +264,9 @@ int main(int argc, char* argv[])
         };
         groundShader.use();
         groundShader.setInt("groundTexture", 0);
+        groundShader.setInt("hillTexture", 1);
+        groundShader.setInt("sparseTexture", 2);
+        groundShader.setVec3("lightDirection", SCENE_LIGHT_DIRECTION);
         SphereMesh skySphere;
         const HeightField heightField;
         const TerrainMesh terrainMesh(heightField);
@@ -288,7 +292,7 @@ int main(int argc, char* argv[])
         state.budAnimation = &animation;
         treeShader.use();
         treeShader.setVec3("barkColor", {0.34f, 0.25f, 0.18f});
-        treeShader.setVec3("lightDirection", {-0.5f, -1.0f, -0.3f});
+        treeShader.setVec3("lightDirection", SCENE_LIGHT_DIRECTION);
         std::cout << "Ground shader loaded. Ground ready." << std::endl;
         std::cout << "Grass texture selected: " << state.selectedGrassTexture + 1 << std::endl;
         const glm::mat4 model(1.0f);
@@ -372,15 +376,22 @@ int main(int argc, char* argv[])
             groundShader.setMat4("model", model);
             groundShader.setMat4("view", view);
             groundShader.setMat4("projection", projection);
-            // 与天空一致：地面使用单元 0，绘制后恢复绑定及活动单元。
+            // Ground owns units 0/1/2 only during this draw; restore every binding.
             GLint groundPreviousActiveTexture = GL_TEXTURE0;
-            GLint groundPreviousTextureBinding = 0;
+            std::array<GLint, 3> groundPreviousBindings{};
             glGetIntegerv(GL_ACTIVE_TEXTURE, &groundPreviousActiveTexture);
-            glActiveTexture(GL_TEXTURE0);
-            glGetIntegerv(GL_TEXTURE_BINDING_2D, &groundPreviousTextureBinding);
+            for (unsigned int unit = 0; unit < groundPreviousBindings.size(); ++unit) {
+                glActiveTexture(GL_TEXTURE0 + unit);
+                glGetIntegerv(GL_TEXTURE_BINDING_2D, &groundPreviousBindings[unit]);
+            }
             grassTextures[state.selectedGrassTexture].bind(0);
+            grassTextures[0].bind(1); // Leafy Grass: darker hill vegetation.
+            grassTextures[1].bind(2); // Sparse Grass: exposed soil / high slopes.
             ground.draw();
-            glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(groundPreviousTextureBinding));
+            for (unsigned int unit = 0; unit < groundPreviousBindings.size(); ++unit) {
+                glActiveTexture(GL_TEXTURE0 + unit);
+                glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(groundPreviousBindings[unit]));
+            }
             glActiveTexture(static_cast<GLenum>(groundPreviousActiveTexture));
             treeShader.use();
             treeShader.setMat4("model", treeModel);

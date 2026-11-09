@@ -82,3 +82,18 @@ foreach(target CGHomework2 cg_geometry CGHomework1GeometryCheck cg_terrain CGHom
         target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
     endif()
 endforeach()
+
+# Compile the exact GLSL weight function as CPU GLM math for regression checks.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS assets/shaders/ground.frag)
+file(READ "${CMAKE_SOURCE_DIR}/assets/shaders/ground.frag" ground_fragment)
+string(REGEX MATCH "vec3 terrainWeights[^}]+}" material_weights "${ground_fragment}")
+if(NOT material_weights)
+    message(FATAL_ERROR "Cannot extract terrainWeights from ground.frag")
+endif()
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/TerrainWeights.generated.h"
+    "#include <glm/glm.hpp>\nusing glm::vec3; using glm::clamp; using glm::smoothstep;\n${material_weights}\n")
+add_executable(CGHomework2MaterialCheck tests/material_check.cpp)
+target_include_directories(CGHomework2MaterialCheck PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+target_link_libraries(CGHomework2MaterialCheck PRIVATE cg_terrain)
+set_target_properties(CGHomework2MaterialCheck PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+add_test(NAME MaterialCheck COMMAND CGHomework2MaterialCheck)
