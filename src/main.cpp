@@ -10,6 +10,8 @@
 #include "AnchorAuthoring.h"
 #include "AuthoringInput.h"
 #include "BudRenderer.h"
+#include "FlowerRenderer.h"
+#include <fstream>
 #include "SphereMesh.h"
 #include "Texture2D.h"
 #include "PerformanceStats.h"
@@ -38,6 +40,7 @@ struct WindowState {
     std::array<bool, GRASS_TEXTURE_COUNT> previousGrassKeyPressed{};
     AuthoringInput authoringInput;
     bool staticBudsVisible = true;
+    bool flowerPreview = false;
     BudAnimation* budAnimation = nullptr;
     bool animationFocused = true;
     bool resetAnimationDelta = false;
@@ -87,8 +90,11 @@ void keyCallback(GLFWwindow* window, int key, int, int action, int)
     } else if (key == GLFW_KEY_G) {
         state.staticBudsVisible=!state.staticBudsVisible;
         std::cout<<"Static Buds "<<(state.staticBudsVisible?"ON":"OFF")<<std::endl;
+    } else if (key == GLFW_KEY_P) {
+        state.flowerPreview=!state.flowerPreview;
+        std::cout<<"M3 static flower preview "<<(state.flowerPreview?"ON":"OFF")<<std::endl;
     } else if (key == GLFW_KEY_B) {
-        std::cout << "Bloom animation is not implemented in M0" << std::endl;
+        std::cout << "Bloom animation is reserved for M4" << std::endl;
     } else if (key == GLFW_KEY_H) {
         state.authoringInput.record({AuthoringEvent::Type::ToggleDebug});
     } else if (key == GLFW_KEY_Q || key == GLFW_KEY_E || key == GLFW_KEY_F ||
@@ -245,10 +251,17 @@ int main(int argc, char* argv[])
             throw std::runtime_error("Executable path is unavailable");
         // 以带路径的 argv[0] 定位可执行文件；支持相对或绝对启动路径。
         bool performanceEnabled=false;
+        std::string m3View, capturePath;
+        double previewSeconds=0;
         for(int i=1;i<argc;++i) {
             if(std::string(argv[i])=="--performance") performanceEnabled=true;
+            else if(std::string(argv[i])=="--m3-view" && i+1<argc) m3View=argv[++i];
+            else if(std::string(argv[i])=="--m3-capture" && i+1<argc) capturePath=argv[++i];
+            else if(std::string(argv[i])=="--m3-seconds" && i+1<argc) previewSeconds=std::stod(argv[++i]);
             else throw std::runtime_error("Unknown argument: "+std::string(argv[i]));
         }
+        if(!m3View.empty() && m3View!="front" && m3View!="side" && m3View!="leaf" && m3View!="scene") throw std::runtime_error("Invalid M3 view");
+        state.flowerPreview=!m3View.empty();
         const auto executableDirectory = std::filesystem::canonical(argv[0]).parent_path();
         const auto assetRoot = executableDirectory / "assets";
         Shader groundShader(assetRoot / "shaders/ground.vert", assetRoot / "shaders/ground.frag");
@@ -288,6 +301,7 @@ int main(int argc, char* argv[])
         const auto persistentAnchors=BudAnchors::load(assetRoot/"config/tree_anchors.txt",tree.surfaceMeshes());
         AnchorAuthoring anchorAuthoring(tree, treeModel, TREE_TARGET_HEIGHT, assetRoot, persistentAnchors);
         BudRenderer buds(persistentAnchors,treeModel,assetRoot/"shaders",15); // 原始 ID 1–15；不跟随作者临时候选。
+        FlowerRenderer flowers(assetRoot/"shaders");
         BudAnimation animation;
         state.budAnimation = &animation;
         treeShader.use();
@@ -298,6 +312,8 @@ int main(int argc, char* argv[])
         const glm::mat4 model(1.0f);
         PerformanceStats performance(performanceEnabled);
         double lastTime = glfwGetTime();
+        const double previewStart=lastTime;
+        unsigned previewFrames=0;
 
         while (!glfwWindowShouldClose(window)) {
             const double currentTime = glfwGetTime();
@@ -318,7 +334,16 @@ int main(int argc, char* argv[])
                 ? glm::perspective(glm::radians(state.camera.GetZoom()),
                     static_cast<float>(state.framebufferSize.x)/state.framebufferSize.y, NEAR_PLANE, FAR_PLANE)
                 : glm::mat4(1);
-            const auto view = state.camera.GetViewMatrix();
+            auto view = state.camera.GetViewMatrix();
+            if(m3View=="scene") view=glm::lookAt(glm::vec3(8,5,13),glm::vec3(0,3,0),glm::vec3(0,1,0));
+            if(!m3View.empty() && m3View!="scene") {
+                const auto f=placeFlower(persistentAnchors.front(),treeModel);
+                const glm::vec3 targetLocal=m3View=="leaf"?glm::vec3(f.leaf*glm::vec4(0,0,.5,1)):glm::vec3(0,.012f,0);
+                const glm::vec3 eyeOffset=m3View=="leaf"?glm::vec3(0,-.32f,.05f):(m3View=="side"?glm::vec3(.36f,.16f,.36f):glm::vec3(0,.53f,.08f));
+                auto target=glm::vec3(f.root*glm::vec4(targetLocal,1));
+                auto eye=glm::vec3(f.root*glm::vec4(targetLocal+eyeOffset,1));
+                view=glm::lookAt(eye,target,glm::mat3(f.root)*glm::vec3(0,0,-1));
+            }
             // 一条队列：点击、编辑和切换按 GLFW 回调收到的顺序消费。
             state.authoringInput.consume(
                 [&](glm::dvec2 cursor, bool treePick) {
@@ -398,8 +423,21 @@ int main(int argc, char* argv[])
             treeShader.setMat4("view", view);
             treeShader.setMat4("projection", projection);
             tree.draw();
-            if (state.staticBudsVisible) buds.draw(view,projection,animation);
+            if (state.flowerPreview) flowers.draw(persistentAnchors,treeModel,view,projection,SCENE_LIGHT_DIRECTION);
+            else if (state.staticBudsVisible) buds.draw(view,projection,animation);
             if (state.authoringInput.debugEnabled()) anchorAuthoring.draw(view, projection);
+            ++previewFrames;
+            if(!capturePath.empty() && previewFrames==30) {
+                const int w=state.framebufferSize.x,h=state.framebufferSize.y;
+                std::vector<unsigned char> pixels(static_cast<size_t>(w)*h*3);
+                GLint packing;glGetIntegerv(GL_PACK_ALIGNMENT,&packing);glPixelStorei(GL_PACK_ALIGNMENT,1);
+                glReadPixels(0,0,w,h,GL_RGB,GL_UNSIGNED_BYTE,pixels.data());glPixelStorei(GL_PACK_ALIGNMENT,packing);
+                std::ofstream out(capturePath,std::ios::binary);out<<"P6\n"<<w<<" "<<h<<"\n255\n";
+                for(int row=h-1;row>=0;--row) out.write(reinterpret_cast<const char*>(pixels.data()+static_cast<size_t>(row)*w*3),w*3);
+                if(!out) throw std::runtime_error("Capture write failed");
+                std::cout<<"M3 framebuffer captured: "<<capturePath<<std::endl;
+            }
+            if(previewSeconds>0 && currentTime-previewStart>=previewSeconds) glfwSetWindowShouldClose(window,GLFW_TRUE);
             glfwSwapBuffers(window);
             glfwPollEvents();
         }

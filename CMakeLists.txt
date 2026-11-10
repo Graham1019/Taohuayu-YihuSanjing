@@ -38,6 +38,7 @@ enable_testing()
 add_test(NAME TerrainCheck COMMAND CGHomework2TerrainCheck)
 
 add_executable(CGHomework2
+    src/FlowerRenderer.cpp
     src/PerformanceStats.cpp
     src/BudAnimation.cpp
     src/BudGeometry.cpp
@@ -68,7 +69,7 @@ add_custom_target(copy_assets
 add_dependencies(CGHomework2 copy_assets)
 add_dependencies(CGHomework1GeometryCheck copy_assets)
 target_compile_definitions(CGHomework2 PRIVATE GLFW_INCLUDE_NONE)
-target_link_libraries(CGHomework2 PRIVATE glad glfw glm::glm OpenGL::GL cg_geometry cg_terrain)
+target_link_libraries(CGHomework2 PRIVATE glad glfw glm::glm OpenGL::GL cg_terrain cg_flowers)
 set_target_properties(CGHomework2 PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
 )
@@ -97,3 +98,13 @@ target_include_directories(CGHomework2MaterialCheck PRIVATE "${CMAKE_CURRENT_BIN
 target_link_libraries(CGHomework2MaterialCheck PRIVATE cg_terrain)
 set_target_properties(CGHomework2MaterialCheck PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 add_test(NAME MaterialCheck COMMAND CGHomework2MaterialCheck)
+
+add_library(cg_flowers STATIC src/FlowerGeometry.cpp src/LeafGeometry.cpp src/FlowerPlacement.cpp)
+target_include_directories(cg_flowers PUBLIC include)
+target_link_libraries(cg_flowers PUBLIC cg_geometry)
+add_executable(CGHomework2FlowerCheck tests/flower_check.cpp)
+target_link_libraries(CGHomework2FlowerCheck PRIVATE cg_flowers)
+add_test(NAME FlowerCheck COMMAND CGHomework2FlowerCheck "${CMAKE_SOURCE_DIR}/assets")
+if(NOT MSVC)
+    target_compile_options(cg_flowers PRIVATE -Wall -Wextra -Wpedantic)
+endif()
