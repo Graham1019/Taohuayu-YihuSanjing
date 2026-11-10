@@ -9,7 +9,7 @@ class BudRenderer {
 public:
     BudRenderer(const std::vector<BudAnchor>& persistentAnchors, const glm::mat4& treeModel,
                 const std::filesystem::path& shaderRoot, std::size_t count);
-    void draw(const glm::mat4& view,const glm::mat4& projection, const BudAnimation& animation) const;
+    void draw(const glm::mat4& view,const glm::mat4& projection, const BudAnimation& animation, const std::array<bool,15>* visibility=nullptr) const;
     BudRenderer(const BudRenderer&) = delete;
     BudRenderer& operator=(const BudRenderer&) = delete;
 private:

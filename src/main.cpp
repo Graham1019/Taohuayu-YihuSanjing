@@ -42,6 +42,7 @@ struct WindowState {
     bool staticBudsVisible = true;
     bool flowerPreview = false;
     BudAnimation* budAnimation = nullptr;
+    FlowerAnimation* flowerAnimation = nullptr;
     bool animationFocused = true;
     bool resetAnimationDelta = false;
     bool rightDragging = false;
@@ -83,7 +84,9 @@ void keyCallback(GLFWwindow* window, int key, int, int action, int)
     auto& state = *static_cast<WindowState*>(glfwGetWindowUserPointer(window));
     if (key == GLFW_KEY_SPACE || key == GLFW_KEY_R) {
         if (state.budAnimation) {
-            if (key == GLFW_KEY_R) state.budAnimation->restart();
+            if (key == GLFW_KEY_R) {
+                state.budAnimation->restart();state.flowerAnimation->restart();state.flowerPreview=false;
+            } else if(state.flowerAnimation->state()==FlowerAnimation::State::Blooming||state.flowerAnimation->state()==FlowerAnimation::State::Paused) state.flowerAnimation->togglePause();
             else state.budAnimation->togglePause();
             state.resetAnimationDelta = true; // 控制事件后的首帧不补算旧时间。
         }
@@ -91,10 +94,11 @@ void keyCallback(GLFWwindow* window, int key, int, int action, int)
         state.staticBudsVisible=!state.staticBudsVisible;
         std::cout<<"Static Buds "<<(state.staticBudsVisible?"ON":"OFF")<<std::endl;
     } else if (key == GLFW_KEY_P) {
-        state.flowerPreview=!state.flowerPreview;
+        state.flowerPreview=!state.flowerPreview;state.resetAnimationDelta=true;
         std::cout<<"M3 static flower preview "<<(state.flowerPreview?"ON":"OFF")<<std::endl;
     } else if (key == GLFW_KEY_B) {
-        std::cout << "Bloom animation is reserved for M4" << std::endl;
+        if(state.flowerAnimation) std::cout<<(state.flowerAnimation->start()?"Bloom started":"Bloom already in progress")<<std::endl;
+        state.resetAnimationDelta=true;
     } else if (key == GLFW_KEY_H) {
         state.authoringInput.record({AuthoringEvent::Type::ToggleDebug});
     } else if (key == GLFW_KEY_Q || key == GLFW_KEY_E || key == GLFW_KEY_F ||
@@ -253,15 +257,21 @@ int main(int argc, char* argv[])
         bool performanceEnabled=false;
         std::string m3View, capturePath;
         double previewSeconds=0;
+        bool m4Autostart=false,m4Started=false;std::string m4CaptureDir;double m4Clock=0;unsigned m4Capture=0;
+        std::array<double,6> captureTimes{0,.15,2,4,6,8.5};
         for(int i=1;i<argc;++i) {
-            if(std::string(argv[i])=="--performance") performanceEnabled=true;
+            if(std::string(argv[i])=="--m4-autostart") m4Autostart=true;
+            else if(std::string(argv[i])=="--m4-captures" && i+1<argc) m4CaptureDir=argv[++i];
+            else if(std::string(argv[i])=="--performance") performanceEnabled=true;
             else if(std::string(argv[i])=="--m3-view" && i+1<argc) m3View=argv[++i];
             else if(std::string(argv[i])=="--m3-capture" && i+1<argc) capturePath=argv[++i];
             else if(std::string(argv[i])=="--m3-seconds" && i+1<argc) previewSeconds=std::stod(argv[++i]);
             else throw std::runtime_error("Unknown argument: "+std::string(argv[i]));
         }
         if(!m3View.empty() && m3View!="front" && m3View!="side" && m3View!="leaf" && m3View!="scene") throw std::runtime_error("Invalid M3 view");
-        state.flowerPreview=!m3View.empty();
+        state.flowerPreview=!m3View.empty()&&!m4Autostart;
+        if(!m4CaptureDir.empty()) std::filesystem::create_directories(m4CaptureDir);
+        if(m4Autostart&&m3View!="scene") captureTimes={0,.15,.55,1.1,1.65,8.5};
         const auto executableDirectory = std::filesystem::canonical(argv[0]).parent_path();
         const auto assetRoot = executableDirectory / "assets";
         Shader groundShader(assetRoot / "shaders/ground.vert", assetRoot / "shaders/ground.frag");
@@ -302,6 +312,8 @@ int main(int argc, char* argv[])
         AnchorAuthoring anchorAuthoring(tree, treeModel, TREE_TARGET_HEIGHT, assetRoot, persistentAnchors);
         BudRenderer buds(persistentAnchors,treeModel,assetRoot/"shaders",15); // 原始 ID 1–15；不跟随作者临时候选。
         FlowerRenderer flowers(assetRoot/"shaders");
+        flowers.updatePlacement(persistentAnchors,treeModel);
+        FlowerAnimation bloom;state.flowerAnimation=&bloom;
         BudAnimation animation;
         state.budAnimation = &animation;
         treeShader.use();
@@ -311,6 +323,7 @@ int main(int argc, char* argv[])
         std::cout << "Grass texture selected: " << state.selectedGrassTexture + 1 << std::endl;
         const glm::mat4 model(1.0f);
         PerformanceStats performance(performanceEnabled);
+        PerformanceStats beforeBloom(performanceEnabled,"M4 before"),duringBloom(performanceEnabled,"M4 during"),afterBloom(performanceEnabled,"M4 after");
         double lastTime = glfwGetTime();
         const double previewStart=lastTime;
         unsigned previewFrames=0;
@@ -326,9 +339,25 @@ int main(int argc, char* argv[])
             if (glfwWindowShouldClose(window)) break;
 
             const bool drawable = state.framebufferSize.x > 0 && state.framebufferSize.y > 0;
-            performance.record(rawFrameSeconds, state.animationFocused && drawable && !state.resetAnimationDelta);
+            const bool sampleActive=state.animationFocused&&drawable&&!state.resetAnimationDelta&&!glfwGetWindowAttrib(window,GLFW_ICONIFIED);
+            performance.record(rawFrameSeconds,sampleActive);
+            if(!state.flowerPreview) {
+                if(bloom.state()==FlowerAnimation::State::Idle) beforeBloom.record(rawFrameSeconds,sampleActive);
+                else if(bloom.state()==FlowerAnimation::State::Blooming) duringBloom.record(rawFrameSeconds,sampleActive);
+                else if(bloom.state()==FlowerAnimation::State::Finished) afterBloom.record(rawFrameSeconds,sampleActive);
+            }
             animation.advance(state.resetAnimationDelta ? 0.0 : static_cast<double>(deltaTime),
                               state.animationFocused && drawable);
+            const bool bloomActive=state.animationFocused&&drawable&&!glfwGetWindowAttrib(window,GLFW_ICONIFIED)&&!state.flowerPreview;
+            const double bloomDt=state.resetAnimationDelta?0:rawFrameSeconds;
+            if(m4Autostart&&bloomActive) {
+                m4Clock+=std::min(bloomDt,.1);
+                if(m4Clock>=2&&!m4Started) {
+                    m4Started=true;
+                    if(bloom.state()==FlowerAnimation::State::Idle) bloom.start();
+                }
+            }
+            bloom.advance(bloomDt,bloomActive);
             state.resetAnimationDelta = false;
             const auto projection = drawable
                 ? glm::perspective(glm::radians(state.camera.GetZoom()),
@@ -337,7 +366,7 @@ int main(int argc, char* argv[])
             auto view = state.camera.GetViewMatrix();
             if(m3View=="scene") view=glm::lookAt(glm::vec3(8,5,13),glm::vec3(0,3,0),glm::vec3(0,1,0));
             if(!m3View.empty() && m3View!="scene") {
-                const auto f=placeFlower(persistentAnchors.front(),treeModel);
+                const auto& f=flowers.instances().at(m4Autostart?4:0);
                 const glm::vec3 targetLocal=m3View=="leaf"?glm::vec3(f.leaf*glm::vec4(0,0,.5,1)):glm::vec3(0,.012f,0);
                 const glm::vec3 eyeOffset=m3View=="leaf"?glm::vec3(0,-.32f,.05f):(m3View=="side"?glm::vec3(.36f,.16f,.36f):glm::vec3(0,.53f,.08f));
                 auto target=glm::vec3(f.root*glm::vec4(targetLocal,1));
@@ -423,11 +452,18 @@ int main(int argc, char* argv[])
             treeShader.setMat4("view", view);
             treeShader.setMat4("projection", projection);
             tree.draw();
-            if (state.flowerPreview) flowers.draw(persistentAnchors,treeModel,view,projection,SCENE_LIGHT_DIRECTION);
-            else if (state.staticBudsVisible) buds.draw(view,projection,animation);
+            if (state.flowerPreview) flowers.draw(view,projection,SCENE_LIGHT_DIRECTION);
+            else {
+                auto mask=bloom.budMask();
+                if(state.staticBudsVisible) buds.draw(view,projection,animation,&mask);
+                flowers.draw(view,projection,SCENE_LIGHT_DIRECTION,&bloom);
+            }
             if (state.authoringInput.debugEnabled()) anchorAuthoring.draw(view, projection);
             ++previewFrames;
-            if(!capturePath.empty() && previewFrames==30) {
+            const bool stageCapture=!m4CaptureDir.empty()&&m4Capture<captureTimes.size()&&
+                (m4Capture==0?previewFrames==30:bloom.time()>=std::min(captureTimes[m4Capture],bloom.duration()));
+            if(stageCapture) capturePath=m4CaptureDir+"/stage-"+std::to_string(m4Capture++)+".ppm";
+            if(stageCapture || (!capturePath.empty() && m4CaptureDir.empty() && previewFrames==30)) {
                 const int w=state.framebufferSize.x,h=state.framebufferSize.y;
                 std::vector<unsigned char> pixels(static_cast<size_t>(w)*h*3);
                 GLint packing;glGetIntegerv(GL_PACK_ALIGNMENT,&packing);glPixelStorei(GL_PACK_ALIGNMENT,1);
@@ -435,13 +471,16 @@ int main(int argc, char* argv[])
                 std::ofstream out(capturePath,std::ios::binary);out<<"P6\n"<<w<<" "<<h<<"\n255\n";
                 for(int row=h-1;row>=0;--row) out.write(reinterpret_cast<const char*>(pixels.data()+static_cast<size_t>(row)*w*3),w*3);
                 if(!out) throw std::runtime_error("Capture write failed");
-                std::cout<<"M3 framebuffer captured: "<<capturePath<<std::endl;
+                std::cout<<"Framebuffer captured: "<<capturePath<<std::endl;
             }
             if(previewSeconds>0 && currentTime-previewStart>=previewSeconds) glfwSetWindowShouldClose(window,GLFW_TRUE);
             glfwSwapBuffers(window);
             glfwPollEvents();
         }
         performance.finish();
+        beforeBloom.finish();
+        duringBloom.finish();
+        afterBloom.finish();
         // texture / sphere / ground / shaders 在这里析构，此时 OpenGL 上下文仍有效。
     } catch (const std::exception& error) {
         std::cerr << "Scene initialization/rendering failed: " << error.what() << std::endl;
@@ -449,6 +488,7 @@ int main(int argc, char* argv[])
     }
 
     state.budAnimation = nullptr;
+    state.flowerAnimation = nullptr;
     glfwDestroyWindow(window);
     glfwTerminate();
     std::cout << "Window closed. GLFW terminated." << std::endl;
