@@ -24,6 +24,8 @@ void twig(CpuMesh& mesh,glm::vec3 a,glm::vec3 b,glm::vec3 c) {
 }
 BlossomCluster generateBlossomClusters(const std::vector<BudAnchor>& anchors,const glm::mat4& tree,unsigned seed) {
     BlossomCluster result;
+    std::vector<glm::vec3> occupied;
+    for(const auto& a:anchors)occupied.push_back(glm::vec3(placeFlower(a,tree).root[3]));
     for(const auto& a:anchors) {
         auto parent=placeFlower(a,tree,seed);
         auto attachment=glm::vec3(tree*glm::vec4(a.localPosition,1));
@@ -39,6 +41,17 @@ BlossomCluster generateBlossomClusters(const std::vector<BudAnchor>& anchors,con
             c.tip=attachment+frame*local;
             c.bend=attachment+frame*glm::vec3(local.x*.48f,local.y*.35f,local.z*.4f);
             c.flower.root[3]+=glm::vec4(c.tip-attachment,0);
+            // Bounded deterministic search: maximize clearance without moving the anchor.
+            auto initial=c.flower.root;auto initialTip=c.tip;float best=-1;glm::vec3 chosen(0);
+            for(unsigned attempt=0;attempt<33;++attempt){
+                glm::vec3 offset=attempt==0?glm::vec3(0):frame*glm::vec3(.22f*flowerVariation(a.id*113+j*37+attempt,seed+5),.18f*flowerVariation(a.id*113+j*37+attempt,seed+6),.24f*flowerVariation(a.id*113+j*37+attempt,seed+7));
+                float clearance=1e9f;auto center=glm::vec3(initial[3])+offset;
+                for(auto p:occupied)clearance=std::min(clearance,glm::distance(center,p));
+                if(clearance>best){best=clearance;chosen=offset;}
+                if(clearance>=.29f)break;
+            }
+            c.tip=initialTip+chosen;c.bend+=chosen*.45f;c.flower.root[3]+=glm::vec4(chosen,0);
+            occupied.push_back(glm::vec3(c.flower.root[3]));
             // Derived IDs never enter FlowerAnimation; the composite identity is authoritative here.
             c.flower.id=0;
             c.delay=.6*(.5+.5*flowerVariation(a.id*7+j,seed+3));

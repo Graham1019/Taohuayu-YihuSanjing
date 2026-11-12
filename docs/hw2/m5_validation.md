@@ -78,3 +78,65 @@ build/release/bin/CGHomework2 --single-tree --no-ambient --m3-view cluster --m3-
 - M4 对照沿用历史 docs/hw2/m4_validation.md；没有本轮重拍 M4，也尚无专门树林中景和动态视频。
 
 设计文档中的公式及实际截图可供后续报告引用。macOS Release 可执行文件已构建，可开始人工验收；尚未制作发行包，不修改 Windows 发行链路，不开始最终报告排版。
+
+# M5.1 修订验证（2026-11-12）
+
+继续同一M5工作树、分支及PR #8，修订基线c34810e。原HW1目录无文件变更；PR保持Draft。Windows CI已知Assimp问题未尝试绕过。
+
+## 实现及自动检查
+
+Debug/Release各7/7 CTest通过，两配置HW1有效GeometryCheck和18项失败路径全部通过，原测试未删减。GLB/anchors哈希及fb6b52c057cb5717签名同上。没有修改基础花叶网格、FlowerAnimation/BudAnimation、HeightField/TerrainMesh、地形shader、粒子模型、Windows/vcpkg/发行链路。
+
+ForestCheck新增：实际模型树冠确定性候选yaw、投影宽度、位置/缩放不变、主树矩阵不变、原花ID/附着点的背景变换一致性、全时间序列的芽苞mask与flowerVisible互斥、暂停/重置/active=false冻结语义。CPU检查验证变换及可见性数学，不能代替真实芽苞网格视觉检查或P键事件。ClusterCheck新增实际6单位主树的最小间距、每个修正枝条末端环中心与tip一致；原60派生ID/花梗连续测试保留。最小派生相关花心距0.293193。
+
+背景树冠投影宽度（世界单位，统一展示右轴）：
+
+| Tree ID | 原宽度 | 修订宽度 |
+|---|---:|---:|
+| 0 | 4.893 | 4.893 |
+| 1 | 1.889 | 4.331 |
+| 2 | 1.691 | 4.715 |
+| 3 | 1.353 | 5.024 |
+| 4 | 3.337 | 5.395 |
+| 5 | 4.657 | 5.004 |
+
+## 构图和证据
+
+旧全景eye=(29,17,38)、target=(0,3,-12)。新forest约eye=(18.78,9.65,19.83)、target=(5.11,3.88,-16.16)；新hero约eye=(6.68,6.87,15.33)、target=(-2.59,2.97,-9.06)。位置随实际包围盒/窗口宽高比计算，数值仅为16:9参考。截图预设固定45°FOV，防止滚轮污染拟合结果；普通GUI不锁相机/FOV，原M4近景参数不改。hero保留丘陵/天空并突出前景三树，外围树可部分出画，主树后方仍有投影重叠。
+
+真实glReadPixels证据保存在忽略目录M5-evidence/m51/：
+
+1. before.ppm：原c34810e、旧森林机位。
+2. after-same.png：修订后同一旧机位。
+3. forest.png：新六树全景。
+4. hero-fixed.png：最终45°hero成熟近景。
+5. cluster.png：主树修正花簇近景。
+6. buds.png：开花前六树90芽苞（复用原芽苞长大后抓图）。
+7. final-hero/stage-0..5.ppm：最终hero开花前、0.15/2/4/6秒及成熟。
+8. final-forest/stage-0..5.ppm：最终六树全景同一组阶段。
+
+首轮hero-final截图出现主树裁切：截图视图固定但仍使用自由相机滚轮FOV。现已将森林截图预设FOV固定45°，该轮图不作最终构图证据。另一轮accepted-hero因频繁失焦只推进约2.4秒，亦不作完整开花证据。
+
+新增显式 --m51-evidence 仅供自动截图：允许Bud/Bloom在失焦时推进，普通GUI及原--m4-autostart单独使用的焦点行为不变。性能仍只统计active窗口，不把失焦采样混入指标。该测试开关不模拟按键，不能证明真实SPACE/P/失焦事件正确。P的代码仍通过静态预览绕过芽苞绘制，并冻结真实Bloom。
+
+```sh
+build/release/bin/CGHomework2 --m3-view forest-hero --m4-autostart --m51-evidence --m4-captures M5-evidence/m51/final-hero --m3-seconds 14
+build/release/bin/CGHomework2 --m3-view forest --m51-buds --m3-capture M5-evidence/m51/buds.ppm --m3-seconds 10 --performance
+```
+
+## 性能与局限
+
+2560×1440、VSync=1；同机位成熟预览比较使用原M5旧forest与修订后的forest-legacy。初始45°FOV，最终截图预设强制45°。由于窗口频繁失焦，本轮样本没有全部达到30活动秒，不能作为长期稳定性或性能提升结论。首轮hero曾受滚轮FOV影响，不用其数字代表最终机位。
+
+| 样本/日志 | 活动秒 | 平均ms | P95 ms | FPS |
+|---|---:|---:|---:|---:|
+| M5旧机位 before-perf |18.628|8.395|13.765|119.122|
+| 修订旧机位 accepted-legacy |29.360|8.336|13.947|119.961|
+
+成熟静态仍4064 draws/4,487,988 triangles；六树90芽苞阶段104 draws/441,408 triangles。芽苞新增上限75次背景绘制；成熟后全部跳过，不增加成熟提交。没有新增GPU Mesh、buffer或逐帧网格生成。朝向/间距搜索仅初始化运行；取景拟合处理少量包围盒角点，不重建模型。性能是CPU帧间隔，非GPU计时；当前采样未见明显回退，但完整30秒同机位稳定性可在人工验收时补测。
+
+仍有局部枝叶遮挡、原模型内在枝形问题、树冠投影重叠、坡地宽根贴合误差；近似花球间距不是全姿态碰撞求解。背景芽苞尺寸继承M4，远景较小，不为显眼而放大。75/450花数不变。
+
+人工待验收：普通GUI的B/SPACE/R/P/T/G完整组合、旧15芽苞交接、K/L风粒子连续性、WASD/右键/滚轮、Resize、草地双击/纹理切换、H编辑、失焦/最小化恢复与ESC。本次真实渲染和自动状态检查均不冒充人工交互PASS。建议人工确认后再把PR #8标Ready；当前保持Draft，不进入M6或最终打包。
+
+最终固定45°hero独立采样（final-hero.log，显式证据模式）：13.954活动秒，平均8.391 ms，P95 14.224 ms，119.180 FPS。短样本包含开花前/中/成熟，不能与纯成熟旧机位直接归因比较。

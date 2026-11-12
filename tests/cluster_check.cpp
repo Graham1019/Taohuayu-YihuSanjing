@@ -21,6 +21,17 @@ int main(int argc,char** argv){try{
  auto anchor=anchors.at(f.parentAnchorId-1);check(glm::distance(f.root,glm::vec3(tree*glm::vec4(anchor.localPosition,1)))<1e-5,"root attachment");
  check(clusterProgress(f,animation)==0,"idle");
  }check(changed,"seed variation");
+ float realScale=6/(model.max.y-model.min.y);
+ auto realTree=glm::scale(glm::mat4(1),glm::vec3(realScale));
+ auto real=generateBlossomClusters(anchors,realTree);float minimum=1e9f;
+ for(size_t i=0;i<real.flowers.size();++i){auto center=glm::vec3(real.flowers[i].flower.root[3]);
+ for(auto a:anchors)minimum=std::min(minimum,glm::distance(center,glm::vec3(placeFlower(a,realTree).root[3])));
+ for(size_t j=0;j<i;++j)minimum=std::min(minimum,glm::distance(center,glm::vec3(real.flowers[j].flower.root[3])));
+ // Each final ring centroid coincides with the corrected twig endpoint.
+ glm::vec3 ring(0);for(unsigned k=0;k<8;++k)ring+=real.branches.vertices[i*24+16+k].position;
+ check(glm::distance(ring/8.f,real.flowers[i].tip)<1e-5,"adjusted mesh endpoint");
+ }
+ std::cout<<"Actual-tree minimum derived clearance="<<minimum<<'\n';check(minimum>.20f,"large flower overlap");
  animation.start();for(unsigned i=0;i<100;++i)animation.advance(.1);
  for(const auto& f:c.flowers)for(unsigned j=0;j<6;++j)check(clusterProgress(f,animation,j)==1,"mature completion");
  animation.restart();for(const auto& f:c.flowers)check(clusterProgress(f,animation)==0,"reset");

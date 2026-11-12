@@ -2,6 +2,7 @@
 #include "FlowerGeometry.h"
 #include <glm/gtc/matrix_transform.hpp>
 #include <cmath>
+#include <algorithm>
 #include <stdexcept>
 std::vector<TreeInstance> generateForest(const HeightField& field,const glm::mat4& mainModel,unsigned seed,unsigned count) {
     if(count<1||count>10) throw std::invalid_argument("Forest count");
@@ -36,4 +37,38 @@ FlowerAnimation forestBloom(const FlowerAnimation& main,unsigned treeId) {
     while(time>0){double step=std::min(.1,time);result.advance(step);time-=step;}
     if(main.state()==FlowerAnimation::State::Finished)result.advance(.1);
     return result;
+}
+
+void orientForest(std::vector<TreeInstance>& trees,const glm::mat4& mainModel,const std::vector<glm::vec3>& crown) {
+    if(crown.empty())throw std::invalid_argument("Empty crown");
+    const auto right=glm::normalize(glm::vec3(1,0,-.38f));
+    for(auto& t:trees)if(t.id){
+        float best=-1,chosen=t.yaw;
+        for(unsigned i=0;i<24;++i){
+            float yaw=glm::radians(15.f*i)+.10f*flowerVariation(t.id,91);
+            auto r=glm::rotate(glm::mat4(1),yaw,{0,1,0});float lo=1e9f,hi=-1e9f;
+            for(auto p:crown){float x=glm::dot(right,glm::vec3(r*mainModel*glm::vec4(p,1)));lo=std::min(lo,x);hi=std::max(hi,x);}
+            float score=(hi-lo)*(1+.035f*flowerVariation(t.id*24+i,93));
+            if(score>best){best=score;chosen=yaw;}
+        }
+        // Replace only yaw, preserving position, scale and ground offset.
+        t.relative=glm::translate(glm::mat4(1),t.position)*glm::rotate(glm::mat4(1),chosen-t.yaw,{0,1,0})*glm::translate(glm::mat4(1),-t.position)*t.relative;
+        t.yaw=chosen;t.model=t.relative*mainModel;
+    }
+}
+ForestView frameForest(const std::vector<TreeInstance>& trees,const glm::vec3& low,const glm::vec3& high,float aspect,bool hero){
+    if(trees.empty()||!std::isfinite(aspect)||aspect<=0)throw std::invalid_argument("Forest framing");
+    auto selected=trees;
+    if(hero){std::stable_sort(selected.begin(),selected.end(),[](const auto& a,const auto& b){return glm::length(a.position)<glm::length(b.position);});if(selected.size()>3)selected.resize(3);}
+    std::vector<glm::vec3> corners;glm::vec3 minimum(1e9f),maximum(-1e9f);
+    for(const auto& t:selected)for(unsigned k=0;k<8;++k){
+        auto p=glm::vec3(t.model*glm::vec4(k&1?high.x:low.x,k&2?high.y:low.y,k&4?high.z:low.z,1));
+        // Include auxiliary twigs extending beyond original model bounds.
+        minimum=glm::min(minimum,p-glm::vec3(1));maximum=glm::max(maximum,p+glm::vec3(1));corners.push_back(p);
+    }
+    auto target=(minimum+maximum)*.5f;
+    auto backward=glm::normalize(glm::vec3(.38f,.16f,1));auto right=glm::normalize(glm::cross(glm::vec3(0,1,0),backward));auto up=glm::cross(backward,right);
+    float distance=0,tanY=std::tan(glm::radians(22.5f));
+    for(auto p:corners){auto q=p-target;float depth=glm::dot(q,backward);distance=std::max(distance,depth+std::max((std::abs(glm::dot(q,right))+1.2f)/(tanY*aspect),(std::abs(glm::dot(q,up))+1.2f)/tanY));}
+    return {target+backward*(distance*1.04f),target};
 }

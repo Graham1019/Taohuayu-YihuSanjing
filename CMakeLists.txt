@@ -127,7 +127,7 @@ add_test(NAME ClusterCheck COMMAND CGHomework2ClusterCheck "${CMAKE_SOURCE_DIR}/
 
 add_executable(CGHomework2ForestCheck tests/forest_check.cpp)
 target_link_libraries(CGHomework2ForestCheck PRIVATE cg_flowers)
-add_test(NAME ForestCheck COMMAND CGHomework2ForestCheck)
+add_test(NAME ForestCheck COMMAND CGHomework2ForestCheck "${CMAKE_SOURCE_DIR}/assets")
 
 add_executable(CGHomework2AmbientCheck tests/ambient_check.cpp)
 target_link_libraries(CGHomework2AmbientCheck PRIVATE cg_flowers)
