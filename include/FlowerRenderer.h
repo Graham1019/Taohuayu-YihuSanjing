@@ -9,6 +9,7 @@
 class FlowerRenderer {
 public:
     explicit FlowerRenderer(const std::filesystem::path& shaders);
+    const BlossomCluster& clusters() const {return clusters_;}
     const std::vector<FlowerInstance>& instances() const { return instances_; }
     void updatePlacement(const std::vector<BudAnchor>& anchors,const glm::mat4& treeModel);
     void draw(const glm::mat4& view,const glm::mat4& projection,const glm::vec3& light,const FlowerAnimation* animation=nullptr,const glm::mat4& relative=glm::mat4(1),bool dense=true,float tone=1) const;

@@ -22,5 +22,5 @@ void main(){
     }
     vec3 n=normalize(worldNormal)*(gl_FrontFacing?1:-1);
     float lambert=max(dot(n,normalize(-lightDirection)),0);
-    FragColor=vec4(color*tone*(.40+.60*lambert),1);
+    FragColor=vec4(color*tone*(material==5?(.30+.70*lambert):(.40+.60*lambert)),1);
 }

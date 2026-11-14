@@ -140,3 +140,35 @@ build/release/bin/CGHomework2 --m3-view forest --m51-buds --m3-capture M5-eviden
 人工待验收：普通GUI的B/SPACE/R/P/T/G完整组合、旧15芽苞交接、K/L风粒子连续性、WASD/右键/滚轮、Resize、草地双击/纹理切换、H编辑、失焦/最小化恢复与ESC。本次真实渲染和自动状态检查均不冒充人工交互PASS。建议人工确认后再把PR #8标Ready；当前保持Draft，不进入M6或最终打包。
 
 最终固定45°hero独立采样（final-hero.log，显式证据模式）：13.954活动秒，平均8.391 ms，P95 14.224 ms，119.180 FPS。短样本包含开花前/中/成熟，不能与纯成熟旧机位直接归因比较。
+
+# M5.2 验证（2026-11-14）
+
+基线3fb325b，同一M5工作树/分支/PR #8。API确认远程已含M5.1提交（旧PR说明的未推送提示已过时）。原工作目录不改。
+
+Debug/Release各7/7 CTest通过；两配置HW1 GeometryCheck与18项失败路径通过。ClusterCheck新增：Bézier端点、解析末端切向与花梗轴dot>0.99999、共享环拓扑数、连续/正交/有限框架、正半径与单调收细、非退化三角形、向外法线/一致绕序、末端环中心与tip一致。已有ID、数量、seed、平移跟随、间距、动画检查保留；ForestCheck等全部旧检查保留。未改FlowerPlacement、FlowerAnimation、ForestLayout或原始几何/锚点。
+
+额外参考验证：从git读取M5.1原生成器，在临时独立CPU诊断程序中对seed29/31/83共180花心与新版逐项比较。最大漂移2.38419e−7；组合ID、delay全部一致。诊断输出M5-evidence/m52/layout-reference.log。此参考诊断不冒充已加入CTest的固定回归fixture。
+
+GLB SHA256 f5903cf5409f430b5335e9a1f6e1a4701841217ef633ae1d5c8899aaa2027728；Anchors SHA256 faabfecc3c1f396b3da19c0835a29ad837703a9c66a183adf1e821d4f3232481；签名fb6b52c057cb5717均不变。Windows workflow/vcpkg/纹理地形/粒子/核心调度不改。
+
+## 真实画面
+
+M5-evidence/m52/（忽略目录，不提交图片缓存）：before.png/after.png为同一cluster机位，关闭风/落瓣的M5.1/M5.2真实glReadPixels近景；junction.png为新增twig接头机位；tree.png为主树全景；forest.png为六树全景。PPM由sips转PNG，无生成式图像。
+
+已观察：原两段直管的硬折线变成逐段弧形，接头处棕色枝条沿绿色花梗方向延伸，没有该接头的可见空隙；八边形和七段纵向轮廓在极近景仍可辨认。花心主体分布一致，少量派生花姿态略倾斜。枝条在投影中穿过其他花朵/叶片的局部遮挡仍存在；没有全树碰撞求解，不宣称所有姿态零穿模。材质接头仍有棕/绿颜色边界；微弯花梗和树枝截面未焊接，存在极细接缝可能性。完整动态和人工键盘验收仍待用户，不标人工PASS。
+
+## 几何与性能
+
+共享辅助枝条：1440→3840顶点，1920→6720三角形；单树成熟draw仍679，六树成熟draw仍4064（无落瓣/debug）。单树全场提交860638→865438三角形；六树理论4487988→4516788。仅初始化生成/上传，无逐帧mesh或buffer更新。
+
+Release /2560×1440/VSync=1/同cluster机位/无风落瓣：M5.1 before.log活动11.672秒，平均8.337ms/P95 13.965ms/119.948FPS；M5.2首轮after.log活动2.697秒，平均8.377ms/P95 14.349ms/119.377FPS。频繁失焦造成样本不足30秒，尤其新版首轮不足三秒，不能据此保证长期稳定或声称加速。
+
+复现：
+```sh
+build/release/bin/CGHomework2 --single-tree --no-ambient --m3-view cluster --m3-capture M5-evidence/m52/after.ppm --m3-seconds 35 --performance
+build/release/bin/CGHomework2 --single-tree --no-ambient --m3-view twig --m3-capture M5-evidence/m52/junction.ppm --m3-seconds 3
+```
+
+保持Draft；不合并、不进入下一阶段。人工验收重点为曲线与主树根部接触、极近接缝、其他视角/开花姿态碰撞及动态稳定性。
+
+新版补测after-repeat.log：3.134活动秒，平均8.335ms/P95 14.435ms/119.976FPS，仍因失焦为短样本；不能作为30秒稳定60FPS验收。另有bloom/stage-0..5真实六树开花阶段帧（--m51-evidence），自动路径不代表实际按键验收。

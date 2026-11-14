@@ -4,21 +4,49 @@
 #include <glm/gtc/constants.hpp>
 #include <algorithm>
 #include <cmath>
+#include <stdexcept>
+#include <glm/gtc/quaternion.hpp>
 namespace {
-// A single continuous ring strip through both segments: no seam at the bend.
-void twig(CpuMesh& mesh,glm::vec3 a,glm::vec3 b,glm::vec3 c) {
-    unsigned base=static_cast<unsigned>(mesh.vertices.size());
-    auto axis=glm::normalize(c-a);
-    auto x=glm::normalize(glm::cross(axis,std::abs(axis.y)<.9f?glm::vec3(0,1,0):glm::vec3(1,0,0)));
-    auto z=glm::cross(x,axis);
-    for(unsigned j=0;j<3;++j) for(unsigned k=0;k<8;++k) {
-        float q=glm::two_pi<float>()*k/8;
-        auto p=j==0?a:(j==1?b:c);
-        mesh.vertices.push_back({p+(x*std::cos(q)+z*std::sin(q))*(.009f-.002f*j),{0,0,0},{k/8.f,j/2.f}});
+glm::quat transportRotation(glm::vec3 a,glm::vec3 b){
+    auto cross=glm::cross(a,b);
+    return glm::normalize(glm::quat(1+glm::dot(a,b),cross.x,cross.y,cross.z));
+}
+}
+glm::vec3 twigPoint(const std::array<glm::vec3,4>& p,float t) {
+    float u=1-t;return u*u*u*p[0]+3*u*u*t*p[1]+3*u*t*t*p[2]+t*t*t*p[3];
+}
+glm::vec3 twigDerivative(const std::array<glm::vec3,4>& p,float t) {
+    float u=1-t;return 3*u*u*(p[1]-p[0])+6*u*t*(p[2]-p[1])+3*t*t*(p[3]-p[2]);
+}
+std::array<TwigSection,TWIG_RINGS> sampleTwig(const std::array<glm::vec3,4>& p,float endRadius) {
+    if(!std::isfinite(endRadius)||endRadius<=0||endRadius>=.010f)throw std::invalid_argument("Twig radius");
+    std::array<TwigSection,TWIG_RINGS> result;
+    for(unsigned j=0;j<TWIG_RINGS;++j){
+        float t=static_cast<float>(j)/(TWIG_RINGS-1);auto d=twigDerivative(p,t);
+        if(!std::isfinite(glm::length(d))||glm::length(d)<1e-6f)throw std::invalid_argument("Singular twig tangent");
+        auto tangent=glm::normalize(d);glm::vec3 x;
+        if(j==0)x=glm::normalize(glm::cross(tangent,std::abs(tangent.y)<.9f?glm::vec3(0,1,0):glm::vec3(1,0,0)));
+        else {
+            const auto& previous=result[j-1];
+            if(glm::dot(previous.tangent,tangent)<-.99f)throw std::invalid_argument("Twig tangent reversal");
+            // Minimal rotation transports the frame without arbitrary per-ring roll.
+            x=transportRotation(previous.tangent,tangent)*previous.x;
+            x=glm::normalize(x-glm::dot(x,tangent)*tangent);
+        }
+        result[j]={twigPoint(p,t),tangent,x,glm::cross(x,tangent),endRadius+(.010f-endRadius)*std::pow(1-t,1.3f)};
     }
-    for(unsigned j=0;j<2;++j) for(unsigned k=0;k<8;++k) {
-        unsigned u=base+j*8+k,v=base+j*8+(k+1)%8;
-        mesh.indices.insert(mesh.indices.end(),{u,u+8,v+8,u,v+8,v});
+    return result;
+}
+namespace {
+void twig(CpuMesh& mesh,const std::array<TwigSection,TWIG_RINGS>& sections) {
+    unsigned base=static_cast<unsigned>(mesh.vertices.size());
+    for(unsigned j=0;j<TWIG_RINGS;++j)for(unsigned k=0;k<TWIG_SIDES;++k){
+        float q=glm::two_pi<float>()*k/TWIG_SIDES;const auto& f=sections[j];
+        mesh.vertices.push_back({f.center+f.radius*(f.x*std::cos(q)+f.z*std::sin(q)),{0,0,0},{k/float(TWIG_SIDES),j/float(TWIG_RINGS-1)}});
+    }
+    for(unsigned j=0;j<TWIG_RINGS-1;++j)for(unsigned k=0;k<TWIG_SIDES;++k){
+        unsigned u=base+j*TWIG_SIDES+k,v=base+j*TWIG_SIDES+(k+1)%TWIG_SIDES;
+        mesh.indices.insert(mesh.indices.end(),{u,u+TWIG_SIDES,v+TWIG_SIDES,u,v+TWIG_SIDES,v});
     }
 }
 }
@@ -55,7 +83,21 @@ BlossomCluster generateBlossomClusters(const std::vector<BudAnchor>& anchors,con
             // Derived IDs never enter FlowerAnimation; the composite identity is authoritative here.
             c.flower.id=0;
             c.delay=.6*(.5+.5*flowerVariation(a.id*7+j,seed+3));
-            twig(result.branches,c.root,c.bend,c.tip);
+            // Keep the accepted flower center, scale and roll; tilt the pedicel conservatively.
+            auto center=glm::vec3(c.flower.root[3]);auto oldAxis=glm::normalize(glm::vec3(c.flower.root[1]));
+            auto axis=glm::normalize(.85f*oldAxis+.15f*glm::normalize(c.tip-c.root));
+            auto rotation=glm::mat3_cast(transportRotation(oldAxis,axis));
+            for(unsigned k=0;k<3;++k)c.flower.root[k]=glm::vec4(rotation*glm::vec3(c.flower.root[k]),0);
+            c.tip=center-axis*(.08f*c.flower.scale);
+            c.flower.root[3]=glm::vec4(c.tip+axis*(.08f*c.flower.scale),1);
+            auto branch=glm::normalize(glm::mat3(tree)*a.branchDirection);
+            if(glm::dot(branch,c.tip-c.root)<0)branch=-branch;
+            auto normal=glm::normalize(glm::transpose(glm::inverse(glm::mat3(tree)))*a.surfaceNormal);
+            auto departure=glm::normalize(branch+.3f*normal);
+            float length=glm::distance(c.root,c.tip);
+            c.controls={c.root,c.root+departure*(.24f*length),c.tip-axis*std::min(.12f,.22f*length),c.tip};
+            c.sections=sampleTwig(c.controls,.006f*c.flower.scale);
+            twig(result.branches,c.sections);
             result.flowers.push_back(c);
         }
     }

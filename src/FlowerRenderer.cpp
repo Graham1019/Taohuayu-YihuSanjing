@@ -26,7 +26,7 @@ void FlowerRenderer::draw(const glm::mat4& view,const glm::mat4& projection,cons
     GLint program,vao;glGetIntegerv(GL_CURRENT_PROGRAM,&program);glGetIntegerv(GL_VERTEX_ARRAY_BINDING,&vao);
     auto cull=glIsEnabled(GL_CULL_FACE);glDisable(GL_CULL_FACE);
     shader_.use();shader_.setMat4("view",view);shader_.setMat4("projection",projection);shader_.setVec3("lightDirection",light);
-    shader_.setFloat("curl",0);shader_.setFloat("tone",1);shader_.setInt("material",5);shader_.setMat4("model",relative);
+    shader_.setFloat("curl",0);shader_.setFloat("tone",tone);shader_.setInt("material",5);shader_.setMat4("model",relative);
     if(dense&&branches_) branches_->draw();
     auto render=[&](const FlowerInstance& f,const ClusterFlower* cluster) {
         auto progress=[&](unsigned j){return cluster?clusterProgress(*cluster,*animation,j):(j<5?animation->petalProgress(f.id,j):animation->flowerProgress(f.id));};

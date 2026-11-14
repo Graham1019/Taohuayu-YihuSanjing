@@ -284,7 +284,7 @@ int main(int argc, char* argv[])
             else if(std::string(argv[i])=="--m3-seconds" && i+1<argc) previewSeconds=std::stod(argv[++i]);
             else throw std::runtime_error("Unknown argument: "+std::string(argv[i]));
         }
-        if(!m3View.empty() && m3View!="front" && m3View!="side" && m3View!="leaf" && m3View!="forest-hero" && m3View!="forest-legacy" && m3View!="forest" && m3View!="cluster" && m3View!="scene") throw std::runtime_error("Invalid M3 view");
+        if(!m3View.empty() && m3View!="front" && m3View!="side" && m3View!="leaf" && m3View!="forest-hero" && m3View!="forest-legacy" && m3View!="forest" && m3View!="twig" && m3View!="cluster" && m3View!="scene") throw std::runtime_error("Invalid M3 view");
         state.flowerPreview=!m3View.empty()&&!m4Autostart&&!budsOnly;
         if(!m4CaptureDir.empty()) std::filesystem::create_directories(m4CaptureDir);
         if(m4Autostart&&m3View!="scene"&&m3View!="forest"&&m3View!="forest-hero"&&m3View!="forest-legacy") captureTimes={0,.15,.55,1.1,1.65,8.5};
@@ -409,9 +409,9 @@ int main(int argc, char* argv[])
                 view=glm::lookAt(camera.eye,camera.target,glm::vec3(0,1,0));
             }
             if(!m3View.empty() && m3View!="scene" && m3View!="forest" && m3View!="forest-hero" && m3View!="forest-legacy") {
-                const auto& f=flowers.instances().at(m4Autostart?4:0);
-                const glm::vec3 targetLocal=m3View=="leaf"?glm::vec3(f.leaf*glm::vec4(0,0,.5,1)):glm::vec3(0,.012f,0);
-                const glm::vec3 eyeOffset=m3View=="leaf"?glm::vec3(0,-.32f,.05f):(m3View=="side"?glm::vec3(.36f,.16f,.36f):(m3View=="cluster"?glm::vec3(0,1.8f,.35f):glm::vec3(0,.53f,.08f)));
+                const auto& f=m3View=="twig"?flowers.clusters().flowers.at(0).flower:flowers.instances().at(m4Autostart?4:0);
+                const glm::vec3 targetLocal=m3View=="leaf"?glm::vec3(f.leaf*glm::vec4(0,0,.5,1)):(m3View=="twig"?glm::vec3(0,-.08f,0):glm::vec3(0,.012f,0));
+                const glm::vec3 eyeOffset=m3View=="leaf"?glm::vec3(0,-.32f,.05f):(m3View=="side"?glm::vec3(.36f,.16f,.36f):(m3View=="twig"?glm::vec3(.26f,.13f,.25f):(m3View=="cluster"?glm::vec3(0,1.8f,.35f):glm::vec3(0,.53f,.08f))));
                 auto target=glm::vec3(f.root*glm::vec4(targetLocal,1));
                 auto eye=glm::vec3(f.root*glm::vec4(targetLocal+eyeOffset,1));
                 view=glm::lookAt(eye,target,glm::mat3(f.root)*glm::vec3(0,0,-1));
