@@ -1,3 +1,4 @@
+#include "RenderCounters.h"
 #include "SphereMesh.h"
 #include <glm/glm.hpp>
 #include <glm/gtc/constants.hpp>
@@ -102,6 +103,7 @@ SphereMesh::~SphereMesh()
 void SphereMesh::draw() const
 {
     glBindVertexArray(vao_);
+    RenderCounters::submit(indexCount_);
     glDrawElements(GL_TRIANGLES, indexCount_, GL_UNSIGNED_INT, nullptr);
     glBindVertexArray(0);
 }
