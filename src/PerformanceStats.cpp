@@ -5,7 +5,7 @@
 #include <iostream>
 #include <sstream>
 
-PerformanceStats::PerformanceStats(bool enabled):enabled_(enabled)
+PerformanceStats::PerformanceStats(bool enabled, std::string label):label_(std::move(label)),enabled_(enabled)
 {
     if(enabled_) {
         frames_.reserve(8192);
@@ -29,11 +29,11 @@ void PerformanceStats::finish()
     const double median=n%2?frames_[n/2]:(frames_[n/2-1]+frames_[n/2])*0.5;
     const auto p95=static_cast<std::size_t>(std::ceil(0.95*static_cast<double>(n)))-1;
     std::ostringstream out;
-    out<<std::fixed<<std::setprecision(3)<<"Performance: frames="<<n<<", active seconds="<<elapsed_
+    out<<std::fixed<<std::setprecision(3)<<label_<<" Performance: frames="<<n<<", active seconds="<<elapsed_
        <<", average ms="<<1000*elapsed_/n<<", median ms="<<1000*median
        <<", p95 ms="<<1000*frames_[p95]<<", average FPS="<<n/elapsed_
        <<", complete="<<(elapsed_>=30.0?"yes":"no")<<'\n';
     out<<"Performance limits: CPU frame intervals include swap/event/VSYNC waits; not GPU-only time or maximum throughput.\n"
-       <<"Mature normal scene reference: approximately 18 draw calls, 184288 submitted triangles (128 sky degenerates); debug markers excluded.\n";
+       <<"HW1 bud-only reference (not M4 flower draw count): approximately 18 draw calls, 184288 submitted triangles (128 sky degenerates); debug markers excluded.\n";
     std::cout<<out.str();
 }
