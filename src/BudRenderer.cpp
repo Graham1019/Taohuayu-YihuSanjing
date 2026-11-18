@@ -176,7 +176,7 @@ BudRenderer::BudRenderer(const std::vector<BudAnchor>& anchors,const glm::mat4& 
     }
     std::cout<<"Static buds: count="<<instances_.size()<<", attachment offset="<<ROOT_OFFSET<<std::endl;
 }
-void BudRenderer::draw(const glm::mat4& view,const glm::mat4& projection, const BudAnimation& animation) const
+void BudRenderer::draw(const glm::mat4& view,const glm::mat4& projection, const BudAnimation& animation, const std::array<bool,15>* visibility,const glm::mat4& relativeModel) const
 {
     GLint program,vao,cullMode,frontFace;
     glGetIntegerv(GL_CURRENT_PROGRAM,&program);glGetIntegerv(GL_VERTEX_ARRAY_BINDING,&vao);
@@ -186,9 +186,10 @@ void BudRenderer::draw(const glm::mat4& view,const glm::mat4& projection, const 
     shader_.use();shader_.setMat4("view",view);shader_.setMat4("projection",projection);
     shader_.setVec3("lightDirection",{-0.5f,-1.0f,-0.3f});
     for (const auto& b:instances_) {
+        if(visibility&&!(*visibility)[b.id-1]) continue;
         const auto growth=animation.growth(b.id);
         if (!growth.visible) continue; // 不把零缩放传入 shader 的 inverse。
-        shader_.setMat4("model",BudAnimation::orientedPose(b.model,b.initialRotation,b.finalRotation,growth));shader_.setFloat("tone",b.tone);mesh_->draw();
+        shader_.setMat4("model",relativeModel*BudAnimation::orientedPose(b.model,b.initialRotation,b.finalRotation,growth));shader_.setFloat("tone",b.tone);mesh_->draw();
     }
     glCullFace(static_cast<GLenum>(cullMode));glFrontFace(static_cast<GLenum>(frontFace));
     if (!culling) glDisable(GL_CULL_FACE);

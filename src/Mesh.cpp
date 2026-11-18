@@ -1,3 +1,4 @@
+#include "RenderCounters.h"
 #include "Mesh.h"
 #include <cstddef>
 #include <limits>
@@ -38,6 +39,7 @@ Mesh::~Mesh()
 void Mesh::draw() const
 {
     glBindVertexArray(vao_);
+    RenderCounters::submit(indexCount_);
     glDrawElements(GL_TRIANGLES, indexCount_, GL_UNSIGNED_INT, nullptr);
     glBindVertexArray(0);
 }

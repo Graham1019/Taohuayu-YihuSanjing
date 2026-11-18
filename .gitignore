@@ -6,3 +6,8 @@ build-*/
 cmake-build-*/
 *.user
 *.xcuserstate
+
+# Actual OpenGL captures and local validation logs
+M4-evidence/
+
+M5-evidence/
