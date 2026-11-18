@@ -38,6 +38,7 @@ enable_testing()
 add_test(NAME TerrainCheck COMMAND CGHomework2TerrainCheck)
 
 add_executable(CGHomework2
+    src/ForestRenderer.cpp
     src/FlowerRenderer.cpp
     src/PerformanceStats.cpp
     src/BudAnimation.cpp
@@ -99,12 +100,35 @@ target_link_libraries(CGHomework2MaterialCheck PRIVATE cg_terrain)
 set_target_properties(CGHomework2MaterialCheck PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 add_test(NAME MaterialCheck COMMAND CGHomework2MaterialCheck)
 
-add_library(cg_flowers STATIC src/FlowerGeometry.cpp src/LeafGeometry.cpp src/FlowerPlacement.cpp)
+add_library(cg_flowers STATIC src/FlowerGeometry.cpp src/LeafGeometry.cpp src/FlowerPlacement.cpp src/FlowerAnimation.cpp src/BlossomCluster.cpp src/ForestLayout.cpp src/AmbientEffects.cpp)
 target_include_directories(cg_flowers PUBLIC include)
-target_link_libraries(cg_flowers PUBLIC cg_geometry)
+target_link_libraries(cg_flowers PUBLIC cg_geometry cg_terrain)
 add_executable(CGHomework2FlowerCheck tests/flower_check.cpp)
 target_link_libraries(CGHomework2FlowerCheck PRIVATE cg_flowers)
 add_test(NAME FlowerCheck COMMAND CGHomework2FlowerCheck "${CMAKE_SOURCE_DIR}/assets")
 if(NOT MSVC)
     target_compile_options(cg_flowers PRIVATE -Wall -Wextra -Wpedantic)
 endif()
+
+add_executable(CGHomework2BloomCheck tests/bloom_check.cpp)
+target_link_libraries(CGHomework2BloomCheck PRIVATE cg_flowers)
+add_test(NAME BloomCheck COMMAND CGHomework2BloomCheck)
+# Compile the actual deformation functions as CPU math, preventing shader/test drift.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS assets/shaders/flower.vert)
+file(READ "${CMAKE_SOURCE_DIR}/assets/shaders/flower.vert" flower_vertex)
+string(REGEX MATCH "vec3 bendPosition[^}]+}" bend_position "${flower_vertex}")
+string(REGEX MATCH "vec3 bendNormal[^}]+}" bend_normal "${flower_vertex}")
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/FlowerBend.generated.h" "#include <glm/glm.hpp>\nusing glm::vec3;\n${bend_position}\n${bend_normal}\n")
+target_include_directories(CGHomework2BloomCheck PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+
+add_executable(CGHomework2ClusterCheck tests/cluster_check.cpp)
+target_link_libraries(CGHomework2ClusterCheck PRIVATE cg_flowers)
+add_test(NAME ClusterCheck COMMAND CGHomework2ClusterCheck "${CMAKE_SOURCE_DIR}/assets")
+
+add_executable(CGHomework2ForestCheck tests/forest_check.cpp)
+target_link_libraries(CGHomework2ForestCheck PRIVATE cg_flowers)
+add_test(NAME ForestCheck COMMAND CGHomework2ForestCheck "${CMAKE_SOURCE_DIR}/assets")
+
+add_executable(CGHomework2AmbientCheck tests/ambient_check.cpp)
+target_link_libraries(CGHomework2AmbientCheck PRIVATE cg_flowers)
+add_test(NAME AmbientCheck COMMAND CGHomework2AmbientCheck)

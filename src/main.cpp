@@ -1,3 +1,4 @@
+#include "RenderCounters.h"
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include <glm/vec2.hpp>
@@ -11,6 +12,7 @@
 #include "AuthoringInput.h"
 #include "BudRenderer.h"
 #include "FlowerRenderer.h"
+#include "ForestRenderer.h"
 #include <fstream>
 #include "SphereMesh.h"
 #include "Texture2D.h"
@@ -41,7 +43,9 @@ struct WindowState {
     AuthoringInput authoringInput;
     bool staticBudsVisible = true;
     bool flowerPreview = false;
+    bool forestEnabled=true,windEnabled=true,petalsEnabled=true;
     BudAnimation* budAnimation = nullptr;
+    FlowerAnimation* flowerAnimation = nullptr;
     bool animationFocused = true;
     bool resetAnimationDelta = false;
     bool rightDragging = false;
@@ -83,18 +87,27 @@ void keyCallback(GLFWwindow* window, int key, int, int action, int)
     auto& state = *static_cast<WindowState*>(glfwGetWindowUserPointer(window));
     if (key == GLFW_KEY_SPACE || key == GLFW_KEY_R) {
         if (state.budAnimation) {
-            if (key == GLFW_KEY_R) state.budAnimation->restart();
+            if (key == GLFW_KEY_R) {
+                state.budAnimation->restart();state.flowerAnimation->restart();state.flowerPreview=false;
+            } else if(state.flowerAnimation->state()==FlowerAnimation::State::Blooming||state.flowerAnimation->state()==FlowerAnimation::State::Paused) state.flowerAnimation->togglePause();
             else state.budAnimation->togglePause();
             state.resetAnimationDelta = true; // 控制事件后的首帧不补算旧时间。
         }
+    } else if (key == GLFW_KEY_K) {
+        state.windEnabled=!state.windEnabled;
+    } else if (key == GLFW_KEY_L) {
+        state.petalsEnabled=!state.petalsEnabled;
+    } else if (key == GLFW_KEY_T) {
+        state.forestEnabled=!state.forestEnabled;
     } else if (key == GLFW_KEY_G) {
         state.staticBudsVisible=!state.staticBudsVisible;
         std::cout<<"Static Buds "<<(state.staticBudsVisible?"ON":"OFF")<<std::endl;
     } else if (key == GLFW_KEY_P) {
-        state.flowerPreview=!state.flowerPreview;
+        state.flowerPreview=!state.flowerPreview;state.resetAnimationDelta=true;
         std::cout<<"M3 static flower preview "<<(state.flowerPreview?"ON":"OFF")<<std::endl;
     } else if (key == GLFW_KEY_B) {
-        std::cout << "Bloom animation is reserved for M4" << std::endl;
+        if(state.flowerAnimation) std::cout<<(state.flowerAnimation->start()?"Bloom started":"Bloom already in progress")<<std::endl;
+        state.resetAnimationDelta=true;
     } else if (key == GLFW_KEY_H) {
         state.authoringInput.record({AuthoringEvent::Type::ToggleDebug});
     } else if (key == GLFW_KEY_Q || key == GLFW_KEY_E || key == GLFW_KEY_F ||
@@ -250,18 +263,37 @@ int main(int argc, char* argv[])
         if (argc < 1 || !argv[0] || !*argv[0])
             throw std::runtime_error("Executable path is unavailable");
         // 以带路径的 argv[0] 定位可执行文件；支持相对或绝对启动路径。
-        bool performanceEnabled=false;
-        std::string m3View, capturePath;
+        bool performanceEnabled=false,forestDense=true,budsOnly=false,unattendedEvidence=false;
+        std::string m3View, capturePath,lateCapture;
         double previewSeconds=0;
+        bool m4Autostart=false,m4Started=false;std::string m4CaptureDir;double m4Clock=0;unsigned m4Capture=0;
+        std::array<double,6> captureTimes{0,.15,2,4,6,8.5};
         for(int i=1;i<argc;++i) {
-            if(std::string(argv[i])=="--performance") performanceEnabled=true;
+            if(std::string(argv[i])=="--m4-autostart") m4Autostart=true;
+            else if(std::string(argv[i])=="--m5-late-capture" && i+1<argc) lateCapture=argv[++i];
+            else if(std::string(argv[i])=="--m4-captures" && i+1<argc) m4CaptureDir=argv[++i];
+            else if(std::string(argv[i])=="--m51-evidence") unattendedEvidence=true;
+            else if(std::string(argv[i])=="--m51-buds") budsOnly=true;
+            else if(std::string(argv[i])=="--grass" && i+1<argc) {
+                const std::string choice=argv[++i];
+                if(choice!="1" && choice!="2" && choice!="3")
+                    throw std::runtime_error("--grass expects 1, 2 or 3");
+                state.selectedGrassTexture=choice.front()-'1';
+            }
+            else if(std::string(argv[i])=="--single-tree") state.forestEnabled=false;
+            else if(std::string(argv[i])=="--no-ambient") {state.windEnabled=false;state.petalsEnabled=false;}
+            else if(std::string(argv[i])=="--forest-sparse") forestDense=false;
+            else if(std::string(argv[i])=="--forest-dense") forestDense=true;
+            else if(std::string(argv[i])=="--performance") performanceEnabled=true;
             else if(std::string(argv[i])=="--m3-view" && i+1<argc) m3View=argv[++i];
             else if(std::string(argv[i])=="--m3-capture" && i+1<argc) capturePath=argv[++i];
             else if(std::string(argv[i])=="--m3-seconds" && i+1<argc) previewSeconds=std::stod(argv[++i]);
             else throw std::runtime_error("Unknown argument: "+std::string(argv[i]));
         }
-        if(!m3View.empty() && m3View!="front" && m3View!="side" && m3View!="leaf" && m3View!="scene") throw std::runtime_error("Invalid M3 view");
-        state.flowerPreview=!m3View.empty();
+        if(!m3View.empty() && m3View!="front" && m3View!="side" && m3View!="leaf" && m3View!="forest-hero" && m3View!="forest-legacy" && m3View!="forest" && m3View!="twig" && m3View!="cluster" && m3View!="scene") throw std::runtime_error("Invalid M3 view");
+        state.flowerPreview=!m3View.empty()&&!m4Autostart&&!budsOnly;
+        if(!m4CaptureDir.empty()) std::filesystem::create_directories(m4CaptureDir);
+        if(m4Autostart&&m3View!="scene"&&m3View!="forest"&&m3View!="forest-hero"&&m3View!="forest-legacy") captureTimes={0,.15,.55,1.1,1.65,8.5};
         const auto executableDirectory = std::filesystem::canonical(argv[0]).parent_path();
         const auto assetRoot = executableDirectory / "assets";
         Shader groundShader(assetRoot / "shaders/ground.vert", assetRoot / "shaders/ground.frag");
@@ -302,6 +334,17 @@ int main(int argc, char* argv[])
         AnchorAuthoring anchorAuthoring(tree, treeModel, TREE_TARGET_HEIGHT, assetRoot, persistentAnchors);
         BudRenderer buds(persistentAnchors,treeModel,assetRoot/"shaders",15); // 原始 ID 1–15；不跟随作者临时候选。
         FlowerRenderer flowers(assetRoot/"shaders");
+        flowers.updatePlacement(persistentAnchors,treeModel);
+        auto trees=generateForest(heightField,treeModel);
+        std::vector<glm::vec3> crown;
+        for(const auto& mesh:tree.surfaceMeshes())for(const auto& v:mesh.vertices)
+            if(v.position.y>treeMin.y+.45f*tree.size().y)crown.push_back(v.position);
+        orientForest(trees,treeModel,crown);
+        for(const auto& t:trees)std::cout<<"M5.1 tree "<<t.id<<" yaw="<<t.yaw<<std::endl;
+        ForestRenderer forest(std::move(trees));
+        FallingPetalSystem falling;double windTime=0,previousBloomTime=0;
+        std::vector<PetalSource> petalSources;petalSources.reserve(90);
+        FlowerAnimation bloom;state.flowerAnimation=&bloom;
         BudAnimation animation;
         state.budAnimation = &animation;
         treeShader.use();
@@ -311,6 +354,7 @@ int main(int argc, char* argv[])
         std::cout << "Grass texture selected: " << state.selectedGrassTexture + 1 << std::endl;
         const glm::mat4 model(1.0f);
         PerformanceStats performance(performanceEnabled);
+        PerformanceStats beforeBloom(performanceEnabled,"M4 before"),duringBloom(performanceEnabled,"M4 during"),afterBloom(performanceEnabled,"M4 after");
         double lastTime = glfwGetTime();
         const double previewStart=lastTime;
         unsigned previewFrames=0;
@@ -326,20 +370,54 @@ int main(int argc, char* argv[])
             if (glfwWindowShouldClose(window)) break;
 
             const bool drawable = state.framebufferSize.x > 0 && state.framebufferSize.y > 0;
-            performance.record(rawFrameSeconds, state.animationFocused && drawable && !state.resetAnimationDelta);
+            const bool sampleActive=state.animationFocused&&drawable&&!state.resetAnimationDelta&&!glfwGetWindowAttrib(window,GLFW_ICONIFIED);
+            performance.record(rawFrameSeconds,sampleActive);
+            if(!state.flowerPreview) {
+                if(bloom.state()==FlowerAnimation::State::Idle) beforeBloom.record(rawFrameSeconds,sampleActive);
+                else if(bloom.state()==FlowerAnimation::State::Blooming) duringBloom.record(rawFrameSeconds,sampleActive);
+                else if(bloom.state()==FlowerAnimation::State::Finished) afterBloom.record(rawFrameSeconds,sampleActive);
+            }
             animation.advance(state.resetAnimationDelta ? 0.0 : static_cast<double>(deltaTime),
-                              state.animationFocused && drawable);
+                              (state.animationFocused||unattendedEvidence) && drawable);
+            const bool bloomActive=(state.animationFocused||unattendedEvidence)&&drawable&&!glfwGetWindowAttrib(window,GLFW_ICONIFIED)&&!state.flowerPreview;
+            const double bloomDt=state.resetAnimationDelta?0:rawFrameSeconds;
+            if(m4Autostart&&bloomActive) {
+                m4Clock+=std::min(bloomDt,.1);
+                if(m4Clock>=2&&!m4Started && (m4CaptureDir.empty() || m4Capture>0)) {
+                    m4Started=true;
+                    if(bloom.state()==FlowerAnimation::State::Idle) bloom.start();
+                }
+            }
+            bloom.advance(bloomDt,bloomActive);
+            if(bloom.time()<previousBloomTime||bloom.state()==FlowerAnimation::State::Idle) falling.reset();
+            previousBloomTime=bloom.time();
+            bool ambientActive=sampleActive&&bloom.state()!=FlowerAnimation::State::Paused;
+            if(ambientActive)windTime+=std::clamp(bloomDt,0.0,.1);
+            flowers.setWind(windTime,state.windEnabled);
+            if(ambientActive&&state.petalsEnabled&&!state.flowerPreview){
+                petalSources.clear();
+                for(const auto& t:forest.trees())if(t.id==0||state.forestEnabled){
+                    auto local=forestBloom(bloom,t.id);
+                    for(const auto& f:flowers.instances())petalSources.push_back({t.id,f.id,glm::vec3(t.relative*f.root*petalTransform(f.petals[0],f.petals[0].openAngle)*glm::vec4(0,.01942f,.6f,1)),local.flowerProgress(f.id)});
+                }
+                falling.advance(bloomDt,windTime,heightField,petalSources);
+            }
             state.resetAnimationDelta = false;
             const auto projection = drawable
-                ? glm::perspective(glm::radians(state.camera.GetZoom()),
+                ? glm::perspective(glm::radians(m3View=="forest"||m3View=="forest-hero"||m3View=="forest-legacy"?45.f:state.camera.GetZoom()),
                     static_cast<float>(state.framebufferSize.x)/state.framebufferSize.y, NEAR_PLANE, FAR_PLANE)
                 : glm::mat4(1);
             auto view = state.camera.GetViewMatrix();
             if(m3View=="scene") view=glm::lookAt(glm::vec3(8,5,13),glm::vec3(0,3,0),glm::vec3(0,1,0));
-            if(!m3View.empty() && m3View!="scene") {
-                const auto f=placeFlower(persistentAnchors.front(),treeModel);
-                const glm::vec3 targetLocal=m3View=="leaf"?glm::vec3(f.leaf*glm::vec4(0,0,.5,1)):glm::vec3(0,.012f,0);
-                const glm::vec3 eyeOffset=m3View=="leaf"?glm::vec3(0,-.32f,.05f):(m3View=="side"?glm::vec3(.36f,.16f,.36f):glm::vec3(0,.53f,.08f));
+            if(m3View=="forest-legacy") view=glm::lookAt(glm::vec3(29,17,38),glm::vec3(0,3,-12),glm::vec3(0,1,0));
+            if(m3View=="forest"||m3View=="forest-hero") {
+                auto camera=frameForest(forest.trees(),treeMin,treeMax,static_cast<float>(state.framebufferSize.x)/std::max(1,state.framebufferSize.y),m3View=="forest-hero");
+                view=glm::lookAt(camera.eye,camera.target,glm::vec3(0,1,0));
+            }
+            if(!m3View.empty() && m3View!="scene" && m3View!="forest" && m3View!="forest-hero" && m3View!="forest-legacy") {
+                const auto& f=m3View=="twig"?flowers.clusters().flowers.at(0).flower:flowers.instances().at(m4Autostart?4:0);
+                const glm::vec3 targetLocal=m3View=="leaf"?glm::vec3(f.leaf*glm::vec4(0,0,.5,1)):(m3View=="twig"?glm::vec3(0,-.08f,0):glm::vec3(0,.012f,0));
+                const glm::vec3 eyeOffset=m3View=="leaf"?glm::vec3(0,-.32f,.05f):(m3View=="side"?glm::vec3(.36f,.16f,.36f):(m3View=="twig"?glm::vec3(.26f,.13f,.25f):(m3View=="cluster"?glm::vec3(0,1.8f,.35f):glm::vec3(0,.53f,.08f))));
                 auto target=glm::vec3(f.root*glm::vec4(targetLocal,1));
                 auto eye=glm::vec3(f.root*glm::vec4(targetLocal+eyeOffset,1));
                 view=glm::lookAt(eye,target,glm::mat3(f.root)*glm::vec3(0,0,-1));
@@ -362,6 +440,7 @@ int main(int argc, char* argv[])
                 continue;
             }
             glClearColor(0.12f,0.20f,0.28f,1.0f);
+            RenderCounters::reset();
             glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
             // 球体随相机平移：保留旋转，去掉观察矩阵的平移部分。
             const glm::mat4 skyView = glm::mat4(glm::mat3(view));
@@ -419,15 +498,47 @@ int main(int argc, char* argv[])
             }
             glActiveTexture(static_cast<GLenum>(groundPreviousActiveTexture));
             treeShader.use();
+            treeShader.setVec3("barkColor", {0.34f, 0.25f, 0.18f});
             treeShader.setMat4("model", treeModel);
             treeShader.setMat4("view", view);
             treeShader.setMat4("projection", projection);
             tree.draw();
-            if (state.flowerPreview) flowers.draw(persistentAnchors,treeModel,view,projection,SCENE_LIGHT_DIRECTION);
-            else if (state.staticBudsVisible) buds.draw(view,projection,animation);
+            if (state.flowerPreview) flowers.draw(view,projection,SCENE_LIGHT_DIRECTION);
+            else {
+                auto mask=bloom.budMask();
+                if(state.staticBudsVisible) buds.draw(view,projection,animation,&mask);
+                flowers.draw(view,projection,SCENE_LIGHT_DIRECTION,&bloom);
+            }
             if (state.authoringInput.debugEnabled()) anchorAuthoring.draw(view, projection);
             ++previewFrames;
-            if(!capturePath.empty() && previewFrames==30) {
+            if(state.forestEnabled) forest.draw(tree,treeShader,flowers,view,projection,SCENE_LIGHT_DIRECTION,state.flowerPreview?nullptr:&bloom,forestDense,buds,animation,state.staticBudsVisible);
+            if(state.petalsEnabled&&!state.flowerPreview) flowers.drawFalling(falling,view,projection,SCENE_LIGHT_DIRECTION);
+            const bool late=!lateCapture.empty()&&m4Clock>=20;
+            if(late){capturePath=lateCapture;lateCapture.clear();}
+            bool stageCapture=false;
+            if(!m4CaptureDir.empty() && m4Capture<captureTimes.size()) {
+                if(m4Capture==0) stageCapture=previewFrames==30;
+                else if(m3View=="twig" && m4Autostart && m4Capture<5) {
+                    // Use the same parent schedule and child delay as the rendered flower.
+                    constexpr std::array<float,4> phases{.10f,.35f,.60f,.85f};
+                    stageCapture=clusterProgress(flowers.clusters().flowers.at(0),bloom)>=phases[m4Capture-1];
+                } else if(m3View=="twig" && m4Autostart) {
+                    stageCapture=bloom.state()==FlowerAnimation::State::Finished;
+                } else {
+                    stageCapture=bloom.time()>=std::min(captureTimes[m4Capture],bloom.duration());
+                }
+            }
+            if(stageCapture) {
+                if(m3View=="twig") {
+                    const auto& target=flowers.clusters().flowers.at(0);
+                    std::cout<<"Twig stage "<<m4Capture<<" parent="<<target.parentAnchorId
+                             <<" delay="<<target.delay<<" bloomTime="<<bloom.time()
+                             <<" progress="<<clusterProgress(target,bloom)<<std::endl;
+                }
+                capturePath=m4CaptureDir+"/stage-"+std::to_string(m4Capture++)+".ppm";
+            }
+            const bool budCapture=budsOnly&&!capturePath.empty()&&currentTime-previewStart>=7;
+            if(budCapture || late || stageCapture || (!budsOnly&&!capturePath.empty() && m4CaptureDir.empty() && previewFrames==30)) {
                 const int w=state.framebufferSize.x,h=state.framebufferSize.y;
                 std::vector<unsigned char> pixels(static_cast<size_t>(w)*h*3);
                 GLint packing;glGetIntegerv(GL_PACK_ALIGNMENT,&packing);glPixelStorei(GL_PACK_ALIGNMENT,1);
@@ -435,13 +546,18 @@ int main(int argc, char* argv[])
                 std::ofstream out(capturePath,std::ios::binary);out<<"P6\n"<<w<<" "<<h<<"\n255\n";
                 for(int row=h-1;row>=0;--row) out.write(reinterpret_cast<const char*>(pixels.data()+static_cast<size_t>(row)*w*3),w*3);
                 if(!out) throw std::runtime_error("Capture write failed");
-                std::cout<<"M3 framebuffer captured: "<<capturePath<<std::endl;
+                std::cout<<"Framebuffer captured: "<<capturePath<<std::endl;
+                if(budCapture)capturePath.clear();
             }
             if(previewSeconds>0 && currentTime-previewStart>=previewSeconds) glfwSetWindowShouldClose(window,GLFW_TRUE);
+            if(performanceEnabled && previewFrames%600==0) std::cout<<"M5 submits: trees="<<(state.forestEnabled?6:1)<<", flowers="<<RenderCounters::flowers<<", leaves="<<RenderCounters::leaves<<", draws="<<RenderCounters::draws<<", triangles="<<RenderCounters::triangles<<std::endl;
             glfwSwapBuffers(window);
             glfwPollEvents();
         }
         performance.finish();
+        beforeBloom.finish();
+        duringBloom.finish();
+        afterBloom.finish();
         // texture / sphere / ground / shaders 在这里析构，此时 OpenGL 上下文仍有效。
     } catch (const std::exception& error) {
         std::cerr << "Scene initialization/rendering failed: " << error.what() << std::endl;
@@ -449,6 +565,7 @@ int main(int argc, char* argv[])
     }
 
     state.budAnimation = nullptr;
+    state.flowerAnimation = nullptr;
     glfwDestroyWindow(window);
     glfwTerminate();
     std::cout << "Window closed. GLFW terminated." << std::endl;
