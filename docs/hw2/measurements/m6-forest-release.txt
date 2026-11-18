@@ -1,0 +1,107 @@
+OpenGL Vendor: Apple
+OpenGL Renderer: Apple M5 Pro
+OpenGL Version: 4.1 Metal - 90.5
+GLSL Version: 4.10
+Window size: 1280 x 720
+Framebuffer size: 2560 x 1440
+Texture loaded: path=/Users/grahm/Documents/ChatGPT/计算机图形学/CG-Homework2-M6/build/bin/assets/textures/sky/sky_panorama.jpg, width=8192, height=4096, channels=3, format=GL_RGB
+Texture loaded: path=/Users/grahm/Documents/ChatGPT/计算机图形学/CG-Homework2-M6/build/bin/assets/textures/grass/grass_01.jpg, width=1024, height=1024, channels=3, format=GL_RGB
+Texture loaded: path=/Users/grahm/Documents/ChatGPT/计算机图形学/CG-Homework2-M6/build/bin/assets/textures/grass/grass_02.jpg, width=1024, height=1024, channels=3, format=GL_RGB
+Texture loaded: path=/Users/grahm/Documents/ChatGPT/计算机图形学/CG-Homework2-M6/build/bin/assets/textures/grass/grass_03.jpg, width=1024, height=1024, channels=3, format=GL_RGB
+SphereMesh: radius=50, longitude=64, latitude=32, vertices=2145, indices=12288, triangles=4096, pole degenerates=128
+Tree model loaded: path=/Users/grahm/Documents/ChatGPT/计算机图形学/CG-Homework2-M6/build/bin/assets/models/tree/3d_b2cde0e95ffc42e69389a8e2_1789761101592.glb, Assimp meshes=1, rendered meshes=1, materials=2, vertices=28835, indices=120000, triangles=40000
+Bounds min=(-0.455033, -3.62802e-09, -0.277227), max=(0.4618, 1.05237, 0.260295), size=(0.916833, 1.05237, 0.537522)
+Material 0: diffuse=1, baseColor=1
+Material texture: type=1, reference=*0, embedded=1
+Material texture: type=12, reference=*0, embedded=1
+Material 1: diffuse=1, baseColor=1
+Tree transform: target height=6, scale=5.70142, translation=(-0.0192908, -0.0133188, 0.0482683)
+Anchor configuration validated: count=15, signature=fb6b52c057cb5717
+Candidate anchor: id=1, mesh=0, triangle=38741, barycentric=(0.636235,0.0244762,0.339289), localPosition=(-0.433203,0.631454,-0.00335514), surfaceNormal=(-0.440259,-0.495463,0.748792), branchDirection=(-0.746478,0.665409,0.00139077)
+Candidate anchor: id=2, mesh=0, triangle=39340, barycentric=(0.429122,0.274324,0.296554), localPosition=(-0.221476,0.694512,-0.002953), surfaceNormal=(0.49098,0.158481,0.856635), branchDirection=(-0.078807,0.987362,-0.137498)
+Candidate anchor: id=3, mesh=0, triangle=38858, barycentric=(0.256891,0.182982,0.560127), localPosition=(-0.327423,0.696874,-0.00115608), surfaceNormal=(0.178977,0.168957,0.969237), branchDirection=(-0.518258,0.853575,-0.0530949)
+Candidate anchor: id=4, mesh=0, triangle=36918, barycentric=(0.015695,0.0369934,0.947312), localPosition=(-0.229983,0.897647,0.00297369), surfaceNormal=(-0.516485,-0.397098,0.758654), branchDirection=(-0.492715,0.862427,0.11598)
+Candidate anchor: id=5, mesh=0, triangle=9795, barycentric=(0.32083,0.298427,0.380742), localPosition=(-0.119816,0.820901,0.00348029), surfaceNormal=(0.272495,0.068731,0.959699), branchDirection=(0.148557,0.982479,-0.112543)
+Candidate anchor: id=6, mesh=0, triangle=8459, barycentric=(0.293697,0.311277,0.395026), localPosition=(0.129407,0.902592,0.00291912), surfaceNormal=(0.433456,-0.370709,0.821396), branchDirection=(0.788709,0.596988,-0.146776)
+Candidate anchor: id=7, mesh=0, triangle=29831, barycentric=(0.192716,0.775053,0.0322303), localPosition=(0.236136,0.958126,0.00193759), surfaceNormal=(0.396565,-0.0710484,0.915253), branchDirection=(0.721058,0.641163,-0.262651)
+Candidate anchor: id=8, mesh=0, triangle=31184, barycentric=(0.857078,0.139202,0.00371964), localPosition=(0.391177,0.794772,4.33886e-05), surfaceNormal=(0.416289,-0.267474,0.869), branchDirection=(0.115557,0.963565,0.241224)
+Candidate anchor: id=9, mesh=0, triangle=38261, barycentric=(0.181569,0.770364,0.0480666), localPosition=(0.401333,0.61862,-0.00128243), surfaceNormal=(0.0941603,-0.475605,0.874605), branchDirection=(0.951706,0.300861,0.0611453)
+Candidate anchor: id=10, mesh=0, triangle=36, barycentric=(0.264044,0.143495,0.592461), localPosition=(0.355732,0.503433,-0.00177394), surfaceNormal=(0.345278,-0.557634,0.754869), branchDirection=(0.655568,0.718876,0.231189)
+Candidate anchor: id=11, mesh=0, triangle=4790, barycentric=(0.404784,0.224721,0.370495), localPosition=(0.305553,0.449005,-0.00330845), surfaceNormal=(0.127144,-0.479156,0.868472), branchDirection=(0.953521,0.300201,0.0260332)
+Candidate anchor: id=12, mesh=0, triangle=16023, barycentric=(0.247038,0.60758,0.145383), localPosition=(0.00503727,1.02315,0.00333459), surfaceNormal=(0.481057,0.111889,0.86952), branchDirection=(-0.0541653,0.993721,-0.0979049)
+Candidate anchor: id=13, mesh=0, triangle=38987, barycentric=(0.0502695,0.755108,0.194622), localPosition=(-0.364594,0.661348,-0.00378923), surfaceNormal=(-0.281492,-0.828469,0.48415), branchDirection=(-0.560208,0.551526,0.61805)
+Candidate anchor: id=14, mesh=0, triangle=39445, barycentric=(0.313801,0.0214831,0.664716), localPosition=(0.41383,0.684882,-0.00222042), surfaceNormal=(0.0898662,-0.225448,0.970102), branchDirection=(0.942799,0.333215,-0.00989924)
+Candidate anchor: id=15, mesh=0, triangle=27783, barycentric=(0.107476,0.125678,0.766846), localPosition=(-0.266162,0.835237,-0.00284956), surfaceNormal=(-0.358836,-0.692994,0.625297), branchDirection=(-0.620768,0.677465,0.394573)
+Bud mesh generated: vertices=306, indices=1824, triangles=608
+Static bud ID=1, base=(-2.49026,3.58563,0.0310112), axis=(-0.82159,0.0613806,0.566764), length=0.187494, radius=0.0450107, roll=4.10877, tone=1.03676
+Static bud ID=2, base=(-1.28079,3.94678,0.0335736), axis=(0.319415,0.766416,0.557298), length=0.201085, radius=0.0447293, roll=-9.6932, tone=0.975414
+Static bud ID=3, base=(-1.88562,3.96028,0.0441), axis=(-0.204172,0.686711,0.697668), length=0.180449, radius=0.0435825, roll=-7.82074, tone=1.0279
+Static bud ID=4, base=(-1.33181,5.10355,0.0671192), axis=(-0.712996,0.264747,0.649265), length=0.175028, radius=0.0444824, roll=9.62509, tone=1.01227
+Static bud ID=5, base=(-0.701731,4.66716,0.0705101), axis=(0.303216,0.695395,0.651526), length=0.188865, radius=0.04258, roll=2.60472, tone=0.998204
+Static bud ID=6, base=(0.719594,5.13181,0.0669649), axis=(0.844107,0.110845,0.524592), length=0.180329, radius=0.0438312, roll=-1.62618, tone=0.966118
+Static bud ID=7, base=(1.32801,5.44918,0.0616034), axis=(0.771922,0.366227,0.519629), length=0.198878, radius=0.0418723, roll=-7.64678, tone=0.967346
+Static bud ID=8, base=(2.21201,4.51734,0.0506881), axis=(0.390267,0.428941,0.814679), length=0.175629, radius=0.0439916, roll=-2.24619, tone=1.0247
+Static bud ID=9, base=(2.26911,3.51251,0.0431431), axis=(0.694457,-0.162366,0.700975), length=0.192929, radius=0.0452969, roll=4.31824, tone=1.00045
+Static bud ID=10, base=(2.00975,2.85557,0.0400415), axis=(0.690274,0.0494159,0.721859), length=0.193787, radius=0.0414633, roll=8.09284, tone=1.0153
+Static bud ID=11, base=(1.72311,2.54545,0.0315766), axis=(0.720571,-0.165482,0.673345), length=0.175962, radius=0.0455681, roll=1.61044, tone=1.00456
+Static bud ID=12, base=(0.0106315,5.82037,0.069454), axis=(0.328055,0.735372,0.592966), length=0.185611, radius=0.0431617, roll=1.21932, tone=1.01375
+Static bud ID=13, base=(-2.0987,3.75523,0.0278746), axis=(-0.579618,-0.264854,0.770646), length=0.200507, radius=0.0417899, roll=6.12369, tone=1.02817
+Static bud ID=14, base=(2.34036,3.89092,0.038034), axis=(0.685379,0.0478643,0.726612), length=0.187217, radius=0.044222, roll=1.50973, tone=1.00204
+Static bud ID=15, base=(-1.53769,4.74698,0.0335849), axis=(-0.677729,-0.0799956,0.730948), length=0.181237, radius=0.0423019, roll=0.764843, tone=1.02379
+Bud dimensions: length min=0.175028, max=0.201085, radius min=0.0414633, max=0.0455681
+Bud spacing: min anchor distance=0.293538
+Bud diagnostics: possible AABB overlaps=0, min supporting-plane distance=0.00249989 (not a tree collision guarantee)
+Growth sample: progress=0.1, AABB overlaps=0, min supporting-plane distance=0.00249989, mature matrix error=0
+Growth sample: progress=0.25, AABB overlaps=0, min supporting-plane distance=0.00249989, mature matrix error=0
+Growth sample: progress=0.5, AABB overlaps=0, min supporting-plane distance=0.00234566, mature matrix error=0
+Growth sample: progress=0.75, AABB overlaps=0, min supporting-plane distance=0.00249989, mature matrix error=0
+Growth sample: progress=1, AABB overlaps=0, min supporting-plane distance=0.00249989, mature matrix error=0
+Static buds: count=15, attachment offset=0.0025
+M3 shared meshes: petal=257 vertices, 480 triangles; stamens=24; draws/flower=9; 15 flowers, 15 leaves, 135 draws
+M5-A flowers=75, auxiliary branch triangles=6720
+M5.1 tree 0 yaw=0
+M5.1 tree 1 yaw=0.309089
+M5.1 tree 2 yaw=3.37381
+M5.1 tree 3 yaw=3.65045
+M5.1 tree 4 yaw=0.309574
+M5.1 tree 5 yaw=0.341111
+Bud animation initialized: count=15, duration=7.37399, state=Playing
+Bud schedule: ID=1, startDelay=1.68563, growthDuration=2.93468
+Bud schedule: ID=2, startDelay=0.690782, growthDuration=2.82049
+Bud schedule: ID=3, startDelay=3.95525, growthDuration=2.55492
+Bud schedule: ID=4, startDelay=2.65726, growthDuration=2.75862
+Bud schedule: ID=5, startDelay=0, growthDuration=2.66178
+Bud schedule: ID=6, startDelay=3.31587, growthDuration=2.7769
+Bud schedule: ID=7, startDelay=1.36939, growthDuration=3.08885
+Bud schedule: ID=8, startDelay=4.6198, growthDuration=2.64755
+Bud schedule: ID=9, startDelay=2.34938, growthDuration=3.01729
+Bud schedule: ID=10, startDelay=4.32347, growthDuration=3.05052
+Bud schedule: ID=11, startDelay=0.397691, growthDuration=3.264
+Bud schedule: ID=12, startDelay=1.9864, growthDuration=2.58711
+Bud schedule: ID=13, startDelay=3.66677, growthDuration=3.05609
+Bud schedule: ID=14, startDelay=1.03478, growthDuration=3.01335
+Bud schedule: ID=15, startDelay=2.97445, growthDuration=2.61634
+Ground shader loaded. Ground ready.
+Grass texture selected: 1
+Performance sampling enabled: 30 active seconds, VSYNC=1; keep the window focused.
+Performance sampling enabled: 30 active seconds, VSYNC=1; keep the window focused.
+Performance sampling enabled: 30 active seconds, VSYNC=1; keep the window focused.
+Performance sampling enabled: 30 active seconds, VSYNC=1; keep the window focused.
+M5 submits: trees=6, flowers=450, leaves=450, draws=4064, triangles=4516788
+Animation completed
+M5 submits: trees=6, flowers=450, leaves=450, draws=4064, triangles=4516788
+M5 submits: trees=6, flowers=450, leaves=450, draws=4064, triangles=4516788
+M5 submits: trees=6, flowers=450, leaves=450, draws=4064, triangles=4516788
+M5 submits: trees=6, flowers=450, leaves=450, draws=4064, triangles=4516788
+M5 submits: trees=6, flowers=450, leaves=450, draws=4064, triangles=4516788
+Overall Performance: frames=3584, active seconds=30.010, average ms=8.373, median ms=8.290, p95 ms=14.195, average FPS=119.425, complete=yes
+Performance limits: CPU frame intervals include swap/event/VSYNC waits; not GPU-only time or maximum throughput.
+HW1 bud-only reference (not M4 flower draw count): approximately 18 draw calls, 184288 submitted triangles (128 sky degenerates); debug markers excluded.
+M5 submits: trees=6, flowers=450, leaves=450, draws=4064, triangles=4516788
+Performance: no active frames sampled.
+Performance: no active frames sampled.
+Performance: no active frames sampled.
+Window closed. GLFW terminated.
+real 42.81
+user 18.03
+sys 1.68
