@@ -1,3 +1,4 @@
+#include "RenderCounters.h"
 #include "Terrain.h"
 #include <cstddef>
 #include <limits>
@@ -47,6 +48,7 @@ Terrain::~Terrain()
 void Terrain::draw() const
 {
     glBindVertexArray(vao_);
+    RenderCounters::submit(indexCount_);
     glDrawElements(GL_TRIANGLES, indexCount_, GL_UNSIGNED_INT, nullptr);
     glBindVertexArray(0);
 }
