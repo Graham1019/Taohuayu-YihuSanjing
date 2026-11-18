@@ -274,6 +274,12 @@ int main(int argc, char* argv[])
             else if(std::string(argv[i])=="--m4-captures" && i+1<argc) m4CaptureDir=argv[++i];
             else if(std::string(argv[i])=="--m51-evidence") unattendedEvidence=true;
             else if(std::string(argv[i])=="--m51-buds") budsOnly=true;
+            else if(std::string(argv[i])=="--grass" && i+1<argc) {
+                const std::string choice=argv[++i];
+                if(choice!="1" && choice!="2" && choice!="3")
+                    throw std::runtime_error("--grass expects 1, 2 or 3");
+                state.selectedGrassTexture=choice.front()-'1';
+            }
             else if(std::string(argv[i])=="--single-tree") state.forestEnabled=false;
             else if(std::string(argv[i])=="--no-ambient") {state.windEnabled=false;state.petalsEnabled=false;}
             else if(std::string(argv[i])=="--forest-sparse") forestDense=false;
@@ -377,7 +383,7 @@ int main(int argc, char* argv[])
             const double bloomDt=state.resetAnimationDelta?0:rawFrameSeconds;
             if(m4Autostart&&bloomActive) {
                 m4Clock+=std::min(bloomDt,.1);
-                if(m4Clock>=2&&!m4Started) {
+                if(m4Clock>=2&&!m4Started && (m4CaptureDir.empty() || m4Capture>0)) {
                     m4Started=true;
                     if(bloom.state()==FlowerAnimation::State::Idle) bloom.start();
                 }
@@ -509,9 +515,28 @@ int main(int argc, char* argv[])
             if(state.petalsEnabled&&!state.flowerPreview) flowers.drawFalling(falling,view,projection,SCENE_LIGHT_DIRECTION);
             const bool late=!lateCapture.empty()&&m4Clock>=20;
             if(late){capturePath=lateCapture;lateCapture.clear();}
-            const bool stageCapture=!m4CaptureDir.empty()&&m4Capture<captureTimes.size()&&
-                (m4Capture==0?previewFrames==30:bloom.time()>=std::min(captureTimes[m4Capture],bloom.duration()));
-            if(stageCapture) capturePath=m4CaptureDir+"/stage-"+std::to_string(m4Capture++)+".ppm";
+            bool stageCapture=false;
+            if(!m4CaptureDir.empty() && m4Capture<captureTimes.size()) {
+                if(m4Capture==0) stageCapture=previewFrames==30;
+                else if(m3View=="twig" && m4Autostart && m4Capture<5) {
+                    // Use the same parent schedule and child delay as the rendered flower.
+                    constexpr std::array<float,4> phases{.10f,.35f,.60f,.85f};
+                    stageCapture=clusterProgress(flowers.clusters().flowers.at(0),bloom)>=phases[m4Capture-1];
+                } else if(m3View=="twig" && m4Autostart) {
+                    stageCapture=bloom.state()==FlowerAnimation::State::Finished;
+                } else {
+                    stageCapture=bloom.time()>=std::min(captureTimes[m4Capture],bloom.duration());
+                }
+            }
+            if(stageCapture) {
+                if(m3View=="twig") {
+                    const auto& target=flowers.clusters().flowers.at(0);
+                    std::cout<<"Twig stage "<<m4Capture<<" parent="<<target.parentAnchorId
+                             <<" delay="<<target.delay<<" bloomTime="<<bloom.time()
+                             <<" progress="<<clusterProgress(target,bloom)<<std::endl;
+                }
+                capturePath=m4CaptureDir+"/stage-"+std::to_string(m4Capture++)+".ppm";
+            }
             const bool budCapture=budsOnly&&!capturePath.empty()&&currentTime-previewStart>=7;
             if(budCapture || late || stageCapture || (!budsOnly&&!capturePath.empty() && m4CaptureDir.empty() && previewFrames==30)) {
                 const int w=state.framebufferSize.x,h=state.framebufferSize.y;
