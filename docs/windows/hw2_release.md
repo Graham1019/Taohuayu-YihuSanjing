@@ -40,3 +40,19 @@ Release 全目标构建退出 0。Terrain、Material、Flower、Bloom、Cluster�
 脚本在 `dist/` 下生成目录、ZIP 和伴随的 SHA-256 文件。`dist/w2-*/evidence/` 保存各次 PE 检查、输入和打包 DLL 的哈希、CPU 输出及解压位置。README-Windows.txt 记录源码提交、Git assets 树和交互操作。SHA256SUMS.txt 覆盖包中其他文件。CI 上传的 Release-build 是编译产物；本地 ZIP 另经正式打包脚本校验。
 
 解压到可写目录后双击 CGHomework2.exe。在真实开花至成熟后检查风摆与落瓣，观察落瓣前退出 P 预览。Windows 10、无全局 VC Runtime 的干净机器单独验收。
+
+## 本机交付记录
+
+| 检查 | 2026-11-20 结果 |
+| --- | --- |
+| 打包版本 | `ba14fdba409031bd55035007426a605ed858f5b9`，assets 树 `0fad26cd97c5b03380e00697288a93f99fede1c2` |
+| ZIP | 33,368,070 字节，SHA-256 `2d5e23f28477b05923839566ed9d6c175d74f4560c91b17c24ae4fa058e866c6` |
+| 文件完整性 | 50 个文件解压回读完全一致，其中 20 个 assets 全部逐项与源文件匹配 |
+| DLL | 11 个 AMD64 PE 的递归导入与符号均解析成功。7 个第三方 DLL 的输入与本次安装一致，3 个微软签名 CRT 为 14.44.35211.0 |
+| 打包负测 | 缺 GLFW、缺导出符号、x86、资源哈希错误四项均被拒绝 |
+| 外部目录 | Windows TEMP 下中文含空格路径。从独立 cwd 运行，子进程 PATH 仅 System32 与 Windows。默认资源几何诊断退出 0 |
+| 实际 OpenGL | Intel RaptorLake-S Mobile Graphics Controller，OpenGL 3.3.0。天空与三种草地纹理加载成功。观察到地形、树林、树体和花叶，从 B 开花到成熟且 P 关闭时树旁出现散落花瓣；T、2、P、R 有可见响应，Esc 关闭窗口 |
+| 定时图形复验 | 解压版内置捕获模式运行 15 秒，生成六张开花阶段帧，正常退出 0 |
+| NOT TESTED | Windows 10、无开发工具与全局 CRT 的新机器、资源管理器双击手势、全部相机与交互组合 |
+
+打包脚本、四项负测及定时 GUI 复验均退出 0。本机证据在 `dist/w2-vyjzdevo/evidence/`。GUI 日志为 `gui.log`、`gui-timed.log`、`gui-timed-result.txt`；后者含实际命令、cwd、PATH、退出码及回读计数，六张原始帧在 `frames/`。交互运行仅确认 Esc 关闭，独立的定时运行记录了数值退出码。打包脚本的 result.json 记录 CPU/PE 自动门槛；GUI 在其后执行。ZIP 本身及本机运行证据仅保留本地。
