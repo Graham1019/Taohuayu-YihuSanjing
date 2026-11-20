@@ -28,7 +28,7 @@ void checkGlError(const std::string& path, const char* operation)
 Texture2D::Texture2D(const std::filesystem::path& path, GLenum wrapS, GLenum wrapT,
                      bool generateMipmaps)
 {
-    const std::string imagePath = path.string();
+    const std::string imagePath = path.u8string();
     int width = 0;
     int height = 0;
     int channels = 0;
