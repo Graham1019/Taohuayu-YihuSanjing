@@ -25,10 +25,15 @@ struct Controls {
     void cancelAll();
     void button(bool wind,bool down,double x,double y);
     void motion(double x,double y);
-    WindInput step(double dt,const HeightField& field);
+    WindInput step(double dt,const HeightField& field,double gestureSeconds=0);
 };
 struct Clock {
     double time=0,bloom=-1;
+    static double timestep(double interval,bool interrupted){
+        // Focus and resizing are explicit boundaries. A consistently slow
+        // renderer still needs bounded progress instead of permanent stasis.
+        return interrupted||interval<=0?0:(interval>.1?.1:interval);
+    }
     void start() { if(bloom<0) bloom=0; }
     void replay(){ time=0; bloom=0; }
     void advance(double dt) { time+=dt; if(bloom>=0)bloom+=dt; }

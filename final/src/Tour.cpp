@@ -135,7 +135,9 @@ const Inst* Tour::follow(CameraPose& camera,const Garden& garden,const Wind& win
     float blend=smoothstep(0.f,.36f,sim-source.time);
     vec3 start=vec3(source.pose.posScale)+rotationOf(source.pose)*(vec3(.03f,.003f,0)*source.pose.posScale.w);
     // Spherical orbit avoids clipping through the petal during the hand-off.
-    vec3 a=origin.eye-start,b(.13f,.12f,.22f);
+    float clearance=centre.y-garden.field.heightAt(centre.x,centre.z).value_or(0);
+    float landing=1-smoothstep(.04f,.65f,clearance);
+    vec3 a=origin.eye-start,b=mix(vec3(.13f,.12f,.22f),vec3(.041f,.272f,.076f),landing);
     vec3 offset=normalize(mix(normalize(a),normalize(b),blend))*mix(length(a),length(b),blend);
     vec3 focus=centre+mix(origin.forward()*length(a)+a,vec3(0),blend);
     camera.look(centre+offset*(1+1.52f*pull),focus,mix(origin.fov,37.f,blend));

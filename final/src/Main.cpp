@@ -323,8 +323,8 @@ struct Session {
                 boundary();glfwWaitEventsTimeout(.08);previous=glfwGetTime();continue;
             }
             double raw=start-previous;
-            double dt=discontinuity||raw>.25?0:std::min(.10,raw);
-            if(raw>.25){cursor(false);controls.clearPointer();wind.clearGesture();}
+            double dt=Clock::timestep(raw,discontinuity);
+            if(raw>1.){cursor(false);controls.cancelAll();wind.clearGesture();}
             discontinuity=false;previous=start;
             std::string label;
             if(!opt.snapshots.empty()){label=inspection();dt=0;}
@@ -335,16 +335,15 @@ struct Session {
             }else if(opt.smoke)smoke(elapsed,dt);
             else exercise(opt.scenario,elapsed,dt,controls,clock,garden,display,requested);
             resizeGrove();
-            auto input=controls.step(dt,garden.field);
+            bool physical=!touring&&!opt.smoke&&opt.scenario=="live";
+            auto input=controls.step(dt,garden.field,physical?raw:dt);
             if(dollyPending){
                 if(distance(smokeBefore,controls.camera.eye)<.3f)throw std::runtime_error("Wheel did not dolly");
                 dollyPending=false;event("wheel displacement verified");
             }
             if(!controls.paused){
                 clock.advance(dt);
-                // A real gesture spans the whole wall interval even if simulation catch-up is capped.
-                const double measured=(!touring&&!opt.smoke&&opt.scenario=="live"&&dt>0)?raw:dt;
-                wind.update(measured,float(clock.time),float(clock.bloom),controls.camera.eye,input,garden.field,garden.layout.flowers);
+                wind.update(dt,float(clock.time),float(clock.bloom),controls.camera.eye,input,garden.field,garden.layout.flowers);
             }
             if(touring&&tourTime>=92&&tourTime<101)
                 if(const auto* body=route.follow(controls.camera,garden,wind,float(clock.time)))tracePetal(elapsed,*body);

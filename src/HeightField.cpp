@@ -43,8 +43,8 @@ HeightField::HeightField(TerrainConfig c):config_(c) {
             // Two offset belts of folded rock, with a lower saddle above the footpath.
             float rough=0,amp=1.f,freq=.041f;
             for(int k=0;k<5;++k) {
-                float a=noise(px*freq,pz*freq,c.seed+53+k);
-                rough+=amp*(.26f-std::abs(a)); amp*=.52f;freq*=2.04f;
+                float fold=noise(px*freq,pz*freq,c.seed+53+k);
+                rough+=amp*(.26f-std::abs(fold)); amp*=.52f;freq*=2.04f;
             }
             float offset=std::max(0.f,c.innerRadius-24.f);
             float front=(pz+52+offset+1.5f*bend)/18.f;

@@ -86,7 +86,7 @@ void Controls::motion(double px,double py){
     }
     x=px;y=py;sampled=true;
 }
-WindInput Controls::step(double dt,const HeightField& field){
+WindInput Controls::step(double dt,const HeightField& field,double gestureSeconds){
     if(!focused){cancelAll();return {};}
     double w=std::max(width,1),h=std::max(height,1);
     bool macro=camera.fov<=38.5f;
@@ -105,7 +105,8 @@ WindInput Controls::step(double dt,const HeightField& field){
     camera.eye+=camera.forward()*float(std::clamp(scroll,-5.,5.))*(macro?.024f:.44f);
     camera.confine(field);
     // Down, movement and release can all arrive in the same event pump.
-    WindInput input{!paused&&(right||windX!=0||windY!=0),windX,windY,width,height,camera.forward(),camera.right()};
+    const double ratio=gestureSeconds>dt?dt/gestureSeconds:1.;
+    WindInput input{!paused&&(right||windX!=0||windY!=0),windX*ratio,windY*ratio,width,height,camera.forward(),camera.right()};
     dx=dy=windX=windY=scroll=0;
     return input;
 }

@@ -61,6 +61,11 @@ int main()try{
     require(glm::distance(c.camera.eye,original.eye)>.01f,"pan");
     c.cancelAll();c.camera=original;c.scroll=1;c.step(.016,g.field);
     require(glm::dot(c.camera.eye-original.eye,original.forward())>.4f&&c.camera.fov==original.fov,"wheel must dolly");
+    require(Clock::timestep(3.6,true)==0&&Clock::timestep(.54,false)==.1,"slow render or resume timebase");
+    c.button(true,true,20,20);c.motion(116,20);
+    auto bounded=c.step(Clock::timestep(.5,false),g.field,.5);
+    require(std::abs(bounded.dx/960/.1-.2)<1.e-6,"slow frame must use actual gesture interval");
+    c.cancelAll();
     c.lower=true;c.step(4,g.field);
     require(c.camera.eye.y>g.field.heightAt(c.camera.eye.x,c.camera.eye.z).value(),"camera underground");
     clock.start();clock.advance(3.2);clock.start();require(clock.bloom==3.2,"restart");
