@@ -42,11 +42,12 @@ void main(){
             n.x-=n.y*h*(2.*uv.x-.65)/.052;
             vec4 q=petalRotation(kindPart.y,open,timing.z);
             p=rotateQ(q,p)*mix(.60,1.,open);
+            p.y-=.0035*(1.-open);
             n=rotateQ(q,n);
             tint=mix(tint*vec3(.91,.37,.53),tint,open);
             tint.gb*=.79+.23*timing.z+.075*misc.z;
             tint.r*=.955+.045*timing.z;
-        } else if(kind==4||kind==5) {
+        } else if(kind==3) { p.xz*=mix(.78,1.,open); } else if(kind==4||kind==5) {
             p*=mix(.14,1.,smoothstep(.18,.94,open));
         }
     }
@@ -71,6 +72,10 @@ void main(){
     }
     if(mode==4) { tint.gb*=.79+.23*timing.z+.075*misc.z; tint.r*=.955+.045*timing.z; }
     if(kind==10) tint*=.72+.52*timing.z;
+    // Inverse transpose of the vertical squash on the pre-scattered litter.
+    if(kind==11){p.y*=.38; n.y/=.38;}
+    if(kind==12||kind==13) tint*=vec3(.85+.41*timing.z,.82+.29*timing.z,.90+.24*misc.z);
+    if(kind==14) tint=mix(tint,vec3(.98,.68,.16),smoothstep(.48,.74,timing.z));
     position=pivot+rotateQ(rotation,p*posScale.w);
     normal=rotateQ(rotation,n);
     if(mode>=1&&mode<=3)

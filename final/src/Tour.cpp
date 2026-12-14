@@ -20,7 +20,7 @@ void exercise(const std::string& scenario,double t,double dt,Controls& c,Clock& 
     ui.clean=true;
     if(scenario=="wide"||scenario=="scale") c.camera=viewFor(7,garden,0,{});
     if(scenario=="scale"){
-        unsigned n=t<2?24:t<5?64:t<8?128:t<11?256:t<14?512:24;
+        unsigned n=t<2?24:t<5?64:t<8?128:t<11?256:t<14?512:t<17?1024:t<20?2048:24;
         if(n!=garden.layout.trees.size())change=n;
     }
     if(scenario=="mixed"||scenario=="bloom"){
@@ -90,20 +90,10 @@ void Tour::move(double t,double dt,Controls& c,Clock& clock,Garden& g,Wind& wind
         else sy=.87f;
         card(U"右键快拖    /    风向改变",U"先向右，再向左，最后向前    ·    枝叶和落瓣共享风场");
     }else if(t<101){
-        if(crossed(92)){clock.bloom=g.layout.lastBloom+1;wind.reset(g.layout.flowers);target=0;}
+        if(crossed(92)){clock.bloom=g.layout.lastBloom+1;wind.reset(g.layout.flowers);source={};}
         shot(3);
-        if(!target){
-            if(t>93.)sx=.81f;
-            for(const auto& e:wind.frameReleases())if(e.flower==g.macro){target=e.id;break;}
-        }
-        if(target){
-            auto particle=wind.track(target);
-            if(particle){
-                vec3 p(particle->posScale);
-                c.camera.look(p+vec3(.13f,.07f,.22f),p,37);captured=true;
-            }
-        }
-        card(target?U"跟随离枝的花瓣":U"从一朵真花开始",U"按花朵和瓣号记录脱落    ·    翻滚时迎风面积随之改变");
+        if(!source.id&&t>93.)sx=.81f;
+        card(source.id?U"跟随离枝的花瓣":U"从一朵真花开始",U"按花朵和瓣号记录脱落    ·    翻滚时迎风面积随之改变");
     }else if(t<110){
         shot(0);sx=t<104.5?-.78f:0;
         card(U"风歇花落",U"松开后风速平滑下降，接地花瓣短暂滑行后停留");
@@ -129,5 +119,27 @@ void Tour::move(double t,double dt,Controls& c,Clock& clock,Garden& g,Wind& wind
     }
     pilot(c,dt,sx,sy);
     prev=t;
+}
+const Inst* Tour::follow(CameraPose& camera,const Garden& garden,const Wind& wind,float sim) {
+    if(!source.id){
+        for(const auto& e:wind.frameReleases())if(e.flower==garden.macro){
+            source=e;origin=camera;break;
+        }
+    }
+    if(!source.id)return nullptr;
+    const auto* particle=wind.track(source.id);
+    if(!particle)return nullptr;
+    captured=true;
+    vec3 centre=vec3(particle->posScale)+rotationOf(*particle)*(vec3(.03f,.003f,0)*particle->posScale.w);
+    float pull=smoothstep(.18f,2.75f,wind.groundedAge(source.id));
+    float blend=smoothstep(0.f,.36f,sim-source.time);
+    vec3 start=vec3(source.pose.posScale)+rotationOf(source.pose)*(vec3(.03f,.003f,0)*source.pose.posScale.w);
+    // Spherical orbit avoids clipping through the petal during the hand-off.
+    vec3 a=origin.eye-start,b(.13f,.12f,.22f);
+    vec3 offset=normalize(mix(normalize(a),normalize(b),blend))*mix(length(a),length(b),blend);
+    vec3 focus=centre+mix(origin.forward()*length(a)+a,vec3(0),blend);
+    camera.look(centre+offset*(1+1.52f*pull),focus,mix(origin.fov,37.f,blend));
+    camera.confine(garden.field);
+    return particle;
 }
 }

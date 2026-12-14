@@ -18,8 +18,9 @@ struct Random {
 constexpr float tau=6.283185307f;
 quat yaw(float a) { return angleAxis(a,vec3(0,1,0)); }
 TerrainConfig land(unsigned n) {
-    if (!n || n>maxCount) throw std::invalid_argument("tree count must be 1..512");
+    if (!n || n>maxCount) throw std::invalid_argument("tree count must be 1..2560");
     TerrainConfig t;
+    t.valley=true;
     const float r=std::sqrt(float(n));
     t.innerRadius=std::max(24.f,4.8f*r+3);
     t.outerRadius=t.innerRadius+19;
@@ -29,7 +30,45 @@ TerrainConfig land(unsigned n) {
 }
 vec3 surface(const HeightField& f,vec2 p) {return {p.x,f.heightAt(p.x,p.y).value(),p.y};}
 
-Mesh groundMesh(const HeightField& f,const Layout& l) {
+// Extend the distant ridges beyond the playable heightfield. Start every
+// strip on the actual last grid row. The camera and particles remain inside.
+void mountainRim(Mesh& m,const TerrainConfig& cf) {
+    unsigned n=cf.subdivisions,s=n+1;
+    std::vector<unsigned> border;
+    border.reserve(4*n);
+    for(unsigned i=0;i<n;++i)border.push_back(i);
+    for(unsigned i=0;i<n;++i)border.push_back(n+i*s);
+    for(unsigned i=0;i<n;++i)border.push_back(n*s+n-i);
+    for(unsigned i=0;i<n;++i)border.push_back((n-i)*s);
+    const auto count=unsigned(border.size()),first=unsigned(m.vertices.size());
+    auto previous=border;
+    auto connect=[&](unsigned i,unsigned j,unsigned k){
+        m.indices.insert(m.indices.end(),{i,j,k});
+        vec3 normal=cross(m.vertices[j].p-m.vertices[i].p,m.vertices[k].p-m.vertices[i].p);
+        for(auto at:{i,j,k})if(at>=first)m.vertices[at].n+=normal;
+    };
+    for(unsigned row=1;row<=26;++row){
+        float d=1.5f*row*row;
+        auto start=unsigned(m.vertices.size());
+        for(unsigned edge:border) {
+            vec3 p=m.vertices[edge].p;
+            float z=p.z*(1+2*d/cf.size),x=p.x*(1+2*d/cf.size);
+            float wave=.72f*sin(.017f*x+.03f*z)+.52f*cos(.039f*x-.011f*z)+.45f*sin(.089f*x+.081f*z);
+            float distant=17.f+12.f*wave+8.f*sin(.034f*d+.33f*wave);
+            float y=mix(p.y,distant,smoothstep(0.f,73.f,d));
+            m.vertices.push_back({{x,y,z},{0,0,0},{x,z},{1,1,1},Soil});
+        }
+        for(unsigned i=0;i<count;++i){
+            unsigned j=(i+1)%count;
+            connect(previous[i],previous[j],start+j);connect(previous[i],start+j,start+i);
+        }
+        for(unsigned i=0;i<count;++i)previous[i]=start+i;
+    }
+    for(auto i=first;i<m.vertices.size();++i)m.vertices[i].n=normalize(m.vertices[i].n);
+}
+Mesh groundMesh(const Garden& g) {
+    const auto& f=g.field;
+    const auto& l=g.layout;
     TerrainMesh base(f);
     Mesh result;
     result.indices=std::move(base.indices);
@@ -38,23 +77,28 @@ Mesh groundMesh(const HeightField& f,const Layout& l) {
         result.vertices.push_back({v.position,v.normal,v.texCoord,vec3(1),Soil});
     // Low frequency contact darkening. Real-time occlusion comes from light-space depth.
     const auto& cf=f.config();
-    auto contact=[&](vec3 center, float radius) {
+    auto contact=[&](vec3 center, float radius, float minimum=.54f) {
         float s=cf.subdivisions/cf.size;
         int i=int((center.x+.5f*cf.size)*s),j=int((center.z+.5f*cf.size)*s);
         int w=int(std::ceil(radius*s))+1;
         for(int y=j-w;y<=j+w;++y) for(int x=i-w;x<=i+w;++x) {
             if(x<0||y<0||x>int(cf.subdivisions)||y>int(cf.subdivisions)) continue;
             auto& v=result.vertices[y*(cf.subdivisions+1)+x];
-            v.color*=mix(.54f,1.f,smoothstep(0.f,radius,distance(v.p,center)));
+            float falloff=mix(minimum,1.f,smoothstep(0.f,radius,distance(v.p,center)));
+            v.color=min(v.color,vec3(falloff));
         }
     };
     for(auto& tr:l.trees)contact(vec3(tr.pose.posScale),2.f*tr.pose.posScale.w);
     contact(vec3(l.stone.posScale),1.9f);
+    for(auto& a:g.hedges)contact(vec3(a.posScale),1.8f*a.posScale.w,.53f);
+    for(auto& a:g.pines)contact(vec3(a.posScale),.72f*a.posScale.w,.62f);
+    mountainRim(result,cf);
     return result;
 }
 void populate(Garden& g) {
     auto& l=g.layout;
     Random rng{forestSeed+91};
+    g.pines.clear();g.hedges.clear();g.herbs.clear();
     g.grass.clear();g.rocks.clear();g.litter.clear();
     auto add=[&](std::vector<Inst>& dst,vec2 p,float size,float height) {
         auto a=instance(surface(g.field,p)+vec3(0,height,0),size,yaw(rng(0,tau)));
@@ -68,26 +112,59 @@ void populate(Garden& g) {
         vec2 c=vec2(cos(a),sin(a))*r+vec2(.25f,1);
         float mass=.45f+.34f*std::sin(c.x*1.3f+std::cos(c.y))+.20f*std::sin(c.y*.83f);
         for(int j=0;j<8;++j) {
-            vec2 p=c+vec2(rng(-.8f,.8f),rng(-.8f,.8f));
+            vec2 p=c+vec2{rng(-.8f,.8f),rng(-.8f,.8f)};
             float mask=trail(p);
             if(mask>rng(.36f,1.f)||distance(p,gate)<.59f)continue;
             float size=rng(.35f,1.15f)*(.63f+.75f*mass)*(1.f-.80f*mask);
-            if(size>.24f)add(g.grass,p,size,-.01f);
+            if(size>.24f)add(g.grass,p,size,-.010f);
         }
     }
-    for(int k=0;k<1250;++k) {
+    for(int k=0;k<940;++k) {
         float z=rng(-15,12);
         vec2 p(pathX(z)+rng(-2,2),z);
-        add(g.rocks,p,rng(.008f,.055f),-.003f);
+        add(g.rocks,p,rng(.006f,.046f),-.005f);
     }
     for(int k=0;k<230;++k){
         float a=rng(0,tau),r=.43f+std::pow(rng(),1.7f)*1.9f;
         vec2 p=gate+vec2(1.45f*cos(a),.9f*sin(a))*r;
         if(trail(p)>.5f)continue;
-        add(g.rocks,p,rng(.025f,.24f)/(1+r),-.015f);
+        add(g.rocks,p,rng(.015f,.21f)/(1+r),-.016f);
     }
     for(vec3 r : {vec3(-.79f,.22f,.44f),vec3(.73f,.04f,.33f),vec3(.99f,-.43f,.24f),vec3(-1.17f,.06f,.26f)})
         add(g.rocks,gate+vec2(r),r.z,-.045f);
+    // Small drifts of wildflowers and broad-leaved plants in the meadow.
+    for(int i=0;i<780;++i) {
+        vec2 c{rng(-16,16),rng(-16,11)};
+        if(i<80)c=gate+vec2{rng(-1.46f,1.46f),rng(-.83f,.88f)};
+        int count=int(rng(1,6));
+        for(int j=0;j<count;++j){
+            vec2 p=c+vec2{rng(-.30f,.30f),rng(-.33f,.33f)};
+            if(trail(p)>.30f||distance(p,gate)<.61f)continue;
+            add(g.herbs,p,rng(.48f,1.34f),-.009f);
+        }
+    }
+    // These are non-flowering, distant woodlands. Never counted as peach trees.
+    const float belt=g.field.config().innerRadius;
+    for(int i=0;i<1870;++i){
+        float a=rng(0,tau);
+        float r=rng(belt+12.f,belt+64.f);
+        vec2 c=vec2{std::cos(a),std::sin(a)}*r;
+        if(std::sin(c.x*.22f)+std::sin(c.y*.28f)+std::cos(c.x*.29f+c.y*.14f)<-.9f)continue;
+        float height=rng(1.18f,3.0f);
+        int group=int(rng(3,11));
+        for(int j=0;j<group;++j){
+            vec2 p=c+vec2{rng(-4.2f,4.2f),rng(-4.2f,4.2f)};
+            if(length(p)<belt+2||!g.field.heightAt(p.x,p.y))continue;
+            float size=height*rng(.46f,1.12f);
+            add(g.pines,p,size,-.08f);
+        }
+    }
+    for(int i=0;i<1150;++i){
+        float a=rng(0,tau),r=rng(belt*.85f,belt+23.f);
+        vec2 p=vec2(std::cos(a),std::sin(a))*r;
+        if(trail(p)>.10f||std::sin(p.x*.64f)+std::sin(p.y*.43f)<-.8f)continue;
+        add(g.hedges,p,rng(.51f,1.58f),-.035f);
+    }
     // A pre-existing, limited layer of pale petals on the ground, separate from live releases.
     for(auto& tr:l.trees) {
         auto t=tr.pose.posScale;
@@ -95,7 +172,7 @@ void populate(Garden& g) {
         for(int j=0;j<275;++j) {
             float a=rng(0,tau),r=rng(.45f,3.2f);
             vec2 p=vec2(t.x,t.z)+vec2(cos(a),sin(a))*r+vec2(-.2f,-.05f);
-            add(g.litter,p,rng(.62f,1.07f),.005f);
+            add(g.litter,p,rng(.62f,1.07f),.0025f);
         }
     }
 }
@@ -136,12 +213,20 @@ void Garden::plant(unsigned n){
     field=HeightField(land(n));
     Layout l;
     l.trees.reserve(n);
-    l.flowers.reserve(n*1100);
-    l.leaves.reserve(n*560);
+    l.flowers.reserve(n*1480);
+    l.leaves.reserve(n*580);
     l.stone=instance(surface(field,gate),1,yaw(.18f));
     Random rng{forestSeed};
     auto plantOne=[&](vec2 p) {
         if(l.trees.size()>=n||distance(p,gate)<4.24f||std::abs(p.x-pathX(p.y))<1.55f) return;
+        // Preserve the first glade, then scallop the outer treeline and leave
+        // pockets of meadow between colonies rather than filling a half-disc.
+        if(l.trees.size()>=defaultCount) {
+            float fringe=std::max(0.f,std::abs(p.x)-12.f)*(.108f+.071f*std::sin(.127f*p.x)+.031f*std::cos(.24f*p.x));
+            float meadow=.46f*std::sin(.132f*p.x+.051f*p.y)+.41f*std::cos(.207f*p.y-.048f*p.x)
+                         +.28f*std::sin(.29f*p.x+.16f*p.y);
+            if(p.y>.55f-fringe||meadow>.72f)return;
+        }
         for(auto& other:l.trees) {
             auto t=other.pose.posScale;
             if(length(p-vec2(t.x,t.z))<3.58f) return;
@@ -192,8 +277,17 @@ void Garden::plant(unsigned n){
     const Tree& t=layout.trees.front();
     macro=bestSite(layout.flowers,t.first,t.count,true);
     leaf=bestSite(layout.leaves,t.leafFirst,t.leafCount,false);
-    soil=groundMesh(field,layout);
+    // On the outer crown this spray has a clear view of both sides and the
+    // thin edge. Follow its nearest real leaf base in tree space, independent
+    // of terrain height and array order. Keep the generic pick on other shapes.
+    const glm::vec3 spray(-.81f,3.84f,1.19f);
+    float radius=.12f;
+    for(unsigned j=0;j<t.leafCount;++j) {
+        float d=glm::distance(shapes[t.model].leaves[j].p,spray);
+        if(d<radius){radius=d;leaf=t.leafFirst+j;}
+    }
     populate(*this);
+    soil=groundMesh(*this);
 }
 
 Mesh makeTuft(int lod){
@@ -227,7 +321,7 @@ Mesh makeRock(){
             float t=tau*i/sides+.28f*j;
             vec3 n=vec3(sin(a)*cos(t),cos(a),-sin(a)*sin(t));
             vec3 p=n*vec3(1,.62f,.78f)*rng(.79f,1.1f);
-            m.vertices.push_back({p,normalize(n*vec3(1,1.7f,1.24f)),{0,0},vec3(.45f,.42f,.38f)*rng(.87f,1.15f),Pebble});
+            m.vertices.push_back({p,normalize(n*vec3(1,1.7f,1.24f)),{0,0},vec3(.43f,.391f,.35f)*rng(.87f,1.15f),Pebble});
             if(j) {
                 auto k=j*sides+i,b=j*sides+(i+1)%sides;
                 m.indices.insert(m.indices.end(),{k-sides,k,b,b,b-sides,k-sides});

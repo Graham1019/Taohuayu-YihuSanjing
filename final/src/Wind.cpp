@@ -194,18 +194,20 @@ Inst attachedPetal(const Inst& flower,unsigned part,float time,float bloomTime,V
     pose.posScale=glm::vec4(anchor+offset,flower.posScale.w);
     pose.rotation=components(glm::normalize(quat(flower.rotation)*local));
     pose.bloom.w=0;
+    pose.misc.w=float(part); // Select the very same petal surface after detachment.
     return pose;
 }
 
 struct Wind::Impl {
     std::size_t maxBodies, flowerCount=0;
-    std::vector<V> vertices;
+    std::array<std::vector<V>,5> vertices;
     std::vector<Body> live;
     std::vector<Inst> draw;
     std::vector<Release> frame;
     std::unordered_map<CellKey,Cell> grid;
     std::vector<Region> regions;
     std::vector<Candidate> nearSites;
+    std::uint64_t epoch=0;
     WindStats counts;
     Release last;
     V hand{}, previousHand{}, forward{0,0,-1};
@@ -219,9 +221,13 @@ struct Wind::Impl {
     explicit Impl(std::size_t capacity):maxBodies(capacity) {
         live.reserve(capacity); draw.reserve(capacity); frame.reserve(std::min<std::size_t>(capacity,72));
         regions.reserve(169);
-        for(const auto& v:makePetal(1).vertices) vertices.push_back(v.p-centre);
+        // Either LOD can be used when the eye approaches a resting particle.
+        // Keep the support invariant under such a camera change.
+        for(int part=0;part<5;++part)for(int lod=0;lod<2;++lod)
+            for(const auto& v:makePetal(lod,part).vertices) vertices[part].push_back(v.p-centre);
     }
     void reset(std::vector<Inst>& flowers) {
+        ++epoch;
         grid.clear(); regions.clear(); nearSites.clear();
         live.clear(); draw.clear(); frame.clear();
         counts={}; last={}; forward=V(0,0,-1); clearGesture();
@@ -411,7 +417,7 @@ struct Wind::Impl {
             filter();
             float t=time-float(remaining);
             for(std::size_t i=0;i<live.size();) {
-                if(advance(live[i],ground,vertices,hand,t)) { ++i; continue; }
+                if(advance(live[i],ground,vertices[unsigned(live[i].pose.misc.w)],hand,t)) { ++i; continue; }
                 live[i]=live.back(); live.pop_back(); ++counts.recycled;
             }
             emit(flowers,eye,view,t,bloomTime-float(remaining),hand,total);
@@ -438,6 +444,7 @@ void Wind::update(double dt,float time,float bloomTime,V eye,const WindInput& in
 V Wind::userWind() const { return impl->hand; }
 const std::vector<Inst>& Wind::particles() const { return impl->draw; }
 const WindStats& Wind::stats() const { return impl->counts; }
+std::uint64_t Wind::generation() const { return impl->epoch; }
 std::size_t Wind::capacity() const { return impl->maxBodies; }
 const Release& Wind::lastRelease() const { return impl->last; }
 const std::vector<Release>& Wind::frameReleases() const { return impl->frame; }

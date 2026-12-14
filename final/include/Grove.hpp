@@ -8,7 +8,7 @@
 namespace grove {
 // Right handed metres, +Y up. All rotations unit quaternions, uniform scale.
 // Mesh coordinates are local. sRGB albedos, decoded in fragment shader.
-enum Material { Bark, Stem, Petal, Sepal, Pollen, Filament, Leaf, Stone, Soil, Grass, Pebble, Litter };
+enum Material { Bark, Stem, Petal, Sepal, Pollen, Filament, Leaf, Stone, Soil, Grass, Pebble, Litter, Conifer, Understory, Herb };
 struct Vertex {
     glm::vec3 p{}, n{0,1,0};
     glm::vec2 uv{}; // petal / leaf: u=base→tip, v=across [0,1]
@@ -31,7 +31,7 @@ struct TreeModel {
 };
 TreeModel growTree(std::uint32_t seed);
 Mesh makeFlower(int lod); // lod 0/1/2; petals in common +X basis, part selects angle
-Mesh makePetal(int lod);  // single in common +X basis, part 0
+Mesh makePetal(int lod,int part=0); // identical to flower petal 0..4 in the common +X basis
 Mesh makeLeaf(int lod);
 Mesh makeStone(const std::filesystem::path& assetDir); // local front +Z, centred footprint
 // GPU attributes 0..4 p,n,uv,color,vec2(kind,part); 5..8 Inst

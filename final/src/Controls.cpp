@@ -13,12 +13,14 @@ void CameraPose::look(vec3 from,vec3 to,float degrees){
 vec3 CameraPose::forward()const{return {std::sin(yaw)*std::cos(pitch),std::sin(pitch),-std::cos(yaw)*std::cos(pitch)};}
 vec3 CameraPose::right()const{return {std::cos(yaw),0,std::sin(yaw)};}
 mat4 CameraPose::matrix(float aspect)const{
-    return perspective(radians(fov),aspect,.018f,430.f)*lookAt(eye,eye+forward(),vec3(0,1,0));
+    // Keep sub-centimetre precision for the flower views and enough depth for aerial surveys.
+    return perspective(radians(fov),aspect,eye.y>18?.16f:.018f,std::max(430.f,eye.y*4.6f))
+           *lookAt(eye,eye+forward(),vec3(0,1,0));
 }
 void CameraPose::confine(const HeightField& f){
     float bound=.5f*f.config().size-1;
     eye.x=clamp(eye.x,-bound,bound);eye.z=clamp(eye.z,-bound,bound);
-    eye.y=clamp(eye.y,f.heightAt(eye.x,eye.z).value()+.085f,180.f);
+    eye.y=clamp(eye.y,f.heightAt(eye.x,eye.z).value()+.085f,350.f);
     pitch=clamp(pitch,-1.545f,1.545f);
     yaw=std::remainder(yaw,6.283185307f);
 }
@@ -29,7 +31,7 @@ CameraPose viewFor(int id,const Garden& g,float time,vec3 hand){
     vec3 origin(stone.posScale);
     quat facing=rotationOf(stone);
     auto local=[&](vec3 p){return origin+facing*p;};
-    if(id==2) c.look({.45f,1.9f,6.6f},{2.62f,2.14f,.12f},45.f);
+    if(id==2) c.look({.32f,1.86f,7.27f},{2.5f,2.31f,.12f},45.f);
     else if(id==5)c.look(local({.04f,1.61f,4.72f}),local({0,1.48f,.24f}),44.f);
     else if(id==6)c.look(local({.86f,1.86f,1.24f}),local({-.044f,1.6f,.39f}),39.f);
     else if(id==7) {
@@ -44,10 +46,11 @@ CameraPose viewFor(int id,const Garden& g,float time,vec3 hand){
         vec3 p(a.posScale);
         p+=sway(p,a.misc.x,a.misc.y,time,hand);
         quat q=rotationOf(a);
-        vec3 direction=id>=10?vec3(.08f,.14f,1):id>=8?vec3(-.12f,-1,.18f):vec3(.09f,1,.24f);
+        vec3 direction=id>=10?vec3(.08f,.14f,1):id==8?vec3(.27f,-1,-.12f):
+                       id==9?vec3(-.12f,-1,.18f):vec3(.09f,1,.24f);
         vec3 target=p+q*(flower?vec3(0,.011f,0):vec3(.074f,.008f,0))*a.posScale.w;
-        c.look(target+q*normalize(direction)*(flower?.255f:.282f)*a.posScale.w,target,38);
-    } else c.look({.18f,1.77f,10.42f},{.12f,1.8f,.36f},43.f);
+        c.look(target+q*normalize(direction)*(id==8?.223f:flower?.255f:.282f)*a.posScale.w,target,38);
+    } else c.look({.22f,1.91f,10.78f},{.07f,2.12f,.36f},43.f);
     c.confine(g.field);
     return c;
 }
@@ -59,7 +62,7 @@ vec3 keyLight(int id,const Garden& g){
 }
 void Controls::clearPointer(){
     left=right=sampled=false;
-    dx=dy=scroll=0;
+    dx=dy=windX=windY=scroll=0;
 }
 void Controls::cancelAll(){
     clearPointer();
@@ -72,11 +75,13 @@ void Controls::button(bool wind,bool down,double px,double py) {
         left=false; // Rotation needs a new left press after the wind has taken priority.
     }else if(!right)left=down;
     else return;
-    if(down)dx=dy=0;
+    if(wind&&down)dx=dy=0;
     x=px;y=py;sampled=true;
 }
 void Controls::motion(double px,double py){
-    if(focused&&sampled&&(right||left)){
+    if(focused&&sampled&&right){
+        windX+=px-x;windY+=py-y;
+    }else if(focused&&sampled&&left){
         dx+=px-x;dy+=py-y;
     }
     x=px;y=py;sampled=true;
@@ -85,7 +90,7 @@ WindInput Controls::step(double dt,const HeightField& field){
     if(!focused){cancelAll();return {};}
     double w=std::max(width,1),h=std::max(height,1);
     bool macro=camera.fov<=38.5f;
-    if(left&&!right) {
+    if(!right&&(dx!=0||dy!=0)) {
         if(shift) {
             float scale=macro?.4f:5.f;
             camera.eye+=scale*(-float(dx/h)*camera.right()+float(dy/h)*normalize(cross(camera.right(),camera.forward())));
@@ -99,8 +104,9 @@ WindInput Controls::step(double dt,const HeightField& field){
     if(length(wish)>.001f)camera.eye+=normalize(wish)*float(dt)*(macro?.33f:3.4f);
     camera.eye+=camera.forward()*float(std::clamp(scroll,-5.,5.))*(macro?.024f:.44f);
     camera.confine(field);
-    WindInput input{right&&!paused,right?dx:0.,right?dy:0.,width,height,camera.forward(),camera.right()};
-    dx=dy=scroll=0;
+    // Down, movement and release can all arrive in the same event pump.
+    WindInput input{!paused&&(right||windX!=0||windY!=0),windX,windY,width,height,camera.forward(),camera.right()};
+    dx=dy=windX=windY=scroll=0;
     return input;
 }
 }

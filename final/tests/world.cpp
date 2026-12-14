@@ -9,11 +9,13 @@ void require(bool b,const char* msg){if(!b)throw std::runtime_error(msg);}
 void checkLayout(const Garden& garden,unsigned count){
     const auto& l=garden.layout;
     require(l.trees.size()==count,"tree count");
+    for(auto& v:garden.soil.vertices)require(v.n.y>0&&std::isfinite(v.n.y),"inverted terrain extension");
     float low=100,high=-100,slope=0,nearest=1000,minDist=100;
     unsigned total=0;
     for(const auto& tree:l.trees){
         auto p=tree.pose.posScale;
         require(std::abs(garden.field.heightAt(p.x,p.z).value()-p.y)<1e-6f,"root elevation");
+        require(p.z<gate.y-3.5f,"a tree lies outside the entry stone");
         require(tree.first==total&&tree.count>0,"unstable flower index");
         total+=tree.count;
         auto xz=glm::vec2(p.x,p.z);
@@ -43,6 +45,13 @@ int main()try{
     c.button(false,true,820,480);c.motion(830,440);
     auto b=c.step(.016,g.field);
     require(b.active&&b.dx==11&&b.dy==2&&c.camera.yaw==original.yaw,"button arbitration");
+    c.motion(839,443);c.button(true,false,839,443);c.motion(500,500);
+    auto tail=c.step(.016,g.field);
+    require(tail.active&&tail.dx==9&&tail.dy==3&&!c.step(.016,g.field).active,"lost or duplicated right release");
+    c.button(false,true,40,40);c.motion(72,50);c.button(false,false,72,50);
+    auto released=c.step(.016,g.field);
+    require(!released.active&&c.camera.yaw!=original.yaw,"lost left release");
+    c.camera=original;
     c.cancelAll();c.motion(400,200);c.focused=false;
     require(!c.step(.02,g.field).active,"focus stale drag");
     c.focused=true;
@@ -65,9 +74,15 @@ int main()try{
     require(closed&&opened&&opening,"no staggering");
     std::cout<<"t=4.6 closed="<<closed<<" opening="<<opening<<" open="<<opened<<'\n';
     auto a0=g.layout.flowers[g.macro].posScale;
-    for(unsigned n:{1u,16u,32u,64u,128u,256u,512u,24u}){
+    for(unsigned n:{1u,16u,32u,64u,128u,256u,512u,1024u,2048u,maxCount,24u}){
         g.plant(n);checkLayout(g,n);
         require(glm::distance(a0,g.layout.flowers[g.macro].posScale)<.02f,"hero identity");
+        auto vp=viewFor(7,g,0,{}).matrix(16.f/9);
+        for(const auto& tree:g.layout.trees) {
+            auto clip=vp*glm::vec4(tree.center,1);
+            require(clip.w>0&&glm::all(glm::lessThanEqual(glm::abs(glm::vec3(clip)),glm::vec3(clip.w))),
+                    "aerial view clipped a tree centre");
+        }
     }
     std::cout<<"Layout, bloom and controls passed\n";
     return 0;

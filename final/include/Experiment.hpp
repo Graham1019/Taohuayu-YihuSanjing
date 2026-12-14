@@ -7,11 +7,11 @@ namespace fs=std::filesystem;
 struct Options {
     unsigned trees=defaultCount;
     int width=1920,height=1080,view=1,light=0,msaa=4;
-    double seconds=0;
+    double seconds=0,captureAt=0;
     std::string scenario="live";
-    fs::path log, snapshots, record, verify;
+    fs::path log, snapshots, record, verify, capture;
     bool eco=false,vsync=true,open=false,clean=false,smoke=false,hidden=false;
-    bool tour=false,transmission=true,pigment=true;
+    bool tour=false,transmission=true,pigment=true,cache=true;
     Options(int argc,char** argv);
 };
 struct Metric {
@@ -46,9 +46,11 @@ struct Tour {
     static constexpr double duration=143;
     double prev=-1;
     unsigned firstCount=0;
-    std::uint64_t target=0;
+    Release source{};
+    CameraPose origin{};
     bool captured=false;
     void move(double t,double dt,Controls&,Clock&,Garden&,Wind&,Display&,Frame&,unsigned& change);
+    const Inst* follow(CameraPose&,const Garden&,const Wind&,float sim);
 };
 void exercise(const std::string&,double t,double dt,Controls&,Clock&,Garden&,Display&,unsigned& change);
 }

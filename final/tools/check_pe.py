@@ -40,6 +40,8 @@ def examine(path):
 if __name__=="__main__":
     folder=Path(sys.argv[1])
     if list(folder.glob("*.dll")):raise ValueError("static build unexpectedly includes DLLs")
+    if any(not (folder/"Licenses"/name).is_file() for name in ("GLM.txt","GLFW.md","GLAD.txt","stb_image.txt")):
+        raise ValueError("missing third-party notices")
     result=examine(folder/"CGFinalProject.exe")
     check(folder/"assets")
     print(json.dumps(result,indent=2))

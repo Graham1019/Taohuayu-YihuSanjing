@@ -598,8 +598,8 @@ struct Nursery {
         for(const auto& group:spurs) {
             int n=rng.count(2,4);
             for(int j=0;j<n;++j) {
-                float angle=group.angle+rng(-1.36f,1.36f);
-                V direction=unit(dir(angle)+up*(rng(-.12f,1.2f)-group.hang));
+                float spurAngle=group.angle+rng(-1.36f,1.36f);
+                V direction=unit(dir(spurAngle)+up*(rng(-.12f,1.2f)-group.hang));
                 float size=rng(.24f,.45f);
                 shoot(group.root,direction,size,group.delay+rng(-.27f,.10f));
             }
@@ -634,9 +634,10 @@ Mesh makeFlower(int lod) {
     }
     return m;
 }
-Mesh makePetal(int lod) {
+Mesh makePetal(int lod,int part) {
     validLod(lod);
-    Mesh m; petal(m,lod,0); return m;
+    if(part<0 || part>=5) throw std::out_of_range("petal part must be between 0 and 4");
+    Mesh m; petal(m,lod,part); return m;
 }
 Mesh makeLeaf(int lod) {
     validLod(lod);

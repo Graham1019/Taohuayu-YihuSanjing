@@ -47,7 +47,7 @@ jobs:
           path: |
             build-win/frames/*.ppm
             build-win/mesa*
-            build-win/win-wind*
+            build-win/win-*
             build-win/tests.log
           if-no-files-found: warn
           retention-days: 14

@@ -10,10 +10,10 @@ vec3 worldWind(vec3 p, float t, vec3 hand) {
 // Use the undeformed world position. Adjacent attachments and branch endpoints
 // share the same displacement. The root stays anchored.
 vec3 sway(vec3 p, float groundY, float phase, float t, vec3 hand) {
-    float h = clamp((p.y-groundY)*0.24f, 0.0f, 1.0f);
+    float heightFactor = clamp((p.y-groundY)*0.24f, 0.0f, 1.0f);
     float wave = sin(2.13f*t + phase + 0.93f*p.x + 0.67f*p.z + 0.46f*p.y);
     vec3 v = worldWind(p, t, hand);
-    float compliance = h*h*(0.020f + 0.003f*wave);
+    float compliance = heightFactor*heightFactor*(0.020f + 0.003f*wave);
     return (v + vec3(0.63f*wave, -0.014f*dot(v,v), 0.45f*wave))*compliance;
 }
 

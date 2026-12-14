@@ -38,7 +38,22 @@ HeightField::HeightField(TerrainConfig c):config_(c) {
         // Two elongated, gently bent ridges frame the central valley.
         const float bend=12*noise(px*0.008f+5,pz*0.008f,c.seed);
         const float ridgeA=(pz+65+bend)/30, ridgeB=(px-82+bend)/38;
-        const float hills=18*std::exp(-ridgeA*ridgeA)+12*std::exp(-ridgeB*ridgeB)+detail;
+        float hills=18*std::exp(-ridgeA*ridgeA)+12*std::exp(-ridgeB*ridgeB)+detail;
+        if(c.valley) {
+            // Two offset belts of folded rock, with a lower saddle above the footpath.
+            float rough=0,amp=1.f,freq=.041f;
+            for(int k=0;k<5;++k) {
+                float a=noise(px*freq,pz*freq,c.seed+53+k);
+                rough+=amp*(.26f-std::abs(a)); amp*=.52f;freq*=2.04f;
+            }
+            float offset=std::max(0.f,c.innerRadius-24.f);
+            float front=(pz+52+offset+1.5f*bend)/18.f;
+            float back=(pz+99+offset+2.6f*bend)/25.f;
+            float folded=std::exp(-front*front)*(7.8f+.55f*detail+4.3f*rough);
+            float crest=std::exp(-back*back)*(20.f+7.f*std::sin(px*.115f-1.28f)+6.6f*rough+1.1f*detail);
+            float shoulders=std::exp(-std::pow((std::abs(px)-68.f-offset)/29.f,2.f))*(15.f+.8f*detail);
+            hills=folded+crest+shoulders+.51f*detail+1.7f*rough;
+        }
         const float flat=0.22f*noise(px*0.035f+3.2f,pz*0.035f+7.1f,c.seed);
         // Warped elliptical distance avoids an exact circular platform outline.
         const float radius=std::sqrt(px*px+1.12f*pz*pz)+2*noise(px*0.025f,pz*0.025f,c.seed);

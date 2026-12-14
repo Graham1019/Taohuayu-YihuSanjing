@@ -54,10 +54,13 @@ Options::Options(int argc,char** argv){
         else if(key=="--case")scenario=grab();
         else if(key=="--log")log=fs::u8path(grab());
         else if(key=="--snapshots")snapshots=fs::u8path(grab());
+        else if(key=="--capture")capture=fs::u8path(grab());
+        else if(key=="--at")captureAt=std::stod(grab());
         else if(key=="--record")record=fs::u8path(grab());
         else if(key=="--verify-assets")verify=fs::u8path(grab());
         else if(key=="--eco"){eco=true;msaa=0;}
         else if(key=="--no-vsync")vsync=false;
+        else if(key=="--stream")cache=false;
         else if(key=="--full")open=true;
         else if(key=="--clean")clean=true;
         else if(key=="--smoke")smoke=true;
@@ -67,7 +70,7 @@ Options::Options(int argc,char** argv){
         else if(key=="--no-pigment")pigment=false;
         else throw std::invalid_argument("Unknown option "+key);
     }
-    if(width<320||height<180||width>8192||height>8192||trees<1||trees>maxCount||
+    if(captureAt<0||!std::isfinite(captureAt)||width<320||height<180||width>8192||height>8192||trees<1||trees>maxCount||
        (msaa!=0&&msaa!=2&&msaa!=4)||view<0||view>11||light<0||light>3||seconds<0||!std::isfinite(seconds))
         throw std::invalid_argument("Unsupported window, sample, view, light, duration or tree count");
     if(scenario!="live"&&scenario!="static"&&scenario!="wind"&&scenario!="walk"&&scenario!="bloom"&&
@@ -76,7 +79,7 @@ Options::Options(int argc,char** argv){
     if(scenario!="live"){
         open=scenario!="bloom"&&scenario!="mixed";
         clean=true;
-        if(seconds==0)seconds=16;
+        if(seconds==0)seconds=scenario=="scale"?22:16;
     }
     if(smoke&&seconds==0)seconds=8;
     if(tour&&seconds==0)seconds=Tour::duration;
@@ -106,7 +109,7 @@ struct Meter::Impl {
                 <<"\nseed="<<forestSeed<<"\nquality="<<(opt.eco?"eco":"full")<<"\nshadow="<<r.shadowSize()
                 <<"\nsamples="<<samples<<"\nvsync_requested="<<int(o.vsync)<<"\ncase="<<o.scenario
                 <<"\ntrees="<<o.trees<<"\nflowers="<<g.layout.flowers.size()<<"\nleaves="<<g.layout.leaves.size()
-                <<"\nboot_ms="<<boot*1000<<"\nquery_bits="<<bits<<"\n";
+                <<"\nboot_ms="<<boot*1000<<"\nquery_bits="<<bits<<"\ncache="<<int(opt.cache)<<"\n";
             if(!meta)throw std::runtime_error("Cannot write render conditions");
         }
         std::cout<<"Ready in "<<boot*1000<<" ms, timer bits "<<bits<<", MSAA "<<samples<<", shadow "<<r.shadowSize()<<std::endl;

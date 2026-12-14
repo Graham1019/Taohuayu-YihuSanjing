@@ -49,6 +49,7 @@ public:
     const std::vector<Inst>& particles() const; // petal mesh, no further folding or sway
     const WindStats& stats() const;
     std::size_t capacity() const;
+    std::uint64_t generation() const; // changes on replant or replay
     const Release& lastRelease() const;
     const std::vector<Release>& frameReleases() const; // all events in the last update
     float groundedAge(std::uint64_t id) const; // seconds in contact, -1 if flying or unavailable

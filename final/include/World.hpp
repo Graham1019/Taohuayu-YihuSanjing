@@ -7,7 +7,7 @@ namespace grove {
 constexpr unsigned forestSeed = 20261214;
 constexpr unsigned prototypes = 6;
 constexpr unsigned defaultCount = 24;
-constexpr unsigned maxCount = 512;
+constexpr unsigned maxCount = 2560;
 constexpr glm::vec2 gate{-2.05f, 4.15f};
 float pathX(float z);
 float trail(glm::vec2 xz);
@@ -34,11 +34,14 @@ struct Garden {
     HeightField field;
     Layout layout;
     Mesh soil;
-    std::vector<Inst> grass, rocks, litter;
+    std::vector<Inst> grass, rocks, litter, pines, hedges, herbs;
     std::size_t macro=0, leaf=0;
     explicit Garden(unsigned count=defaultCount);
     void plant(unsigned count);
 };
 Mesh makeTuft(int lod);
 Mesh makeRock();
+Mesh makePine();
+Mesh makeHedge();
+Mesh makeHerbs();
 }

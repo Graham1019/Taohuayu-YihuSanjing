@@ -9,7 +9,7 @@ if hashlib.sha256(ttf.read_bytes()).hexdigest()!='a3041811a78c361b1de50f953c805e
     raise ValueError("expected the Noto Sans SC source in final/vendor/README.md")
 chars=set(chr(i) for i in range(32,127))
 for f in (root/'src').glob('*.cpp'):
-    for line in re.findall(r'U"([^"\n]+)"',f.read_text()):
+    for line in re.findall(r'U"([^"\n]+)"',f.read_text(encoding="utf8")):
         chars.update(line)
 font=ImageFont.truetype(str(ttf),52)
 font.set_variation_by_axes([520])

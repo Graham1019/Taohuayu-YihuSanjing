@@ -18,7 +18,7 @@ class Renderer {
     struct Impl;
     std::unique_ptr<Impl> impl;
 public:
-    Renderer(const std::filesystem::path& assets,const Garden&,bool economical);
+    Renderer(const std::filesystem::path& assets,const Garden&,bool economical,bool cache=true);
     ~Renderer();
     void reloadTerrain(const Garden&);
     Work draw(const Frame&,const Garden&,const Wind&);

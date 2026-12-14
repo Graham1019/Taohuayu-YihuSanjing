@@ -19,7 +19,7 @@ struct Controls {
     bool left=false,right=false,focused=true,paused=false;
     bool forward=false,back=false,east=false,west=false,lift=false,lower=false;
     bool shift=false,sampled=false;
-    double x=0,y=0,dx=0,dy=0,scroll=0;
+    double x=0,y=0,dx=0,dy=0,windX=0,windY=0,scroll=0;
     // Keep a clean discontinuity between gestures, including loss of pointer capture.
     void clearPointer();
     void cancelAll();

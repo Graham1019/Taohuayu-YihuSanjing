@@ -39,7 +39,7 @@ add_subdirectory("${glfw_folder}" glfw-build EXCLUDE_FROM_ALL)
 add_library(glad STATIC third_party/glad/src/glad.c)
 target_include_directories(glad PUBLIC third_party/glad/include)
 add_library(orchard STATIC src/HeightField.cpp src/TerrainMesh.cpp src/ExecutableDirectory.cpp
-    final/src/Botany.cpp final/src/Stone.cpp final/src/Wind.cpp final/src/World.cpp final/src/Controls.cpp)
+    final/src/Botany.cpp final/src/Stone.cpp final/src/Wind.cpp final/src/World.cpp final/src/Meadow.cpp final/src/Controls.cpp)
 target_include_directories(orchard PUBLIC include final/include)
 target_include_directories(orchard SYSTEM PUBLIC "${glm_folder}")
 add_executable(CGFinalProject final/src/Main.cpp final/src/Renderer.cpp final/src/Overlay.cpp
@@ -63,10 +63,16 @@ foreach(target orchard CGFinalProject)
     endif()
 endforeach()
 set(dest "$<TARGET_FILE_DIR:CGFinalProject>/assets")
+set(notices "$<TARGET_FILE_DIR:CGFinalProject>/Licenses")
 add_custom_target(copy_grove
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/final/assets" "${dest}"
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/assets/textures" "${dest}/textures"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/assets/ATTRIBUTION.md" "${dest}"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${notices}"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${glfw_folder}/LICENSE.md" "${notices}/GLFW.md"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${glm_folder}/copying.txt" "${notices}/GLM.txt"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/third_party/glad/LICENSE" "${notices}/GLAD.txt"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/third_party/stb/LICENSE" "${notices}/stb_image.txt"
     VERBATIM)
 add_dependencies(CGFinalProject copy_grove)
 include(CTest)
@@ -74,7 +80,7 @@ if(BUILD_TESTING)
     foreach(test botany wind stone world)
         add_executable(${test}_check final/tests/${test}.cpp)
         target_link_libraries(${test}_check PRIVATE orchard)
-        add_test(NAME ${test} COMMAND ${test}_check "${CMAKE_CURRENT_SOURCE_DIR}/final/assets")
+        add_test(NAME ${test} COMMAND ${test}_check final/assets WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
     endforeach()
     add_executable(terrain_check tests/terrain_check.cpp)
     target_link_libraries(terrain_check PRIVATE orchard)

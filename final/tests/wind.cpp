@@ -90,6 +90,8 @@ void gestureTest(const HeightField& ground) {
     equal(sim.userWind(),release*std::exp(-1.f),1.e-5f,"incorrect release decay");
     sim.clearGesture();
     equal(sim.userWind(),V(0),0,"stale input after focus loss");
+    sim.update(.2,2,-1,eye,drag(.2,.4,0),ground,blank);
+    equal(sim.userWind(),V(3.8f*(1.f-std::exp(-.1f/.14f)),0,0),1.e-5f,"speed used capped interval");
     sim.update(50,50,-1,eye,drag(.01,1,0),ground,blank);
     equal(sim.userWind(),V(0),0,"inactive time produced a wind spike");
     sim.update(dt,51,-1,eye,drag(dt,0,1,0,0),ground,blank);
@@ -135,7 +137,8 @@ void attachmentTest(const HeightField& field,std::vector<Inst> flowers) {
     check(event.pose.posScale.w==f.posScale.w && event.pose.bloom.z==f.bloom.z,
           "scale or colour seed changed on release");
     Q expected=rotation(f)*petalRotation(float(event.part),1.f,f.bloom.z);
-    for(const auto& vertex:makePetal(1).vertices) {
+    check(unsigned(event.pose.misc.w)==event.part,"lost source petal variation");
+    for(int lod=0;lod<2;++lod)for(const auto& vertex:makePetal(lod,int(event.part)).vertices) {
         V p=pivot+expected*(vertex.p*f.posScale.w);
         const auto& particle=sim.particles().at(0);
         equal(V(particle.posScale)+rotation(particle)*(vertex.p*particle.posScale.w),p,2.e-6f,
@@ -198,7 +201,8 @@ Snapshot trajectory(const HeightField& field,std::vector<Inst> flowers,int fps) 
 }
 
 void collisionTest(const HeightField& field,std::vector<Inst> flowers,V offset) {
-    const auto petal=makePetal(1);
+    Mesh petal[5][2];
+    for(int part=0;part<5;++part)for(int lod=0;lod<2;++lod)petal[part][lod]=makePetal(lod,part);
     Wind sim(8);
     sim.reset(flowers);
     float minimum=1.e6f, first=-1;
@@ -213,7 +217,8 @@ void collisionTest(const HeightField& field,std::vector<Inst> flowers,V offset) 
         for(const auto& a:sim.particles()) {
             Q q=rotation(a);
             check(std::abs(glm::length(q)-1.f)<.00001f,"rotation drift");
-            for(auto& v:petal.vertices) {
+            check(a.misc.w>=0&&a.misc.w<5,"invalid petal shape");
+            for(auto& model:petal[unsigned(a.misc.w)])for(auto& v:model.vertices) {
                 V p=V(a.posScale)+q*(v.p*a.posScale.w);
                 float y=field.heightAt(p.x,p.z).value();
                 check(std::isfinite(p.y) && p.y-y>=-.00002f,"a petal vertex crossed the rendered terrain");

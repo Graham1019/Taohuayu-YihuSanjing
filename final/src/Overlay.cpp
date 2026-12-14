@@ -108,9 +108,9 @@ struct Overlay::Impl {
             float sx=screen.x-337;
             rect(sx,28,309,163,ink);
             text(sx+19,64,21,number(ui.frameMs,2)+U" ms    "+number(1000/std::max(.01f,ui.frameMs),1)+U" FPS",pink);
-            text(sx+19,101,18,U"桃树  "+number(garden.layout.trees.size())+U"    视锥内  "+number(w.visible));
-            text(sx+19,134,18,U"绘制  "+number(w.draws)+U"    在空中  "+number(wind.stats().flying));
-            text(sx+19,167,17,number(f.width)+U" × "+number(f.height)+U"    着地  "+number(wind.stats().grounded),dim);
+            text(sx+19,101,18,U"桃树  "+number(double(garden.layout.trees.size()))+U"    视锥内  "+number(w.visible));
+            text(sx+19,134,18,U"绘制  "+number(w.draws)+U"    在空中  "+number(double(wind.stats().flying)));
+            text(sx+19,167,17,number(f.width)+U" × "+number(f.height)+U"    着地  "+number(double(wind.stats().grounded)),dim);
         }
         if(ui.paused||!f.pigment||!f.transmission||ui.lighting!=0){
             float xx=screen.x-337,yy=ui.statistics?207.f:28.f;

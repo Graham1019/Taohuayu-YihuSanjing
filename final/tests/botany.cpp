@@ -38,9 +38,8 @@ void checkMesh(const Mesh& m) {
 void checkOrgans(int lod) {
     auto blossom=makeFlower(lod),blade=makeLeaf(lod),single=makePetal(lod);
     checkMesh(blossom); checkMesh(blade); checkMesh(single);
-    std::array<bool,5> parts{};
+    std::array<std::size_t,5> parts{};
     bool calyx=false,filament=false,pollen=false;
-    std::size_t i=0;
     for(const auto& v:blossom.vertices) {
         calyx |= v.kind==Sepal;
         filament |= v.kind==Filament;
@@ -48,14 +47,31 @@ void checkOrgans(int lod) {
         if(v.kind!=Petal) continue;
         check(v.part>=0 && v.part<5 && std::floor(v.part)==v.part,"invalid detachment bit");
         check(v.uv.x>=0 && v.uv.x<=1 && v.uv.y>=0 && v.uv.y<=1,"invalid petal UV");
-        parts.at(std::size_t(v.part))=true;
-        if(v.part==0) {
-            const auto& particle=single.vertices.at(i++);
-            check(v.p==particle.p && v.n==particle.n && v.uv==particle.uv,"particle basis differs from petal zero");
-        }
+        ++parts.at(std::size_t(v.part));
     }
-    check(i==single.vertices.size() && std::all_of(parts.begin(),parts.end(),[](bool b){return b;}),
-          "missing petal or particle geometry");
+    std::size_t base=0;
+    for(int part=0;part<5;++part) {
+        Mesh particle=makePetal(lod,part);
+        checkMesh(particle);
+        check(parts[part]==particle.vertices.size(),"missing petal or particle geometry");
+        check(particle.indices.size()/3==std::array<std::size_t,3>{192,12,2}[lod],"unexpected petal tessellation");
+        for(std::size_t i=0;i<particle.vertices.size();++i) {
+            const auto& a=blossom.vertices.at(base+i);
+            const auto& b=particle.vertices[i];
+            check(a.kind==Petal && a.kind==b.kind && a.part==part && b.part==part &&
+                  a.p==b.p && a.n==b.n && a.uv==b.uv && a.color==b.color,
+                  "particle geometry differs from source petal");
+        }
+        for(std::size_t i=0;i<particle.indices.size();++i)
+            check(blossom.indices.at(part*particle.indices.size()+i)==base+particle.indices[i],
+                  "particle triangle differs from source petal");
+        base+=particle.vertices.size();
+    }
+    for(int invalid:{-1,5}) {
+        bool rejected=false;
+        try { makePetal(lod,invalid); } catch(const std::out_of_range&) {rejected=true;}
+        check(rejected,"invalid petal part accepted");
+    }
     check(lod!=0 || (calyx && filament && pollen),"missing close-up flower structures");
     for(const Mesh* organ:{&blade,&single}) {
         V lo(1.f),hi(-1.f);
