@@ -20,6 +20,9 @@
 #endif
 
 namespace grove {
+#ifdef CG_MAC_INPUT_TEST
+void startWindowTest();
+#endif
 namespace {
 using namespace glm;
 using Timer=std::chrono::steady_clock;
@@ -75,7 +78,7 @@ struct Session {
     vec3 smokeBefore{};bool dollyPending=false;
     std::size_t captured=0;
     std::ofstream events,tracking;
-    bool pointerLocked=false;
+    bool pointerLocked=false,firstRelative=false;
 
     Session(Options o,GLFWwindow* win,const fs::path& dir):
         opt(std::move(o)),window(win),garden(opt.trees),wind(4096),
@@ -118,7 +121,7 @@ struct Session {
     void cursor(bool lock){
         if(pointerLocked==lock)return;
         // Set the flag before calling into the OS, which can synchronously send cursor events.
-        pointerLocked=lock;
+        pointerLocked=lock;firstRelative=lock;
         glfwSetInputMode(window,GLFW_CURSOR,lock?GLFW_CURSOR_DISABLED:GLFW_CURSOR_NORMAL);
         event(lock?"wind capture":"wind release");
     }
@@ -195,7 +198,16 @@ struct Session {
             s.event("button "+std::to_string(b)+" "+std::to_string(action));
         });
         glfwSetCursorPosCallback(window,[](GLFWwindow*w,double x,double y){
-            if(!get(w).touring)get(w).controls.motion(x,y);
+            auto& s=get(w);
+            if(s.touring)return;
+            if(s.firstRelative){
+                // Some platforms report a synthetic move to the window centre
+                // on capture. Preserve genuine small first deltas.
+                auto& c=s.controls;
+                if(std::abs(x-c.x)>.18*c.width||std::abs(y-c.y)>.18*c.height)c.sampled=false;
+                s.firstRelative=false;
+            }
+            s.controls.motion(x,y);
         });
         glfwSetScrollCallback(window,[](GLFWwindow*w,double,double value){
             auto& s=get(w);
@@ -209,7 +221,12 @@ struct Session {
         });
         glfwSetCursorEnterCallback(window,[](GLFWwindow*w,int){
             auto& s=get(w);
-            if(!s.touring&&!s.pointerLocked){s.controls.clearPointer();s.wind.clearGesture();}
+            if(!s.touring&&!s.pointerLocked){
+                // Restoring the cursor can emit enter/leave after button-up.
+                // Discard just the old rotation anchor and let the gust decay.
+                auto& c=s.controls;
+                c.left=c.sampled=false;c.dx=c.dy=0;
+            }
         });
         glfwSetWindowSizeCallback(window,[](GLFWwindow*w,int width,int height){
             auto& s=get(w);s.controls.width=width;s.controls.height=height;s.boundary();s.event("window "+std::to_string(width)+" "+std::to_string(height));
@@ -306,6 +323,9 @@ struct Session {
     }
 
     void loop(Timer::time_point init) {
+#ifdef CG_MAC_INPUT_TEST
+        startWindowTest();
+#endif
         GLint samples=0;glGetIntegerv(GL_SAMPLES,&samples);
         Meter meter(opt,renderer,garden,std::chrono::duration<double>(Timer::now()-init).count(),samples);
         std::unique_ptr<Movie> movie;
