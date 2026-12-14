@@ -1,0 +1,44 @@
+#pragma once
+#include "Grove.hpp"
+#include "HeightField.h"
+#include <array>
+
+namespace grove {
+constexpr unsigned forestSeed = 20261214;
+constexpr unsigned prototypes = 6;
+constexpr unsigned defaultCount = 24;
+constexpr unsigned maxCount = 512;
+constexpr glm::vec2 gate{-2.05f, 4.15f};
+float pathX(float z);
+float trail(glm::vec2 xz);
+glm::vec3 normalAt(const HeightField&, glm::vec2 xz);
+glm::quat rotationOf(const Inst&);
+glm::vec4 packed(glm::quat q);
+Inst instance(glm::vec3 at={}, float size=1, glm::quat q={1,0,0,0});
+
+struct Tree {
+    Inst pose;
+    glm::vec3 center{};
+    float radius = 0;
+    unsigned model=0, first=0, count=0, leafFirst=0, leafCount=0;
+};
+struct Layout {
+    std::vector<Tree> trees;
+    std::vector<Inst> flowers, leaves;
+    Inst stone;
+    glm::vec3 low{1e6f}, high{-1e6f};
+    float lastBloom=0;
+};
+struct Garden {
+    std::array<TreeModel,prototypes> shapes;
+    HeightField field;
+    Layout layout;
+    Mesh soil;
+    std::vector<Inst> grass, rocks, litter;
+    std::size_t macro=0, leaf=0;
+    explicit Garden(unsigned count=defaultCount);
+    void plant(unsigned count);
+};
+Mesh makeTuft(int lod);
+Mesh makeRock();
+}

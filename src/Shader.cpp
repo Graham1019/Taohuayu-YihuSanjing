@@ -6,20 +6,29 @@
 #include <vector>
 
 namespace {
-std::string readFile(const std::filesystem::path& path)
+std::string readFile(const std::filesystem::path& path, int depth=0)
 {
+    if(depth>6) throw std::runtime_error("Recursive shader include");
     std::ifstream file(path);
-    if (!file) throw std::runtime_error("Cannot open shader file: " + path.string());
+    if (!file) throw std::runtime_error("Cannot open shader file: " + path.u8string());
     std::ostringstream source;
-    source << file.rdbuf();
-    if (file.bad()) throw std::runtime_error("Cannot read shader file: " + path.string());
+    std::string line;
+    while (std::getline(file,line)) {
+        constexpr char prefix[]="#include \"";
+        if(line.rfind(prefix,0)==0) {
+            auto end=line.find('"',sizeof(prefix)-1);
+            if(end==std::string::npos) throw std::runtime_error("Malformed shader include");
+            source << readFile(path.parent_path()/line.substr(sizeof(prefix)-1,end-sizeof(prefix)+1),depth+1);
+        } else source << line << '\n';
+    }
+    if (file.bad()) throw std::runtime_error("Cannot read shader file: " + path.u8string());
     return source.str();
 }
 
 GLuint compile(GLenum type, const std::string& source, const std::filesystem::path& path)
 {
     const GLuint shader = glCreateShader(type);
-    if (!shader) throw std::runtime_error("Cannot create shader: " + path.string());
+    if (!shader) throw std::runtime_error("Cannot create shader: " + path.u8string());
     const char* text = source.c_str();
     glShaderSource(shader, 1, &text, nullptr);
     glCompileShader(shader);
@@ -31,7 +40,7 @@ GLuint compile(GLenum type, const std::string& source, const std::filesystem::pa
         std::vector<char> log(static_cast<std::size_t>(length > 0 ? length : 1), '\0');
         glGetShaderInfoLog(shader, length, nullptr, log.data());
         glDeleteShader(shader);
-        throw std::runtime_error("Shader compilation failed: " + path.string() + "\n" + log.data());
+        throw std::runtime_error("Shader compilation failed: " + path.u8string() + "\n" + log.data());
     }
     return shader;
 }
@@ -59,8 +68,8 @@ Shader::Shader(const std::filesystem::path& vertexPath, const std::filesystem::p
             glGetProgramiv(program_, GL_INFO_LOG_LENGTH, &length);
             std::vector<char> log(static_cast<std::size_t>(length > 0 ? length : 1), '\0');
             glGetProgramInfoLog(program_, length, nullptr, log.data());
-            throw std::runtime_error("Shader link failed: " + vertexPath.string() + " + "
-                                     + fragmentPath.string() + "\n" + log.data());
+            throw std::runtime_error("Shader link failed: " + vertexPath.u8string() + " + "
+                                     + fragmentPath.u8string() + "\n" + log.data());
         }
     } catch (...) {
         // 构造失败时析构函数不会执行，必须清理已创建的中间对象。

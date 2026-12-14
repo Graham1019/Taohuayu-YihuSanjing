@@ -1,231 +1,53 @@
-name: Windows x64 Release build
-
-"on":
+name: Peach Blossom Spring - Windows x64
+on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [codex/final-peach-grove, main]
   pull_request:
-
+    branches: [main]
 permissions:
   contents: read
-
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: final-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-
 jobs:
-  build:
+  windows:
     runs-on: windows-2022
-    timeout-minutes: 90
+    timeout-minutes: 30
     defaults:
       run:
         shell: pwsh
-    env:
-      CG_VCPKG_ROOT: ${{ github.workspace }}/.ci/vcpkg
-      VCPKG_ROOT: ${{ github.workspace }}/.ci/vcpkg
-      CG_VCPKG_INSTALLED: ${{ github.workspace }}/build/windows-hw2-x64/vcpkg_installed
-      VCPKG_DISABLE_METRICS: '1'
-      VCPKG_BINARY_SOURCES: clear
-      VCPKG_MAX_CONCURRENCY: '2'
     steps:
-      - name: Checkout project
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4, verified upstream ref
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-
-      - name: Checkout pinned vcpkg registry and toolchain
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          repository: microsoft/vcpkg
-          ref: bf19794383e8fb95eba5aa553235bc8ec2271688
-          path: .ci/vcpkg
-          fetch-depth: 1
-          persist-credentials: false
-
-      - name: Verify baseline and bootstrap vcpkg
+      - name: Compile Release, run CPU checks and inspect extracted package
         run: |
-          $ErrorActionPreference = 'Stop'
-          $expected = 'bf19794383e8fb95eba5aa553235bc8ec2271688'
-          $manifest = Get-Content vcpkg.json -Raw | ConvertFrom-Json
-          $actual = git -C $env:CG_VCPKG_ROOT rev-parse HEAD
-          if ($LASTEXITCODE -ne 0 -or $actual.Trim() -ne $expected -or $manifest.'builtin-baseline' -ne $expected) {
-            throw 'vcpkg checkout and manifest baseline must match the pinned commit.'
-          }
-          & "$env:CG_VCPKG_ROOT/bootstrap-vcpkg.bat" -disableMetrics
-          if ($LASTEXITCODE -ne 0) { throw 'vcpkg bootstrap failed.' }
-          & "$env:CG_VCPKG_ROOT/vcpkg.exe" version
-          if ($LASTEXITCODE -ne 0) { throw 'Cannot read vcpkg version.' }
           cmake --version
-          if ($LASTEXITCODE -ne 0) { throw 'CMake is unavailable.' }
-          $vswhere = "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe"
-          $vs = & $vswhere -latest -products '*' -version '[17.0,18.0)' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-          if ($LASTEXITCODE -ne 0 -or -not $vs) { throw 'Visual Studio 2022 C++ x64 tools were not found.' }
-          $toolVersion = (Get-Content "$vs/VC/Auxiliary/Build/Microsoft.VCToolsVersion.default.txt").Trim()
-          $cl = Get-Item "$vs/VC/Tools/MSVC/$toolVersion/bin/Hostx64/x64/cl.exe"
-          Write-Output "MSVC toolset: $toolVersion; cl.exe version: $($cl.VersionInfo.FileVersion)"
-
-      - name: Install manifest dependencies for x64-windows
-        run: |
-          $ErrorActionPreference = 'Stop'
-          New-Item -ItemType Directory -Force build/windows-hw2-x64 | Out-Null
-          & "$env:CG_VCPKG_ROOT/vcpkg.exe" install --triplet x64-windows --host-triplet x64-windows `
-            "--x-manifest-root=$env:GITHUB_WORKSPACE" "--x-install-root=$env:CG_VCPKG_INSTALLED" `
-            2>&1 | Tee-Object -FilePath build/windows-hw2-x64/dependencies.log
-          if ($LASTEXITCODE -ne 0) { throw 'vcpkg install failed; see dependencies.log.' }
-          Get-Content "$env:CG_VCPKG_INSTALLED/vcpkg/status" | Select-String '^(Package|Version|Port-Version|Architecture):'
-
-      - name: Configure Visual Studio 2022 x64
-        run: |
-          $ErrorActionPreference = 'Stop'
-          cmake -S . -B build/windows-hw2-x64 -G 'Visual Studio 17 2022' -A x64 `
-            "-DCMAKE_TOOLCHAIN_FILE=$env:CG_VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" `
-            "-DVCPKG_INSTALLED_DIR=$env:CG_VCPKG_INSTALLED" `
-            -DVCPKG_TARGET_TRIPLET=x64-windows -DVCPKG_HOST_TRIPLET=x64-windows `
-            -DVCPKG_MANIFEST_INSTALL=OFF `
-            2>&1 | Tee-Object -FilePath build/windows-hw2-x64/configure.log
-          if ($LASTEXITCODE -ne 0) { throw 'CMake configure failed; see configure.log.' }
-          Get-Content build/windows-hw2-x64/CMakeCache.txt | Select-String '^(CMAKE_CXX_COMPILER|CMAKE_CXX_FLAGS|CMAKE_GENERATOR|CMAKE_GENERATOR_PLATFORM|assimp_DIR|glfw3_DIR|glm_DIR):'
-
-      - name: Build Release
-        run: |
-          $ErrorActionPreference = 'Stop'
-          cmake --build build/windows-hw2-x64 --config Release --parallel 2 `
-            2>&1 | Tee-Object -FilePath build/windows-hw2-x64/build.log
-          if ($LASTEXITCODE -ne 0) { throw 'MSVC Release build failed; see build.log.' }
-
-      - name: Diagnose authoritative asset bytes before verification
-        shell: python
-        run: |
-          import hashlib
-          import pathlib
-          import subprocess
-
-          paths = [
-              "assets/config/tree_anchors.txt",
-              "assets/models/tree/3d_b2cde0e95ffc42e69389a8e2_1789761101592.glb",
-          ]
-          subprocess.run(["git", "ls-files", "--eol", "--", *paths], check=True)
-          subprocess.run(["git", "check-attr", "text", "eol", "--", *paths], check=True)
-          config = subprocess.run(["git", "config", "--show-origin", "--get-all", "core.autocrlf"], check=False)
-          if config.returncode not in (0, 1):
-              raise RuntimeError("Cannot inspect core.autocrlf")
-          for name in paths:
-              # Capture Git blob as bytes, avoiding PowerShell text transcoding.
-              blob = subprocess.check_output(["git", "show", "HEAD:" + name])
-              runtime = pathlib.Path("build/windows-hw2-x64/bin/Release") / name
-              for label, data in [
-                  ("Git blob", blob),
-                  ("source", pathlib.Path(name).read_bytes()),
-                  ("runtime", runtime.read_bytes()),
-              ]:
-                  print(f"{name} [{label}] size={len(data)} "
-                        f"SHA256={hashlib.sha256(data).hexdigest()} "
-                        f"CRLF={data.count(bytes([13, 10]))} LF={data.count(bytes([10]))}", flush=True)
-
-      - name: Verify x64 executable and copied runtime assets
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $output = 'build/windows-hw2-x64/bin/Release'
-          $exe = Join-Path $output 'CGHomework2.exe'
-          if (-not (Test-Path $exe -PathType Leaf)) { throw "Missing executable: $exe" }
-          # Inspect the PE machine field; this does not run OpenGL.
-          $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path $exe).Path)
-          $pe = [BitConverter]::ToInt32($bytes, 0x3c)
-          if ($bytes[0] -ne 0x4d -or $bytes[1] -ne 0x5a -or
-              [BitConverter]::ToUInt32($bytes, $pe) -ne 0x00004550 -or
-              [BitConverter]::ToUInt16($bytes, $pe + 4) -ne 0x8664) {
-            throw 'Expected a Windows x64 PE executable.'
-          }
-          $required = @(
-            'shaders/ground.vert', 'shaders/ground.frag', 'shaders/sky.vert', 'shaders/sky.frag',
-            'shaders/flower.vert', 'shaders/flower.frag', 'shaders/tree.vert', 'shaders/tree.frag', 'shaders/bud.vert', 'shaders/bud.frag',
-            'shaders/anchor_debug.vert', 'shaders/anchor_debug.frag',
-            'textures/sky/sky_panorama.jpg',
-            'textures/grass/grass_01.jpg', 'textures/grass/grass_02.jpg', 'textures/grass/grass_03.jpg',
-            'models/tree/3d_b2cde0e95ffc42e69389a8e2_1789761101592.glb', 'config/tree_anchors.txt'
-          )
-          foreach ($relative in $required) {
-            $source = Join-Path 'assets' $relative
-            $runtime = Join-Path "$output/assets" $relative
-            if (-not (Test-Path $runtime -PathType Leaf)) { throw "Missing asset: $runtime" }
-            if ((Get-FileHash $source -Algorithm SHA256).Hash -ne (Get-FileHash $runtime -Algorithm SHA256).Hash) {
-              throw "Runtime asset differs from source: $relative"
-            }
-          }
-          $files = @(Get-ChildItem assets -Recurse -File)
-          if ($files.Count -ne 20 -or @(Get-ChildItem "$output/assets" -Recurse -File).Count -ne $files.Count) {
-            throw 'Expected the full 20-file HW2 asset tree.'
-          }
-          foreach ($file in $files) {
-            $copy = Join-Path $output ([IO.Path]::GetRelativePath($PWD.Path, $file.FullName))
-            if ((Get-FileHash $copy).Hash -ne (Get-FileHash $file.FullName).Hash) { throw "Asset mismatch: $copy" }
-          }
-          $hashes = @{
-            'config/tree_anchors.txt' = 'faabfecc3c1f396b3da19c0835a29ad837703a9c66a183adf1e821d4f3232481'
-            'models/tree/3d_b2cde0e95ffc42e69389a8e2_1789761101592.glb' = 'f5903cf5409f430b5335e9a1f6e1a4701841217ef633ae1d5c8899aaa2027728'
-          }
-          foreach ($relative in $hashes.Keys) {
-            if ((Get-FileHash (Join-Path "$output/assets" $relative) -Algorithm SHA256).Hash.ToLowerInvariant() -ne $hashes[$relative]) {
-              throw "Authoritative asset hash mismatch: $relative"
-            }
-          }
-          $anchors = @(Get-Content "$output/assets/config/tree_anchors.txt" | Where-Object { $_.Trim() })
-          if ($anchors.Count -ne 16 -or $anchors[0].Trim() -ne 'TREE_ANCHORS_V1 fb6b52c057cb5717') {
-            throw 'Unexpected anchor count or signature header.'
-          }
-          $ids = @($anchors | Select-Object -Skip 1 | ForEach-Object { [int](($_ -split '\s+')[0]) })
-          if (($ids -join ',') -ne ((1..15) -join ',')) { throw 'Expected anchor IDs 1 through 15.' }
-          @'
-          BUILD ARTIFACT ONLY - NOT A VERIFIED DISTRIBUTION PACKAGE
-          GUI runtime, Unicode paths, dependency packaging and extraction tests are NOT TESTED.
-          The separate CGHomework1GeometryCheck step computes the imported signature; see geometry-check.log.
-          For the internal acceptance ZIP run scripts/package_windows_release.ps1 separately.
-          '@ | Set-Content "$output/BUILD_ARTIFACT_README.txt" -Encoding utf8
-          Write-Output 'Build and asset checks passed. Windows GUI remains NOT TESTED; the CPU geometry check follows.'
-
-      - name: Validate real Assimp geometry and all 15 anchors without OpenGL
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $exe = Join-Path $env:GITHUB_WORKSPACE 'build/windows-hw2-x64/bin/Release/CGHomework1GeometryCheck.exe'
-          if (-not (Test-Path $exe -PathType Leaf)) { throw "Missing CPU diagnostic: $exe" }
-          # vcpkg app-local deployment may already copy DLLs. Also allow the exact
-          # installed triplet bin directory for this CPU test, not as packaging proof.
-          $dependencyBin = Join-Path $env:CG_VCPKG_INSTALLED 'x64-windows/bin'
-          if (-not (Test-Path $dependencyBin -PathType Container)) { throw "Missing runtime dependency directory: $dependencyBin" }
-          $env:PATH = "$dependencyBin;$env:PATH"
-          Write-Output "CPU diagnostic runtime DLL search addition: $dependencyBin"
-          Get-ChildItem $dependencyBin -Filter '*.dll' | Select-Object Name
-          & $exe 2>&1 | Tee-Object -FilePath build/windows-hw2-x64/geometry-check.log
-          $code = $LASTEXITCODE
-          $hex = '0x{0:X8}' -f ($code -band 0xffffffffL)
-          if ($hex -in @('0xC0000135', '0xC000007B', '0xC0000139', '0xC0000142')) {
-            throw "CPU diagnostic loader/DLL failure: $hex. This is not a geometry signature mismatch."
-          }
-          if ($code -ne 0) { throw "CPU geometry/anchor validation failed: exit=$code ($hex); see geometry-check.log." }
-          Write-Output 'Windows CPU geometry and 15 anchors: PASS. GUI and standalone DLL closure remain NOT TESTED.'
-
-      - name: Run all HW2 CTests and geometry regression cases
-        run: |
-          $build = 'build/windows-hw2-x64'
-          ctest --test-dir $build -C Release --output-on-failure --no-tests=error --output-log "$build/ctest.log"
-          if ($LASTEXITCODE -ne 0) { throw 'HW2 CTest failed.' }
-          $model = (Resolve-Path 'assets/models/tree/3d_b2cde0e95ffc42e69389a8e2_1789761101592.glb').Path
-          python tests/geometry_check_failures.py "$build/bin/Release/CGHomework1GeometryCheck.exe" $model assets/config/tree_anchors.txt 2>&1 | Tee-Object "$build/regressions.log"
-          if ($LASTEXITCODE -ne 0) { throw 'Geometry regressions failed.' }
-
-      - name: Upload successful Release build for inspection
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4, verified upstream ref
+          python --version
+          ./final/tools/windows.ps1
+          Set-Content build-win/source.txt -Value $env:GITHUB_SHA -Encoding ascii
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: CGHomework2-Windows-x64-Release-build
-          path: build/windows-hw2-x64/bin/Release/
+          name: Windows-x64-${{ github.sha }}
+          path: |
+            build-win/Release_Windows_x64.zip
+            build-win/imports.json
+            build-win/source.txt
+            build-win/assets-ok.txt
+            build-win/tests.log
           if-no-files-found: error
-          retention-days: 14
-
-      - name: Upload diagnostic logs
+          retention-days: 21
+      - name: Exercise a separate software GL copy in a Unicode path
+        run: ./final/tools/mesa-check.ps1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: CGHomework2-Windows-x64-build-logs
-          path: build/windows-hw2-x64/*.log
-          if-no-files-found: ignore
+          name: Graphics-checks-${{ github.sha }}
+          path: |
+            build-win/frames/*.ppm
+            build-win/mesa*
+            build-win/win-wind*
+            build-win/tests.log
+          if-no-files-found: warn
           retention-days: 14
