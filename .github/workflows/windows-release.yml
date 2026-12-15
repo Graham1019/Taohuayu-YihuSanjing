@@ -126,7 +126,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $output = 'build/windows-x64/bin/Release'
-          $exe = Join-Path $output 'CGHomework1.exe'
+          $exe = Join-Path $output 'CGHomework2.exe'
           if (-not (Test-Path $exe -PathType Leaf)) { throw "Missing executable: $exe" }
           # Inspect the PE machine field; this does not run OpenGL.
           $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path $exe).Path)
@@ -199,7 +199,7 @@ jobs:
       - name: Upload successful Release build for inspection
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4, verified upstream ref
         with:
-          name: CGHomework1-Windows-x64-Release-build
+          name: CGHomework2-Windows-x64-Release-build
           path: build/windows-x64/bin/Release/
           if-no-files-found: error
           retention-days: 14
@@ -208,7 +208,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: CGHomework1-Windows-x64-build-logs
+          name: CGHomework2-Windows-x64-build-logs
           path: build/windows-x64/*.log
           if-no-files-found: ignore
           retention-days: 14
