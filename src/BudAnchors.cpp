@@ -118,18 +118,18 @@ std::string BudAnchors::geometrySignature(const std::vector<CpuMesh>& meshes)
 std::vector<BudAnchor> BudAnchors::load(const std::filesystem::path& path,const std::vector<CpuMesh>& meshes)
 {
     std::ifstream in(path);
-    if (!in) throw std::runtime_error("Cannot open anchor configuration: "+path.string());
+    if (!in) throw std::runtime_error("Cannot open anchor configuration: "+path.u8string());
     std::string header,signature;
     if (!(in>>header>>signature)||header!="TREE_ANCHORS_V1"||signature!=geometrySignature(meshes))
-        throw std::runtime_error("Anchor schema/geometry signature mismatch: "+path.string());
+        throw std::runtime_error("Anchor schema/geometry signature mismatch: "+path.u8string());
     std::vector<BudAnchor> anchors;std::set<unsigned> ids;
     while (in>>std::ws && in.peek()!=std::char_traits<char>::eof()) {
         BudAnchor a;
         if (!(in>>a.id>>a.meshIndex>>a.triangleIndex>>a.barycentric.x>>a.barycentric.y>>a.barycentric.z
               >>a.directionHint.x>>a.directionHint.y>>a.directionHint.z)||a.id==0||a.id>1000000||!ids.insert(a.id).second)
-            throw std::runtime_error("Malformed/duplicate anchor entry: "+path.string());
+            throw std::runtime_error("Malformed/duplicate anchor entry: "+path.u8string());
         try { anchors.push_back(evaluate(meshes,a)); }
-        catch (const std::exception& error) { throw std::runtime_error("Invalid anchor "+std::to_string(a.id)+" in "+path.string()+": "+error.what()); }
+        catch (const std::exception& error) { throw std::runtime_error("Invalid anchor "+std::to_string(a.id)+" in "+path.u8string()+": "+error.what()); }
     }
     std::cout<<"Anchor configuration validated: count="<<anchors.size()<<", signature="<<signature<<std::endl;
     return anchors;
@@ -142,7 +142,7 @@ void BudAnchors::save(const std::filesystem::path& path,const std::vector<CpuMes
     out<<"TREE_ANCHORS_V1 "<<geometrySignature(meshes)<<'\n'<<std::setprecision(std::numeric_limits<float>::max_digits10);
     for (const auto& a:anchors) out<<a.id<<' '<<a.meshIndex<<' '<<a.triangleIndex<<' '<<a.barycentric.x<<' '<<a.barycentric.y<<' '<<a.barycentric.z
                                  <<' '<<a.directionHint.x<<' '<<a.directionHint.y<<' '<<a.directionHint.z<<'\n';
-    if (!out) throw std::runtime_error("Anchor serialization failed: "+path.string());
+    if (!out) throw std::runtime_error("Anchor serialization failed: "+path.u8string());
     replaceCandidateFile(path,out.str());
     std::cout<<"Anchors exported: "<<path<<", count="<<anchors.size()<<std::endl;
 }

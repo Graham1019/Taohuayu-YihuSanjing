@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 import pathlib
+import shutil
 import struct
 import subprocess
 import sys
@@ -26,8 +27,15 @@ def main():
     def run(name, model_path=model, anchor_path=anchors, expected=None, *, command=None, cwd=None, env=None):
         if command is None:
             command = [str(exe), str(model_path), str(anchor_path)]
-        result = subprocess.run(command, cwd=cwd, env=env,
-                                capture_output=True, text=True, timeout=30)
+        # Windows CreateProcess does not use the child env's PATH to find the
+        # executable. Resolve that PATH explicitly, keeping the original argv[0]
+        # so this still tests bare-name invocation with absolute asset arguments.
+        executable = None
+        if os.name == "nt" and env is not None and pathlib.Path(command[0]).name == command[0]:
+            executable = shutil.which(command[0], path=env["PATH"])
+            require(executable is not None, (name, "Executable missing from test PATH"))
+        result = subprocess.run(command, executable=executable, cwd=cwd, env=env,
+                                capture_output=True, encoding="utf-8", timeout=30)
         output = result.stdout + result.stderr
         if expected is None:
             require(result.returncode == 0 and "status=PASS" in output, (name, result.returncode, output))

@@ -1,3 +1,4 @@
+#include "ExecutableDirectory.h"
 #include "ModelGeometry.h"
 #include "BudAnchor.h"
 #include <assimp/version.h>
@@ -5,7 +6,11 @@
 #include <set>
 #include <stdexcept>
 
+#ifdef _WIN32
+int wmain(int argc, wchar_t** argv)
+#else
 int main(int argc, char** argv)
+#endif
 {
     try {
         // 无参数使用可执行文件旁 assets；两个显式路径便于临时副本失败测试。
@@ -17,7 +22,7 @@ int main(int argc, char** argv)
             modelPath = argv[1];
             anchorPath = argv[2];
         } else {
-            const auto root = std::filesystem::canonical(argv[0]).parent_path() / "assets";
+            const auto root = executableDirectory(argv[0]) / "assets";
             modelPath = root / "models/tree/3d_b2cde0e95ffc42e69389a8e2_1789761101592.glb";
             anchorPath = root / "config/tree_anchors.txt";
         }
@@ -34,13 +39,13 @@ int main(int argc, char** argv)
         std::cout << "Geometry: meshes=" << geometry.meshes.size() << ", vertices=" << vertices
                   << ", indices=" << indices << ", triangles=" << indices/3
                   << "\nCalculated signature=" << actual << "\nExpected signature=" << expected << std::endl;
-        if (actual != expected) throw std::runtime_error("Imported geometry signature mismatch: " + modelPath.string());
+        if (actual != expected) throw std::runtime_error("Imported geometry signature mismatch: " + modelPath.u8string());
         const auto anchors = BudAnchors::load(anchorPath, geometry.meshes);
-        if (anchors.size() != 15) throw std::runtime_error("Expected 15 anchors: " + anchorPath.string());
+        if (anchors.size() != 15) throw std::runtime_error("Expected 15 anchors: " + anchorPath.u8string());
         std::set<unsigned> ids;
         for (const auto& anchor : anchors) ids.insert(anchor.id);
         for (unsigned id = 1; id <= 15; ++id)
-            if (!ids.count(id)) throw std::runtime_error("Expected anchor IDs 1 through 15: " + anchorPath.string());
+            if (!ids.count(id)) throw std::runtime_error("Expected anchor IDs 1 through 15: " + anchorPath.u8string());
         std::cout << "Anchor IDs=";
         for (auto id : ids) std::cout << id << (id == 15 ? '\n' : ',');
         std::cout << "Geometry/anchors status=PASS; exit_status=0" << std::endl;

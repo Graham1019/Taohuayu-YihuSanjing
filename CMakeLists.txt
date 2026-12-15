@@ -5,6 +5,10 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+if(MSVC)
+    add_compile_options(/utf-8)
+endif()
+
 find_package(OpenGL REQUIRED)
 find_package(glfw3 CONFIG REQUIRED)
 find_package(glm CONFIG REQUIRED)
@@ -15,6 +19,7 @@ target_include_directories(glad PUBLIC third_party/glad/include)
 
 # 无 OpenGL/GLFW/GLAD 依赖的 CPU 导入与权威锚点算法。
 add_library(cg_geometry STATIC
+    src/ExecutableDirectory.cpp
     src/ModelGeometry.cpp
     src/BudAnchors.cpp
     src/CandidateExport.cpp

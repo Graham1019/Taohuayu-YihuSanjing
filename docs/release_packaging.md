@@ -1,4 +1,6 @@
-# Release 验证与打包边界
+# HW1 Checkpoint 5B-3A 历史记录
+
+HW2 的 Windows 构建、内部验收包与实测结果见 [HW2 Windows Release](windows/hw2_release.md)。
 
 当前仅进行 Checkpoint 5B-3A：共享 CPU 几何兼容诊断。没有创建发行包或 ZIP。
 

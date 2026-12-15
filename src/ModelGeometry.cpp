@@ -23,7 +23,7 @@ void printVector(glm::vec3 v)
 ModelGeometry loadModelGeometry(const std::filesystem::path& path)
 {
     ModelGeometry result;
-    const auto pathText = path.string();
+    const auto pathText = path.u8string();
     auto fail = [&](const std::string& reason) {
         throw std::runtime_error("Tree model loading failed: " + pathText + ": " + reason);
     };

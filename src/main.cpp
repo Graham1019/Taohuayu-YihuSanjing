@@ -1,3 +1,4 @@
+#include "ExecutableDirectory.h"
 #include "RenderCounters.h"
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
@@ -262,7 +263,6 @@ int main(int argc, char* argv[])
     try {
         if (argc < 1 || !argv[0] || !*argv[0])
             throw std::runtime_error("Executable path is unavailable");
-        // 以带路径的 argv[0] 定位可执行文件；支持相对或绝对启动路径。
         bool performanceEnabled=false,forestDense=true,budsOnly=false,unattendedEvidence=false;
         std::string m3View, capturePath,lateCapture;
         double previewSeconds=0;
@@ -294,8 +294,7 @@ int main(int argc, char* argv[])
         state.flowerPreview=!m3View.empty()&&!m4Autostart&&!budsOnly;
         if(!m4CaptureDir.empty()) std::filesystem::create_directories(m4CaptureDir);
         if(m4Autostart&&m3View!="scene"&&m3View!="forest"&&m3View!="forest-hero"&&m3View!="forest-legacy") captureTimes={0,.15,.55,1.1,1.65,8.5};
-        const auto executableDirectory = std::filesystem::canonical(argv[0]).parent_path();
-        const auto assetRoot = executableDirectory / "assets";
+        const auto assetRoot = executableDirectory(argv[0]) / "assets";
         Shader groundShader(assetRoot / "shaders/ground.vert", assetRoot / "shaders/ground.frag");
         Shader skyShader(assetRoot / "shaders/sky.vert", assetRoot / "shaders/sky.frag");
         Texture2D skyTexture(assetRoot / "textures/sky/sky_panorama.jpg");
