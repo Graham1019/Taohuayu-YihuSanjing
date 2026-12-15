@@ -1,24 +1,24 @@
     // Input ownership is decided before the camera or wind consumes deltas.
     void season(int i){
-        if(!garden.island)return;
-        seasons.set(i);controls.paused=false;bloomPending=false;
+        if(!world().island)return;
+        seasons.set(i);controls.paused=false;if(i!=0)bloomPending=false;
         display.lighting=0;
         const char32_t* names[]={U"春   /   桃风",U"夏   /   听荷",U"秋   /   暮照",U"冬   /   初雪"};
         notify(names[i],3.24);event("season "+std::to_string(i));
     }
     void blossom(bool restart){
         controls.paused=false;
-        if(garden.island&&(seasons.destination!=0||seasons.transition<1)){
+        if(world().island&&(seasons.destination!=0||seasons.transition<1)){
             if(!bloomPending){
                 seasons.set(0);bloomPending=true;
-                clock.bloom=-1;wind.reset(garden.layout.flowers);
+                clock.bloom=-1;wind.reset(world().layout.flowers);
                 notify(U"正值归春    ·    随后花开",3.24);event("bloom queued");
             }
         }else if(restart){
             replay();notify(U"重放花期");
         }else{
             if(clock.bloom<0)notify(U"从岸边，开到林深处");
-            else if(clock.bloom>=garden.layout.lastBloom)notify(U"已至盛花    ·    R 重播");
+            else if(clock.bloom>=world().layout.lastBloom)notify(U"已至盛花    ·    R 重播");
             clock.start();event("bloom");
         }
     }
@@ -31,7 +31,7 @@
         focusOn=true;
     }
     bool touch(double x,double y){
-        if(!drawn||!garden.island||controls.paused||controls.width<1||controls.height<1)return false;
+        if(!drawn||!world().island||controls.paused||controls.width<1||controls.height<1)return false;
         int px=int(std::floor(x*frame.width/controls.width));
         int py=frame.height-1-int(std::floor(y*frame.height/controls.height));
         bool water=false;
@@ -42,8 +42,8 @@
         vec2 location(p.x,p.z);
         if(!std::isfinite(p.y)||distance(p,frame.camera.eye)>12.f||
             std::abs(p.y-lakeHeight(location,frame.seconds,frame.hand))>.024f||
-            garden.island->surface(p.x,p.z)>=p.y-.005f||
-            !garden.island->lineOfSight(frame.camera.eye,p))return false;
+            world().island->surface(p.x,p.z)>=p.y-.005f||
+            !world().island->lineOfSight(frame.camera.eye,p))return false;
         if(!wind.touch(location))return false;
         event("tap "+std::to_string(p.x)+" "+std::to_string(p.z));
         return true;
@@ -103,7 +103,10 @@
             return;
         }
         if(display.help)return;
-        if(press&&code==GLFW_KEY_F4){if(touring)endTour();else startTour();return;}
+        if(press&&(code==GLFW_KEY_F4||code==GLFW_KEY_F9)){
+            if(touring)endTour();else startTour(code==GLFW_KEY_F9);
+            return;
+        }
         if(press&&code==GLFW_KEY_H){display.clean=!display.clean;return;}
         if(press&&code==GLFW_KEY_X){savePhoto=true;return;}
         if(press&&code==GLFW_KEY_F2){display.clean=false;display.statistics=!display.statistics;return;}
@@ -120,33 +123,33 @@
             break;
         }
         if(!press)return;
-        if(code==GLFW_KEY_1&&!garden.island){requested=0;display.statistics=false;}
+        if(code==GLFW_KEY_1&&!world().island){requested=0;display.statistics=false;}
         else if(code>=GLFW_KEY_0&&code<=GLFW_KEY_9)choose(code-GLFW_KEY_0);
         else if(code==GLFW_KEY_COMMA||code==GLFW_KEY_PERIOD)choose(code==GLFW_KEY_COMMA?10:11);
-        else if(code==GLFW_KEY_N&&garden.island){choose(26);if(seasons.destination!=1)season(1);}
-        else if(code==GLFW_KEY_I&&garden.island){
-            boundary();choose(13);controls.arrive(*garden.island,false);
+        else if(code==GLFW_KEY_N&&world().island){choose(26);if(seasons.destination!=1)season(1);}
+        else if(code==GLFW_KEY_I&&world().island){
+            boundary();choose(13);controls.arrive(*world().island,false);
         }
         else if(code==GLFW_KEY_G||code==GLFW_KEY_J){
-            if(!garden.island){requested=0;return;}
+            if(!world().island){requested=0;return;}
             boundary();focusOn=false;controls.closeUp=false;
-            controls.arrive(*garden.island,code==GLFW_KEY_J);
+            controls.arrive(*world().island,code==GLFW_KEY_J);
             notify(U"沿径漫步    ·    左拖环顾   W 前行   V 飞行");
         }
-        else if(code==GLFW_KEY_V&&garden.island){
+        else if(code==GLFW_KEY_V&&world().island){
             boundary();controls.mode=Controls::Mode::Flight;controls.closeUp=false;
             notify(U"自由飞行    ·    E 升   Q 降   G 落地");
         }
-        else if(code==GLFW_KEY_F&&garden.island&&canRest()){
+        else if(code==GLFW_KEY_F&&world().island&&canRest()){
             boundary();focusOn=false;
             if(controls.mode==Controls::Mode::Rest)controls.stand();
-            else{controls.rest(*garden.island);notify(U"檐下听风");}
+            else{controls.rest(*world().island);notify(U"檐下听风");}
         }
         else if(code==GLFW_KEY_B||code==GLFW_KEY_R)blossom(code==GLFW_KEY_R);
         else if(code==GLFW_KEY_TAB)season((seasons.destination+1)%4);
         else if(code>=GLFW_KEY_F5&&code<=GLFW_KEY_F8)season(code-GLFW_KEY_F5);
         else if(code==GLFW_KEY_HOME){
-            boundary();controls.paused=false;wind.reset(garden.layout.flowers);
+            boundary();controls.paused=false;wind.reset(world().layout.flowers);
             clock={};seasons.set(0,true);bloomPending=false;
             frame.pigment=frame.transmission=true;display.lighting=0;notify(U"春初    ·    B 唤花");
         }
@@ -160,7 +163,7 @@
             focusPlane=clamp(focusPlane*(code==GLFW_KEY_LEFT_BRACKET?.88f:1.13636f),.09f,220.f);
         }
         else if(code==GLFW_KEY_F3){
-            unsigned n=unsigned(garden.layout.trees.size());
+            unsigned n=unsigned(world().layout.trees.size());
             requested=n<24?24:n<64?64:n<128?128:n<256?256:n<512?512:0;
             display.statistics=requested!=0;display.clean=false;
             notify(requested?U"林场压力测试    ·    1 返回小岛":U"一屿四时");

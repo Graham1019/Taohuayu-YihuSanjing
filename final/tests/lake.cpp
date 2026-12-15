@@ -139,8 +139,7 @@ void tracked(const std::vector<Inst>& original) {
 }
 // Replay ordinary camera input on the real island. Avoid exact particle IDs,
 // PRNG counts or coordinates as cross-compiler acceptance conditions.
-void islandTrip() {
-    Garden garden(0);
+void islandTrip(Garden& garden,int hz,int pattern) {
     check(garden.island!=nullptr,"no island in petal journey");
     Clock clock;
     Controls controls;
@@ -153,8 +152,12 @@ void islandTrip() {
     int presses=0,lifts=0,splashes=0,observed=0;
     float air=-1,wet=-1,shore=-1,worstAlignment=1;
     XZ entry{},stranding{};
-    constexpr double dt=1./60.;
-    for(int k=1;k<=int(PetalJourney::duration/dt);++k) {
+    double elapsed=0;
+    std::cout<<"hz="<<hz<<" pattern="<<pattern<<" ";
+    for(int k=1;elapsed<PetalJourney::duration;++k) {
+        double dt=pattern?(1.+.47*std::sin(hz+pattern*.173+.82139*k))/hz:1./hz;
+        dt=Clock::timestep(dt,false);
+        elapsed+=dt;
         bool held=controls.right;
         shot.drive(dt,controls,clock,garden,wind);
         if(held!=controls.right) {
@@ -169,7 +172,7 @@ void islandTrip() {
         check(wind.generation()==epoch,"particle pool reset within the shot");
         auto id=shot.source.id;
         if(!id)continue;
-        float t=float(k*dt);
+        float t=float(elapsed);
         if(air<0) {
             air=t;
             bool acquired=false;
@@ -205,7 +208,7 @@ void islandTrip() {
     }
     float travel=glm::length(stranding-entry);
     check(presses==2&&lifts==2&&!controls.right,"unbalanced drag sequence");
-    check(air>0&&wet>air&&shore>wet+.7f&&observed>40&&splashes==1&&travel>.4f,
+    check(air>0&&wet>air&&shore>wet+.7f&&observed>std::min(40,hz-3)&&splashes==1&&travel>.4f,
           "island journey lost flight, water contact, drift or bank");
     std::cout<<"island_trip flower="<<shot.source.flower<<" part="<<shot.source.part
              <<" id="<<shot.source.id<<" release_s="<<air<<" splash_s="<<wet<<" beach_s="<<shore
@@ -251,13 +254,28 @@ void limit(const std::vector<Inst>& original,bool dry) {
 }
 }
 
-int main() try {
+int main(int argc,char** argv) try {
+    auto stele=makeStone(argc>1?std::filesystem::u8path(argv[1]):std::filesystem::path("final/assets"));
+    Garden garden(0,&stele);
+    if(argc>2&&std::string(argv[2])=="--rates"){
+        unsigned runs=0,errors=0;
+        for(int pattern:{0,1,7,31})for(int hz:{13,15,24,30,36,45,51,59,60,67,72,75,86,
+                                              90,97,105,110,119,120,135,144,150,165,180,210,240}){
+            ++runs;
+            try{islandTrip(garden,hz,pattern);}
+            catch(const std::exception& e){
+                ++errors;std::cout<<" FAILED "<<e.what()<<'\n';
+            }
+        }
+        std::cout<<"runs="<<runs<<" errors="<<errors<<'\n';
+        return errors?1:0;
+    }
     waves();
     auto real=branch();
     tracked(real);
     limit(real,false);
     limit(real,true);
-    islandTrip();
+    islandTrip(garden,60,0);
     std::cout<<"Lake checks passed\n";
     return 0;
 } catch(const std::exception& e) {

@@ -20,7 +20,7 @@ struct Scene {
     ~Scene();
     Scene(const Scene&)=delete;
     Scene& operator=(const Scene&)=delete;
-    void build(Garden&);
+    void build(Garden&,const Mesh* stele);
     float surface(float x,float z,float belowY=1.e5f) const;
     float orbitFloor(glm::vec2 p)const;
     float walkHeight(glm::vec2 p) const;

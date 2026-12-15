@@ -42,6 +42,7 @@ const Inst* PetalJourney::follow(Controls& c,Clock& clock,Garden& g,Wind& wind) 
     float now=float(clock.time);
     if(!source.id) {
         c.camera=viewFor(3,g,now,wind.userWind());
+        c.camera.fov+=5.5f*smoothstep(8.65f,10.36f,now);
         focus=.255f*g.layout.flowers.at(g.macro).posScale.w;
         for(const auto& e:wind.frameReleases())if(e.flower==g.macro){
             source=e;origin=c.camera;wind.highlight(e.id);
@@ -53,7 +54,7 @@ const Inst* PetalJourney::follow(Controls& c,Clock& clock,Garden& g,Wind& wind) 
     if(particle)last=centreOf(*particle);
     if(landed<0&&wind.groundedAge(source.id)>=0)landed=now;
     float age=std::max(0.f,now-source.time);
-    float handoff=smoothstep(0.f,.68f,age);
+    float handoff=smoothstep(.055f,1.43f,age);
     float above=smoothstep(.13f,2.36f,age);
     float water=smoothstep(1.14f,3.13f,age);
     float drift=smoothstep(3.51f,7.46f,age);
@@ -63,7 +64,9 @@ const Inst* PetalJourney::follow(Controls& c,Clock& clock,Garden& g,Wind& wind) 
     vec3 side=mix(vec3(-.093f,.093f,.196f),vec3(-.177f,.091f,.139f),above);
     vec3 b=mix(side,vec3(-.051f,.273f,.325f),water);
     b=mix(b,vec3(.067f,.204f,.28f),drift);
-    b=mix(b,vec3(.73f,.325f,2.25f),pull);
+    // Rise above the wet shelf as the eye backs out over the open side
+    // of the cove. The point of stranding varies with the input cadence.
+    b=mix(b,vec3(-.54f,.82f,2.21f),pull);
     vec3 offset=normalize(mix(normalize(a),normalize(b),handoff))*mix(length(a),length(b),handoff);
     vec3 aim=mix(a+origin.forward()*length(a),vec3(0),handoff);
     aim+=vec3(.065f,.432f,-.135f)*pull;

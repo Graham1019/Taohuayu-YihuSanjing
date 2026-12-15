@@ -13,7 +13,7 @@ struct Options {
     std::string scenario="live";
     fs::path log, snapshots, record, verify, capture, album;
     bool eco=false,vsync=true,open=false,clean=false,smoke=false,hidden=false;
-    bool tour=false,transmission=true,pigment=true,cache=true,sound=true;
+    bool tour=false,transmission=true,pigment=true,cache=true,sound=true,passes=false;
     Options(int argc,char** argv);
 };
 struct Metric {
@@ -58,7 +58,7 @@ public:
     void finish(double t);
 };
 struct Tour {
-    static constexpr double duration=117., demonstration=188.;
+    static constexpr double duration=117., demonstration=188., walkDuration=60.;
     double prev=-1;
     PetalJourney petal;
     bool captured=false,following=false,dip=false;

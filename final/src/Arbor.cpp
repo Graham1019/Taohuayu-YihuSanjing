@@ -72,12 +72,46 @@ struct Orchard {
             tri(x,y,z);
         }
     }
+    // A shallow V running along the fern. The centre ridge visits every
+    // leaflet base, so even a strong gust transforms the same point on stem
+    // and leaflet. The first three intervals are bare below the leaflets.
+    void foldedStem(const Path& path,vec3 color,float part) {
+        vec3 side=unit(cross(path.back().p-path.front().p,up));
+        float arc=0;
+        unsigned old=0;
+        for(unsigned i=0;i<path.size();++i){
+            auto a=i?path[i-1]:path[i], q=path[i], b=i+1<path.size()?path[i+1]:q;
+            arc+=distance(q.p,a.p);
+            if(i==1||i==2)continue;
+            vec3 n=unit(cross(side,b.p-a.p));
+            unsigned edge=v(q.p-q.r*(side+.86f*n),n-.56f*side,color,Frond,arc,0,part);
+            v(q.p,n,color,Frond,arc,q.r,part);
+            v(q.p+q.r*(side-.86f*n),n+.56f*side,color,Frond,arc,2*q.r,part);
+            if(i){
+                quad(old,old+1,edge+1,edge);
+                quad(old+1,old+2,edge+2,edge+1);
+            }
+            old=edge;
+        }
+    }
     // Parallel transport along a taper. The long ridges wander with the grain.
     void tube(const std::vector<Point>& path, int sides, vec3 color,
               int mat=OldWood, float part=-1) {
+        // The last ring of a hairline shoot is smaller than 2.5 mm in
+        // radius. Taper it to its own centre. All joints, including the two
+        // wind samples on drooping shoots, keep their original positions.
+        const bool pointed=distant&&mat==OldWood&&sides==3&&path.front().r<.01f&&path.back().r<.0025f;
+        // On short shoots the base lies inside the parent branch. Two
+        // opposing cones share one ring at the elbow. Willow branches keep
+        // their basal ring to sample the larger sideways wind deformation.
+        const bool spindle=pointed&&path.size()==3&&type!=1;
         unsigned first=unsigned(mesh.indices.size()),base=unsigned(mesh.vertices.size());
         vec3 axis=transverse(unit(path[1].p-path[0].p));
         float arc=0,phase=draw(0,tau);
+        if(distant&&type==5&&mat==Frond){
+            foldedStem(path,color,part);
+            return;
+        }
         unsigned old=0;
         for(unsigned i=0;i<path.size();++i){
             auto q=path[i];
@@ -88,6 +122,17 @@ struct Orchard {
             vec3 binormal=cross(t,axis);
             arc+=distance(q.p,a.p);
             unsigned start=unsigned(mesh.vertices.size());
+            if(spindle&&i==0){
+                old=v(q.p,-t,color,mat,arc,0,q.r);
+                continue;
+            }
+            // Transfer the two omitted half-widths to the middle ring.
+            if(spindle&&i==1)q.r+=.5f*(a.r+b.r);
+            if(pointed&&i+1==path.size()){
+                unsigned tip=v(q.p,t,color,mat,arc,0,q.r);
+                for(int j=0;j<sides;++j)tri(old+j,old+j+1,tip);
+                return; // Too thin for snow or a separate end grain.
+            }
             float flute=smoothstep(.04f,.23f,q.r);
             for(int j=0;j<=sides;++j){
                 float f=float(j)/sides,angle=j==sides?0:tau*f;
@@ -98,7 +143,8 @@ struct Orchard {
                 vec3 n=w+(a.r-b.r)/std::max(lengthHere,.001f)*t-ridge*cross(t,w);
                 float shade=1.f+offset+.054f*std::cos(3*angle+phase);
                 v(q.p+q.r*(1+offset)*w,n,shade*color,mat,arc,f*tau*path[0].r,part<0?q.r:part);
-                if(i&&j)quad(old+j-1,old+j,start+j,start+j-1);
+                if(spindle&&i==1&&j)tri(old,start+j,start+j-1);
+                else if(i&&j)quad(old+j-1,old+j,start+j,start+j-1);
             }
             old=start;
         }
@@ -137,9 +183,15 @@ struct Orchard {
                int ribs=3,float arc=.12f) {
         // Approximate the projected area of the original blade with one
         // broader middle section. Do not resample the shoot or skip leaves.
-        if(distant&&type!=0&&(mat==Shrub||mat==Crown)){
-            hw*=ribs==2?1.215f:1.285f;
-            ribs=1;
+        if(distant){
+            if(ribs==6) {
+                // Long reed blades and broad basal leaves retain the bend.
+                hw*=1.14f;
+                ribs=2;
+            }else{
+                hw*=ribs==2?1.215f:1.285f;
+                ribs=1;
+            }
         }
         vec3 d=unit(tip-base);
         vec3 w=unit(cross(face,d),transverse(d));
@@ -503,12 +555,19 @@ struct Orchard {
             float gap=draw(.107f,.36f),lip=draw(.061f,.15f);
             // Duplicate the pole UV for each sector. A shared angle here
             // would bend the radial veins into rings near the centre.
+            // The distant pad keeps every vertex of the wavy outline and
+            // both lips. Three neighbouring rim segments share one inner
+            // interval. Preserve the separate UV on each centre sector.
+            const int stride=distant?3:1;
+            const int sectors=sides/stride;
             unsigned center=unsigned(mesh.vertices.size());
-            for(int j=0;j<sides;j++)
-                v(p,up,c*.87f,Pad,0,(j+.5f)/sides,token);
-            for(int ring=1;ring<=rings;++ring) {
+            for(int j=0;j<sectors;j++)
+                v(p,up,c*.87f,Pad,0,(j+.5f)/sectors,token);
+            const int firstRing=distant?2:1;
+            for(int ring=firstRing;ring<=rings;++ring) {
                 float u=float(ring)/rings;
-                for(int j=0;j<=sides;++j) {
+                const int step=ring==firstRing?stride:1;
+                for(int j=0;j<=sides;j+=step) {
                     float f=float(j)/sides,a=t+f*(tau-gap);
                     vec3 d=heading(a);
                     float wave=.042f*std::sin(3*a)+.031f*std::sin(5*a)+.012f*std::sin(11*a);
@@ -521,7 +580,13 @@ struct Orchard {
                     vec3 norm=up-u*u*(3*rim*d+.44f*slope*cross(d,up));
                     auto idx=v(q,norm,c*(1.06f-.15f*u+rib),Pad,u,f,token);
                     if(!j)continue;
-                    if(ring==1)tri(center+j-1,idx,idx-1);
+                    if(ring==firstRing)tri(center+j/step-1,idx,idx-1);
+                    else if(distant) {
+                        unsigned inner=center+sectors+(j-1)/3;
+                        if(j%3==1)tri(inner,idx,idx-1);
+                        if(j%3==2)quad(inner,inner+1,idx,idx-1);
+                        if(j%3==0)tri(inner+1,idx,idx-1);
+                    }
                     else quad(idx-sides-2,idx-sides-1,idx,idx-1);
                 }
             }
@@ -553,7 +618,7 @@ struct Orchard {
             c=mix(vec3(.81f,.61f,.25f),c,smoothstep(0.f,.32f,u));
             return v(q,n,c,Lotus,u,(x+1)*.5f,.72f);
         };
-        constexpr int rows=10,spans=6;
+        const int rows=distant?6:10,spans=distant?4:6;
         unsigned base=add(0,0);
         for(int j=1;j<rows;++j) {
             float u=.5f-.5f*std::cos((tau*.5f)*j/rows);
@@ -644,7 +709,14 @@ struct Orchard {
                 return v(pos,n-.83f*slope*d-.38f*x*w,c*(.88f+.14f*u),Wildflower,
                          u,.5f+.5f*x,phase);
             };
-            unsigned root=add(0,0),one=add(.44f,-.77f);
+            unsigned root=add(0,0);
+            if(distant) {
+                // Preserve the root, tip and projected area of each petal.
+                unsigned l=add(.67f,-1.255f),r=add(.67f,1.18f),tip=add(1,0);
+                quad(root,l,tip,r);
+                continue;
+            }
+            unsigned one=add(.44f,-.77f);
             add(.44f,.73f);add(.83f,-1);add(.83f,.88f);
             add(.972f,-.60f);add(.974f,.53f);
             unsigned tip=add(1,0);
@@ -654,7 +726,7 @@ struct Orchard {
             tri(one+4,tip,one+5);
         }
         // Gold disc florets share a small domed receptacle above the stalk.
-        constexpr int disk=9;
+        const int disk=distant?6:9;
         auto centre=v(p+.22f*radius*n,n,{1,.807f,.18f},Wildflower,.5f,.5f,phase);
         for(int j=0;j<disk;j++){
             vec3 d=around(tau*j/disk);

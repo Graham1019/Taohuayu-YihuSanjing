@@ -10,6 +10,45 @@ void pilot(Controls& c,double dt,float sx,float sy){
     if(c.right!=held)c.button(true,held,c.width*.5,c.height*.5);
     if(held)c.motion(c.x+dt*sx*c.width,c.y-dt*sy*c.height);
 }
+// One uninterrupted, eye-height lap in either the current season or a
+// requested test season. Use arc length rather than a speed per waypoint.
+void shoreWalk(Controls& c,const Scene& scene,float seconds){
+    if(c.mode!=Controls::Mode::Walk)c.stepOn(scene);
+    auto& eye=c.camera.eye;
+    static constexpr vec2 way[]{
+        landing,{1.34f,5.83f},{4.16f,5.17f},{7.04f,6.83f},{10.2f,6.26f},
+        {12.4f,3.95f},{14.75f,2.71f},{16.02f,.05f},{14.39f,-3.15f},
+        {11.74f,-5.4f},{8.33f,-7.25f},{5.63f,-8.86f},{2.91f,-9.51f},
+        {-.8f,-9.58f},{-4.22f,-8.15f},{-6.63f,-6.86f},{-9.06f,-6.66f},
+        {-12.28f,-5.28f},{-14.32f,-2.64f},{-13.32f,-.37f},{-10.21f,.11f},
+        {-9.67f,2.12f},{-7.84f,3.91f},{-4.84f,3.15f},{-2.31f,5.4f},landing};
+    static const auto arc=[]{
+        std::array<float,std::size(way)> a{};
+        for(unsigned i=1;i<a.size();++i)a[i]=a[i-1]+length(way[i]-way[i-1]);
+        return a;
+    }();
+    auto onPath=[](float s){
+        if(s<=0)return way[0];
+        for(unsigned i=1;i<arc.size();++i)
+            if(arc[i]>=s)return mix(way[i-1],way[i],(s-arc[i-1])/(arc[i]-arc[i-1]));
+        return landing;
+    };
+    float t=clamp(seconds-.9f,0.f,57.f);
+    auto ease=[](float a){return a<2.f?a*a*.25f:a-1.f;};
+    float s=arc.back()*(t<28.5f?ease(t):55.f-ease(57.f-t))/55.f;
+    vec2 p{eye.x,eye.z},goal=onPath(s);
+    auto next=scene.walk(p,goal-p);
+    eye.x=next.x;eye.z=next.y;
+    vec2 ahead=onPath(s+2.9f),behind=onPath(s-1.36f);
+    vec2 forward=normalize(ahead-behind);
+    auto window=[&](float a,float b){return smoothstep(a,a+2.f,seconds)*(1.f-smoothstep(b-2.f,b,seconds));};
+    float look=std::atan2(forward.x,-forward.y)+.38f*window(8,15)-.33f*window(19,27)
+               +.43f*window(31,38)-.49f*window(43,49);
+    float grade=scene.walkHeight(ahead)-scene.walkHeight(behind);
+    c.camera.yaw=look-1.83f*smoothstep(56.15f,60.f,seconds);
+    c.camera.pitch=.14f*grade-.055f+.205f*window(18,28)+.141f*window(44,52)+.14f*smoothstep(55.f,60.f,seconds);
+    c.camera.fov=66.f;
+}
 void trailView(CameraPose& c,float t){
     const float z=8.35f-18.f*(.5f-.5f*std::cos(t*.32f));
     c.look({pathX(z)*.82f,1.65f+.18f*std::sin(t),z},{pathX(z-4)*.72f,2.f,z-4},53);
@@ -94,6 +133,13 @@ void exercise(const std::string& scenario,double t,double dt,Controls& c,Clock& 
 void Tour::move(const std::string& script,double t,double dt,Controls& c,Clock& clock,Garden& g,
                 Wind& wind,Display& ui,Frame& f,Seasons& seasons){
     bool proof=script=="proof";
+    if(script=="shore"){
+        // F9 respects the visitor's environment and existing missing petals.
+        // Ordinary movement cancels the guide at this exact camera pose.
+        following=dip=false;focus=aperture=0;ui.title.clear();ui.caption.clear();
+        shoreWalk(c,*g.island,float(t));prev=t;
+        return;
+    }
     if(prev<0){
         clock={};wind.reset(g.layout.flowers);c.cancelAll();seasons.set(0,true);
         if(proof)clock.bloom=g.layout.lastBloom+1;
@@ -124,9 +170,9 @@ void Tour::move(const std::string& script,double t,double dt,Controls& c,Clock& 
         if(crossed(first))petal.start(c,clock,g,wind);
         petal.drive(dt,c,clock,g,wind);
         if(proof){
-            if(t<144)caption(U"枝头  /  锁定一瓣",U"跟拍实物    ·    右拖离枝，随后松手");
-            else if(t<147.7)caption(U"空中  /  姿态影响阻力",U"风、重力和气流共同改变轨迹");
-            else if(t<151.9)caption(U"水上  /  涟漪与漂移",U"触水后转为漂浮，再次右拖吹向岸边");
+            if(!petal.source.id)caption(U"枝头  /  锁定一瓣",U"跟拍实物    ·    右拖离枝，随后松手");
+            else if(wind.floatingAge(petal.source.id)<0&&wind.groundedAge(petal.source.id)<0)caption(U"空中  /  姿态影响阻力",U"风、重力和气流共同改变轨迹");
+            else if(wind.floatingAge(petal.source.id)>=0)caption(U"水上  /  涟漪与漂移",U"触水后转为漂浮，再次右拖吹向岸边");
             else caption(U"岸边  /  等风停",U"以岸石和水面高度判断接触");
         }
         prev=t;return;

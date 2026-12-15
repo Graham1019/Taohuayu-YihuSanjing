@@ -28,7 +28,7 @@ class Renderer {
     struct Impl;
     std::unique_ptr<Impl> impl;
 public:
-    Renderer(const std::filesystem::path& assets,const Garden&,bool economical,bool cache=true,int samples=4);
+    Renderer(const std::filesystem::path& assets,const Garden&,const Mesh&,bool economical,bool cache=true,int samples=4);
     ~Renderer();
     void reloadTerrain(const Garden&);
     Work draw(const Frame&,const Garden&,const Wind&,const unsigned* queries=nullptr);

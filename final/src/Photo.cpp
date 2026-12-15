@@ -98,7 +98,7 @@ fs::path postcard(const fs::path& album,const Frame& f,const Renderer& renderer,
     auto path=dir/stem.str();
     for(unsigned i=2;fs::exists(fs::path(path)+=".png")||fs::exists(fs::path(path)+=".json");++i)
         path=dir/(stem.str()+"-"+std::to_string(i));
-    auto photo=fs::path(path)+=".png";
+    auto photo=path;photo+=".png";
     png(photo,f.width,f.height);
     std::ofstream os(fs::path(path)+=".json");
     os.exceptions(std::ios::badbit|std::ios::failbit);

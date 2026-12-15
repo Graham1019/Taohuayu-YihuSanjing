@@ -40,8 +40,14 @@ float unblocked(float nl){
     float det=u.x*v.y-u.y*v.x;
     vec2 slope=vec2(u.z*v.y-v.z*u.y,v.z*u.x-u.z*v.x)*sign(det)/max(1.e-12,abs(det));
     if(edge>=.5||s.z<0.||s.z>1.)return 1.;
-    // Offset along the light ray. Use |N.L| for the back of thin blades as well.
-    s.z-=shadowTexel*(.31+min(.004/shadowTexel,.93*length(slope))+.36*(1.-abs(nl)));
+    // The receiver plane of a curled petal can turn almost edge-on to
+    // the sun in one tiny triangle. Fit the depth tolerance to a texel
+    // there, using only the interpolated normal on either side.
+    bool thin=kind==2||kind==6;
+    if(thin)slope=vec2(0.);
+    float bias=thin ? .72+.53*(1.-abs(nl)) :
+        .31+min(.004/shadowTexel,.93*length(slope))+.36*(1.-abs(nl));
+    s.z-=shadowTexel*bias;
     vec2 d=vec2(.42,1.05)*shadowTexel;
     vec2 w=vec2(d.y,-d.x);
     vec3 a=vec3(d,clamp(dot(d,slope),-.002,.002));

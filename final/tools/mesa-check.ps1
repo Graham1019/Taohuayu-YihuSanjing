@@ -22,15 +22,61 @@ function Run-Preview([string]$Tag,[string]$Options) {
     if($p.ExitCode -ne 0){throw "Graphics test failed $($p.ExitCode)"}
 }
 Run-Preview 'frames' '--hidden --eco --width 800 --height 450 --no-vsync --snapshots frames --log mesa.csv'
-if ((Get-ChildItem "$Build/frames" -Filter '*.ppm').Count -lt 52){throw 'Missing Windows render probes'}
+if ((Get-ChildItem "$Build/frames" -Filter '*.ppm').Count -lt 53){throw 'Missing Windows render probes'}
 foreach ($shot in @('entrance','waterline','inside','stairs','elder','flower','leaf','groove','backlight','summer','lotus','autumn','winter','winter-eave')) {
     if ((Get-Item "$Build/frames/$shot.ppm").Length -lt 1080000) {throw "Incomplete $shot"}
 }
 if (-not (Select-String "$Build/mesa.csv.txt" -Pattern 'llvmpipe' -Quiet)){throw 'Unrecognised test renderer'}
+# Keep the lens records with the existing mesa* artifacts. Compare images from
+# this process only, never against a baked image or another driver's hashes.
+Copy-Item "$cwd/frames/cameras.csv" "$cwd/mesa-cameras.csv"
+@'
+import csv, math, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+def read(path):
+    with (root/path).open(newline='') as f:
+        return list(csv.DictReader(f))
+def check(ok, label):
+    if not ok: raise ValueError(label)
+rows, frames = read('mesa-cameras.csv'), read('mesa.csv')
+views = {r['label']: r for r in rows}
+check(len(rows) == len(views) == len(frames) >= 53, 'Missing or duplicate lens record')
+for r, f in zip(rows, frames):
+    name = r['label']
+    check((root/'frames'/(name+'.ppm')).stat().st_size >= 3*int(r['width'])*int(r['height']), name)
+    for key in ('spring','summer','autumn','winter','pigment','transmission','eye_x','eye_y','eye_z'):
+        check(abs(float(r[key])-float(f[key])) < .0001, name+' '+key)
+    check(r['inspection']==f['inspection_light'] and int(f['mirror_draws']) and int(f['water_faces']), name)
+    if name=='egrets':
+        check(f['camera_mode']=='0' and abs(float(f['fov'])-42)<.01 and int(f['flight_bytes'])>0, name)
+check('egrets' in views, 'Missing egret close-up')
+for i, name in enumerate(('entrance','summer','autumn','winter')):
+    r = views[name]
+    check([float(r[k]) for k in ('spring','summer','autumn','winter')]==[int(j==i) for j in range(4)], name)
+    check(r['inspection']=='0', name+' seasonal light overridden')
+for name, light, pigment, transmission in (('letters',1,1,1),('groove',1,0,1),('backlight',2,1,1),
+                                           ('opaque',2,1,0),('leaf-light',3,1,1)):
+    check(tuple(int(views[name][k]) for k in ('inspection','pigment','transmission'))==(light,pigment,transmission),name)
+def sample(name):
+    data=(root/'frames'/(name+'.ppm')).read_bytes().split(b'\n',3)[3]
+    return data[::37]
+for a,b in (('entrance','summer'),('entrance','autumn'),('entrance','winter'),('letters','groove'),
+            ('backlight','opaque'),('leaf','leaf-light'),('flower-bud','flower-half'),('flower-half','flower')):
+    same='eye_x eye_y eye_z forward_x forward_y forward_z vertical_fov_deg sim_s'
+    if a in ('letters','backlight'): same+=' sun_x sun_y sun_z exposure bloom_s'
+    check(all(math.isclose(float(views[a][k]),float(views[b][k]),abs_tol=.0001) for k in same.split()), a+' camera mismatch')
+    x,y=sample(a),sample(b)
+    delta=sum(abs(u-v)>4 for u,v in zip(x,y))/len(x)
+    check(delta>.01, a+' and '+b+' show no material change')
+    print(f'{a} vs {b}, sampled channels differing by >4: {delta:.2%}')
+'@ | python - "$cwd"
+if ($LASTEXITCODE -ne 0) {throw 'Missing or mismatched island render evidence'}
 Run-Preview 'default' '--hidden --seconds 3 --log win-default.csv'
 if (!(Select-String "$Build/win-default.csv.txt" -Pattern '^trees=8$' -Quiet)) {throw 'Unexpected default tree count'}
 if (!(Select-String "$Build/win-default.csv.txt" -Pattern '^scene=island$' -Quiet)) {throw 'Unexpected layout'}
 Run-Preview 'range' '--trees 64 --hidden --eco --width 640 --height 360 --no-vsync --case wide --seconds 4 --log win-range.csv'
+if (!(Import-Csv "$Build/win-range.csv" | Where-Object { $_.trees -eq '64' -and $_.water_faces -eq '0' })) {throw 'Missing separate 64-tree range'}
 Run-Preview 'wind' '--hidden --eco --width 640 --height 360 --no-vsync --case wind --seconds 12 --log win-wind.csv'
 $peak = (Import-Csv "$Build/win-wind.csv" | Measure-Object -Property flying -Maximum).Maximum
 $lake = Import-Csv "$Build/mesa.csv"

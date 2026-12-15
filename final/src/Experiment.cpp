@@ -64,6 +64,7 @@ Options::Options(int argc,char** argv){
         else if(key=="--verify-assets")verify=fs::u8path(grab());
         else if(key=="--eco"){eco=true;msaa=0;}
         else if(key=="--no-vsync")vsync=false;
+        else if(key=="--passes")passes=true;
         else if(key=="--stream")cache=false;
         else if(key=="--full")open=true;
         else if(key=="--clean")clean=true;
@@ -78,18 +79,19 @@ Options::Options(int argc,char** argv){
        (msaa!=0&&msaa!=2&&msaa!=4)||view<0||view>27||light<0||light>3||seconds<0||!std::isfinite(seconds))
         throw std::invalid_argument("Unsupported window, sample, view, light, duration or tree count");
     if(scenario!="live"&&scenario!="static"&&scenario!="wind"&&scenario!="walk"&&scenario!="bloom"&&
-       scenario!="proof"&&scenario!="journey"&&scenario!="water"&&scenario!="climate"&&scenario!="visit"&&
+       scenario!="shore"&&scenario!="proof"&&scenario!="journey"&&scenario!="water"&&scenario!="climate"&&scenario!="visit"&&
        scenario!="circuit"&&scenario!="ascent"&&scenario!="mixed"&&scenario!="wide"&&scenario!="scale"&&scenario!="cycles")
         throw std::invalid_argument("Unsupported experiment: "+scenario);
-    if(scenario=="proof"||scenario=="journey")tour=true;
-    if(tour&&trees)throw std::invalid_argument("Tours require the island layout");
+    if(scenario=="shore"||scenario=="proof"||scenario=="journey")tour=true;
+    if((tour||scenario=="visit")&&trees)throw std::invalid_argument("Tours require the island layout");
+    if(scenario=="visit"&&(tour||smoke))throw std::invalid_argument("Run the visit itinerary independently");
     if(scenario!="live"&&!tour){
         open=scenario!="bloom"&&scenario!="mixed";
         clean=true;
-        if(seconds==0)seconds=scenario=="scale"?22:16;
+        if(seconds==0)seconds=scenario=="visit"?126:scenario=="scale"?22:16;
     }
     if(smoke&&seconds==0)seconds=8;
-    if(tour&&seconds==0)seconds=scenario=="proof"?Tour::demonstration:
+    if(tour&&seconds==0)seconds=scenario=="shore"?Tour::walkDuration:scenario=="proof"?Tour::demonstration:
                                       scenario=="journey"?PetalJourney::duration:Tour::duration;
 }
 
@@ -132,7 +134,7 @@ struct Meter::Impl {
                 <<"\nsamples="<<samples<<"\nvsync_requested="<<int(o.vsync)<<"\ncase="<<o.scenario
                 <<"\ntrees="<<g.layout.trees.size()<<"\nscene="<<(g.island?"island":"range")
                 <<"\nlaunch_view="<<o.view<<"\nlaunch_season="<<o.season
-                <<"\nrecording="<<!o.record.empty()<<"\ntour="<<o.tour
+                <<"\ngpu_queries="<<(o.passes?"sections":"whole_frame")<<"\nrecording="<<!o.record.empty()<<"\ntour="<<o.tour
                 <<"\ntree_request="<<o.trees<<"\nflowers="<<g.layout.flowers.size()<<"\nleaves="<<g.layout.leaves.size()
                 <<"\nboot_ms="<<boot*1000<<"\nquery_bits="<<bits<<"\ncache="<<int(opt.cache)<<"\n";
             if(!meta)throw std::runtime_error("Cannot write render conditions");
@@ -142,15 +144,16 @@ struct Meter::Impl {
     void poll(){
         while(!outstanding.empty()){
             auto [i,id]=outstanding.front();
-            GLint ready=0;glGetQueryObjectiv(slots[id+passes-1],GL_QUERY_RESULT_AVAILABLE,&ready);
+            unsigned count=opt.passes?passes:1u;
+            GLint ready=0;glGetQueryObjectiv(slots[id+count-1],GL_QUERY_RESULT_AVAILABLE,&ready);
             if(!ready||i>=frames.size())break;
             auto& frame=frames[i];double total=0;
             bool all=true;
-            for(unsigned k=0;k<passes;k++){
+            for(unsigned k=0;k<count;k++){
                 GLuint64 duration=0;glGetQueryObjectui64v(slots[id+k],GL_QUERY_RESULT,&duration);
                 if(duration<10000000000ull){
-                    frame.section[k]=duration/1.e6;
-                    total+=frame.section[k];
+                    if(opt.passes)frame.section[k]=duration/1.e6;
+                    total+=duration/1.e6;
                 }else all=false;
             }
             if(all&&total>0)frame.gpu=total;
@@ -169,7 +172,7 @@ const unsigned* Meter::begin(){
     if(a.outstanding.size()==a.capacity)return nullptr;
     auto first=a.slots+a.cursor*a.passes;
     glBeginQuery(GL_TIME_ELAPSED,*first);a.active=true;
-    return first;
+    return a.opt.passes?first:nullptr;
 }
 void Meter::end(){
     auto& a=*impl;

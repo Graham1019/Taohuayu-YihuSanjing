@@ -30,6 +30,8 @@ float line(vec2 p,const vec2 (&points)[N]){
     for(std::size_t i=1;i<N;++i)l=std::min(l,segment(p,points[i-1],points[i]));
     return l;
 }
+constexpr vec2 cove[]{vec2(4.16f,5.17f),{7.04f,6.83f},{10.2f,6.26f},{12.4f,3.95f},{14.75f,2.71f},{16.02f,.05f},
+                    {14.39f,-3.15f},{11.74f,-5.4f},{8.33f,-7.25f},{5.63f,-8.86f},{2.91f,-9.51f},{-.8f,-9.58f},{-4.22f,-8.15f},{-6.63f,-6.86f}};
 float side(vec2 pt){return dot(pt-hall,across);}
 float down(vec2 pt){return dot(pt-hall,outward);}
 float staircase(vec2 p) {
@@ -64,8 +66,6 @@ float pathWeight(vec2 p){
     static constexpr vec2 turn[]{vec2(.35f,6.65f),{-2.31f,5.4f},{-4.84f,3.15f},{-7.84f,3.91f},{-9.67f,2.12f},
                                  {-10.21f,.11f},{-13.32f,-.37f},{-14.32f,-2.64f},{-12.28f,-5.28f},{-9.06f,-6.66f},{-6.63f,-6.86f}};
     static constexpr vec2 bank[]{vec2(-13.5f,-.42f),{-15.f,1.04f},{-17.2f,1.52f},{-18.95f,.95f}};
-    static constexpr vec2 cove[]{vec2(4.16f,5.17f),{7.04f,6.83f},{10.2f,6.26f},{12.4f,3.95f},{14.75f,2.71f},{16.02f,.05f},
-                    {14.39f,-3.15f},{11.74f,-5.4f},{8.33f,-7.25f},{5.63f,-8.86f},{2.91f,-9.51f},{-.8f,-9.58f},{-4.22f,-8.15f},{-6.63f,-6.86f}};
     float d=std::min({line(p,approach),line(p,turn)*1.22f,line(p,bank)*1.45f,line(p,cove)*1.4f,
                        length((p-marker)*vec2(.71f,.81f)),length((p-landing)*vec2(.6f,.83f))});
     return 1-smoothstep(.42f,1.24f,d+.11f*std::sin(p.x*1.9f+p.y)+.054f*std::sin(p.y*3.36f));
@@ -94,6 +94,14 @@ static float islandHeightImpl(float x,float z,bool carved){
     h=mix(h,ramp,mask);
     h=mix(h,.33f+.43f*smoothstep(1.3f,5.83f,x),open*.82f*smoothstep(3.81f,5.25f,z)*(1.f-smoothstep(6.23f,10.f,x)));
     h=mix(h,.623f+.017f*std::sin(.93f*x+.47f*z),1.f-smoothstep(.63f,2.12f,std::min(distance(p,vec2(-8.85f,-4.84f)),distance(p,vec2(-6.35f,-9.15f)))));
+    // A trail cut across the northern face of the ridge. Grade the same
+    // heightfield that supplies both the visible mesh and walking support.
+    if(carved&&z< -5.f&&x> -8.4f&&x<5.f){
+        float weight=(1.f-smoothstep(.63f,1.41f,line(p,cove)))*
+            smoothstep(-8.4f,-6.52f,x)*(1.f-smoothstep(2.71f,5.f,x));
+        float grade=.607f+1.53f*std::exp(-square((x+2.63f)/3.06f))+.027f*rough;
+        h=mix(h,grade,weight);
+    }
     if(carved&&z>8.f&&z<19.f){
         float cut=smoothstep(8.3f,10.92f,z)*(1.f-smoothstep(4.f,8.9f,std::abs(x)));
         h-=.08f*cut;
@@ -153,11 +161,15 @@ struct Scene::Grid {
     }
     Grid():bins(sideN*sideN){}
     static int key(float u){return clamp(int((u+34.f)*scale),0,sideN-1);}
-    void insert(const Mesh& m) {
+    void insert(const Mesh& m,const Inst* pose=nullptr) {
         for(std::size_t k=0;k<m.indices.size();k+=3){
             auto& v=m.vertices[m.indices[k]];
             if(int(v.kind)==SnowCap)continue;
             vec3 p=v.p,q=m.vertices[m.indices[k+1]].p,r=m.vertices[m.indices[k+2]].p;
+            if(pose){
+                auto transform=[&](vec3 v){return vec3(pose->posScale)+rotationOf(*pose)*(v*pose->posScale.w);};
+                p=transform(p);q=transform(q);r=transform(r);
+            }
             vec2 a=horizontal(p),b=horizontal(q),c=horizontal(r),ab=b-a,ac=c-a;
             float det=cross2(ab,ac);
             if(det>=-1.e-9f)continue;
@@ -309,7 +321,7 @@ struct ShoreBuilder {
     }
 };
 }
-void Scene::build(Garden& g){
+void Scene::build(Garden& g,const Mesh* stele){
     for(auto* p:{&g.grass,&g.rocks,&g.litter,&g.pines,&g.hedges,&g.herbs})p->clear();
     pavilion=makePavilion();
     obstacles=pavilionBlocks();
@@ -339,14 +351,31 @@ void Scene::build(Garden& g){
     sapling(1,{-12.43f,26.34f},1.04f,-1.21f);
     // Distribute boulders on the underlying bed, then cut the inlet and
     // settle them onto the final mesh. A local change must not reshuffle the
-    // stones at the far end of the island. Only the strip at z=7..20 differs.
+    // stones at the far end of the island, including the graded north trail.
     TerrainConfig bedConfig=field.config();
-    bedConfig.heightFunction=[](float x,float z){return z>6.5f&&z<20.5f?islandHeightImpl(x,z,false):0.f;};
+    bedConfig.heightFunction=[](float x,float z){return ((z>6.5f&&z<20.5f)||(z< -4.5f&&x> -9.f&&x<5.6f))?islandHeightImpl(x,z,false):0.f;};
     HeightField bed(bedConfig);
-    auto stratum=[&](vec2 p){return p.y>=7.f&&p.y<=20.f?bed.heightAt(p.x,p.y).value_or(-9.f):h(p);};
+    auto stratum=[&](vec2 p){return ((p.y>=7.f&&p.y<=20.f)||(p.y< -4.9f&&p.x> -8.7f&&p.x<5.3f))?
+            bed.heightAt(p.x,p.y).value_or(-9.f):h(p);};
     ShoreBuilder stones{granite,Dice{627035u}};
     auto boulder=[&](float x,float z,float w,float y,float d,float angle,float protrude){
         vec2 q{x,z};
+        // Keep the shoulder of the trail free, accounting for fracture
+        // blocks wider than the thin path mask and their sheared rims.
+        if(q.x>5.f&&q.y< -2.8f){
+            float radius=std::max(w,d)*1.24f+.52f;
+            for(int j=0;j<3;++j){
+                vec2 delta{radius,0};
+                for(unsigned i=1;i<std::size(cove);++i){
+                    vec2 a=cove[i-1],b=cove[i],v=b-a;
+                    vec2 offset=q-(a+v*clamp(dot(q-a,v)/dot(v,v),0.f,1.f));
+                    if(dot(offset,offset)<dot(delta,delta))delta=offset;
+                }
+                float dist=length(delta);
+                if(dist>=radius||dist<.0001f)break;
+                q+=delta*((radius-dist)/dist);
+            }
+        }
         // Wider, partly buried shelves and pockets of grass at the near shore.
         float shore=smoothstep(7.8f,10.6f,z)*(1.f-smoothstep(15.f,17.5f,z));
         float low=shore*smoothstep(3.06f,5.2f,x)*(1.f-smoothstep(11.8f,14.8f,x));
@@ -452,7 +481,7 @@ void Scene::build(Garden& g){
     stones.rock({-3.47f,.12f,8.38f},{1.11f,.48f,.72f},.38f,.21f);
     stones.rock({2.41f,.16f,8.31f},{1.74f,.48f,1.11f},-.21f,.49f);
     stones.rock({10.12f,.04f,10.82f},{1.53f,.35f,.7f},-.58f,.47f);
-    grid->insert(granite);grid->insert(pavilion);grid->bakeLift(*this);
+    grid->insert(granite);grid->insert(pavilion);
     auto onPath=[&](vec2 p){return pathWeight(p)>.18f||hexDist(p)<2.36f||
         (std::abs(side(p))<1.16f&&down(p)>0&&down(p)<9.66f)||distance(p,marker)<1.33f;};
     auto avoidView=[&](vec2 p){
@@ -599,6 +628,50 @@ void Scene::build(Garden& g){
         auto& v=g.litter.back();
         v.rotation=packed(quat(vec3(0,1,0),normalAt(field,p))*rotationOf(v));
     }
+    // Low broken strata on the near side of the inlet. Place the two
+    // water-edge saplings in soil pockets rather than on the submerged bed.
+    // Keep this bank on its own random stream so it cannot move other plants.
+    Mesh ledges;
+    ShoreBuilder lip{ledges,Dice{0xb81283cu}};
+    lip.rock({-12.81f,-.32f,26.19f},{2.49f,1.44f,1.62f},-.34f);
+    lip.rock({-15.12f,-.09f,25.36f},{1.81f,1.37f,1.44f},.25f);
+    lip.rock({-10.45f,.51f,25.03f},{1.75f,1.46f,1.74f},-.76f);
+    lip.rock({-8.18f,.18f,25.13f},{1.47f,1.61f,1.65f},-.38f);
+    lip.rock({-6.51f,-.29f,25.04f},{1.22f,1.33f,1.64f},.21f);
+    lip.rock({-4.61f,-.47f,25.43f},{1.92f,1.59f,1.79f},.48f);
+    lip.rock({-2.41f,-.74f,26.06f},{1.53f,1.67f,1.04f},-.21f);
+    lip.rock({4.35f,-.21f,25.16f},{1.82f,1.21f,1.08f},.23f);
+    lip.rock({7.12f,.04f,25.6f},{1.71f,1.43f,1.41f},.41f);
+    lip.rock({10.57f,-.35f,26.47f},{2.51f,1.47f,1.92f},-.71f);
+    lip.rock({13.83f,-.31f,25.73f},{2.09f,1.66f,1.36f},-.63f);
+    lip.rock({16.24f,-.09f,24.74f},{2.04f,1.99f,1.52f},.61f);
+    grid->insert(ledges);
+    auto firstVertex=static_cast<uint32_t>(granite.vertices.size());
+    for(auto idx:ledges.indices)granite.indices.push_back(firstVertex+idx);
+    granite.vertices.insert(granite.vertices.end(),ledges.vertices.begin(),ledges.vertices.end());
+    for(int j:{1,2})for(auto& t:plants[j]){
+        auto p=horizontal(t.posScale);
+        if(p.y<23.f||t.posScale.y>0)continue;
+        t.misc.x=t.posScale.y=surface(p.x,p.y)-.084f;
+    }
+    Dice edge{0x038b923u};
+    for(int i=0;i<160;++i){
+        vec2 p{edge(-16.1f,16.1f),edge(24.1f,26.1f)};
+        float y=surface(p.x,p.y);
+        if(y<.28f||std::abs(p.x)<1.42f)continue;
+        float size=edge(.67f,1.71f);
+        auto a=instance(xyz(p,y-.096f*size),size,angleAxis(edge(0,tau),vec3(0,1,0)));
+        a.bloom.z=edge();
+        a.misc={a.posScale.y,edge(-3,3),edge(-1,1),0};
+        if(i%4==1)plants[5].push_back(a);
+        else if(i%4==0)plants[3].push_back(a);
+        else g.grass.push_back(a);
+    }
+    // Use the very same shell that supplies visible shoulders and the cut face.
+    // Walk blockers protect the vertical sides. Orbit and falling petals need
+    // the actual upper envelope as well.
+    if(stele)grid->insert(*stele,&g.layout.stone);
+    grid->bakeLift(*this);
     // Dwarf grasses fill the low right-hand spit, with larger tussocks
     // at the parting line. Do not alter the placement stream of any trees.
     Dice turf{0xda9c6efu};

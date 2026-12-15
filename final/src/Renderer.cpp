@@ -12,6 +12,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <cstddef>
+#include <cstring>
 
 namespace grove {
 namespace {
@@ -36,6 +37,19 @@ struct Frustum {
 
 struct Batch {
     GLuint vao=0,vertices=0,indices=0,stream=0;
+    // Main, shadow and reflected frusta have different membership. A VAO
+    // for each view holds the same vertex/index buffers, and its own
+    // instance data. The dynamic path remains available for forest stress
+    // runs and the --stream control.
+    struct Resident {
+        GLuint vao=0,buffer=0;
+        std::vector<Inst> previous;
+        ~Resident(){
+            if(vao)glDeleteVertexArrays(1,&vao);
+            if(buffer)glDeleteBuffers(1,&buffer);
+        }
+    };
+    Resident views[3];
     GLsizei indexCount=0;
     Batch()=default;
     Batch(const Batch&)=delete;
@@ -56,6 +70,12 @@ struct Batch {
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,indices);
         glBufferData(GL_ELEMENT_ARRAY_BUFFER,GLsizeiptr(m.indices.size()*sizeof(std::uint32_t)),m.indices.data(),GL_STATIC_DRAW);
         indexCount=GLsizei(m.indices.size());
+        describe(vao,stream);
+    }
+    void describe(GLuint array,GLuint instances) const {
+        glBindVertexArray(array);
+        glBindBuffer(GL_ARRAY_BUFFER,vertices);
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,indices);
         auto attrib=[](unsigned i,int n,std::size_t offset,int stride) {
             glEnableVertexAttribArray(i);
             glVertexAttribPointer(i,n,GL_FLOAT,GL_FALSE,stride,reinterpret_cast<const void*>(offset));
@@ -64,11 +84,32 @@ struct Batch {
         attrib(2,2,offsetof(Vertex,uv),sizeof(Vertex));attrib(3,3,offsetof(Vertex,color),sizeof(Vertex));
         attrib(4,2,offsetof(Vertex,kind),sizeof(Vertex));
         static_assert(sizeof(Inst)==4*sizeof(vec4));
-        glBindBuffer(GL_ARRAY_BUFFER,stream);
+        glBindBuffer(GL_ARRAY_BUFFER,instances);
         for(unsigned i=0;i<4;++i){
             attrib(5+i,4,i*sizeof(vec4),sizeof(Inst));glVertexAttribDivisor(5+i,1);
         }
         glBindVertexArray(0);
+    }
+    void submit(DrawStats& w,const std::vector<Inst>& data,int slot){
+        if(data.empty())return;
+        if(slot<0){draw(w,data);return;}
+        auto& s=views[slot];
+        if(!s.vao){
+            glGenVertexArrays(1,&s.vao);
+            glGenBuffers(1,&s.buffer);
+            describe(s.vao,s.buffer);
+        }
+        glBindVertexArray(s.vao);
+        // Compare all attributes, including flower masks. Changes in order,
+        // season, pose or replay cannot reuse stale GPU bytes.
+        auto bytes=data.size()*sizeof(Inst);
+        if(data.size()!=s.previous.size()||std::memcmp(data.data(),s.previous.data(),bytes)!=0){
+            glBindBuffer(GL_ARRAY_BUFFER,s.buffer);
+            glBufferData(GL_ARRAY_BUFFER,GLsizeiptr(bytes),data.data(),GL_DYNAMIC_DRAW);
+            w.uploaded+=bytes;
+            s.previous=data;
+        }
+        issue(w,data.size());
     }
     void deform(const Mesh& m){
         if(!vao||m.indices.size()!=std::size_t(indexCount)){load(m);return;}
@@ -86,6 +127,9 @@ struct Batch {
             glBufferData(GL_ARRAY_BUFFER,GLsizeiptr(count*sizeof(Inst)),items,GL_STREAM_DRAW);
             w.uploaded+=count*sizeof(Inst);
         }
+        issue(w,count);
+    }
+    void issue(DrawStats& w,std::size_t count)const{
         glDrawElementsInstanced(GL_TRIANGLES,indexCount,GL_UNSIGNED_INT,nullptr,GLsizei(count));
         w.draws++; w.triangles+=std::uint64_t(indexCount/3)*count;w.instances+=unsigned(count);
     }
@@ -145,7 +189,7 @@ struct Renderer::Impl {
     Target hdr,scene,mirror,veil;
     LakeGrid lake;
     int msaa;
-    Batch arbor[plantKinds],distant[plantKinds],flush[3],architecture,cliffs;
+    Batch arbor[plantKinds],distant[plantKinds],flush[3],architecture,cliffs,islandSoil;
     Drift drift;
     Batch egret[2];
     std::array<Inst,2> flight{};
@@ -168,7 +212,7 @@ struct Renderer::Impl {
     GLuint maps[4]{},shelter=0,shadow=0,fbo=0,empty=0;
     int size;
     bool eco,reuse;
-    Impl(const Path& folder,const Garden& g,bool economical,bool cacheEnabled,int samples):
+    Impl(const Path& folder,const Garden& g,const Mesh& stele,bool economical,bool cacheEnabled,int samples):
         surface(folder/"shaders/garden.vert",folder/"shaders/garden.frag"),
         depth(folder/"shaders/garden.vert",folder/"shaders/depth.frag"),
         sky(folder/"shaders/sky.vert",folder/"shaders/sky.frag"),
@@ -191,9 +235,9 @@ struct Renderer::Impl {
         rocks.load(makeRock());litter.load(makePetal(1));
         for(int part=0;part<5;++part)for(int lod=0;lod<2;++lod)
             petal[part][lod].load(makePetal(lod,part));
-        soil.load(g.soil);stone.load(makeStone(folder));
+        (g.island?islandSoil:soil).load(g.soil);stone.load(stele);
         for(int i=0;i<plantKinds;i++)arbor[i].load(makeArbor(i));
-        for(int i:{1,2,3,4,9})distant[i].load(makeArbor(i,true));
+        for(int i=0;i<plantKinds;++i)distant[i].load(makeArbor(i,true));
         if(g.island){architecture.load(g.island->pavilion);cliffs.load(g.island->granite);}
         setupBlocks(g);
         glGenVertexArrays(1,&empty);
@@ -254,7 +298,9 @@ struct Renderer::Impl {
                 bins[lod].push_back(inst);
             }
         };
-        auto& blocks=cache[casting?1:mirrored?2:0];
+        int channel=casting?1:mirrored?2:0;
+        int slot=g.island&&reuse?channel:-1;
+        auto& blocks=cache[channel];
         for(auto& block:blocks)block->visible=0;
         for(unsigned id=0;id<layout.trees.size();++id) {
             const auto& tree=layout.trees[id];
@@ -274,7 +320,7 @@ struct Renderer::Impl {
         }
         s.setInt("mode",0);
         const Inst identity=instance();
-        if(!casting||g.island)soil.draw(w,&identity,1);
+        if(!casting||g.island)(g.island?islandSoil:soil).draw(w,&identity,1);
         if(g.island){
             if(frustum.intersects({2.f,4.7f,-1.f},8.1f))architecture.draw(w,&identity,1);
             cliffs.draw(w,&identity,1);
@@ -291,21 +337,22 @@ struct Renderer::Impl {
                     vec3 centre(a.posScale);
                     // The shadow and the mirror use the same camera-side LOD decision.
                     vec3 observer=f.camera.eye;observer.y=std::abs(observer.y);
-                    float cut=(eco?18.f:26.f)*a.posScale.w+9.f;
+                    bool small=(j>=5&&j<=8)||j==10;
+                    float cut=small?(eco?10.f:13.f)*a.posScale.w+5.f:(eco?18.f:26.f)*a.posScale.w+9.f;
                     if(distant[j].vao&&dist2(centre,observer)>cut*cut)farPlants.push_back(a);
                     else scratch.push_back(a);
                 }
                 w.foliage[0]+=unsigned(scratch.size());w.foliage[1]+=unsigned(farPlants.size());
-                arbor[j].draw(w,scratch);
-                distant[j].draw(w,farPlants);
+                arbor[j].submit(w,scratch,slot);
+                distant[j].submit(w,farPlants,slot);
             }
         }
         if(frustum.intersects(vec3(layout.stone.posScale)+vec3(0,1.5f,0),2.f))stone.draw(w,&layout.stone,1);
         s.setInt("mode",1);
-        for(unsigned i=0;i<prototypes;++i)for(int j=0;j<3;++j)wood[i][j].draw(w,trees[i][j]);
+        for(unsigned i=0;i<prototypes;++i)for(int j=0;j<3;++j)wood[i][j].submit(w,trees[i][j],slot);
         s.setInt("mode",2);
         for(int i=0;i<3;++i){
-            blossom[i].draw(w,flowers[i]);
+            blossom[i].submit(w,flowers[i],slot);
             if(!casting)w.flowers[i]=unsigned(flowers[i].size());
         }
         for(unsigned i=0;i<blocks.size();++i){
@@ -316,7 +363,7 @@ struct Renderer::Impl {
         }
         s.setInt("mode",3);
         for(int i=0;i<3;++i){
-            blade[i].draw(w,leaves[i]);
+            blade[i].submit(w,leaves[i],slot);
             if(!casting)w.leaves[i]=unsigned(leaves[i].size());
         }
         for(unsigned i=0;i<blocks.size();++i){
@@ -326,7 +373,7 @@ struct Renderer::Impl {
         if(g.island&&f.season.y+f.season.z>.002f){
             s.setInt("mode",8);
             for(int i=0;i<3;++i){
-                flush[i].draw(w,flowers[i]);w.flush[i]=unsigned(flowers[i].size());
+                flush[i].submit(w,flowers[i],slot);w.flush[i]=unsigned(flowers[i].size());
             }
         }
         s.setInt("mode",4);
@@ -352,12 +399,12 @@ struct Renderer::Impl {
             for(auto& a:g.rocks)if(frustum.intersects(vec3(a.posScale),1.07f*a.posScale.w))stones.push_back(a);
             for(auto& a:g.litter)if(frustum.intersects(vec3(a.posScale),.08f))petals.push_back(a);
             s.setInt("mode",0);
-            rocks.draw(w,stones);pines.draw(w,hills);hedges.draw(w,brush);
+            rocks.submit(w,stones,slot);pines.submit(w,hills,slot);hedges.submit(w,brush,slot);
             s.setInt("mode",5);
-            for(int i=0;i<2;++i)grass[i].draw(w,tufts[i]);
-            herbs.draw(w,beds);
+            for(int i=0;i<2;++i)grass[i].submit(w,tufts[i],slot);
+            herbs.submit(w,beds,slot);
             s.setInt("mode",6);
-            litter.draw(w,petals);
+            litter.submit(w,petals,slot);
             if(g.island){
                 s.setInt("mode",0);drift.draw(w,casting);
             }
@@ -513,12 +560,18 @@ struct Renderer::Impl {
     }
 
 };
-Renderer::Renderer(const Path& p,const Garden& g,bool economical,bool cache,int samples):impl(std::make_unique<Impl>(p,g,economical,cache,samples)){}
+Renderer::Renderer(const Path& p,const Garden& g,const Mesh& stele,bool economical,bool cache,int samples):impl(std::make_unique<Impl>(p,g,stele,economical,cache,samples)){}
 Renderer::~Renderer()=default;
 Work Renderer::draw(const Frame& f,const Garden& g,const Wind& w,const unsigned* query){return impl->render(f,g,w,query);}
-void Renderer::reloadTerrain(const Garden& g){impl->soil.load(g.soil);impl->setupBlocks(g);
-    glActiveTexture(GL_TEXTURE0);bakeShelter(impl->shelter,g.island.get());
-    if(g.island){impl->architecture.load(g.island->pavilion);impl->cliffs.load(g.island->granite);}}
+void Renderer::reloadTerrain(const Garden& g){
+    impl->setupBlocks(g);
+    if(!g.island){impl->soil.load(g.soil);return;}
+    if(!impl->islandSoil.vao){
+        glActiveTexture(GL_TEXTURE0);bakeShelter(impl->shelter,g.island.get());
+        impl->islandSoil.load(g.soil);
+        impl->architecture.load(g.island->pavilion);impl->cliffs.load(g.island->granite);
+    }
+}
 int Renderer::samples()const{return impl->msaa;}
 float Renderer::readDepth(int x,int y,bool* water)const{
     if(water)*water=false;

@@ -9,8 +9,9 @@ using namespace grove;
 using glm::vec2;
 using glm::vec3;
 void check(bool a,const char* s){if(!a)throw std::runtime_error(s);}
-int main()try{
-    Garden g(0);auto& scene=*g.island;
+int main(int argc,char** argv)try{
+    auto stele=makeStone(argc>1?std::filesystem::u8path(argv[1]):std::filesystem::path("final/assets"));
+    Garden g(0,&stele);auto& scene=*g.island;
     check(g.layout.trees.size()>=6,"Missing shore grove");
     for(auto& tr:g.layout.trees){
         vec3 p(tr.pose.posScale);
@@ -38,6 +39,9 @@ int main()try{
     };
     path({landing,{1.34f,5.83f},{4.16f,5.21f},{5.42f,4.51f},{5.86f,3.58f},hall,hall+9.7f*outward,{5.42f,4.51f},{4.16f,5.21f},{1.34f,5.83f},landing});
     path({landing,{-2.31f,5.4f},{-4.84f,3.15f},{-7.84f,3.91f},{-9.67f,2.12f},{-10.21f,.11f},{-13.32f,-.37f},{-14.32f,-2.64f},{-12.28f,-5.28f},{-9.06f,-6.66f}});
+    path({landing,{1.34f,5.83f},vec2(4.16f,5.17f),{7.04f,6.83f},{10.2f,6.26f},{12.4f,3.95f},{14.75f,2.71f},{16.02f,.05f},
+                    {14.39f,-3.15f},{11.74f,-5.4f},{8.33f,-7.25f},{5.63f,-8.86f},{2.91f,-9.51f},{-.8f,-9.58f},{-4.22f,-8.15f},{-6.63f,-6.86f},{-9.06f,-6.66f}});
+    path({{-13.5f,-.42f},{-15.f,1.04f},{-17.2f,1.52f},{-18.95f,.95f}});
     for(int i=0;i<20;i++){
         vec2 q=hall+outward*(2.325f+.35f*i);
         float target=4.65f-i*.17f;
@@ -48,6 +52,9 @@ int main()try{
     for(auto p:scene.obstacles)check(!scene.passable({p.x,p.y}),"solid entered");
     check(!scene.passable({3,17})&&!scene.passable(marker),"land bounds");
     for(auto& v:scene.granite.vertices)check(std::isfinite(v.p.y)&&std::abs(glm::length(v.n)-1)<.001f,"rock normals");
+    float crown=scene.surface(marker.x,marker.y);
+    check(crown>3.47f&&crown<4.1f&&scene.orbitFloor(marker)>crown+.12f,"missing stone envelope");
+    std::cout<<"stone crown="<<crown<<" m orbit height="<<scene.orbitFloor(marker)<<" m\n";
     Controls c;c.width=1280;c.height=720;
     c.camera=viewFor(1,g,0,{});c.setOrbit();
     for(int i=0;i<9;i++){c.scroll=5;c.step(.016,g.field,.016,&scene);}

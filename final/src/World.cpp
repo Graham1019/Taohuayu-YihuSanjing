@@ -223,11 +223,11 @@ Inst instance(vec3 p,float scale,quat q){
     Inst a;
     a.posScale=vec4(p,scale);a.rotation=packed(q);return a;
 }
-Garden::Garden(unsigned n):field(land(n?n:24)){
+Garden::Garden(unsigned n,const Mesh* stele):field(land(24)){
     for(unsigned i=0;i<prototypes;++i)shapes[i]=growTree(forestSeed+1009*i);
-    plant(n);
+    plant(n,stele);
 }
-void Garden::plant(unsigned n){
+void Garden::plant(unsigned n,const Mesh* stele){
     island.reset();
     field=HeightField(land(n));
     const bool artwork=n==0;
@@ -259,6 +259,12 @@ void Garden::plant(unsigned n){
         float scale=id==0?1.03f:rng(.82f,1.16f);
         if(artwork){const float sizes[]{.84f,.91f,.75f,.83f,.88f,.79f,.95f,.81f};scale=sizes[id];}
         quat q=yaw(id==0?.63f:rng(0,tau));
+        if(artwork){
+            // Aim the low scaffolds away from the trail. Keep each blossom,
+            // leaf and missing-petal bit in its original local subtree.
+            constexpr float turn[]{0,67,0,119,161,0,-15,-91};
+            q=yaw(radians(turn[id]))*q;
+        }
         vec3 pos=surface(field,p);
         Tree tr;
         tr.model=id<prototypes?id:unsigned(rng()*prototypes);
@@ -289,7 +295,7 @@ void Garden::plant(unsigned n){
         l.trees.push_back(tr);
     };
     if(artwork) {
-        for(vec2 p:{vec2(-15.9f,3.22f),vec2(-11.6f,2.35f),vec2(-16.25f,-1.12f),vec2(-12.2f,-2.76f),
+        for(vec2 p:{vec2(-15.9f,3.22f),vec2(-11.6f,2.35f),vec2(-16.25f,-1.12f),vec2(-11.75f,-3.18f),
                      vec2(-8.85f,-4.84f),vec2(-14.4f,-5.73f),vec2(-10.27f,-8.42f),vec2(-6.35f,-9.15f)})plantOne(p);
     } else {
     // Frame the first bend, then fill successively larger half-discs by rejection sampling.
@@ -315,7 +321,7 @@ void Garden::plant(unsigned n){
         float d=glm::distance(shapes[t.model].leaves[j].p,spray);
         if(d<radius){radius=d;leaf=t.leafFirst+j;}
     }
-    if(artwork)island->build(*this);
+    if(artwork)island->build(*this,stele);
     else populate(*this);
     soil=groundMesh(*this);
 }

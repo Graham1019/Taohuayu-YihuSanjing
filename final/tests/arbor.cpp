@@ -62,35 +62,65 @@ void checkFlush() {
     try{makeFlush(3);}catch(const std::out_of_range&){rejected=true;}
     expect(rejected,"unknown flush LOD accepted");
 }
-void checkDistant(int type,const Mesh& full) {
-    Mesh low=makeArbor(type,true);
-    expect(!low.indices.empty()&&low.indices.size()%3==0&&
-           low.indices.size()<full.indices.size(),"distant mesh was not simplified");
+void checkDistant(int type,const Mesh& full,const Mesh& low) {
+    expect(low.indices.size()<full.indices.size()&&low.vertices.size()<full.vertices.size(),
+           "distant mesh was not simplified");
+    // Compare every persistent landmark, including leaf terminals, the
+    // entire rim of each pad, flower centres and the winding snow shell.
     auto stable=[](const Vertex& v){
-        return (v.kind!=Crown&&v.kind!=Shrub)||v.uv.x==0||v.uv.x==1;
+        bool pole=v.uv.x==0||v.uv.x==1;
+        if(v.kind==Crown||v.kind==Shrub)return pole;
+        if(v.kind==OldWood)return v.part>=.012f;
+        if(v.kind==Frond||v.kind==Reed)return pole&&v.uv.y==.5f;
+        if(v.kind==Pad)return v.uv.x==1;
+        if(v.kind==Lotus)return v.part<.5f||pole;
+        if(v.kind==Wildflower)return pole||v.uv.x==.5f;
+        return true;
     };
     auto first=full.vertices.begin(),end=full.vertices.end();
+    std::unordered_map<float,vec3> pads;
+    for(const auto& v:full.vertices)if(v.kind==Pad&&v.uv.x==0)pads[v.part]=v.p;
+    // Recover the axes of terminal rings under 2.5 mm radius using the
+    // three vertices before each repeated texture seam.
+    std::vector<vec3> ends;
+    for(std::size_t i=0;i<full.vertices.size();++i){
+        auto& v=full.vertices[i];
+        if(v.kind!=OldWood||v.part>=.0025f)continue;
+        expect(full.vertices.at(i+3).p==v.p,"missing woody seam");
+        ends.push_back((v.p+full.vertices[i+1].p+full.vertices[i+2].p)/3.f);
+        i+=3;
+    }
+    std::size_t tips=0,fernBases=0;
     for(auto& v:low.vertices) {
-        expect(std::isfinite(dot(v.p,v.p))&&std::abs(length(v.n)-1.f)<1e-4f,"bad distant vertex");
+        if(v.kind==Pad&&v.uv.x==0)expect(v.p==pads.at(v.part),"pad centre moved");
+        if(v.kind==OldWood&&v.part<.0025f)
+            expect(distance(ends.at(tips++),v.p)<2.e-6f,"woody tip moved");
+        if(type==5&&v.uv.x==0&&v.uv.y==.5f&&v.p.y>0){
+            ++fernBases;
+            auto same=[&](const Vertex& u){return u.part==v.part&&u.uv.x>0&&u.p==v.p;};
+            expect(std::any_of(low.vertices.begin(),low.vertices.end(),same),"fern leaf detached from midrib");
+        }
         if(!stable(v))continue;
         first=std::find_if(first,end,stable);
         expect(first!=end&&v.p==first->p&&v.n==first->n&&v.uv==first->uv&&
                v.color==first->color&&v.kind==first->kind&&v.part==first->part,"LOD changed attachment");
         ++first;
     }
+    expect(tips==ends.size()&&(type!=5||fernBases==144),"distant stem incomplete");
     expect(std::find_if(first,end,stable)==end,"distant mesh dropped an attachment");
-    for(std::size_t i=0;i<low.indices.size();i+=3){
-        auto& a=low.vertices.at(low.indices[i]);
-        auto& b=low.vertices.at(low.indices[i+1]);
-        auto& c=low.vertices.at(low.indices[i+2]);
-        expect(length(cross(b.p-a.p,c.p-a.p))>1e-9f,"degenerate distant triangle");
-        if(a.kind==Crown||a.kind==Shrub)
-            expect(a.part==b.part&&a.part==c.part,"distant blade crosses seasonal phase");
-    }
-    std::cout<<"distant "<<type<<" triangles "<<low.indices.size()/3<<'\n';
+    auto area=[](const Mesh& m){
+        double result=0;
+        for(std::size_t i=0;i<m.indices.size();i+=3){
+            auto p=m.vertices[m.indices[i]].p;
+            auto q=m.vertices[m.indices[i+1]].p;
+            auto r=m.vertices[m.indices[i+2]].p;
+            result+=length(cross(q-p,r-p))*.5;
+        }
+        return result;
+    };
+    expect(std::abs(area(low)/area(full)-1.)<.08,"large change in plant surface area");
 }
-void check(int type) {
-    Mesh m=makeArbor(type);
+void check(int type,const Mesh& m,bool distant) {
     expect(m.indices.size()>0&&m.indices.size()%3==0,"missing triangular mesh");
     auto& v=m.vertices;
     auto& t=m.indices;
@@ -166,15 +196,19 @@ void check(int type) {
         expect(stems.size()==8&&heads==12&&high.y>.45f&&high.y<.75f,"incomplete flower cluster");
         for(auto& pair:stems)expect(pair.second==1||pair.second==2,"missing flower head");
     }
-    if((type>=1&&type<=4)||type==9)checkDistant(type,m);
-    std::cout<<"plant "<<type<<" vertices "<<v.size()<<" triangles "<<t.size()/3
+    std::cout<<(distant?"distant ":"plant ")<<type<<" vertices "<<v.size()<<" triangles "<<t.size()/3
              <<" leaf bases "<<anchors<<" max edge distance "<<largestGap
              <<" snow vertices "<<snow<<" max snow depth "<<thickest<<'\n';
 }
 }
 int main() {
     try {
-        for(int i=0;i<=10;i++)check(i);
+        for(int i=0;i<=10;i++){
+            auto full=makeArbor(i),low=makeArbor(i,true);
+            check(i,full,false);
+            check(i,low,true);
+            checkDistant(i,full,low);
+        }
         checkFlush();
         bool rejected=false;
         try{grove::makeArbor(11);}catch(const std::invalid_argument&){rejected=true;}

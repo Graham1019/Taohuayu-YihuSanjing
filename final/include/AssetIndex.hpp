@@ -8,7 +8,7 @@ inline constexpr AssetRecord assetList[] = {
     {"shaders/day.glsl", 889u, 0x7f270364u},
     {"shaders/depth.frag", 32u, 0x2e84594au},
     {"shaders/finish.frag", 2994u, 0xfb42d698u},
-    {"shaders/garden.frag", 17843u, 0x4689032cu},
+    {"shaders/garden.frag", 18086u, 0xffe7e739u},
     {"shaders/garden.vert", 6175u, 0x82b1fd1au},
     {"shaders/lake.frag", 3608u, 0x62134a3au},
     {"shaders/lake.glsl", 1899u, 0x6fa6b1aeu},
@@ -26,7 +26,7 @@ inline constexpr AssetRecord assetList[] = {
     {"textures/grass/grass_02.jpg", 955945u, 0x0156053eu},
     {"textures/grass/grass_03.jpg", 1138384u, 0x1e1984a3u},
     {"textures/sky/sky_panorama.jpg", 15899272u, 0xac700c8cu},
-    {"type.png", 226875u, 0x90f2de30u},
-    {"type.txt", 8354u, 0xf51a09cdu},
+    {"type.png", 226371u, 0x64244614u},
+    {"type.txt", 8334u, 0x10e349a4u},
 };
 }
