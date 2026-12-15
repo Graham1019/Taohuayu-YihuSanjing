@@ -2,3 +2,10 @@
 /assets/config/tree_anchors.txt text eol=lf
 # Binary model bytes must never undergo line-ending conversion.
 /assets/models/tree/*.glb -text
+/final/assets/** text=auto eol=lf
+/final/assets/**/*.bin -text
+/final/assets/*.png -text
+/final/vendor/*.tar.gz -text
+/assets/textures/**/*.jpg -text
+/assets/ATTRIBUTION.md text eol=lf
+/final/assets/**/*.stone -text

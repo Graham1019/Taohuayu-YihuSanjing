@@ -1,0 +1,74 @@
+{
+  "ATTRIBUTION.md": {
+    "sha256": "66e169b632324066c9798216d842ee0107b653652e7bdb2aa61fbec4abd23b9b",
+    "size": 4917
+  },
+  "OFL-NotoSansSC.txt": {
+    "sha256": "babcfe66c8a098b2fa279bc724a3a342f8124f77ce18941fbcc1bbb39823cded",
+    "size": 4387
+  },
+  "shaders/depth.frag": {
+    "sha256": "43e4fd8568bad40cb5ed5682b1fde24baaa288e07b5740c2bddbc6b3ebb7f0a7",
+    "size": 32
+  },
+  "shaders/garden.frag": {
+    "sha256": "acf72cbb70491d018652c1ea58d73f930b510d83a32bb5dad5d94a6eec7278d4",
+    "size": 7988
+  },
+  "shaders/garden.vert": {
+    "sha256": "c381123dd765c2b70deb691cd970dbcc2bbb349fa03eddeae9eb343104c52a1a",
+    "size": 3148
+  },
+  "shaders/overlay.frag": {
+    "sha256": "5d4bee8ab661b695d6cea67a9d1f7a3f12616887dee2a60d0497593c07dca43f",
+    "size": 177
+  },
+  "shaders/overlay.vert": {
+    "sha256": "a757f828e067ea8260b30a751b2b93cff18c5d28d9af44c33f2565b497944b6d",
+    "size": 223
+  },
+  "shaders/sky.frag": {
+    "sha256": "046dc0182d9c674f593c24879ff9332ba8bb36ff3c32a846c3a1cf435497c8d9",
+    "size": 478
+  },
+  "shaders/sky.vert": {
+    "sha256": "5e34878ce95f17e86251009e9510485e26434442970cb3676fb6105d05b34645",
+    "size": 245
+  },
+  "shaders/stone.glsl": {
+    "sha256": "c6fbab503b8320b308b20e1ae0892159471d0cf33991754ff2921471229aa74c",
+    "size": 4162
+  },
+  "shaders/wind.glsl": {
+    "sha256": "7f5e0d6a2ab7e7d584d12d007e308a0784b3b30d2de990476351582d81d74f3b",
+    "size": 1576
+  },
+  "stone/spring.stone": {
+    "sha256": "fdea78edb69473f27dc4b9d694d4462b262c72d1e23c9ce65859011cc0548e74",
+    "size": 1491972
+  },
+  "textures/grass/grass_01.jpg": {
+    "sha256": "cfa40bc9d9417d1852db8753a8d5917f110c40101179f63543c382e39bc05e4a",
+    "size": 1195394
+  },
+  "textures/grass/grass_02.jpg": {
+    "sha256": "ae94f2b34597b9108eefd88217f55eccaec6d6b382e858a478ee92df90e66617",
+    "size": 955945
+  },
+  "textures/grass/grass_03.jpg": {
+    "sha256": "8bebfb639ef74f651bc445526c46c845beee52a86d831848b82eb2bbbf2d98ee",
+    "size": 1138384
+  },
+  "textures/sky/sky_panorama.jpg": {
+    "sha256": "a09c8bb8f362ec5bb584b49c2b6332f9b3cffc1edf26801e7eb0c96178256b7b",
+    "size": 15899272
+  },
+  "type.png": {
+    "sha256": "61d573eff5d986f88a9cb2bb2591f22b4396c6a278f8d20daedb37e388a11e3e",
+    "size": 162803
+  },
+  "type.txt": {
+    "sha256": "c7bc5eda5da20a09d83238d1cc5142305016286e036694438372d6ad02a95ad4",
+    "size": 6242
+  }
+}
