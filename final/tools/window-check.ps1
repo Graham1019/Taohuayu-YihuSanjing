@@ -17,7 +17,7 @@ public static class GroveWindow {
 }
 '@
 $log="$WorkingFolder/win-input.csv"
-$exeOptions='--eco --width 640 --height 360 --album photos --log win-input.csv --seconds 110 --no-vsync'
+$exeOptions='--eco --width 640 --height 360 --album photos --log win-input.csv --seconds 165 --no-vsync'
 $p=Start-Process -FilePath $Executable -WorkingDirectory $WorkingFolder -ArgumentList $exeOptions -PassThru -RedirectStandardOutput "$WorkingFolder/win-input-out.txt" -RedirectStandardError "$WorkingFolder/win-input-error.txt"
 $elapsed=[Diagnostics.Stopwatch]::StartNew()
 do {
@@ -44,7 +44,7 @@ function Save-GroveCheckpoint([string]$Label,[int[]]$Keys=@()) {
     $start=$elapsed.Elapsed.TotalSeconds
     do {
         Start-Sleep -Milliseconds 80
-        if($p.HasExited -or $elapsed.Elapsed.TotalSeconds -gt 95 -or ($elapsed.Elapsed.TotalSeconds - $start) -gt 18){
+        if($p.HasExited -or $elapsed.Elapsed.TotalSeconds -gt 145 -or ($elapsed.Elapsed.TotalSeconds - $start) -gt 28){
             throw "Missing completed frame at $Label"
         }
         $photo=Get-ChildItem $album -Filter '*.json' -File -ErrorAction SilentlyContinue |
@@ -117,6 +117,12 @@ if($focus.season_weights[0] -le $spring.season_weights[0] -or $focus.focus_m -le
 $tour=Save-GroveCheckpoint tour @(115)
 $back=Save-GroveCheckpoint takeover @(87,49,66)
 if($back.bloom_s -lt 0 -or [math]::Abs($back.eye_m[2]-69) -gt .01){throw 'Did not restore island view and bloom'}
+$high=Save-GroveCheckpoint high @(75)
+$eco=Save-GroveCheckpoint eco @(75)
+if($high.eco -or !$eco.eco -or $eco.samples -ne 0 -or $high.bloom_s -gt $eco.bloom_s){throw 'K lost quality or flower state'}
+$shore=Save-GroveCheckpoint shore @(120)
+$exitWalk=Save-GroveCheckpoint shore_takeover @(49)
+if($shore.eye_m[1] -gt 8 -or [math]::Abs($exitWalk.eye_m[2]-69) -gt .01){throw 'F9 walk takeover failed'}
 Start-Sleep -Milliseconds 1000
 if($p.HasExited){throw 'Application exited before WM_CLOSE'}
 } finally {
@@ -124,7 +130,7 @@ if($p.HasExited){throw 'Application exited before WM_CLOSE'}
     if(!$p.WaitForExit(20000) -or $p.ExitCode -ne 0){ throw 'Window did not close cleanly' }
 }
 Get-Content "$WorkingFolder/win-input-out.txt", "$WorkingFolder/win-input-error.txt", "$log.events", $ledger
-foreach($s in @('bloom','key 80','key 84','key 87','wheel','button 0 1','wind capture','wind release','key 74','key 73','key 70','season 1','season 2','season 3','season 0','tour start','tour takeover','photo ')){
+foreach($s in @('bloom','key 80','key 84','key 87','wheel','button 0 1','wind capture','wind release','key 74','key 73','key 70','season 1','season 2','season 3','season 0','tour start','tour takeover','shore walk start','quality full','quality eco','photo ')){
     if(!(Select-String -Path "$log.events" -Pattern $s -SimpleMatch -Quiet)){throw "Missing GLFW event $s"}
 }
 $stats=Import-Csv $log

@@ -578,8 +578,9 @@ struct Wind::Impl {
         for(auto& entry:grid) entry.second.centreWorld/=float(entry.second.members.size());
     }
 
-    void clearGesture() {
-        hand=previousHand=pending=V(0);
+    void clearGesture(bool freeze=false) {
+        if(!freeze)hand=V(0);
+        previousHand=hand;pending=V(0);
         samples=cursor=0; held=false; backlog=0;
     }
 
@@ -786,7 +787,7 @@ Wind::~Wind()=default;
 Wind::Wind(Wind&&) noexcept=default;
 Wind& Wind::operator=(Wind&&) noexcept=default;
 void Wind::reset(std::vector<Inst>& flowers) { impl->reset(flowers); }
-void Wind::clearGesture() { impl->clearGesture(); }
+void Wind::clearGesture(bool freeze) { impl->clearGesture(freeze); }
 void Wind::update(double dt,float time,float bloomTime,V eye,const WindInput& input,
                   const HeightField& ground,std::vector<Inst>& flowers,const Scene* scene) {
     impl->tick(dt,time,bloomTime,eye,input,ground,flowers,scene);

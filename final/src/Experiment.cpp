@@ -199,7 +199,7 @@ void Meter::save(){
         for(auto field:{"draws","triangles","instance_bytes","instances","visible","tree0","tree1","tree2","flower0","flower1","flower2","leaf0","leaf1","leaf2","flush0","flush1","flush2","foliage0","foliage1"})
             out<<','<<pass<<'_'<<field;
     for(auto domain:{"submit","gpu"})for(auto pass:{"shadow","mirror","main","water","post"})out<<','<<domain<<'_'<<pass<<"_ms";
-    out<<",dir_x,dir_y,dir_z,fov,focus,aperture,paused,transmission,pigment,inspection_light\n";
+    out<<",dir_x,dir_y,dir_z,fov,focus,aperture,paused,transmission,pigment,inspection_light,msaa,shadow_size\n";
     out<<std::fixed<<std::setprecision(5);
     std::size_t i=0;
     for(auto& s:a.frames){
@@ -225,7 +225,7 @@ void Meter::save(){
         for(auto j:r.stages)out<<','<<j;
         for(auto j:s.section)out<<','<<j;
         out<<','<<m.direction.x<<','<<m.direction.y<<','<<m.direction.z<<','<<m.fov<<','<<m.focus<<','<<m.aperture
-           <<','<<m.paused<<','<<m.transmission<<','<<m.pigment<<','<<m.lighting<<'\n';
+           <<','<<m.paused<<','<<m.transmission<<','<<m.pigment<<','<<m.lighting<<','<<r.samples<<','<<r.shadowSize<<'\n';
     }
     if(!out)throw std::runtime_error("Failed writing measurements");
 }

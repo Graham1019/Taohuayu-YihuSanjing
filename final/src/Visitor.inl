@@ -107,6 +107,7 @@
             if(touring)endTour();else startTour(code==GLFW_KEY_F9);
             return;
         }
+        if(press&&code==GLFW_KEY_K){qualityToggle=!qualityToggle;return;}
         if(press&&code==GLFW_KEY_H){display.clean=!display.clean;return;}
         if(press&&code==GLFW_KEY_X){savePhoto=true;return;}
         if(press&&code==GLFW_KEY_F2){display.clean=false;display.statistics=!display.statistics;return;}
@@ -123,7 +124,10 @@
             break;
         }
         if(!press)return;
-        if(code==GLFW_KEY_1&&!world().island){requested=0;display.statistics=false;}
+        if(code==GLFW_KEY_1&&(!world().island||requested>0)){
+            requested=world().island?-1:0;display.statistics=false;
+            if(world().island)choose(1);
+        }
         else if(code>=GLFW_KEY_0&&code<=GLFW_KEY_9)choose(code-GLFW_KEY_0);
         else if(code==GLFW_KEY_COMMA||code==GLFW_KEY_PERIOD)choose(code==GLFW_KEY_COMMA?10:11);
         else if(code==GLFW_KEY_N&&world().island){choose(26);if(seasons.destination!=1)season(1);}
@@ -153,7 +157,7 @@
             clock={};seasons.set(0,true);bloomPending=false;
             frame.pigment=frame.transmission=true;display.lighting=0;notify(U"春初    ·    B 唤花");
         }
-        else if(code==GLFW_KEY_SPACE){controls.paused=!controls.paused;boundary();}
+        else if(code==GLFW_KEY_SPACE){controls.paused=!controls.paused;boundary(true);}
         else if(code==GLFW_KEY_C){
             if(focusOn)focusOn=false;
             else focus();

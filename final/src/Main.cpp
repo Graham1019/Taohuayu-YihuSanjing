@@ -94,7 +94,7 @@ struct Session {
     Clock clock;
     Frame frame;
     Tour route;
-    bool shoreline=false,touring=false,discontinuity=true,autoRun=false;
+    bool qualityToggle=false,shoreline=false,touring=false,discontinuity=true,autoRun=false;
     int requested=-1;
     bool bloomPending=false,savePhoto=false,focusOn=false,armed=false,drawn=false;
     float focusPlane=1.f;
@@ -172,7 +172,9 @@ struct Session {
     }
     void startTour(bool walk=false){
         boundary();
-        if(!world().island)requested=0;
+        // A queued F3 and F4/F9 can arrive in one poll on a slow driver.
+        // Every route requires an island, even if it has not been parked yet.
+        requested=world().island?-1:0;
         route={};tourTime=0;touring=true;controls.paused=false;
         shoreline=walk;focusOn=false;
         if(!walk){bloomPending=false;seasons.set(0,true);}
@@ -190,8 +192,8 @@ struct Session {
         event("tour takeover");
         notify(U"已接管镜头    ·    1 回到全景");
     }
-    void boundary(){
-        cursor(false);armed=false;controls.cancelAll();wind.clearGesture();discontinuity=true;
+    void boundary(bool freeze=false){
+        cursor(false);armed=false;controls.cancelAll();wind.clearGesture(freeze||controls.paused);discontinuity=true;
     }
     void replay(){
         cursor(false);
@@ -222,6 +224,9 @@ struct Session {
                 auto& c=s.controls;
                 s.armed=false;c.left=c.sampled=false;c.dx=c.dy=0;
             }
+        });
+        glfwSetWindowIconifyCallback(window,[](GLFWwindow*w,int yes){
+            auto& s=get(w);s.boundary();s.event("iconify "+std::to_string(yes));
         });
         glfwSetWindowSizeCallback(window,[](GLFWwindow*w,int width,int height){
             auto& s=get(w);s.controls.width=width;s.controls.height=height;s.boundary();s.event("window "+std::to_string(width)+" "+std::to_string(height));
@@ -358,6 +363,34 @@ struct Session {
         }
         if(opt.seconds>=17&&at(16.18))key(GLFW_KEY_1,GLFW_PRESS);
         if(opt.seconds>=17&&at(16.8)&&!world().island)throw std::runtime_error("Did not restore island");
+        if(opt.seconds>=18&&at(17.03))key(GLFW_KEY_K,GLFW_PRESS);
+        if(opt.seconds>=18&&at(17.53))key(GLFW_KEY_K,GLFW_PRESS);
+        if(opt.seconds>=18&&at(17.74)){
+            key(GLFW_KEY_F3,GLFW_PRESS);
+            key(GLFW_KEY_F9,GLFW_PRESS);
+            if(requested!=-1||!touring||!shoreline)throw std::runtime_error("Walk lost input arbitration");
+        }
+        if(opt.seconds>=18&&at(17.92))key(GLFW_KEY_1,GLFW_PRESS);
+        if(opt.seconds>=23){
+            if(at(18.05))key(GLFW_KEY_F8,GLFW_PRESS);
+            if(at(21.4))controls.button(true,true,45,70);
+            if(t>=21.4&&t<21.85)controls.motion(controls.x+controls.width*dt,controls.y);
+            if(at(21.85)){
+                auto fixed=wind.userWind();
+                key(GLFW_KEY_SPACE,GLFW_PRESS);
+                if(length(fixed)<3.f||fixed!=wind.userWind()||!controls.paused||controls.right)
+                    throw std::runtime_error("Lost gust pose on pause");
+                event("winter frozen");
+                if(!opt.album.empty())savePhoto=true;
+            }
+            if(at(22.26)){
+                if(wind.userWind()!=frame.hand||length(frame.hand)<3.f)
+                    throw std::runtime_error("Wind drifted while paused");
+                if(!opt.album.empty())savePhoto=true;
+            }
+            if(at(22.49))key(GLFW_KEY_SPACE,GLFW_PRESS);
+            if(at(22.87)&&length(wind.userWind())>5.f)throw std::runtime_error("Stale input after resume");
+        }
         resetAt=t;
     }
     // Continuous timing-only itinerary. Reuse the public input handlers,
@@ -376,8 +409,9 @@ struct Session {
         press(45.,GLFW_KEY_F8);press(54.,GLFW_KEY_F5);
         press(61.,GLFW_KEY_I);press(61.8,GLFW_KEY_F);
         press(64.2,GLFW_KEY_SPACE);press(65.,GLFW_KEY_SPACE);press(66.,GLFW_KEY_F);
-        if(at(67.))choose(24);
-        if(at(68.)||at(69.))touch(.48*controls.width,.73*controls.height);
+        if(at(67.))choose(17);
+        if((at(68.)||at(69.))&&!touch(.48*controls.width,.73*controls.height))
+            throw std::runtime_error("Near-water pulse did not reach the bay");
         press(70.,GLFW_KEY_N);press(71.4,GLFW_KEY_F7);press(73.,GLFW_KEY_F8);
         press(75.,GLFW_KEY_B);press(75.8,GLFW_KEY_F3);press(77.,GLFW_KEY_F3);
         press(78.,GLFW_KEY_F3);press(79.,GLFW_KEY_F3);press(80.2,GLFW_KEY_F3);
@@ -387,6 +421,7 @@ struct Session {
         press(87.5,GLFW_KEY_2);press(94.,GLFW_KEY_F4);press(97.,GLFW_KEY_W);
         if(at(97.5))key(GLFW_KEY_W,GLFW_RELEASE);
         press(98.,GLFW_KEY_1);press(98.1,GLFW_KEY_R);
+        press(102.,GLFW_KEY_K);press(106.,GLFW_KEY_K);
         press(110.,GLFW_KEY_5);press(110.5,GLFW_KEY_L);press(111.,GLFW_KEY_P);
         press(112.,GLFW_KEY_P);press(112.5,GLFW_KEY_HOME);press(113.,GLFW_KEY_1);
         press(113.3,GLFW_KEY_B);
@@ -474,7 +509,7 @@ struct Session {
             // stale inertia, never the new key and pointer events we are about
             // to pump. Focus loss and minimize still release every held input.
             double raw=start-previous;
-            if(raw>1.){armed=false;wind.clearGesture();}
+            if(raw>1.){armed=false;wind.clearGesture(controls.paused);}
             glfwPollEvents();
             if(frame.width<=0||frame.height<=0||(!autoRun&&!controls.focused)||glfwGetWindowAttrib(window,GLFW_ICONIFIED)){
                 boundary();glfwWaitEventsTimeout(.08);previous=glfwGetTime();continue;
@@ -505,6 +540,13 @@ struct Session {
                 }
             }
             resizeGrove();
+            if(qualityToggle){
+                qualityToggle=false;opt.eco=!opt.eco;
+                renderer.setQuality(opt.eco,opt.msaa?opt.msaa:4);
+                samples=renderer.samples();
+                event(std::string("quality ")+(opt.eco?"eco":"full")+" samples "+std::to_string(samples));
+                notify(opt.eco?U"兼容档    ·    K 恢复艺术档":U"艺术档    ·    K 切换兼容档");
+            }
             bool physical=!touring&&!opt.smoke&&opt.scenario=="live";
             auto input=controls.step(dt,world().field,physical?raw:dt,world().island.get());
             if(dollyPending){

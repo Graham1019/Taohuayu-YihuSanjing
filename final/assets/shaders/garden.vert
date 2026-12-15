@@ -46,13 +46,15 @@ void main(){
     }
     if(kind==22||kind==23||kind==24||kind==25||kind==28||kind==33||kind==21){
         vec3 rest=pivot+rotateQ(rotation,p*posScale.w);
-        vec3 motion=worldWind(rest,seconds*breeze,hand);
+        // Season modulates the flutter amplitude. Scaling elapsed time
+        // by a changing wind strength would reverse phase on a long visit.
+        vec3 motion=worldWind(rest,seconds,hand);
         float flex=pow(clamp(p.y*.163,0.,1.),2.);
         if(kind==21||kind==22||kind==23)flex=max(flex,misc.w*.54*smoothstep(.65,2.25,length(p.xz))*smoothstep(.45,1.8,p.y));
         if(kind==25||kind==28||kind==33)flex=.54*pow(clamp(p.y*.91,0.,1.),2.);
         float wave=sin(2.14*seconds+rest.x*.45+rest.z*.53);
         if(kind!=21||posScale.x!=0.||posScale.z!=0.)
-            pivot.xz+=(motion.xz+vec2(.57,.47)*wave)*flex*.031;
+            pivot.xz+=(motion.xz+vec2(.57,.47)*wave*breeze)*flex*.031;
         if(kind==23||kind==24)
             p.y+=.012*uv.x*uv.x*sin(seconds*3.14+17.*detail+rest.x*2.1)*(.61+.162*length(hand));
     }

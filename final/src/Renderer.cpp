@@ -91,7 +91,10 @@ struct Batch {
         glBindVertexArray(0);
     }
     void submit(DrawStats& w,const std::vector<Inst>& data,int slot){
-        if(data.empty())return;
+        if(data.empty()){
+            if(slot>=0)views[slot].previous.clear();
+            return;
+        }
         if(slot<0){draw(w,data);return;}
         auto& s=views[slot];
         if(!s.vao){
@@ -110,6 +113,12 @@ struct Batch {
             s.previous=data;
         }
         issue(w,data.size());
+    }
+    void repeat(DrawStats& w,int slot)const{
+        const auto& stored=views[slot];
+        if(stored.previous.empty())return;
+        glBindVertexArray(stored.vao);
+        issue(w,stored.previous.size());
     }
     void deform(const Mesh& m){
         if(!vao||m.indices.size()!=std::size_t(indexCount)){load(m);return;}
@@ -199,7 +208,22 @@ struct Renderer::Impl {
     std::vector<Inst> detached[5][2];
     std::vector<std::unique_ptr<FarBlock>> cache[3];
     std::vector<Inst> scratch;
+    // Only the immutable ground cover may replay a culling decision. The
+    // wind, lighting, season and clock remain shader inputs every frame.
+    // No matching by tolerance: a lens or a single matrix entry can move
+    // an instance across a frustum plane. Never store transient petals here.
+    struct GroundView {
+        bool ready=false,eco=false;
+        mat4 vp{1};
+        vec3 eye{};
+        bool hit(const mat4& next,vec3 from,bool cheap){
+            if(ready&&vp==next&&eye==from&&eco==cheap)return true;
+            ready=true;vp=next;eye=from;eco=cheap;
+            return false;
+        }
+    } ground[3];
     void setupBlocks(const Garden& g){
+        for(auto& v:ground)v.ready=false;
         for(auto& list:cache){
             list.clear();
             auto count=(g.layout.trees.size()+blockSize-1)/blockSize;
@@ -320,7 +344,6 @@ struct Renderer::Impl {
         }
         s.setInt("mode",0);
         const Inst identity=instance();
-        if(!casting||g.island)(g.island?islandSoil:soil).draw(w,&identity,1);
         if(g.island){
             if(frustum.intersects({2.f,4.7f,-1.f},8.1f))architecture.draw(w,&identity,1);
             cliffs.draw(w,&identity,1);
@@ -386,25 +409,34 @@ struct Renderer::Impl {
         for(int part=0;part<5;++part)for(int lod=0;lod<2;++lod)
             petal[part][lod].draw(w,detached[part][lod]);
         if(!casting||g.island) {
-            for(auto& x:tufts)x.clear();
-            stones.clear();petals.clear();hills.clear();brush.clear();beds.clear();
-            for(auto& a:g.pines)if(frustum.intersects(vec3(a.posScale),a.posScale.w*1.1f))hills.push_back(a);
-            for(auto& a:g.hedges)if(frustum.intersects(vec3(a.posScale),a.posScale.w*1.4f))brush.push_back(a);
-            for(auto& a:g.herbs)if((g.island||dist2(vec3(a.posScale),f.camera.eye)<185.f)&&frustum.intersects(vec3(a.posScale),.31f*a.posScale.w+.015f))beds.push_back(a);
-            for(auto& a:g.grass){
-                vec3 p(a.posScale);float d=dist2(p,f.camera.eye);
-                if((!g.island&&d>(eco?100.f:289.f))||!frustum.intersects(p,.38f*a.posScale.w+.015f))continue;
-                tufts[d<(eco?14.f:48.f)?0:1].push_back(a);
+            if(slot>=0&&ground[slot].hit(vp,f.camera.eye,eco)){
+                s.setInt("mode",0);
+                rocks.repeat(w,slot);pines.repeat(w,slot);hedges.repeat(w,slot);
+                s.setInt("mode",5);
+                for(auto& batch:grass)batch.repeat(w,slot);
+                herbs.repeat(w,slot);
+                s.setInt("mode",6);litter.repeat(w,slot);
+            }else{
+                for(auto& x:tufts)x.clear();
+                stones.clear();petals.clear();hills.clear();brush.clear();beds.clear();
+                for(auto& a:g.pines)if(frustum.intersects(vec3(a.posScale),a.posScale.w*1.1f))hills.push_back(a);
+                for(auto& a:g.hedges)if(frustum.intersects(vec3(a.posScale),a.posScale.w*1.4f))brush.push_back(a);
+                for(auto& a:g.herbs)if((g.island||dist2(vec3(a.posScale),f.camera.eye)<185.f)&&frustum.intersects(vec3(a.posScale),.31f*a.posScale.w+.015f))beds.push_back(a);
+                for(auto& a:g.grass){
+                    vec3 p(a.posScale);float d=dist2(p,f.camera.eye);
+                    if((!g.island&&d>(eco?100.f:289.f))||!frustum.intersects(p,.38f*a.posScale.w+.015f))continue;
+                    tufts[d<(eco?14.f:48.f)?0:1].push_back(a);
+                }
+                for(auto& a:g.rocks)if(frustum.intersects(vec3(a.posScale),1.07f*a.posScale.w))stones.push_back(a);
+                for(auto& a:g.litter)if(frustum.intersects(vec3(a.posScale),.08f))petals.push_back(a);
+                s.setInt("mode",0);
+                rocks.submit(w,stones,slot);pines.submit(w,hills,slot);hedges.submit(w,brush,slot);
+                s.setInt("mode",5);
+                for(int i=0;i<2;++i)grass[i].submit(w,tufts[i],slot);
+                herbs.submit(w,beds,slot);
+                s.setInt("mode",6);
+                litter.submit(w,petals,slot);
             }
-            for(auto& a:g.rocks)if(frustum.intersects(vec3(a.posScale),1.07f*a.posScale.w))stones.push_back(a);
-            for(auto& a:g.litter)if(frustum.intersects(vec3(a.posScale),.08f))petals.push_back(a);
-            s.setInt("mode",0);
-            rocks.submit(w,stones,slot);pines.submit(w,hills,slot);hedges.submit(w,brush,slot);
-            s.setInt("mode",5);
-            for(int i=0;i<2;++i)grass[i].submit(w,tufts[i],slot);
-            herbs.submit(w,beds,slot);
-            s.setInt("mode",6);
-            litter.submit(w,petals,slot);
             if(g.island){
                 s.setInt("mode",0);drift.draw(w,casting);
             }
@@ -417,6 +449,12 @@ struct Renderer::Impl {
                     herbs.draw(w,g.herbs);grass[1].draw(w,g.grass);
                 }
             }
+        }
+        // The opaque island occludes much of the terrain. Allow early depth
+        // testing to reject hidden soil before evaluating the texture blend.
+        if(!casting||g.island){
+            s.setInt("mode",0);
+            (g.island?islandSoil:soil).draw(w,&identity,1);
         }
     }
     void prepareTargets(const Frame& f,bool island){
@@ -467,6 +505,10 @@ struct Renderer::Impl {
             veil.bind();glow.use();
             glDrawArrays(GL_TRIANGLES,0,3);++w.draws;++w.triangles;
             bindMap(7,veil.image);
+        }else{
+            // The economical branch skips bloom. Keep its inactive sampler
+            // complete on drivers that validate the whole linked program.
+            bindMap(7,scene.image);
         }
         glBindFramebuffer(GL_FRAMEBUFFER,0);glViewport(0,0,f.width,f.height);
         finish.use();finish.setFloat("exposure",day.exposure*f.exposure);
@@ -480,7 +522,7 @@ struct Renderer::Impl {
     }
     Work render(const Frame& f,const Garden& g,const Wind& wind,const unsigned* queries) {
         using timer=std::chrono::steady_clock;
-        Work w;
+        Work w;w.samples=msaa;w.shadowSize=size;
         auto begin=timer::now();
         auto mark=[&](int i){
             if(queries&&i<4){
@@ -571,6 +613,25 @@ void Renderer::reloadTerrain(const Garden& g){
         impl->islandSoil.load(g.soil);
         impl->architecture.load(g.island->pavilion);impl->cliffs.load(g.island->granite);
     }
+}
+void Renderer::setQuality(bool economical,int samples){
+    auto& r=*impl;
+    GLint limit=0;glGetIntegerv(GL_MAX_SAMPLES,&limit);
+    int count=economical?0:std::min(samples,int(limit));
+    if(r.eco==economical&&count==r.msaa)return;
+    // Only recreate targets whose sample count or dimensions change.
+    // Keep all scene VBOs, instance caches and the current simulation.
+    r.eco=economical;r.msaa=count;r.size=economical?1536:3072;
+    r.hdr.release();r.veil.release();r.mirror.release();
+    r.lake.build(economical);
+    bindMap(4,r.shadow);
+    glTexImage2D(GL_TEXTURE_2D,0,GL_DEPTH_COMPONENT24,r.size,r.size,0,GL_DEPTH_COMPONENT,GL_UNSIGNED_INT,nullptr);
+    glBindFramebuffer(GL_FRAMEBUFFER,r.fbo);
+    if(glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE)
+        throw std::runtime_error("Cannot resize shadow map");
+    glBindFramebuffer(GL_FRAMEBUFFER,0);
+    r.surface.use();r.surface.setFloat("shadowTexel",1.f/r.size);
+    bindMap(4,0);glActiveTexture(GL_TEXTURE0);
 }
 int Renderer::samples()const{return impl->msaa;}
 float Renderer::readDepth(int x,int y,bool* water)const{

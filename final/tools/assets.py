@@ -1,5 +1,5 @@
 """Refresh, verify, or stage exactly the assets needed by the standalone viewer."""
-import hashlib, json, shutil, argparse, zipfile, subprocess, tempfile, sys
+import fnmatch, re, hashlib, json, shutil, argparse, zipfile, subprocess, tempfile, sys
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
@@ -17,8 +17,29 @@ def contents():
 def digest(path):
     data=path.read_bytes()
     return {"size":len(data),"sha256":hashlib.sha256(data).hexdigest()}
+def check_catalog(expected):
+    meta=json.loads((root/"final/catalog.json").read_text(encoding="utf8"))
+    owned=set()
+    for entry in meta["runtime"]+meta["generated"]:
+        for path in entry.get("sources",[]):
+            if not (root/path).is_file():raise ValueError(f"missing creation source {path}")
+        for pattern in entry.get("files",[]):
+            matches={k for k in expected if fnmatch.fnmatchcase(k,pattern)}
+            if not matches or owned&matches:raise ValueError(f"unmatched or conflicting asset pattern {pattern}")
+            owned.update(matches)
+    if owned!=set(expected):raise ValueError(f"uncatalogued files: {set(expected)-owned}")
+    # Same string set as atlas.py. Keep this check independent of Pillow and fonts.
+    needed=set(range(32,127))
+    for p in (root/"final/src").iterdir():
+        if p.suffix in {".cpp",".inl"}:
+            for line in re.findall('U"([^"\\n]+)"',p.read_text(encoding="utf8")):
+                needed.update(map(ord,line))
+    codes=[int(r.split()[0]) for r in (root/"final/assets/type.txt").read_text().splitlines()]
+    if codes!=sorted(needed):raise ValueError("stale text atlas, rebuild with final/tools/atlas.py")
+    print(f"{len(meta['generated'])} procedural groups and {len(codes)} glyphs catalogued")
 def check(folder=None):
     expected=json.loads(manifest.read_text(encoding="utf8"))
+    check_catalog(expected)
     files=contents() if folder is None else {p.relative_to(folder).as_posix():p for p in folder.rglob("*") if p.is_file()}
     if set(expected)!=set(files):
         raise ValueError(f"asset membership changed: {sorted(set(expected)^set(files))}")

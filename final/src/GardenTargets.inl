@@ -68,7 +68,12 @@ void environment(Shader& s,const Frame& f,const Daylight& d,bool island){
 struct LakeGrid {
     GLuint vao=0,vbo=0,ebo=0;
     GLsizei n=0;
+    void release(){
+        glDeleteVertexArrays(1,&vao);glDeleteBuffers(1,&vbo);glDeleteBuffers(1,&ebo);
+        vao=vbo=ebo=0;n=0;
+    }
     void build(bool eco) {
+        release();
         // A fixed high density lake by the shore. Stretch only the exterior
         // rings so no patch seam follows a moving camera.
         int half=eco?106:169;
@@ -95,5 +100,5 @@ struct LakeGrid {
         glEnableVertexAttribArray(0);glVertexAttribPointer(0,2,GL_FLOAT,GL_FALSE,sizeof(vec2),nullptr);
         glBindVertexArray(0);
     }
-    ~LakeGrid(){glDeleteVertexArrays(1,&vao);glDeleteBuffers(1,&vbo);glDeleteBuffers(1,&ebo);}
+    ~LakeGrid(){release();}
 };

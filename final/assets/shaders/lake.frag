@@ -22,7 +22,7 @@ void main(){
     vec3 V=normalize(eye-surfacePoint);
     float dist=length(eye-surfacePoint);
     vec2 w=surfacePoint.xz;
-    float time=seconds*breeze;
+    float time=seconds;
     vec3 n=lakeNormal(w,seconds,hand);
     vec2 up=vec2(0);
     for(int i=0;i<8;++i){if(i>=ringCount)break;up+=lakeRing(w,rings[i]);}
@@ -35,7 +35,7 @@ void main(){
     float waveA=noise2d(s+2.3*noise2d(s*.36+.14*time));
     float waveB=noise2d(s*vec2(2.2,3.1)-vec2(time*1.1,1.6*time));
     float waveC=noise2d(s.yx*.39+time*.18);
-    vec2 fine=(vec2(waveA,waveB)+.51*waveC-.755)*(.035+.0035*length(hand));
+    vec2 fine=(vec2(waveA,waveB)+.51*waveC-.755)*(.035*breeze+.0035*length(hand));
     n.xz+=fine*mix(.41,1.,open)+up;
     n=normalize(n);
     vec2 grad=n.xz;
@@ -50,7 +50,7 @@ void main(){
     vec3 through=exp(-absorption*depth);
     vec4 q=mirrorVP*vec4(w.x,0.,w.y,1.);
     vec2 reflected=q.xy/q.w*.5+.5;
-    vec2 reflUV=reflected+offset*vec2(1.,1.85)*frameEdge(reflected)*(.54+.46*open);
+    vec2 reflUV=reflected+offset*vec2(1.,2.35)*frameEdge(reflected)*(.54+.46*open);
     vec3 image=texture(mirror,reflUV).rgb;
     float facing=sat(dot(n,V));
     float grazing=pow(1.-facing,4.6);
@@ -68,7 +68,7 @@ void main(){
     float sunspot=pow(sat(dot(h,n)),510.)*.71+pow(sat(dot(h,n)),1040.)*2.2;
     float pool=smoothstep(.59,.88,noise2d(w*.272+time*.03))*.58+.14;
     float glint=smoothstep(.763,.963,.44*waveB+.56*waveA)*(.037+.56*pow(1.-facing,3.))*pool;
-    float ripple=(waveA-.5)*.023*(.7+waveB);
+    float ripple=(waveA-.5)*.032*(.7+waveB);
     image+=vec3(ripple)*smoothstep(9.,34.,dist);
     float crest=length(up);
     vec3 surface=mix(opaque,image,weight)*mix(.58,1.,smoothstep(.01,.52,image.b));

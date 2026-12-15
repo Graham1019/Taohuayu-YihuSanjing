@@ -52,7 +52,7 @@ public:
     Wind& operator=(Wind&&) noexcept;
     // Call at planting, reset and replay. Rebuilds spatial index, restores all masks.
     void reset(std::vector<Inst>& flowers);
-    void clearGesture();        // on focus, cursor, size or pause discontinuity
+    void clearGesture(bool freeze=false); // release input, optionally hold the rendered field during pause
     // Once per frame. time / bloomTime are END-of-frame seconds; use negative bloomTime before B.
     void update(double dt, float time, float bloomTime, glm::vec3 eye,
                 const WindInput& input, const HeightField& ground, std::vector<Inst>& flowers,

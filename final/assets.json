@@ -20,15 +20,15 @@
     "size": 2994
   },
   "shaders/garden.frag": {
-    "sha256": "b152528c118f21bde68824fa3d0ab2e57cc3706bfc9eb3f3cd4d90ad331da510",
-    "size": 18086
+    "sha256": "fc414712c6931f1897b49c9f2708b8ecb8517c27da45fc70380e43ee045a74cf",
+    "size": 19932
   },
   "shaders/garden.vert": {
-    "sha256": "f155db18c7eb03cf8f8da779c70390d6f272dca32010c1452b1f98a02486d019",
-    "size": 6175
+    "sha256": "bc6721af7391596084857a166e62c9e832031503b04cc8d564acbf722ba7bbd0",
+    "size": 6323
   },
   "shaders/lake.frag": {
-    "sha256": "317107571f1f4752b268335095b2e2c3f2ccac9cd06a266ccd375cefb77070ee",
+    "sha256": "caa0e0f93d34ef87a6ec126dbff1454b6923d97795b819fcf312f3869d7833a0",
     "size": 3608
   },
   "shaders/lake.glsl": {
@@ -52,8 +52,8 @@
     "size": 140
   },
   "shaders/sky.frag": {
-    "sha256": "c29cf61cc1e337407015e6d8318b5e868ec23bfc49facd339620a2bff413fe1e",
-    "size": 1886
+    "sha256": "40788b17cd2fcb0afcca87fca2c15932e6d9bc1b8716cca37b6d481777dffb28",
+    "size": 1982
   },
   "shaders/sky.vert": {
     "sha256": "5e34878ce95f17e86251009e9510485e26434442970cb3676fb6105d05b34645",
@@ -92,11 +92,11 @@
     "size": 15899272
   },
   "type.png": {
-    "sha256": "e38102da1e9563cb3f5a0d7e72942be2e529076b637849a5a70d440a1895c2b0",
-    "size": 226371
+    "sha256": "4a39f5dd0c282e3866b33c74b0fe69ad6d61a18afb0f649581ffa4162da9e36c",
+    "size": 227433
   },
   "type.txt": {
-    "sha256": "0614f96a1bc83bc53c1ea0b562608f71f3948d85fcbe65bf5059c9b579de12cb",
-    "size": 8334
+    "sha256": "48f71d0e25886c2faaa08ffef927981f2b5254fd954f60a86db59589505ff06f",
+    "size": 8375
   }
 }

@@ -156,6 +156,10 @@ void startWindowTest(bool showcase) {
     later(5.7,^{[w.contentView rightMouseDown:pointer(w,NSEventTypeRightMouseDown)];});
     for(int i=0;i<129;++i)later(5.82+i/60.,^{sweep(w.contentView,14);});
     later(7.97,^{[w.contentView rightMouseUp:pointer(w,NSEventTypeRightMouseUp)];});
-    later(8.73,^{[w performClose:nil];});
+    later(8.20,^{[w miniaturize:nil];});
+    later(9.05,^{[w deminiaturize:nil];[w makeKeyAndOrderFront:nil];});
+    later(9.56,^{tap(w,kVK_ANSI_K,@"k");});
+    later(10.07,^{tap(w,kVK_ANSI_K,@"k");});
+    later(10.67,^{[w performClose:nil];});
 }
 }

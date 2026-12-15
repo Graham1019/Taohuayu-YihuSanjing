@@ -87,6 +87,23 @@ vec3 ground(vec2 p,float y,float ny) {
     float verge=1.-smoothstep(.60,1.20,length((p-vec2(-2.05,4.15))*vec2(1.,1.36))+grain);
     return mix(field,soil*vec3(.95,.93,.89)*(.79+.17*macro+.15*leafy.r),max(road,.66*verge));
 }
+// Reflections of the six bright openings in the glaze. Intersect a
+// reflected viewing ray with the ring of columns and soften the gaps by
+// roughness. This is local environment lighting, not a second scene trace.
+vec3 pavilionLight(vec3 R,float roughness){
+    vec2 p=position.xz-vec2(0.,-4.3);
+    float a=max(dot(R.xz,R.xz),.0001);
+    float b=dot(p,R.xz);
+    float t=(-b+sqrt(max(0.,b*b+a*(2.8224-dot(p,p)))))/a;
+    float y=position.y+t*R.y;
+    vec2 hit=p+t*R.xz;
+    float arch=atan(dot(hit,vec2(.8,-.6)),dot(hit,vec2(.6,.8)));
+    float open=smoothstep(.10,.24+roughness,abs(cos(3.*arch)));
+    open*=smoothstep(5.32-roughness,5.6+roughness,y)*(1.-smoothstep(6.87-roughness,7.21+roughness,y));
+    float nearSun=smoothstep(-.18,.58,dot(R,sun));
+    vec3 lakeSky=mix(horizon,skyFill,smoothstep(5.51,7.37,y));
+    return lakeSky*(open*(.27+.71*nearSun));
+}
 void main(){
     vec3 N=normalize(normal),V=normalize(eye-position);
     bool sheet=kind==2||kind==6||kind==9||kind==11||kind==14||(kind>=23&&kind<=28)||kind==32||kind==33||(kind==34&&detail>.5);
@@ -129,8 +146,8 @@ void main(){
         albedo*=(.73+.31*macro+.25*(ridged-.37)+.25*(sand-.34)+.23*grain*fade+.12*stripe);
         albedo*=1.-.16*hair*fade;
         float mossCover=smoothstep(.53,.79,macro*.61+ridged*.38+.16*sand-.08*abs(N.y-.67));
-        float growth=kind==29?.52:kind==15?.21:.044;
-        albedo=mix(albedo,vec3(.283,.397,.132)*(.71+ridged*.49+grain*.31),growth*mossCover);
+        float growth=kind==29?.71:kind==15?.21:.044;
+        albedo=mix(albedo,vec3(.292,.416,.146)*(.71+ridged*.49+grain*.31),growth*mossCover);
         albedo*=1.-damp*.34;
         if(kind==29){
             float lip=smoothstep(.23,.88,N.y);
@@ -306,10 +323,11 @@ void main(){
         float reach=1.-smoothstep(.012,.68,position.y-cell.r);
         float edge=1.-smoothstep(13.7,15.1,max(abs(position.z),abs(position.x)*.67));
         float contact=reach*edge*min(.77,1.22*cell.g);
+        if(kind==7)contact*=.48;
         ao*=1.-contact;
         vis*=1.-.46*contact;
         if(kind==29||kind==8)ao*=mix(.79,1.,smoothstep(.01,.42,N.y));
-        if(kind==16||kind==19)sky*=1.47;
+        if(kind==16||kind==19)sky*=1.57;
         if(kind==9||kind==25||kind==24)ao*=.62+.38*sat(uv.x);
         if(kind==22&&local.y<.74)ao*=mix(.57,1.,smoothstep(-.02,.63,local.y));
         sky+=vec3(.055,.080,.10)*(1.-sat(N.y))*(1.-smoothstep(-.6,.3,position.y));
@@ -332,7 +350,19 @@ void main(){
     vec3 outLinear=diffuse+vis*beam*gloss;
     if(island){
         float wrap=pow(1.-sat(abs(dot(N,V))),3.);
-        if((kind==17&&detail>0.)||kind==18)outLinear+=skyFill*(.067+.13*wrap)*smoothstep(.12,.52,reflect(-V,N).y);
+        if(kind==17&&detail>0.){
+            vec3 ray=reflect(-V,N);
+            float liquor=step(1.28,tint.r/max(.01,tint.g));
+            vec3 arch=pavilionLight(ray,.029);
+            outLinear*=mix(vec3(1.34,1.55,1.40),vec3(2.6,1.882,1.14),liquor);
+            outLinear+=arch*(.29+.42*wrap);
+            outLinear+=skyFill*(.013+.12*wrap)*smoothstep(.16,.86,ray.y);
+        }else if(kind==18){
+            vec3 ray=reflect(-V,N);
+            float stripe=exp(-21.*abs(ray.y-.065));
+            vec3 alloy=mix(vec3(.94,.67,.29),vec3(.065,.242,.22),step(tint.r,tint.g));
+            outLinear+=alloy*(.033+.20*wrap+.14*stripe)*(.72+.28*sat(dot(ray,sun)));
+        }
         if(sheet)outLinear+=.39*vis*through*wrap*beam*(a+.09);
         if(kind==9||kind==23||kind==24||kind==25||kind==28){
             float rim=sat(dot(-V,sun));
@@ -355,7 +385,14 @@ void main(){
     if(island) {
         float foreground=smoothstep(18.,24.,position.z)*smoothstep(22.,50.,eye.z);
         float shoreOcclusion=mix(.84,1.,smoothstep(-.1,.32,position.y));
-        outLinear*=mix(vec3(shoreOcclusion),vec3(.074,.108,.139),foreground);
+        vec3 darkBank=vec3(.053,.082,.116);
+        if(foreground>.0){
+            float pool=noise2d(position.xz*.51+vec2(.21,.36));
+            float ray=smoothstep(.51,.82,pool+.06*max(0.,N.y));
+            darkBank+=vec3(.39,.317,.19)*ray*ray*(1.-smoothstep(1.31,3.11,position.y));
+            if(kind==29)darkBank+=vec3(.36,.286,.182)*sat(N.y)*mix(1.,.40,smoothstep(-6.,4.6,position.x));
+        }
+        outLinear*=mix(vec3(shoreOcclusion),darkBank,foreground);
         if(kind==23||kind==25||kind==24||kind==9)
             outLinear*=mix(vec3(1.),vec3(.94,1.,1.37),season.x);
     }
