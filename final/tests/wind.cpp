@@ -86,6 +86,10 @@ void gestureTest(const HeightField& ground) {
     for(int i=1;i<=60;++i) sim.update(dt,float(dt*i),-1,eye,drag(dt,0,0),ground,blank);
     check(glm::length(sim.userWind())<.01f,"stationary hold did not decay");
     V release=sample(drag(dt,.8,0));
+    sim.clearGesture(true);
+    equal(sim.userWind(),release,0,"pause changed visible wind");
+    sim.update(0,0,-1,eye,{},ground,blank);
+    equal(sim.userWind(),release,0,"pause advance mutated gust");
     for(int i=1;i<=24;++i) sim.update(dt,float(dt*i),-1,eye,{},ground,blank);
     equal(sim.userWind(),release*std::exp(-1.f),1.e-5f,"incorrect release decay");
     sim.clearGesture();

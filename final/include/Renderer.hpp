@@ -8,20 +8,34 @@ struct Frame {
     float seconds=0, bloom=-1;
     bool pigment=true, transmission=true;
     glm::vec3 sun{}, hand{};
+    glm::vec4 season{1,0,0,0};
+    float focus=0, aperture=0, exposure=1;
+    bool mist=true;
+    int inspection=0;
 };
-struct Work {
+struct DrawStats {
     unsigned visible=0, wood[3]{}, flowers[3]{}, leaves[3]{};
-    unsigned draws=0, shadows=0;
+    unsigned draws=0, shadows=0, instances=0, foliage[2]{}, flush[3]{};
     std::uint64_t triangles=0, shadowTriangles=0, uploaded=0;
+};
+struct Work : DrawStats {
+    DrawStats reflected{}, mainPass{};
+    unsigned flightBytes=0, waterFaces=0, flakes=0, drift=0, fallen=0;
+    int reflectW=0, reflectH=0, samples=0, shadowSize=0;
+    double stages[5]{}; // CPU submission wall time including driver waits, ms
 };
 class Renderer {
     struct Impl;
     std::unique_ptr<Impl> impl;
 public:
-    Renderer(const std::filesystem::path& assets,const Garden&,bool economical,bool cache=true);
+    Renderer(const std::filesystem::path& assets,const Garden&,const Mesh&,bool economical,bool cache=true,int samples=4);
     ~Renderer();
     void reloadTerrain(const Garden&);
-    Work draw(const Frame&,const Garden&,const Wind&);
+    void setQuality(bool economical,int samples);
+    Work draw(const Frame&,const Garden&,const Wind&,const unsigned* queries=nullptr);
     int shadowSize()const;
+    int samples()const;
+    // Resolved depth of the last presented world, before any UI.
+    float readDepth(int x,int y,bool* water=nullptr) const;
 };
 }

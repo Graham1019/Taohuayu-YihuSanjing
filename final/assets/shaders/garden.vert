@@ -12,11 +12,17 @@ uniform mat4 vp;
 uniform int mode;
 uniform float seconds,bloomClock;
 uniform vec3 hand;
-out vec3 position, local, normal, tint;
-out vec2 uv;
-out float detail;
+centroid out vec3 position, local, normal, tint;
+centroid out vec2 uv;
+centroid out float detail;
 flat out int kind;
 #include "wind.glsl"
+#include "lake.glsl"
+uniform vec4 season;
+uniform bool island;
+uniform bool clipLake;
+uniform float breeze;
+void rejectFace(){gl_Position=vec4(2,2,2,1);gl_ClipDistance[0]=-1.;}
 vec3 rotateQ(vec4 q, vec3 v) { return v + 2.0*cross(q.xyz,cross(q.xyz,v)+q.w*v); }
 
 void main(){
@@ -25,13 +31,46 @@ void main(){
     detail=kindPart.y; local=inP; uv=inUV;
     tint=inColor;
     vec3 pivot=posScale.xyz;
+    if(kind==21) {
+        if(season.w<.014){rejectFace();return;}
+        p.y-=(1.-season.w)*max(0.,detail);
+    }
+    if(kind==18&&detail>0.)p.xz+=detail*(.023+.031*length(hand))*sin(5.2*seconds)*vec2(.8,-.6);
+    if(island&&mode==2&&season.x<.999){
+        if(season.x<timing.z){rejectFace();return;}
+        p*=smoothstep(timing.z-.13,timing.z+.04,season.x);
+    }
+    if(kind==23||kind==24||kind==25||kind==26||kind==27||kind==33){
+        float keep=kind==23?dot(season,vec4(.99,1.,.76,.024)):kind==24?dot(season,vec4(.98,1.,.85,.28)):
+                    (kind==25||kind==33)?dot(season,vec4(.85,1.,.58,.016)):kind==27?season.y:dot(season,vec4(.48,1.,.25,0.));
+        if((kind==27?timing.z:detail)>keep+.0001){rejectFace();return;}
+    }
+    if(kind==22||kind==23||kind==24||kind==25||kind==28||kind==33||kind==21){
+        vec3 rest=pivot+rotateQ(rotation,p*posScale.w);
+        // Season modulates the flutter amplitude. Scaling elapsed time
+        // by a changing wind strength would reverse phase on a long visit.
+        vec3 motion=worldWind(rest,seconds,hand);
+        float flex=pow(clamp(p.y*.163,0.,1.),2.);
+        if(kind==21||kind==22||kind==23)flex=max(flex,misc.w*.54*smoothstep(.65,2.25,length(p.xz))*smoothstep(.45,1.8,p.y));
+        if(kind==25||kind==28||kind==33)flex=.54*pow(clamp(p.y*.91,0.,1.),2.);
+        float wave=sin(2.14*seconds+rest.x*.45+rest.z*.53);
+        if(kind!=21||posScale.x!=0.||posScale.z!=0.)
+            pivot.xz+=(motion.xz+vec2(.57,.47)*wave*breeze)*flex*.031;
+        if(kind==23||kind==24)
+            p.y+=.012*uv.x*uv.x*sin(seconds*3.14+17.*detail+rest.x*2.1)*(.61+.162*length(hand));
+    }
+    if(kind==33&&inColor.b>.52)tint*=mix(vec3(1),vec3(.76,.87,1.06),season.y);
+    if(kind==26||kind==27) {
+        if(kind==26)pivot.y+=lakeHeight((pivot+rotateQ(rotation,p*posScale.w)).xz,seconds,hand);
+        else p.xz+=max(0.,p.y)*.009*worldWind(pivot,seconds,hand).xz;
+    }
     if(mode==2){
         float open=bloomProgress(bloomClock,timing);
         if(kind==2) {
             int i=int(kindPart.y+.5);
             if((int(timing.w+.5)&(1<<i))!=0){
                 // Shared mask also clips all vertices in the depth pass.
-                gl_Position=vec4(2,2,2,1);
+                rejectFace();
                 return;
             }
             // Folding narrows the blade, while a curled rim closes around the flower centre.
@@ -52,6 +91,8 @@ void main(){
         }
     }
     if(mode==3) {
+        if(island&&timing.z>dot(season,vec4(1.,1.,.68,.013))){rejectFace();return;}
+        p*=dot(season,vec4(1.,1.21,1.,.78));
         float young=smoothstep(.66,.99,timing.z);
         float aspect=.80+.39*fract(timing.z*13.19);
         p.z*=aspect;n.z/=aspect;
@@ -61,12 +102,30 @@ void main(){
         p.xy=turn*p.xy; n.xy=turn*n.xy;
         tint*=.84+.24*timing.z;
     }
+    if(mode==8){
+        float seed=fract(.537*detail+timing.z*2.594);
+        float cover=season.y+.61*season.z;
+        float growth=smoothstep(seed*.78,.205+seed*.78,cover);
+        if(growth<.02){rejectFace();return;}
+        float angle=timing.z*6.2831853+sin(seconds*2.16+seed*21.+pivot.z)*(.066+.026*length(hand));
+        mat2 turn=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
+        p.xz=turn*p.xz;n.xz=turn*n.xz;
+        p*=growth;
+        tint*=.84+.32*seed;
+    }
+    if(kind==32)tint=mix(vec3(.56,.121,.036),vec3(.986,.717,.164),timing.z);
     if(mode==5) {
+        if(island){
+            float keep=1.-.58*season.w-.098*season.z;
+            if(timing.z>keep){rejectFace();return;}
+            p*=1.+.094*season.y-.37*season.w;
+        }
         vec3 w=worldWind(pivot,seconds,hand);
         p.xz+=uv.x*uv.x*w.xz*.005;
         tint*=.87+.22*timing.z;
     }
     if(mode==6) {
+        if(island&&timing.z>season.x){rejectFace();return;}
         kind=11;
         tint=mix(vec3(.89,.57,.61),vec3(1.,.86,.87),timing.z);
     }
@@ -78,7 +137,12 @@ void main(){
     if(kind==14) tint=mix(tint,vec3(.98,.68,.16),smoothstep(.48,.74,timing.z));
     position=pivot+rotateQ(rotation,p*posScale.w);
     normal=rotateQ(rotation,n);
-    if(mode>=1&&mode<=3)
+    if((mode>=1&&mode<=3)||mode==8)
         position+=sway(mode==1?position:pivot,misc.x,misc.y,seconds,hand);
+    if(island&&kind==29&&normal.y>.08)position.y+=season.w*.059*smoothstep(.08,.8,normal.y);
+    // Give non-reflection draws a strictly positive distance as well as
+    // disabling the GL plane. This keeps the submerged bed in the main pass
+    // on software drivers that otherwise clip negative distances here.
+    gl_ClipDistance[0]=clipLake ? position.y+.009 : 1.;
     gl_Position=vp*vec4(position,1.);
 }

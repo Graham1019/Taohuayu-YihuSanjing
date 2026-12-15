@@ -14,6 +14,7 @@
 #include <mutex>
 #include <condition_variable>
 #include <cstring>
+#include <ctime>
 #ifdef __APPLE__
 #include <mach/mach.h>
 #elif defined(_WIN32)
@@ -44,12 +45,15 @@ Options::Options(int argc,char** argv){
             if(++i>=argc)throw std::invalid_argument("Missing value for "+key);
             return argv[i];
         };
-        if(key=="--trees")trees=unsigned(std::stoul(grab()));
+        if(key=="--trees"){trees=unsigned(std::stoul(grab()));if(!trees)throw std::invalid_argument("Positive tree count required");}
         else if(key=="--view")view=std::stoi(grab());
         else if(key=="--light")light=std::stoi(grab());
         else if(key=="--seconds")seconds=std::stod(grab());
         else if(key=="--width")width=std::stoi(grab());
         else if(key=="--height")height=std::stoi(grab());
+        else if(key=="--season")season=std::stoi(grab());
+        else if(key=="--album")album=fs::u8path(grab());
+        else if(key=="--silent")sound=false;
         else if(key=="--samples")msaa=std::stoi(grab());
         else if(key=="--case")scenario=grab();
         else if(key=="--log")log=fs::u8path(grab());
@@ -60,6 +64,7 @@ Options::Options(int argc,char** argv){
         else if(key=="--verify-assets")verify=fs::u8path(grab());
         else if(key=="--eco"){eco=true;msaa=0;}
         else if(key=="--no-vsync")vsync=false;
+        else if(key=="--passes")passes=true;
         else if(key=="--stream")cache=false;
         else if(key=="--full")open=true;
         else if(key=="--clean")clean=true;
@@ -70,27 +75,46 @@ Options::Options(int argc,char** argv){
         else if(key=="--no-pigment")pigment=false;
         else throw std::invalid_argument("Unknown option "+key);
     }
-    if(captureAt<0||!std::isfinite(captureAt)||width<320||height<180||width>8192||height>8192||trees<1||trees>maxCount||
-       (msaa!=0&&msaa!=2&&msaa!=4)||view<0||view>11||light<0||light>3||seconds<0||!std::isfinite(seconds))
+    if(season<0||season>3||captureAt<0||!std::isfinite(captureAt)||width<320||height<180||width>8192||height>8192||trees>maxCount||
+       (msaa!=0&&msaa!=2&&msaa!=4)||view<0||view>27||light<0||light>3||seconds<0||!std::isfinite(seconds))
         throw std::invalid_argument("Unsupported window, sample, view, light, duration or tree count");
     if(scenario!="live"&&scenario!="static"&&scenario!="wind"&&scenario!="walk"&&scenario!="bloom"&&
-       scenario!="mixed"&&scenario!="wide"&&scenario!="scale"&&scenario!="cycles")
+       scenario!="shore"&&scenario!="proof"&&scenario!="journey"&&scenario!="water"&&scenario!="climate"&&scenario!="visit"&&
+       scenario!="circuit"&&scenario!="ascent"&&scenario!="mixed"&&scenario!="wide"&&scenario!="scale"&&scenario!="cycles")
         throw std::invalid_argument("Unsupported experiment: "+scenario);
-    if(scenario!="live"){
+    if(scenario=="shore"||scenario=="proof"||scenario=="journey")tour=true;
+    if((tour||scenario=="visit")&&trees)throw std::invalid_argument("Tours require the island layout");
+    if(scenario=="visit"&&(tour||smoke))throw std::invalid_argument("Run the visit itinerary independently");
+    if(scenario!="live"&&!tour){
         open=scenario!="bloom"&&scenario!="mixed";
         clean=true;
-        if(seconds==0)seconds=scenario=="scale"?22:16;
+        if(seconds==0)seconds=scenario=="visit"?126:scenario=="scale"?22:16;
     }
     if(smoke&&seconds==0)seconds=8;
-    if(tour&&seconds==0)seconds=Tour::duration;
+    if(tour&&seconds==0)seconds=scenario=="shore"?Tour::walkDuration:scenario=="proof"?Tour::demonstration:
+                                      scenario=="journey"?PetalJourney::duration:Tour::duration;
 }
 
+double cpuMilliseconds(){
+#if defined(__APPLE__) || defined(__linux__)
+    timespec ts{};
+    if(clock_gettime(CLOCK_THREAD_CPUTIME_ID,&ts)==0)return ts.tv_sec*1000.+ts.tv_nsec*1.e-6;
+#elif defined(_WIN32)
+    FILETIME birth,exit,kernel,user;
+    if(GetThreadTimes(GetCurrentThread(),&birth,&exit,&kernel,&user)){
+        auto ms=[](FILETIME t){return (4294967296.*t.dwHighDateTime+t.dwLowDateTime)*1.e-4;};
+        return ms(kernel)+ms(user);
+    }
+#endif
+    return -1.;
+}
 struct Meter::Impl {
     Options opt;
-    struct Sample { Metric m; double gpu=-1; };
+    static constexpr unsigned passes=5;
+    struct Sample { Metric m; double gpu=-1,section[passes]{-1,-1,-1,-1,-1}; };
     std::vector<Sample> frames;
     static constexpr unsigned capacity=32;
-    GLuint slots[capacity]{};
+    GLuint slots[capacity*passes]{};
     std::deque<std::pair<std::size_t,GLuint>> outstanding;
     unsigned cursor=0;
     int bits=0;
@@ -99,7 +123,7 @@ struct Meter::Impl {
     Impl(const Options& o,const Renderer& r,const Garden& g,double boot,int samples):opt(o){
         frames.reserve(32768);
         glGetQueryiv(GL_TIME_ELAPSED,GL_QUERY_COUNTER_BITS,&bits);
-        if(bits>0)glGenQueries(capacity,slots);
+        if(bits>0)glGenQueries(capacity*passes,slots);
         if(!opt.log.empty()){
             prepare(opt.log);
             auto info=opt.log;info+=".txt";
@@ -108,7 +132,10 @@ struct Meter::Impl {
                 <<"\napi="<<glGetString(GL_VERSION)<<"\nglsl="<<glGetString(GL_SHADING_LANGUAGE_VERSION)
                 <<"\nseed="<<forestSeed<<"\nquality="<<(opt.eco?"eco":"full")<<"\nshadow="<<r.shadowSize()
                 <<"\nsamples="<<samples<<"\nvsync_requested="<<int(o.vsync)<<"\ncase="<<o.scenario
-                <<"\ntrees="<<o.trees<<"\nflowers="<<g.layout.flowers.size()<<"\nleaves="<<g.layout.leaves.size()
+                <<"\ntrees="<<g.layout.trees.size()<<"\nscene="<<(g.island?"island":"range")
+                <<"\nlaunch_view="<<o.view<<"\nlaunch_season="<<o.season
+                <<"\ngpu_queries="<<(o.passes?"sections":"whole_frame")<<"\nrecording="<<!o.record.empty()<<"\ntour="<<o.tour
+                <<"\ntree_request="<<o.trees<<"\nflowers="<<g.layout.flowers.size()<<"\nleaves="<<g.layout.leaves.size()
                 <<"\nboot_ms="<<boot*1000<<"\nquery_bits="<<bits<<"\ncache="<<int(opt.cache)<<"\n";
             if(!meta)throw std::runtime_error("Cannot write render conditions");
         }
@@ -117,30 +144,41 @@ struct Meter::Impl {
     void poll(){
         while(!outstanding.empty()){
             auto [i,id]=outstanding.front();
-            GLint ready=0;glGetQueryObjectiv(id,GL_QUERY_RESULT_AVAILABLE,&ready);
+            unsigned count=opt.passes?passes:1u;
+            GLint ready=0;glGetQueryObjectiv(slots[id+count-1],GL_QUERY_RESULT_AVAILABLE,&ready);
             if(!ready||i>=frames.size())break;
-            GLuint64 duration=0;glGetQueryObjectui64v(id,GL_QUERY_RESULT,&duration);
-            if(duration>0&&duration<10000000000ull)frames[i].gpu=duration/1e6;
+            auto& frame=frames[i];double total=0;
+            bool all=true;
+            for(unsigned k=0;k<count;k++){
+                GLuint64 duration=0;glGetQueryObjectui64v(slots[id+k],GL_QUERY_RESULT,&duration);
+                if(duration<10000000000ull){
+                    if(opt.passes)frame.section[k]=duration/1.e6;
+                    total+=duration/1.e6;
+                }else all=false;
+            }
+            if(all&&total>0)frame.gpu=total;
             outstanding.pop_front();
         }
     }
-    ~Impl(){if(bits>0)glDeleteQueries(capacity,slots);}
+    ~Impl(){if(bits>0)glDeleteQueries(capacity*passes,slots);}
 };
 Meter::Meter(const Options& o,const Renderer&r,const Garden&g,double b,int samples):
     impl(std::make_unique<Impl>(o,r,g,b,samples)){}
 Meter::~Meter()=default;
-void Meter::begin(){
+const unsigned* Meter::begin(){
     auto& a=*impl;
-    if(!a.bits||a.opt.log.empty())return;
+    if(!a.bits||a.opt.log.empty())return nullptr;
     a.poll();
-    if(a.outstanding.size()==a.capacity)return;
-    glBeginQuery(GL_TIME_ELAPSED,a.slots[a.cursor]);a.active=true;
+    if(a.outstanding.size()==a.capacity)return nullptr;
+    auto first=a.slots+a.cursor*a.passes;
+    glBeginQuery(GL_TIME_ELAPSED,*first);a.active=true;
+    return a.opt.passes?first:nullptr;
 }
 void Meter::end(){
     auto& a=*impl;
     if(!a.active)return;
     glEndQuery(GL_TIME_ELAPSED);
-    a.outstanding.emplace_back(a.frames.size(),a.slots[a.cursor]);
+    a.outstanding.emplace_back(a.frames.size(),a.cursor*a.passes);
     a.cursor=(a.cursor+1)%a.capacity;a.active=false;
 }
 void Meter::add(const Metric& m){
@@ -154,7 +192,14 @@ void Meter::save(){
     if(a.opt.log.empty())return;
     a.poll();
     std::ofstream out(a.opt.log);
-    out<<"index,start_s,frame_ms,cpu_submit_ms,swap_ms,gpu_ms,rss_mib,width,height,trees,visible,tree0,tree1,tree2,flower0,flower1,flower2,leaf0,leaf1,leaf2,draws,shadow_draws,triangles,shadow_triangles,instance_bytes,sim_s,bloom_s,wind_x,wind_z,flying,grounded,released,recycled,blocked,eye_x,eye_y,eye_z\n";
+    out<<"index,start_s,frame_ms,cpu_submit_ms,swap_ms,gpu_ms,rss_mib,width,height,trees,visible,tree0,tree1,tree2,flower0,flower1,flower2,leaf0,leaf1,leaf2,draws,shadow_draws,triangles,shadow_triangles,instance_bytes,sim_s,bloom_s,wind_x,wind_z,flying,grounded,released,recycled,blocked,eye_x,eye_y,eye_z";
+    out<<",floating,ripples,splashes,beached,flakes,falling_leaves,floor_leaves,sound_active,sound_events,camera_mode,spring,summer,autumn,winter,thread_cpu_ms";
+    out<<",reflection_w,reflection_h,water_faces,flight_bytes";
+    for(auto pass:{"main","mirror"})
+        for(auto field:{"draws","triangles","instance_bytes","instances","visible","tree0","tree1","tree2","flower0","flower1","flower2","leaf0","leaf1","leaf2","flush0","flush1","flush2","foliage0","foliage1"})
+            out<<','<<pass<<'_'<<field;
+    for(auto domain:{"submit","gpu"})for(auto pass:{"shadow","mirror","main","water","post"})out<<','<<domain<<'_'<<pass<<"_ms";
+    out<<",dir_x,dir_y,dir_z,fov,focus,aperture,paused,transmission,pigment,inspection_light,msaa,shadow_size\n";
     out<<std::fixed<<std::setprecision(5);
     std::size_t i=0;
     for(auto& s:a.frames){
@@ -165,7 +210,22 @@ void Meter::save(){
         for(auto j:r.leaves)out<<','<<j;
         out<<','<<r.draws<<','<<r.shadows<<','<<r.triangles<<','<<r.shadowTriangles<<','<<r.uploaded<<','<<m.time<<','<<m.bloom<<','<<m.hand.x<<','<<m.hand.z
            <<','<<p.flying<<','<<p.grounded<<','<<p.released<<','<<p.recycled<<','<<p.blocked
-           <<','<<m.eye.x<<','<<m.eye.y<<','<<m.eye.z<<'\n';
+           <<','<<m.eye.x<<','<<m.eye.y<<','<<m.eye.z
+           <<','<<p.floating<<','<<p.ripples<<','<<p.splashes<<','<<p.beached<<','<<r.flakes<<','<<r.drift<<','<<r.fallen
+           <<','<<m.audio<<','<<m.events<<','<<m.mode<<','<<m.season.x<<','<<m.season.y<<','<<m.season.z<<','<<m.season.w<<','<<m.threadMs
+           <<','<<r.reflectW<<','<<r.reflectH<<','<<r.waterFaces<<','<<r.flightBytes;
+        for(const auto* pass:{&r.mainPass,&r.reflected}){
+            out<<','<<pass->draws<<','<<pass->triangles<<','<<pass->uploaded<<','<<pass->instances<<','<<pass->visible;
+            for(auto j:pass->wood)out<<','<<j;
+            for(auto j:pass->flowers)out<<','<<j;
+            for(auto j:pass->leaves)out<<','<<j;
+            for(auto j:pass->flush)out<<','<<j;
+            for(auto j:pass->foliage)out<<','<<j;
+        }
+        for(auto j:r.stages)out<<','<<j;
+        for(auto j:s.section)out<<','<<j;
+        out<<','<<m.direction.x<<','<<m.direction.y<<','<<m.direction.z<<','<<m.fov<<','<<m.focus<<','<<m.aperture
+           <<','<<m.paused<<','<<m.transmission<<','<<m.pigment<<','<<m.lighting<<','<<r.samples<<','<<r.shadowSize<<'\n';
     }
     if(!out)throw std::runtime_error("Failed writing measurements");
 }

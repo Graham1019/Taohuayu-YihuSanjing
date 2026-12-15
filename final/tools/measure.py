@@ -10,19 +10,28 @@ from pathlib import Path
 root=Path(__file__).resolve().parents[2]
 
 def matrix():
-    # label, scenario, tree count, wall seconds, extra arguments
-    for scenario in ('static','bloom','wind','walk','mixed'):
-        yield f'{scenario}-24',scenario,24,18,[]
-    for n in (16,24,32,64,128,256,512,768,1024,1280,1536,1792,2048,2304,2560):
-        yield f'wide-{n}', 'wide',n,14,[]
-    for n in (1024,2048):
-        for scenario in ('static','bloom','wind','walk','mixed'):
-            yield f'{scenario}-{n}',scenario,n,18,[]
-    yield 'stream-512','wide',512,14,['--stream']
-    yield 'scale-24','scale',24,23,[]
-    yield 'eco-24','mixed',24,18,['--eco']
-    yield 'vsync-24','mixed',24,18,['--vsync']
-    yield 'cycles-24','cycles',24,70,[]
+    """One process per label. A zero count means the fixed, eight-peach island."""
+    # Hidden windows use the same native accelerated context with no audio
+    # device. Label foreground and audio runs separately.
+    for label,scenario,seconds,extra in (
+        ('opening','bloom',15,[]), ('portrait','static',18,[]),
+        ('portrait-passes','static',12,['--passes']),
+        ('portrait-stream','static',12,['--stream']),
+        ('bank','static',15,['--view','17']), ('reflection','water',18,[]),
+        ('stairs','ascent',37,[]), ('gust','mixed',18,[]),
+        ('seasons','climate',19,[]), ('orbit','circuit',36,[]),
+        ('petal','journey',15,['--clean']), ('eco-portrait','static',15,['--eco']),
+        ('eco-stairs','ascent',37,['--eco']), ('eco-gust','mixed',16,['--eco']),
+        ('eco-seasons','climate',19,['--eco'])):
+        yield label,scenario,0,seconds,['--hidden',*extra]
+    # Count all crowns submitted, not only those passing individual fragment tests.
+    for count in (24,128,512,768,1024,1280,1536,1792,2048,2304,2560):
+        yield f'wide-{count}','wide',count,13,['--hidden']
+    for count in (512,1024,2048):
+        yield f'mixed-{count}','mixed',count,15,['--hidden']
+    yield 'scale','scale',24,23,['--hidden']
+    yield 'vsync-window','static',0,15,['--vsync']
+    yield 'visit','visit',0,126,[]
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
@@ -42,7 +51,14 @@ def main():
         if subprocess.check_output(['git','status','--porcelain','--untracked-files=no'],cwd=root,text=True).strip():
             raise ValueError('Tracked source edits would make the SHA ambiguous')
     if not re.fullmatch('[0-9a-f]{40}',sha):raise ValueError('Expected full source SHA')
-    data={'source':sha,'exe_sha256':hashlib.sha256(exe.read_bytes()).hexdigest(),
+    assets=exe.parent/'assets'
+    if not assets.is_dir():raise FileNotFoundError(assets)
+    entries=sorted(p for p in assets.rglob('*') if p.is_file() and not p.name.startswith('.'))
+    digest=hashlib.sha256()
+    for p in entries:
+        digest.update((p.relative_to(assets).as_posix()+'\0').encode())
+        digest.update(hashlib.sha256(p.read_bytes()).digest())
+    data={'source':sha,'asset_count':len(entries),'assets_sha256':digest.hexdigest(),'exe_sha256':hashlib.sha256(exe.read_bytes()).hexdigest(),
           'platform':platform.platform(),'machine':platform.machine(),
           'targets_ms':[16.67,33.33],'warmup_s':2,'long_frame_ms':33.33,
           'matrix':[list(r) for r in matrix()]}
@@ -59,7 +75,9 @@ def main():
             continue
         opts=[s for s in options if s!='--vsync']
         if '--vsync' not in options:opts+=['--no-vsync']
-        cmd=[str(exe),'--case',scenario,'--trees',str(n),'--seconds',str(seconds),'--width','1920','--height','1080','--log',logfile.name]+opts
+        cmd=[str(exe),'--case',scenario,'--seconds',str(seconds),'--width','1920','--height','1080','--log',logfile.name]
+        if n:cmd+=['--trees',str(n)]
+        cmd+=opts
         print('Running',label,'for',seconds,'seconds',flush=True)
         with console.open('w',encoding='utf8') as f:
             f.write('CGFinalProject '+' '.join(cmd[1:])+'\n')

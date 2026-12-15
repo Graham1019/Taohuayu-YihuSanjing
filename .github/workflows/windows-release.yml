@@ -1,8 +1,8 @@
-name: Peach Blossom Spring - Windows x64
+name: Island of Four Seasons - Windows x64
 on:
   workflow_dispatch:
   push:
-    branches: [codex/final-peach-grove, main]
+    branches: [codex/taohuayuan-dreamscape, codex/final-peach-grove, main]
   pull_request:
     branches: [main]
 permissions:
@@ -46,6 +46,7 @@ jobs:
           name: Graphics-checks-${{ github.sha }}
           path: |
             build-win/frames/*.ppm
+            build-win/photos/*
             build-win/mesa*
             build-win/win-*
             build-win/tests.log

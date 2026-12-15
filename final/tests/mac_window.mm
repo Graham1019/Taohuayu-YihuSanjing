@@ -1,6 +1,9 @@
 // Opt-in test build. Dispatch AppKit events directly to this process's Cocoa
 // content view. No system-wide event injection or accessibility privileges.
 #import <Cocoa/Cocoa.h>
+#import <Carbon/Carbon.h>
+#include <algorithm>
+#include <cmath>
 #include <stdexcept>
 namespace grove {
 namespace {
@@ -28,11 +31,109 @@ void sweep(NSView* view, int dx) {
     CGEventSetIntegerValueField(cg,kCGMouseEventDeltaY,0);
     [view rightMouseDragged:[NSEvent eventWithCGEvent:cg]];CFRelease(cg);
 }
+
+void functionKey(NSWindow* w,unsigned short code,unichar symbol) {
+    tap(w,code,[NSString stringWithCharacters:&symbol length:1]);
 }
-void startWindowTest() {
+struct Cues {
+    double start,previous=-1;
+    NSPoint anchor{};
+    int wheel=0,travel=0;
+    bool gust=false;
+};
+
+// A single main-queue chain follows wall time. A missed tick consumes each
+// key edge once and the next drag event covers the full intermediate motion.
+// Frame capture runs on the normal render loop. This driver never sets a pose.
+void showcaseTick(NSWindow* w,Cues cue) {
+    const double t=NSProcessInfo.processInfo.systemUptime-cue.start;
+    auto at=[&](double mark){return cue.previous<mark&&t>=mark;};
+    auto ease=[&](double a,double b){
+        double u=std::clamp((t-a)/(b-a),0.,1.);
+        return u*u*(3.-2.*u);
+    };
+    NSView* view=w.contentView;
+    NSSize size=view.bounds.size;
+    auto drag=[&](double begin,double end,double yaw,double pitch){
+        if(t<begin||cue.previous>=end)return;
+        if(at(begin)){
+            // GLFW reads the real window-relative origin on mouseDown. Use
+            // it as the anchor without ever repositioning the system cursor.
+            cue.anchor=w.mouseLocationOutsideOfEventStream;
+            [view mouseDown:pointer(w,NSEventTypeLeftMouseDown,cue.anchor.x,cue.anchor.y)];
+        }
+        double x=cue.anchor.x+size.width*yaw/3.3;
+        double y=cue.anchor.y+size.height*pitch/2.2;
+        [view mouseDragged:pointer(w,NSEventTypeLeftMouseDragged,x,y)];
+        if(at(end))[view mouseUp:pointer(w,NSEventTypeLeftMouseUp,x,y)];
+    };
+
+    // W takes over the tour, followed by a short high-resolution scroll.
+    if(at(1.84))key(w,kVK_ANSI_W,@"w",true);
+    if(at(2.19))key(w,kVK_ANSI_W,@"w",false);
+    int wheel=int(std::lround(12.*ease(2.58,4.14)));
+    if(wheel!=cue.wheel){
+        auto cg=CGEventCreateScrollWheelEvent(nullptr,kCGScrollEventUnitPixel,1,wheel-cue.wheel);
+        [view scrollWheel:[NSEvent eventWithCGEvent:cg]];CFRelease(cg);
+        cue.wheel=wheel;
+    }
+
+    // Walk up the centre of the stair. Pause under the ceiling rosette,
+    // turn to the lake, then take a small step back towards the seat.
+    if(at(4.80))tap(w,kVK_ANSI_J,@"j");
+    if(at(5.58))key(w,kVK_ANSI_W,@"w",true);
+    if(at(11.06))key(w,kVK_ANSI_W,@"w",false);
+    drag(9.35,16.08,3.0969*ease(11.57,16.06),
+         1.168*ease(9.35,11.60)-1.65107*ease(12.30,16.08));
+    if(at(15.82))key(w,kVK_ANSI_S,@"s",true);
+    if(at(16.15))key(w,kVK_ANSI_S,@"s",false);
+    if(at(16.36)||at(18.98))tap(w,kVK_ANSI_F,@"f");
+
+    // Summer and autumn from the pavilion, winter in the grove. B returns
+    // to spring and runs the ordinary staggered opening sequence.
+    if(at(19.55))functionKey(w,kVK_F6,NSF6FunctionKey);
+    drag(19.32,25.63,.924*ease(19.32,23.30)+.193*ease(23.82,25.63),
+         -.24*ease(20.65,24.75));
+    if(at(23.45))functionKey(w,kVK_F7,NSF7FunctionKey);
+    if(at(23.52))key(w,kVK_ANSI_W,@"w",true);
+    if(at(24.24))key(w,kVK_ANSI_W,@"w",false);
+    if(at(27.08))tap(w,kVK_ANSI_2,@"2");
+    if(at(27.66))functionKey(w,kVK_F8,NSF8FunctionKey);
+    if(at(31.36))tap(w,kVK_ANSI_B,@"b");
+
+    // Only an offscreen test window may request relative input here. In a
+    // focused viewer GLFW would otherwise capture the user's desktop pointer.
+    if(at(39.90)&&!w.isVisible&&!w.isKeyWindow){
+        [view rightMouseDown:pointer(w,NSEventTypeRightMouseDown)];
+        cue.gust=true;
+    }
+    if(cue.gust){
+        int distance=int(std::lround(size.width*(.96*ease(39.95,41.56)-1.24*ease(41.60,43.54))));
+        if(distance!=cue.travel)sweep(view,distance-cue.travel);
+        cue.travel=distance;
+        if(at(43.62)){
+            [view rightMouseUp:pointer(w,NSEventTypeRightMouseUp)];
+            cue.gust=false;
+        }
+    }
+    if(t>=45.){[w performClose:nil];return;}
+    cue.previous=t;
+    later(1./120.,^{showcaseTick(w,cue);});
+}
+}
+void startWindowTest(bool showcase) {
     NSWindow* w=nil;
     for(NSWindow* win in NSApp.windows)if([win.title containsString:@"Peach Blossom Spring"]){w=win;break;}
     if(!w)throw std::runtime_error("No viewer window");
+    if(showcase){
+        // Have the tour ready on frame zero, then begin timing the rest of
+        // the input on the first main-queue tick after recorder warm-up.
+        functionKey(w,kVK_F4,NSF4FunctionKey);
+        dispatch_async(dispatch_get_main_queue(),^{
+            showcaseTick(w,{NSProcessInfo.processInfo.systemUptime});
+        });
+        return;
+    }
     later(.11,^{tap(w,11,@"b");});
     later(.39,^{tap(w,11,@"b");});
     later(.58,^{tap(w,22,@"6");tap(w,35,@"p");});
@@ -55,6 +156,10 @@ void startWindowTest() {
     later(5.7,^{[w.contentView rightMouseDown:pointer(w,NSEventTypeRightMouseDown)];});
     for(int i=0;i<129;++i)later(5.82+i/60.,^{sweep(w.contentView,14);});
     later(7.97,^{[w.contentView rightMouseUp:pointer(w,NSEventTypeRightMouseUp)];});
-    later(8.73,^{[w performClose:nil];});
+    later(8.20,^{[w miniaturize:nil];});
+    later(9.05,^{[w deminiaturize:nil];[w makeKeyAndOrderFront:nil];});
+    later(9.56,^{tap(w,kVK_ANSI_K,@"k");});
+    later(10.07,^{tap(w,kVK_ANSI_K,@"k");});
+    later(10.67,^{[w performClose:nil];});
 }
 }

@@ -33,6 +33,7 @@ HeightField::HeightField(TerrainConfig c):config_(c) {
     heights_.reserve(std::size_t(c.subdivisions+1)*(c.subdivisions+1));
     for(unsigned z=0;z<=c.subdivisions;++z) for(unsigned x=0;x<=c.subdivisions;++x) {
         const float px=c.size*(float(x)/c.subdivisions-0.5f), pz=c.size*(float(z)/c.subdivisions-0.5f);
+        if(c.heightFunction) { heights_.push_back(c.heightFunction(px,pz));continue; }
         float detail=0,a=c.amplitude,f=c.frequency;
         for(unsigned k=0;k<c.octaves;++k) { detail+=a*noise(px*f+17.3f,pz*f-8.1f,c.seed+k); a*=c.persistence; f*=2; }
         // Two elongated, gently bent ridges frame the central valley.
