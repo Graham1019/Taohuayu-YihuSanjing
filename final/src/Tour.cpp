@@ -15,9 +15,50 @@ void trailView(CameraPose& c,float t){
     c.look({pathX(z)*.82f,1.65f+.18f*std::sin(t),z},{pathX(z-4)*.72f,2.f,z-4},53);
 }
 }
+void circuit(CameraPose& camera,float fraction) {
+    float a=-6.283185307f*fraction;
+    float height=26.5f+1.7f*std::cos(a)+2.05f*std::sin(a);
+    camera.look({.05f+69.f*std::sin(a),height,69.f*std::cos(a)},{0,2.08f,0},23.27f);
+}
+void ascent(Controls& c,const Scene& scene,float t){
+    // The camera follows the real walk solver including every tread, clearance
+    // test and obstruction. G and manual travel use the same safety envelope.
+    if(c.mode!=Controls::Mode::Walk)c.stepOn(scene);
+    auto& cam=c.camera;
+    auto fade=[&](float a,float b){return smoothstep(a,b,t);};
+    constexpr vec2 q0=landing,q1{1.34f,5.83f},q2{4.16f,5.21f},q3{5.42f,4.51f},q4{5.86f,3.58f};
+    auto point=[&](float v){
+        if(v<=2.38f)return mix(q0,q1,v/2.38f);
+        if(v<=5.27f)return mix(q1,q2,(v-2.38f)/2.89f);
+        if(v<=6.71f)return mix(q2,q3,(v-5.27f)/1.44f);
+        if(v<=7.74f)return mix(q3,q4,(v-6.71f)/1.03f);
+        return mix(q4,hall,clamp((v-7.74f)/9.82f,0.f,1.f));
+    };
+    const float arc=clamp(1.32f*(t-.5f)-1.32f*max(0.f,t-6.31f)+1.15f*max(0.f,t-7.44f),0.f,17.56f);
+    vec2 wanted=point(t<23.f?arc:17.56f-clamp((t-23.f)*1.32f,0.f,16.94f));
+    vec2 pos(cam.eye.x,cam.eye.z);
+    vec2 p=scene.walk(pos,wanted-pos);
+    cam.eye.x=p.x;cam.eye.z=p.y;
+    float turn=fade(16.6f,22.91f);
+    cam.yaw=.57f+.62f*fade(.5f,3.5f)-1.8335f*fade(3.58f,7.46f)+3.141593f*turn
+            +1.49f*fade(30.18f,32.56f)+.41f*fade(32.4f,35.1f);
+    cam.pitch=.025f+.204f*fade(.7f,5.89f)+.185f*fade(6.f,9.f)-.193f*fade(11.6f,15.f)
+              +.496f*fade(15.1f,17.1f)-1.038f*fade(17.12f,21.8f)-.053f*fade(22.8f,25.f)
+              +.409f*fade(28.87f,32.61f);
+    cam.fov=62.f+9.f*fade(13.f,16.f)-9.f*fade(21.f,24.f);
+}
 void exercise(const std::string& scenario,double t,double dt,Controls& c,Clock& clock,Garden& garden,Display& ui,unsigned& change){
     if(scenario=="live")return;
     ui.clean=true;
+    if(garden.island){
+        if(scenario=="circuit"){
+            c.mode=Controls::Mode::Flight;
+            circuit(c.camera,float(t/36.));return;
+        }
+        if(scenario=="ascent"){
+            ascent(c,*garden.island,float(t));return;
+        }
+    }
     if(scenario=="wide"||scenario=="scale") c.camera=viewFor(7,garden,0,{});
     if(scenario=="scale"){
         unsigned n=t<2?24:t<5?64:t<8?128:t<11?256:t<14?512:t<17?1024:t<20?2048:24;

@@ -8,6 +8,7 @@ struct TerrainConfig {
     float innerRadius = 18, outerRadius = 35, uvWorldSize = 2;
     unsigned subdivisions = 256, octaves = 5;
     std::uint32_t seed = 20261109;
+    float (*heightFunction)(float,float) = nullptr;
     bool valley = false;  // Opt-in final project ridges; historical HW2 grid stays identical.
 };
 class HeightField {

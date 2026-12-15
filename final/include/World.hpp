@@ -2,6 +2,7 @@
 #include "Grove.hpp"
 #include "HeightField.h"
 #include <array>
+#include "Scene.hpp"
 
 namespace grove {
 constexpr unsigned forestSeed = 20261214;
@@ -32,6 +33,7 @@ struct Layout {
 struct Garden {
     std::array<TreeModel,prototypes> shapes;
     HeightField field;
+    std::unique_ptr<Scene> island;
     Layout layout;
     Mesh soil;
     std::vector<Inst> grass, rocks, litter, pines, hedges, herbs;

@@ -82,7 +82,7 @@ struct Session {
 
     Session(Options o,GLFWwindow* win,const fs::path& dir):
         opt(std::move(o)),window(win),garden(opt.trees),wind(4096),
-        renderer(dir,garden,opt.eco,opt.cache),overlay(dir){
+        renderer(dir,garden,opt.eco,opt.cache,opt.msaa),overlay(dir){
         autoRun=opt.hidden||opt.smoke||opt.tour||!opt.snapshots.empty()||!opt.record.empty()||!opt.capture.empty()||opt.scenario!="live";
         frame.pigment=opt.pigment;frame.transmission=opt.transmission;display.lighting=opt.light;
         display.clean=opt.clean;
@@ -129,6 +129,8 @@ struct Session {
         cursor(false);
         preset=id;
         controls.camera=viewFor(id,garden,float(clock.time),wind.userWind());
+        controls.mode=Controls::Mode::Flight;
+        if(garden.island&&id==1)controls.setOrbit();
         controls.clearPointer();event("camera "+std::to_string(id));
     }
     void startTour(){
@@ -170,6 +172,16 @@ struct Session {
         event("key "+std::to_string(code));
         if(code>=GLFW_KEY_0&&code<=GLFW_KEY_9)choose(code-GLFW_KEY_0);
         else if(code==GLFW_KEY_COMMA||code==GLFW_KEY_PERIOD)choose(code==GLFW_KEY_COMMA?10:11);
+        else if(code==GLFW_KEY_G&&garden.island){boundary();controls.stepOn(*garden.island);}
+        else if(code==GLFW_KEY_V&&garden.island){boundary();controls.mode=Controls::Mode::Flight;}
+        else if(code==GLFW_KEY_F&&garden.island){
+            vec3 p=controls.camera.eye;
+            if(distance(vec2(p.x,p.z),hall)<1.71f&&std::abs(p.y-deck)<2.4f){
+                boundary();
+                if(controls.mode==Controls::Mode::Rest)controls.mode=Controls::Mode::Walk;
+                else controls.rest(*garden.island);
+            }
+        }
         else if(code==GLFW_KEY_B){clock.start();controls.paused=false;event("bloom");}
         else if(code==GLFW_KEY_R)replay();
         else if(code==GLFW_KEY_SPACE){controls.paused=!controls.paused;boundary();}
@@ -296,6 +308,10 @@ struct Session {
     std::string inspection() {
         struct Shot { const char* label;int id; float bloom; int light;bool tint,pass; };
         static const Shot shots[]={
+            {"bell",21,30,0,true,true},{"ceiling",22,30,0,true,true},{"tea",23,30,0,true,true},
+            {"waterline",24,30,0,true,true},{"shallows",25,30,0,true,true},{"stairs",12,30,0,true,true},{"inside",13,30,0,true,true},{"eaves",14,30,0,true,true},
+            {"rear",15,30,0,true,true},{"elder",16,30,0,true,true},{"bay",17,30,0,true,true},
+            {"grove",18,30,0,true,true},{"landing",19,30,0,true,true},{"layout",20,30,0,true,true},
             {"entrance",1,30,0,true,true},{"tree",2,30,0,true,true},
             {"bud",1,-1,0,true,true},{"early",1,3.4f,0,true,true},{"wave",1,5.8f,0,true,true},
             {"flower",3,30,0,true,true},{"flower-back",8,30,0,true,true},{"flower-edge",10,30,0,true,true},
@@ -326,7 +342,7 @@ struct Session {
 #ifdef CG_MAC_INPUT_TEST
         startWindowTest();
 #endif
-        GLint samples=0;glGetIntegerv(GL_SAMPLES,&samples);
+        int samples=renderer.samples();
         Meter meter(opt,renderer,garden,std::chrono::duration<double>(Timer::now()-init).count(),samples);
         std::unique_ptr<Movie> movie;
         if(!opt.record.empty())movie=std::make_unique<Movie>(opt.record,frame.width,frame.height);
@@ -356,19 +372,21 @@ struct Session {
             else exercise(opt.scenario,elapsed,dt,controls,clock,garden,display,requested);
             resizeGrove();
             bool physical=!touring&&!opt.smoke&&opt.scenario=="live";
-            auto input=controls.step(dt,garden.field,physical?raw:dt);
+            auto input=controls.step(dt,garden.field,physical?raw:dt,garden.island.get());
             if(dollyPending){
                 if(distance(smokeBefore,controls.camera.eye)<.3f)throw std::runtime_error("Wheel did not dolly");
                 dollyPending=false;event("wheel displacement verified");
             }
             if(!controls.paused){
                 clock.advance(dt);
-                wind.update(dt,float(clock.time),float(clock.bloom),controls.camera.eye,input,garden.field,garden.layout.flowers);
+                wind.update(dt,float(clock.time),float(clock.bloom),controls.camera.eye,input,garden.field,garden.layout.flowers,garden.island.get());
             }
             if(touring&&tourTime>=92&&tourTime<101)
                 if(const auto* body=route.follow(controls.camera,garden,wind,float(clock.time)))tracePetal(elapsed,*body);
             frame.camera=controls.camera;frame.seconds=float(clock.time);frame.bloom=float(clock.bloom);
-            frame.hand=wind.userWind();frame.sun=keyLight(display.lighting,garden);
+            frame.hand=wind.userWind();frame.inspection=display.lighting;frame.sun=keyLight(display.lighting,garden);
+            frame.focus=controls.mode==Controls::Mode::Orbit?controls.orbitRadius:0;
+            frame.aperture=frame.focus>0?1.f:0.f;
             display.paused=controls.paused;display.initialHint=!touring&&elapsed<6&&!opt.open;
             display.frameMs=float(average*1000);
             meter.begin();
@@ -424,7 +442,7 @@ int run(int argc,char** argv){
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR,3);glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR,3);
     glfwWindowHint(GLFW_OPENGL_PROFILE,GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT,GL_TRUE);
-    glfwWindowHint(GLFW_SAMPLES,options.msaa);
+    glfwWindowHint(GLFW_SAMPLES,0); // Multisampling belongs to the HDR world, not the HUD.
     glfwWindowHint(GLFW_VISIBLE,GLFW_FALSE);
     std::unique_ptr<GLFWwindow,decltype(&glfwDestroyWindow)> window(glfwCreateWindow(960,540,title,nullptr,nullptr),glfwDestroyWindow);
     if(!window)throw std::runtime_error("OpenGL 3.3 Core is required. Check your graphics driver.");

@@ -7,17 +7,37 @@
     "sha256": "babcfe66c8a098b2fa279bc724a3a342f8124f77ce18941fbcc1bbb39823cded",
     "size": 4387
   },
+  "shaders/day.glsl": {
+    "sha256": "0cacbf9764a4e7c0dac4f67b20ed4bb5e55119b615e4efee79ad986e4530db80",
+    "size": 889
+  },
   "shaders/depth.frag": {
     "sha256": "43e4fd8568bad40cb5ed5682b1fde24baaa288e07b5740c2bddbc6b3ebb7f0a7",
     "size": 32
   },
+  "shaders/finish.frag": {
+    "sha256": "29bf775de6bdc1d862cc1bafb51b4f58f0d8032e31688a8d0b84eb995a7a8f83",
+    "size": 2994
+  },
   "shaders/garden.frag": {
-    "sha256": "acf72cbb70491d018652c1ea58d73f930b510d83a32bb5dad5d94a6eec7278d4",
-    "size": 7988
+    "sha256": "971746e692c2c806aa3cf48fa43be47cf1f1e38e5ef1bbc25b83ecdd318bd4eb",
+    "size": 15985
   },
   "shaders/garden.vert": {
-    "sha256": "c381123dd765c2b70deb691cd970dbcc2bbb349fa03eddeae9eb343104c52a1a",
-    "size": 3148
+    "sha256": "f94abb876d83c2173742bcf516bb6d94ddd7fdacb8f61235e74b379d28b4aa66",
+    "size": 5175
+  },
+  "shaders/lake.frag": {
+    "sha256": "935002b66fadee7066528858fcc75cfb88a4205fe82d1ecade4f95ab9ed8bd81",
+    "size": 3379
+  },
+  "shaders/lake.glsl": {
+    "sha256": "18eff93420ab969aa7650d2776acf180f42d0606bcc6fc22e6b420e17c48cf0b",
+    "size": 1899
+  },
+  "shaders/lake.vert": {
+    "sha256": "237f933c022b592e144bdd95bc7a9aed7588c04ceb94a3defdde69eb973ca847",
+    "size": 287
   },
   "shaders/overlay.frag": {
     "sha256": "5d4bee8ab661b695d6cea67a9d1f7a3f12616887dee2a60d0497593c07dca43f",
@@ -27,9 +47,13 @@
     "sha256": "a757f828e067ea8260b30a751b2b93cff18c5d28d9af44c33f2565b497944b6d",
     "size": 223
   },
+  "shaders/screen.vert": {
+    "sha256": "59beef5dde9b90a1c59e32299c4ff127aefcab3f128addd0aabf55221eae7d3e",
+    "size": 140
+  },
   "shaders/sky.frag": {
-    "sha256": "046dc0182d9c674f593c24879ff9332ba8bb36ff3c32a846c3a1cf435497c8d9",
-    "size": 478
+    "sha256": "751068968064f31fd7e8b966171f46026ca61ef03d44cd921fe9f71f004797a6",
+    "size": 1883
   },
   "shaders/sky.vert": {
     "sha256": "5e34878ce95f17e86251009e9510485e26434442970cb3676fb6105d05b34645",
@@ -38,6 +62,10 @@
   "shaders/stone.glsl": {
     "sha256": "c6fbab503b8320b308b20e1ae0892159471d0cf33991754ff2921471229aa74c",
     "size": 4162
+  },
+  "shaders/veil.frag": {
+    "sha256": "db1f238377ef3e9cfa8216cb0809b951e6c80691425d189c52881eaaa16633d6",
+    "size": 451
   },
   "shaders/wind.glsl": {
     "sha256": "7f5e0d6a2ab7e7d584d12d007e308a0784b3b30d2de990476351582d81d74f3b",

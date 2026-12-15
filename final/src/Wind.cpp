@@ -1,5 +1,7 @@
 #include "Wind.hpp"
 #include "HeightField.h"
+#include "Lake.hpp"
+#include "Scene.hpp"
 
 #include <algorithm>
 #include <array>
@@ -59,6 +61,8 @@ struct Body {
     std::uint64_t id;
     V centreWorld, velocity, omega;
     float phase, spin, massFactor, scale, lifetime, grounded=-1, age=0;
+    float floating=-1,strandHeight=0;
+    bool stranded=false;
 };
 
 // Both wind and rendering use the HW2 heightfield's h00--h11 diagonal.
@@ -158,6 +162,270 @@ bool advance(Body& p, const HeightField& field, const std::vector<V>& vertices, 
     return true;
 }
 
+// An impact is recorded once, when a body changes from Air to Lake. The
+// visible ring list is independently bounded. Nearby rings have priority over
+// very distant ones; new faraway petals cannot flicker out a fresh near ring.
+using XZ=glm::vec2;
+XZ horizontal(V p) { return {p.x,p.z}; }
+struct Impulses {
+    std::vector<glm::vec4> rings;
+    std::vector<Splash> frame;
+    XZ pending{};
+    float quiet=0;
+    std::uint64_t hero=0, serial=0;
+    bool touchPending=false;
+
+    explicit Impulses(std::size_t n) {
+        rings.reserve(maxRipples);
+        frame.reserve(n+1);
+    }
+    void reset() {
+        rings.clear(); frame.clear(); quiet=0; touchPending=false; hero=0;
+    }
+    void age() {
+        quiet=std::max(0.f,quiet-h);
+        for(auto& r:rings) r.z+=h;
+        rings.erase(std::remove_if(rings.begin(),rings.end(),[](glm::vec4 r) {
+            return r.z>=ringSeconds;
+        }),rings.end());
+    }
+    void add(XZ p, XZ eye, float power) {
+        glm::vec4 added(p,0,power);
+        if(rings.size()<maxRipples) { rings.push_back(added); return; }
+        // A tracked petal (0.16) is protected for its full lifetime.
+        auto priority=[&](glm::vec4 r) {
+            if(r.w==.16f) return 1.e8f;
+            XZ delta=XZ(r)-eye;
+            float ageBias=1.f-glm::smoothstep(.56f,ringSeconds,r.z);
+            return r.w>.16f ? 1.f+ageBias : ageBias/(1.f+glm::dot(delta,delta));
+        };
+        auto retire=std::min_element(rings.begin(),rings.end(),[&](auto a,auto b) {
+            return priority(a)<priority(b);
+        });
+        if(power>=.16f || priority(added)>priority(*retire)*(retire->z<.45f?7.f:1.08f))
+            *retire=added;
+    }
+    void splash(const Body& body,V eye,float t,float y) {
+        V p(body.centreWorld.x,y,body.centreWorld.z);
+        frame.push_back({body.id,t,p,++serial});
+        float force=std::min(1.f,.42f*std::abs(body.velocity.y)+.35f*body.scale);
+        add(horizontal(p),horizontal(eye),body.id==hero?.16f:.066f+.044f*force);
+    }
+    bool tap(XZ point,std::vector<Body>& live) {
+        if(quiet>0 || touchPending || !std::isfinite(glm::dot(point,point)))return false;
+        quiet=.24f;
+        pending=point; touchPending=true;
+        add(point,point,.23f);
+        // A touch pushes nearby floating petals outward. The flow then
+        // damps the additional speed naturally; grounded ones stay put.
+        for(auto& p:live) if(p.floating>=0) {
+            V out=p.centreWorld-V(point.x,p.centreWorld.y,point.y);
+            float r=glm::length(out);
+            if(r<1.2f) p.velocity+=unit(out,V(1,0,0))*(.44f*(1-glm::smoothstep(0.f,1.2f,r)));
+        }
+        return true;
+    }
+    void begin(float t,V hand) {
+        frame.clear();
+        if(touchPending) {
+            frame.push_back({0,t,{pending.x,lakeHeight(pending,t,hand),pending.y},++serial});
+            touchPending=false;
+        }
+    }
+};
+
+// Height offset required to keep both displayed petal meshes tangent to
+// the local water plane. The contact patch is only about five cm wide.
+float tangentOffset(const std::vector<V>& vertices,float scale,Q q,V n) {
+    V local=glm::conjugate(q)*n;
+    float extent=0;
+    for(auto v:vertices) extent=std::max(extent,-glm::dot(v,local));
+    return extent*scale/n.y;
+}
+V faceNormal(V wave) { return glm::normalize(V(-wave.y,1,-wave.z)); }
+Q approach(Q q,V n,float rate) {
+    V from=q*up;
+    if(glm::dot(from,n)<0) n=-n;
+    Q align=glm::normalize(Q(1.f+glm::dot(from,n),glm::cross(from,n)));
+    return glm::normalize(glm::slerp(q,align*q,1.f-std::exp(-rate*h)));
+}
+// Only the pavilion has a walkable, roofed lower storey. Elsewhere an
+// overhead triangle is a solid boulder, even on an abrupt sideways hit.
+float contactSurface(const Scene& scene,float x,float z,float ceiling) {
+    XZ radial=XZ(x,z)-hall;
+    return scene.surface(x,z,glm::dot(radial,radial)<25.f?ceiling:1.e5f);
+}
+V islandNormal(const Scene& scene,V p) {
+    constexpr float eps=.012f;
+    auto level=[&](float x,float z) {
+        float s=contactSurface(scene,p.x+x,p.z+z,p.y+.095f);
+        return glm::clamp(s,p.y-.055f,p.y+.055f);
+    };
+    return glm::normalize(V(level(-eps,0)-level(eps,0),2*eps,level(0,-eps)-level(0,eps)));
+}
+// Check both real petal meshes against terrace, steps, banks and soil at
+// initial contact and final rest. A narrower set suffices during a slide.
+float islandSupport(const Scene& scene,const std::vector<V>& vertices,
+                    const Body& p,Q q,bool precise) {
+    float floor=-1.e5f;
+    auto stride=precise ? 1u : 7u;
+    float bound=p.centreWorld.y+.095f*p.scale;
+    for(std::size_t i=0;i<vertices.size();i+=stride) {
+        V offset=q*(vertices[i]*p.pose.posScale.w);
+        auto y=contactSurface(scene,p.centreWorld.x+offset.x,p.centreWorld.z+offset.z,bound);
+        if(y<=bound) floor=std::max(floor,y-offset.y);
+    }
+    return floor<-1.e4f ? p.centreWorld.y : floor+.00045f;
+}
+
+void touchDown(Body& p,float t,float level,float supported,Impulses& impulses,V eye,WindStats& counts) {
+    // Can be called from direct flight or a short slip off the edge of a
+    // wet stone. After beaching, a body never returns to this transition.
+    p.floating=0;
+    p.grounded=-1;
+    ++counts.splashes;
+    impulses.splash(p,eye,t,level);
+    p.centreWorld.y=supported;
+    p.velocity=limit(V(p.velocity.x,0,p.velocity.z)*.12f,.54f);
+    p.lifetime+=4.5f;
+}
+void strand(Body& p,WindStats& counts) {
+    ++counts.beached;
+    p.velocity=V(0);
+    p.lifetime=std::min(4.85f,std::max(1.4f,p.lifetime-p.floating));
+    p.scale=p.pose.posScale.w;
+    p.grounded=0;
+    p.floating=-1;
+    p.stranded=true;
+    // Keep the last wet position instead of reprojecting the petal onto
+    // the top of a cliff just because one vertex overhangs that triangle.
+    p.strandHeight=p.centreWorld.y;
+}
+
+float rideHeight(const Body& p,Q q,const std::vector<V>& vertices,V n,float seconds) {
+    float weight=glm::smoothstep(.08f,.30f,seconds);
+    float ride=(glm::dot(q*up,n)>0.f?.0035f:.0052f)*p.pose.posScale.w;
+    if(weight<1) ride=glm::mix(tangentOffset(vertices,p.pose.posScale.w,q,n),ride,weight);
+    return ride;
+}
+// Rigid impact followed by drag in a weak surface current. Once stranded,
+// a body cannot repeatedly leave and re-enter the lake as wave crests pass.
+void drift(Body& p,Q& q,const Scene& scene,const std::vector<V>& vertices,
+           V hand,float t,WindStats& counts) {
+    V here=p.centreWorld;
+    float sw=std::sin(.47f*t+.63f*here.x+.38f*here.z+p.phase);
+    V current(.033f+.034f*sw,0,-.045f+.043f*std::cos(.35f*t-.33f*here.x+.31f*here.z));
+    current+=.044f*hand;
+    p.velocity=glm::mix(current,p.velocity,std::exp(-4.2f*h));
+    V next=here+h*p.velocity;
+    V wave=lakeWave(horizontal(next),t,hand);
+    V n=faceNormal(wave);
+    // Test the centre, the leading edge and the four principal extremities
+    // of the flexible blade. At capped surface speeds a tick moves < 1 cm.
+    const float span=p.pose.posScale.w;
+    V tip=unit(p.velocity,V(0))*(.025f*span);
+    V u=q*V(.026f*span,0,0),v=q*V(0,0,.022f*span);
+    for(V offset:{V(0),tip,u,-u,v,-v}) {
+        if(scene.surface(next.x+offset.x,next.z+offset.z)>=wave.x-.0008f) {
+            strand(p,counts);
+            return;
+        }
+    }
+    float turn=(.095f*p.spin+.14f*sw)*h;
+    q=approach(glm::angleAxis(turn,n)*q,n,18.f);
+    next.y=wave.x+rideHeight(p,q,vertices,n,p.floating);
+    p.centreWorld=next;
+}
+
+bool islandAdvance(Body& p,const Scene& scene,const std::vector<V>& vertices,
+                   V hand,float t,V eye,Impulses& impulses,WindStats& counts) {
+    constexpr float slide=.36f,fade=1.4f;
+    p.age+=h;
+    Q q=quat(p.pose.rotation);
+    if(p.floating>=0) {
+        p.floating+=h;
+        if(p.floating>=p.lifetime) return false;
+        if(p.floating>p.lifetime-fade)
+            p.pose.posScale.w=p.scale*glm::smoothstep(0.f,fade,p.lifetime-p.floating);
+        drift(p,q,scene,vertices,hand,t,counts);
+    } else if(p.grounded>=0) {
+        p.grounded+=h;
+        if(p.grounded>=p.lifetime) return false;
+        if(p.stranded) {
+            if(p.grounded>p.lifetime-fade)
+                p.pose.posScale.w=p.scale*glm::smoothstep(0.f,fade,p.lifetime-p.grounded);
+            V wave=lakeWave(horizontal(p.centreWorld),t,hand);
+            V n=faceNormal(wave);
+            q=approach(q,n,18.f);
+            p.centreWorld.y=std::max(p.strandHeight*.25f,
+                wave.x+rideHeight(p,q,vertices,n,p.grounded));
+        } else if(p.grounded<slide) {
+            V n=islandNormal(scene,p.centreWorld);
+            p.velocity=limit(p.velocity-glm::dot(p.velocity,n)*n,2.3f)*std::exp(-12.f*h);
+            V before=p.centreWorld;
+            p.centreWorld+=h*p.velocity;
+            q=approach(q,n,21.f);
+            float floor=islandSupport(scene,vertices,p,q,p.grounded+h>=slide);
+            // Do not glide up a steep discontinuity or fall into a lower
+            // storey. A petal carried to the lip comes to rest on the rim.
+            if(std::abs(floor-before.y)>.045f||
+               contactSurface(scene,p.centreWorld.x,p.centreWorld.z,before.y+.095f*p.scale)>before.y+.095f*p.scale) {
+                p.velocity=V(0);p.centreWorld=before;
+                floor=islandSupport(scene,vertices,p,q,true);
+            }
+            p.centreWorld.y=floor;
+            if(floor<.018f+.045f*p.scale) {
+                V wave=lakeWave(horizontal(p.centreWorld),t,hand);
+                float water=wave.x+tangentOffset(vertices,p.scale,q,faceNormal(wave));
+                float level=scene.surface(p.centreWorld.x,p.centreWorld.z);
+                if(level<wave.x && water>floor)
+                    touchDown(p,t,wave.x,water,impulses,eye,counts);
+            }
+        } else if(p.grounded>p.lifetime-fade) {
+            p.pose.posScale.w=p.scale*glm::smoothstep(0.f,fade,p.lifetime-p.grounded);
+            float floor=islandSupport(scene,vertices,p,q,false);
+            p.centreWorld.y=std::max(floor,p.centreWorld.y-.0035f);
+        } else return true;
+    } else {
+        V before=p.centreWorld;
+        fly(p,q,worldWind(p.centreWorld,t,hand),t);
+        V at=p.centreWorld;
+        if(p.age>24.f || !std::isfinite(glm::dot(at,at))) return false;
+        float y=contactSurface(scene,at.x,at.z,before.y+.095f*p.scale);
+        // A side wall may rise much more than the petal's span in one
+        // horizontal substep. Keep the last valid XZ instead of lifting the
+        // petal to the top or letting it fall through the solid.
+        if(y>before.y+.095f*p.scale) {
+            p.velocity.x=p.velocity.z=0;
+            p.centreWorld.x=at.x=before.x;
+            p.centreWorld.z=at.z=before.z;
+            y=contactSurface(scene,at.x,at.z,before.y+.095f*p.scale);
+        }
+        bool close=at.y<y+.08f*p.scale;
+        bool shallows=at.y<.018f+.045f*p.scale;
+        if(close || shallows) {
+            float hard=close ? islandSupport(scene,vertices,p,q,true) : -1.e5f;
+            float water=-1.e5f;
+            V wave{};
+            if(shallows) {
+                wave=lakeWave(horizontal(at),t,hand);
+                if(y<wave.x) water=wave.x+tangentOffset(vertices,p.scale,q,faceNormal(wave));
+            }
+            if(water>hard && at.y<=water) {
+                // Keep the exact first-entry event even if all eight visible
+                // wave slots already carry stronger or more relevant packets.
+                touchDown(p,t,wave.x,water,impulses,eye,counts);
+            } else if(at.y<=hard) {
+                p.grounded=0;
+                p.centreWorld.y=hard;
+            }
+        }
+    }
+    p.pose.rotation=components(q);
+    p.pose.posScale=glm::vec4(p.centreWorld-q*(centre*p.pose.posScale.w),p.pose.posScale.w);
+    return true;
+}
+
 using CellKey=std::uint64_t;
 CellKey key(int x, int z) {
     return (CellKey(std::uint32_t(x))<<32) | std::uint32_t(z);
@@ -208,6 +476,7 @@ struct Wind::Impl {
     std::vector<Region> regions;
     std::vector<Candidate> nearSites;
     std::uint64_t epoch=0;
+    Impulses waves;
     WindStats counts;
     Release last;
     V hand{}, previousHand{}, forward{0,0,-1};
@@ -218,7 +487,7 @@ struct Wind::Impl {
     bool held=false;
     Random events{0x51d73493u}, detail{0xa15d32b7u}, motion{0xd5ce3a7bu};
 
-    explicit Impl(std::size_t capacity):maxBodies(capacity) {
+    explicit Impl(std::size_t capacity):maxBodies(capacity),waves(capacity) {
         live.reserve(capacity); draw.reserve(capacity); frame.reserve(std::min<std::size_t>(capacity,72));
         regions.reserve(169);
         // Either LOD can be used when the eye approaches a resting particle.
@@ -230,7 +499,7 @@ struct Wind::Impl {
         ++epoch;
         grid.clear(); regions.clear(); nearSites.clear();
         live.clear(); draw.clear(); frame.clear();
-        counts={}; last={}; forward=V(0,0,-1); clearGesture();
+        waves.reset(); counts={}; last={}; forward=V(0,0,-1); clearGesture();
         events={0x51d73493u}; detail={0xa15d32b7u}; motion={0xd5ce3a7bu};
         next=events.exponential(); nextNear=detail.exponential();
         flowerCount=flowers.size();
@@ -394,8 +663,9 @@ struct Wind::Impl {
     }
 
     void tick(double dt,float time,float bloomTime,V eye,const WindInput& input,
-              const HeightField& ground,std::vector<Inst>& flowers) {
+              const HeightField& ground,std::vector<Inst>& flowers,const Scene* scene) {
         frame.clear();
+        waves.begin(time,hand);
         if(flowers.size()!=flowerCount) reset(flowers);
         if(!(dt>0) || !std::isfinite(time) || !std::isfinite(bloomTime)) return;
         if(dt>.25) { clearGesture(); return; }
@@ -405,7 +675,16 @@ struct Wind::Impl {
             held=input.active;
             pending=V(0); samples=cursor=0;
         }
-        double total=bloomTime<0 ? 0 : nearby(eye);
+        V emissionEye=eye;
+        // At the distant island portrait the old eye-radius cull would
+        // suppress the entire grove. Project the sampling centre along the
+        // viewing direction only for observers looking towards the island.
+        if(scene && glm::length(horizontal(eye))>23.f) {
+            float ahead=-glm::dot(horizontal(eye),horizontal(forward));
+            if(ahead>7.f && glm::length(horizontal(eye+ahead*forward))<22.f)
+                emissionEye+=(ahead-7.f)*forward;
+        }
+        double total=bloomTime<0 ? 0 : nearby(emissionEye);
         double remaining=std::min(dt,.1);
         while(remaining>1.e-10) {
             double slice=std::min(step-backlog,remaining);
@@ -416,18 +695,24 @@ struct Wind::Impl {
             backlog=0;
             filter();
             float t=time-float(remaining);
+            waves.age();
             for(std::size_t i=0;i<live.size();) {
-                if(advance(live[i],ground,vertices[unsigned(live[i].pose.misc.w)],hand,t)) { ++i; continue; }
+                auto& surface=vertices[unsigned(live[i].pose.misc.w)];
+                bool keep=scene? islandAdvance(live[i],*scene,surface,hand,t,eye,waves,counts)
+                               : advance(live[i],ground,surface,hand,t);
+                if(keep) { ++i; continue; }
                 live[i]=live.back(); live.pop_back(); ++counts.recycled;
             }
-            emit(flowers,eye,view,t,bloomTime-float(remaining),hand,total);
+            emit(flowers,emissionEye,view,t,bloomTime-float(remaining),hand,total);
         }
-        draw.clear(); counts.grounded=0;
+        draw.clear(); counts.grounded=counts.floating=0;
+        counts.ripples=waves.rings.size();
         for(const auto& p:live) {
             draw.push_back(p.pose);
             if(p.grounded>=0) ++counts.grounded;
+            if(p.floating>=0) ++counts.floating;
         }
-        counts.flying=live.size()-counts.grounded;
+        counts.flying=live.size()-counts.grounded-counts.floating;
     }
 };
 
@@ -438,8 +723,20 @@ Wind& Wind::operator=(Wind&&) noexcept=default;
 void Wind::reset(std::vector<Inst>& flowers) { impl->reset(flowers); }
 void Wind::clearGesture() { impl->clearGesture(); }
 void Wind::update(double dt,float time,float bloomTime,V eye,const WindInput& input,
-                  const HeightField& ground,std::vector<Inst>& flowers) {
-    impl->tick(dt,time,bloomTime,eye,input,ground,flowers);
+                  const HeightField& ground,std::vector<Inst>& flowers,const Scene* scene) {
+    impl->tick(dt,time,bloomTime,eye,input,ground,flowers,scene);
+}
+bool Wind::touch(glm::vec2 xz) {
+    if(!impl->waves.tap(xz,impl->live)) return false;
+    impl->counts.ripples=impl->waves.rings.size();
+    return true;
+}
+void Wind::highlight(std::uint64_t id) { impl->waves.hero=id; }
+const std::vector<glm::vec4>& Wind::ripples()const { return impl->waves.rings; }
+const std::vector<Splash>& Wind::frameSplashes()const { return impl->waves.frame; }
+float Wind::floatingAge(std::uint64_t id)const {
+    for(const auto& p:impl->live) if(p.id==id) return p.floating;
+    return -1;
 }
 V Wind::userWind() const { return impl->hand; }
 const std::vector<Inst>& Wind::particles() const { return impl->draw; }

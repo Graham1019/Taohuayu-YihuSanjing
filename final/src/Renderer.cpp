@@ -1,5 +1,9 @@
 #include "Renderer.hpp"
 #include "Shader.h"
+#include "Arbor.hpp"
+#include "Environment.hpp"
+#include "Lake.hpp"
+#include <chrono>
 #include <stb_image.h>
 #include <glm/gtc/matrix_transform.hpp>
 #include <algorithm>
@@ -12,6 +16,8 @@ namespace grove {
 namespace {
 using namespace glm;
 using Path=std::filesystem::path;
+#include "GardenTargets.inl"
+#include "Shelter.inl"
 struct Frustum {
     std::array<vec4,6> planes;
     explicit Frustum(mat4 vp){
@@ -63,7 +69,7 @@ struct Batch {
         }
         glBindVertexArray(0);
     }
-    void draw(Work& w,const Inst* items,std::size_t count)const{
+    void draw(DrawStats& w,const Inst* items,std::size_t count)const{
         if(!count)return;
         glBindVertexArray(vao);
         if(items){
@@ -74,7 +80,7 @@ struct Batch {
         glDrawElementsInstanced(GL_TRIANGLES,indexCount,GL_UNSIGNED_INT,nullptr,GLsizei(count));
         w.draws++; w.triangles+=std::uint64_t(indexCount/3)*count;
     }
-    void draw(Work& w,const std::vector<Inst>& data)const{draw(w,data.data(),data.size());}
+    void draw(DrawStats& w,const std::vector<Inst>& data)const{draw(w,data.data(),data.size());}
 };
 
 // A block is invalidated on changes in culling, scale, replay or wind eligibility.
@@ -91,7 +97,7 @@ struct FarBlock {
         dirty=visible!=saved||current!=epoch;
         saved=visible;epoch=current;
     }
-    void submit(Work& work,const Layout& l,unsigned first,bool flower,std::vector<Inst>& scratch) {
+    void submit(DrawStats& work,const Layout& l,unsigned first,bool flower,std::vector<Inst>& scratch) {
         if(!visible)return;
         auto& count=flower?numFlowers:numLeaves;
         const auto& data=flower?l.flowers:l.leaves;
@@ -125,11 +131,15 @@ GLuint texture(const Path& p){
 float dist2(vec3 a,vec3 b){auto d=a-b;return dot(d,d);}
 }
 struct Renderer::Impl {
-    Shader surface,depth,sky;
+    Shader surface,depth,sky,water,glow,finish;
+    Target hdr,scene,mirror,veil;
+    LakeGrid lake;
+    int msaa;
+    Batch arbor[plantKinds],architecture,cliffs;
     Batch wood[prototypes][3],blossom[3],blade[3],grass[2],rocks,litter,soil,stone,petal[5][2],pines,hedges,herbs;
     std::vector<Inst> trees[prototypes][3],flowers[3],leaves[3],tufts[2],stones,petals,hills,brush,beds;
     std::vector<Inst> detached[5][2];
-    std::vector<std::unique_ptr<FarBlock>> cache[2];
+    std::vector<std::unique_ptr<FarBlock>> cache[3];
     std::vector<Inst> scratch;
     void setupBlocks(const Garden& g){
         for(auto& list:cache){
@@ -141,14 +151,23 @@ struct Renderer::Impl {
             }
         }
     }
-    GLuint maps[4]{},shadow=0,fbo=0,empty=0;
+    GLuint maps[4]{},shelter=0,shadow=0,fbo=0,empty=0;
     int size;
     bool eco,reuse;
-    Impl(const Path& folder,const Garden& g,bool economical,bool cacheEnabled):
+    Impl(const Path& folder,const Garden& g,bool economical,bool cacheEnabled,int samples):
         surface(folder/"shaders/garden.vert",folder/"shaders/garden.frag"),
         depth(folder/"shaders/garden.vert",folder/"shaders/depth.frag"),
         sky(folder/"shaders/sky.vert",folder/"shaders/sky.frag"),
+        water(folder/"shaders/lake.vert",folder/"shaders/lake.frag"),
+        glow(folder/"shaders/screen.vert",folder/"shaders/veil.frag"),
+        finish(folder/"shaders/screen.vert",folder/"shaders/finish.frag"),msaa(samples),
         size(economical?1536:3072),eco(economical),reuse(cacheEnabled) {
+        GLint limit=0;glGetIntegerv(GL_MAX_SAMPLES,&limit);
+        msaa=std::min(int(limit),samples);
+        lake.build(eco);
+        water.use();water.setInt("behind",5);water.setInt("zBuffer",6);water.setInt("mirror",7);water.setInt("shadowMap",4);
+        glow.use();glow.setInt("hdr",5);
+        finish.use();finish.setInt("hdr",5);finish.setInt("zBuffer",6);finish.setInt("veil",7);
         for(int i=0;i<3;++i){
             for(unsigned j=0;j<prototypes;++j)wood[j][i].load(g.shapes[j].wood[i]);
             blossom[i].load(makeFlower(i));blade[i].load(makeLeaf(i));
@@ -159,9 +178,12 @@ struct Renderer::Impl {
         for(int part=0;part<5;++part)for(int lod=0;lod<2;++lod)
             petal[part][lod].load(makePetal(lod,part));
         soil.load(g.soil);stone.load(makeStone(folder));
+        for(int i=0;i<plantKinds;i++)arbor[i].load(makeArbor(i));
+        if(g.island){architecture.load(g.island->pavilion);cliffs.load(g.island->granite);}
         setupBlocks(g);
         glGenVertexArrays(1,&empty);
         glActiveTexture(GL_TEXTURE0);
+        glGenTextures(1,&shelter);bakeShelter(shelter,g.island.get());
         maps[0]=texture(folder/"textures/sky/sky_panorama.jpg");
         for(int i=1;i<4;++i)maps[i]=texture(folder/"textures/grass"/("grass_0"+std::to_string(i)+".jpg"));
         glGenFramebuffers(1,&fbo);
@@ -179,7 +201,7 @@ struct Renderer::Impl {
         if(glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE)
             throw std::runtime_error("Shadow target incomplete");
         glBindFramebuffer(GL_FRAMEBUFFER,0);
-        surface.use();surface.setInt("shadowMap",4);
+        surface.use();surface.setInt("shadowMap",4);surface.setInt("shelter",8);
         surface.setInt("meadow",1);surface.setInt("moss",2);surface.setInt("dust",3);
         surface.setFloat("shadowTexel",1.f/size);
         sky.use();sky.setInt("panorama",0);
@@ -187,10 +209,10 @@ struct Renderer::Impl {
         glEnable(GL_MULTISAMPLE);
     }
     ~Impl(){
-        glDeleteVertexArrays(1,&empty);glDeleteTextures(4,maps);glDeleteTextures(1,&shadow);
+        glDeleteVertexArrays(1,&empty);glDeleteTextures(4,maps);glDeleteTextures(1,&shelter);glDeleteTextures(1,&shadow);
         glDeleteFramebuffers(1,&fbo);
     }
-    void pass(const Frame& f,const Garden& g,const Wind& wind,const mat4& vp,Work& w,bool casting) {
+    void pass(const Frame& f,const Garden& g,const Wind& wind,const mat4& vp,DrawStats& w,bool casting,bool mirrored) {
         auto& s=casting?depth:surface;
         auto& layout=g.layout;
         s.use();s.setMat4("vp",vp);s.setFloat("seconds",f.seconds);s.setFloat("bloomClock",f.bloom);s.setVec3("hand",f.hand);
@@ -200,7 +222,7 @@ struct Renderer::Impl {
         for(auto& set:leaves)set.clear();
         // Cull crowns once. When a tree overlaps a threshold, each attachment
         // picks its own detail level so the whole crown cannot pop at once.
-        const float closeCut=eco?1.16f:1.92f, mid=eco?8.5f:14.f;
+        const float closeCut=mirrored?.82f:eco?1.16f:1.92f, mid=mirrored?8.f:eco?8.5f:14.f;
         auto addRange=[&](const std::vector<Inst>& src,unsigned first,unsigned count,std::vector<Inst>* bins,float distance,float radius){
             if(distance>mid+radius){
                 bins[2].insert(bins[2].end(),src.begin()+first,src.begin()+first+count);
@@ -217,7 +239,7 @@ struct Renderer::Impl {
                 bins[lod].push_back(inst);
             }
         };
-        auto& blocks=cache[casting?1:0];
+        auto& blocks=cache[casting?1:mirrored?2:0];
         for(auto& block:blocks)block->visible=0;
         for(unsigned id=0;id<layout.trees.size();++id) {
             const auto& tree=layout.trees[id];
@@ -228,7 +250,7 @@ struct Renderer::Impl {
             trees[tree.model][lod].push_back(tree.pose);
             vec3 delta=tree.center-f.camera.eye;
             float safe=25.1f+tree.radius;
-            if(delta.x*delta.x+delta.z*delta.z>safe*safe) {
+            if(!g.island&&delta.x*delta.x+delta.z*delta.z>safe*safe) {
                 blocks[id/blockSize]->visible|=1ull<<(id%blockSize);
                 continue;
             }
@@ -237,7 +259,23 @@ struct Renderer::Impl {
         }
         s.setInt("mode",0);
         const Inst identity=instance();
-        if(!casting)soil.draw(w,&identity,1);
+        if(!casting||g.island)soil.draw(w,&identity,1);
+        if(g.island){
+            if(frustum.intersects({2.f,4.7f,-1.f},7.8f))architecture.draw(w,&identity,1);
+            cliffs.draw(w,&identity,1);
+            constexpr float bounds[]{10.f,6.f,6.f,1.95f,1.64f,1.1f,1.35f,.63f,2.18f,1.36f};
+            for(int j=0;j<plantKinds;++j){
+                if(j==7&&f.season.y<.001f)continue;
+                if(j==6&&f.season.w>.998f)continue;
+                scratch.clear();
+                for(auto& a:g.island->plants[j]){
+                    float r=bounds[j]*a.posScale.w;
+                    if(!frustum.intersects(vec3(a.posScale)+vec3(0,.29f*r,0),r))continue;
+                    scratch.push_back(a);
+                }
+                arbor[j].draw(w,scratch);
+            }
+        }
         if(frustum.intersects(vec3(layout.stone.posScale)+vec3(0,1.5f,0),2.f))stone.draw(w,&layout.stone,1);
         s.setInt("mode",1);
         for(unsigned i=0;i<prototypes;++i)for(int j=0;j<3;++j)wood[i][j].draw(w,trees[i][j]);
@@ -270,15 +308,15 @@ struct Renderer::Impl {
         }
         for(int part=0;part<5;++part)for(int lod=0;lod<2;++lod)
             petal[part][lod].draw(w,detached[part][lod]);
-        if(!casting) {
+        if(!casting||g.island) {
             for(auto& x:tufts)x.clear();
             stones.clear();petals.clear();hills.clear();brush.clear();beds.clear();
             for(auto& a:g.pines)if(frustum.intersects(vec3(a.posScale),a.posScale.w*1.1f))hills.push_back(a);
             for(auto& a:g.hedges)if(frustum.intersects(vec3(a.posScale),a.posScale.w*1.4f))brush.push_back(a);
-            for(auto& a:g.herbs)if(dist2(vec3(a.posScale),f.camera.eye)<185.f&&frustum.intersects(vec3(a.posScale),.43f))beds.push_back(a);
+            for(auto& a:g.herbs)if((g.island||dist2(vec3(a.posScale),f.camera.eye)<185.f)&&frustum.intersects(vec3(a.posScale),.43f))beds.push_back(a);
             for(auto& a:g.grass){
                 vec3 p(a.posScale);float d=dist2(p,f.camera.eye);
-                if(d>(eco?100.f:289.f)||!frustum.intersects(p,.38f))continue;
+                if((!g.island&&d>(eco?100.f:289.f))||!frustum.intersects(p,.38f))continue;
                 tufts[d<(eco?14.f:48.f)?0:1].push_back(a);
             }
             for(auto& a:g.rocks)if(frustum.intersects(vec3(a.posScale),a.posScale.w))stones.push_back(a);
@@ -301,53 +339,139 @@ struct Renderer::Impl {
             }
         }
     }
+    void prepareTargets(const Frame& f,bool island){
+        hdr.init(f.width,f.height,msaa,false);
+        scene.init(f.width,f.height,0,true);
+        if(!eco)veil.init(std::max(1,f.width/4),std::max(1,f.height/4),0,true,false);
+        if(island)mirror.init(std::max(1,eco?f.width/3:f.width*2/3),std::max(1,eco?f.height/3:f.height*2/3),0,true);
+    }
+    void drawWorld(const Frame& f,const Garden& g,const Wind& wind,const mat4& view,const mat4& light,
+                   const Daylight& day,DrawStats& w,bool mirrored){
+        glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+        surface.use();
+        surface.setVec3("eye",f.camera.eye);surface.setMat4("sunlight",light);
+        surface.setBool("pigment",f.pigment);surface.setBool("transmission",f.transmission);
+        environment(surface,f,day,bool(g.island));
+        if(mirrored){glFrontFace(GL_CW);glEnable(GL_CLIP_DISTANCE0);}
+        pass(f,g,wind,view,w,false,mirrored);
+        if(mirrored){glFrontFace(GL_CCW);glDisable(GL_CLIP_DISTANCE0);}
+        sky.use();sky.setMat4("inverseVP",inverse(view));sky.setVec3("eye",f.camera.eye);
+        environment(sky,f,day,bool(g.island));
+        glBindVertexArray(empty);glDrawArrays(GL_TRIANGLES,0,3);w.draws++;w.triangles++;
+    }
+    void drawLake(const Frame& f,const Wind& wind,const Daylight& day,const mat4& view,const mat4& reflect,const mat4& light,Work& w){
+        hdr.resolveTo(scene); // Opaque colour and depth now immutable while the lake is drawn.
+        hdr.bind();
+        bindMap(5,scene.image);bindMap(6,scene.depth);bindMap(7,mirror.image);
+        water.use();environment(water,f,day,true);
+        water.setVec3("eye",f.camera.eye);water.setMat4("vp",view);
+        water.setMat4("inverseVP",inverse(view));water.setMat4("mirrorVP",reflect);
+        water.setMat4("sunlight",light);
+        auto& pulses=wind.ripples();
+        water.setInt("ringCount",int(pulses.size()));
+        if(!pulses.empty())glUniform4fv(glGetUniformLocation(water.handle(),"rings[0]"),GLsizei(pulses.size()),&pulses[0].x);
+        glBindVertexArray(lake.vao);glDrawElements(GL_TRIANGLES,lake.n,GL_UNSIGNED_INT,nullptr);
+        w.waterFaces=unsigned(lake.n/3);w.draws++;w.triangles+=w.waterFaces;
+        bindMap(5,0);bindMap(6,0);bindMap(7,0);
+    }
+    void display(const Frame& f,const Daylight& day,Work& w){
+        hdr.resolveTo(scene);
+        glDisable(GL_DEPTH_TEST);
+        glBindVertexArray(empty);
+        bindMap(5,scene.image);bindMap(6,scene.depth);
+        if(!eco){
+            veil.bind();glow.use();
+            glDrawArrays(GL_TRIANGLES,0,3);++w.draws;++w.triangles;
+            bindMap(7,veil.image);
+        }
+        glBindFramebuffer(GL_FRAMEBUFFER,0);glViewport(0,0,f.width,f.height);
+        finish.use();finish.setFloat("exposure",day.exposure*f.exposure);
+        finish.setFloat("tangentY",std::tan(radians(f.camera.fov)*.5f));
+        finish.setBool("economical",eco);finish.setFloat("focus",f.focus);finish.setFloat("aperture",f.aperture);
+        finish.setFloat("nearD",f.camera.eye.y>18?.16f:.018f);finish.setFloat("farD",std::max(430.f,f.camera.eye.y*4.6f));
+        set4(finish,"season",f.season);
+        glDrawArrays(GL_TRIANGLES,0,3);++w.draws;++w.triangles;
+        bindMap(5,0);bindMap(6,0);bindMap(7,0);glActiveTexture(GL_TEXTURE0);
+        glBindVertexArray(0);glEnable(GL_DEPTH_TEST);
+    }
     Work render(const Frame& f,const Garden& g,const Wind& wind) {
+        using timer=std::chrono::steady_clock;
         Work w;
+        auto begin=timer::now();
+        auto mark=[&](int i){auto now=timer::now();w.stages[i]=std::chrono::duration<double,std::milli>(now-begin).count();begin=now;};
+        prepareTargets(f,bool(g.island));
+        auto day=daylight(f.season);
         auto view=f.camera.matrix(float(f.width)/f.height);
+        auto reflect=view*scale(mat4(1.f),vec3(1,-1,1));
         float extent=f.camera.fov<40?5.5f:13.f;
         const vec3 dir=f.camera.forward();
         float ahead=extent*.56f;
-        // Aerial shots cast into the visible grove, not the empty ground below the eye.
         if(dir.y<-.12f&&f.camera.eye.y>5.f) {
             ahead=std::clamp((2.f-f.camera.eye.y)/dir.y,7.28f,500.f);
             extent=std::max(extent,.87f*ahead);
         }
         vec3 focus=f.camera.eye+dir*ahead;
         focus.y=clamp(focus.y,1.f,5.f);
+        if(g.island){
+            focus={0.f,2.7f,0.f};extent=22.7f;
+            // Inspection lights use a close projection to resolve the incision,
+            // independent of the normal camera-independent island cascade.
+            if(f.inspection==1&&length(f.camera.eye-vec3(g.layout.stone.posScale))<6.f){
+                focus=vec3(g.layout.stone.posScale)+vec3(0,1.65f,0);extent=3.1f;
+            }
+        }
         vec3 up=std::abs(f.sun.y)>.96f?vec3(0,0,1):vec3(0,1,0);
-        float reach=std::max(26.f,extent*1.65f);
+        float reach=std::max(8.f,extent*1.65f);
         mat4 light=ortho(-extent,extent,-extent,extent,1.f,2*reach+3)*lookAt(focus+f.sun*reach,focus,up);
-        // Snap the projection to one shadow texel to reduce shimmer during a walk.
         vec4 anchor=light*vec4(0,0,0,1);
         light[3].x+=(std::round(anchor.x*size*.5f)*2.f/size-anchor.x);
         light[3].y+=(std::round(anchor.y*size*.5f)*2.f/size-anchor.y);
-        glEnable(GL_DEPTH_TEST);glDepthMask(GL_TRUE); glDisable(GL_BLEND);
-        glActiveTexture(GL_TEXTURE4);glBindTexture(GL_TEXTURE_2D,0);
-        glBindFramebuffer(GL_FRAMEBUFFER,fbo);
-        glViewport(0,0,size,size);
+        glEnable(GL_DEPTH_TEST);glDepthMask(GL_TRUE);glDisable(GL_BLEND);
+        bindMap(4,0);
+        glBindFramebuffer(GL_FRAMEBUFFER,fbo);glViewport(0,0,size,size);
         glClear(GL_DEPTH_BUFFER_BIT);
-        pass(f,g,wind,light,w,true);
+        depth.use();environment(depth,f,day,bool(g.island));
+        pass(f,g,wind,light,w,true,false);
         w.shadows=w.draws;w.shadowTriangles=w.triangles;
-        glBindFramebuffer(GL_FRAMEBUFFER,0);
-        glBindTexture(GL_TEXTURE_2D,shadow);
-        for(int i=0;i<4;++i){
-            glActiveTexture(GL_TEXTURE0+i);glBindTexture(GL_TEXTURE_2D,maps[i]);
+        mark(0);
+        bindMap(4,shadow);bindMap(8,shelter);
+        for(int i=0;i<4;++i)bindMap(i,maps[i]);
+        if(g.island){
+            Frame flipped=f;
+            flipped.camera.eye.y=-flipped.camera.eye.y;
+            mirror.bind();
+            drawWorld(flipped,g,wind,reflect,light,day,w.reflected,true);
+            w.reflectW=mirror.w;w.reflectH=mirror.h;
         }
-        glActiveTexture(GL_TEXTURE0);
-        glViewport(0,0,f.width,f.height);glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
-        surface.use();surface.setVec3("eye",f.camera.eye);surface.setVec3("sun",f.sun);
-        surface.setMat4("sunlight",light);surface.setBool("pigment",f.pigment);
-        surface.setBool("transmission",f.transmission);
-        pass(f,g,wind,view,w,false);
-        sky.use();sky.setMat4("inverseVP",inverse(view));sky.setVec3("eye",f.camera.eye);sky.setVec3("sun",f.sun);
-        glBindVertexArray(empty);glDrawArrays(GL_TRIANGLES,0,3);w.draws++;w.triangles++;
-        glBindVertexArray(0);
+        mark(1);
+        hdr.bind();
+        drawWorld(f,g,wind,view,light,day,w.mainPass,false);
+        auto& m=w.mainPass;
+        w.visible=m.visible;
+        for(int i=0;i<3;++i){w.wood[i]=m.wood[i];w.flowers[i]=m.flowers[i];w.leaves[i]=m.leaves[i];}
+        w.draws+=w.reflected.draws+m.draws;w.uploaded+=w.reflected.uploaded+m.uploaded;
+        w.triangles+=w.reflected.triangles+m.triangles;
+        mark(2);
+        if(g.island)drawLake(f,wind,day,view,reflect,light,w);
+        mark(3);
+        display(f,day,w);mark(4);
         return w;
     }
+
 };
-Renderer::Renderer(const Path& p,const Garden& g,bool economical,bool cache):impl(std::make_unique<Impl>(p,g,economical,cache)){}
+Renderer::Renderer(const Path& p,const Garden& g,bool economical,bool cache,int samples):impl(std::make_unique<Impl>(p,g,economical,cache,samples)){}
 Renderer::~Renderer()=default;
 Work Renderer::draw(const Frame& f,const Garden& g,const Wind& w){return impl->render(f,g,w);}
-void Renderer::reloadTerrain(const Garden& g){impl->soil.load(g.soil);impl->setupBlocks(g);}
+void Renderer::reloadTerrain(const Garden& g){impl->soil.load(g.soil);impl->setupBlocks(g);
+    glActiveTexture(GL_TEXTURE0);bakeShelter(impl->shelter,g.island.get());
+    if(g.island){impl->architecture.load(g.island->pavilion);impl->cliffs.load(g.island->granite);}}
+int Renderer::samples()const{return impl->msaa;}
+float Renderer::readDepth(int x,int y)const{
+    auto& t=impl->scene;
+    if(x<0||x>=t.w||y<0||y>=t.h||!t.fbo)return 1;
+    glBindFramebuffer(GL_READ_FRAMEBUFFER,t.fbo);
+    float d=1;glReadPixels(x,y,1,1,GL_DEPTH_COMPONENT,GL_FLOAT,&d);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER,0);return d;
+}
 int Renderer::shadowSize()const{return impl->size;}
 }

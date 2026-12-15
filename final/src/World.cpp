@@ -18,7 +18,8 @@ struct Random {
 constexpr float tau=6.283185307f;
 quat yaw(float a) { return angleAxis(a,vec3(0,1,0)); }
 TerrainConfig land(unsigned n) {
-    if (!n || n>maxCount) throw std::invalid_argument("tree count must be 1..2560");
+    if (!n){TerrainConfig t; t.size=68;t.innerRadius=18;t.outerRadius=26;t.subdivisions=400;t.heightFunction=islandHeight;return t;}
+    if (n>maxCount) throw std::invalid_argument("tree count must be 1..2560");
     TerrainConfig t;
     t.valley=true;
     const float r=std::sqrt(float(n));
@@ -92,7 +93,24 @@ Mesh groundMesh(const Garden& g) {
     contact(vec3(l.stone.posScale),1.9f);
     for(auto& a:g.hedges)contact(vec3(a.posScale),1.8f*a.posScale.w,.53f);
     for(auto& a:g.pines)contact(vec3(a.posScale),.72f*a.posScale.w,.62f);
-    mountainRim(result,cf);
+    if(!g.island)mountainRim(result,cf);
+    else {
+        for(auto& a:g.island->obstacles)contact(surface(f,{a.x,a.y}),.35f+1.54f*a.z,.52f);
+        for(auto& v:result.vertices) {
+            vec2 pt{v.p.x,v.p.z};
+            v.part=pathWeight(pt);
+            float cover=1.f;
+            // Local occlusion from rock overhangs, buildings and the actual slopes.
+            for(unsigned i=0;i<6;++i) {
+                float a=float(i)*1.04719755f;
+                vec2 q=pt+vec2(std::cos(a),std::sin(a))*.65f;
+                float rise=g.island->surface(q.x,q.y,v.p.y+2.0f)-v.p.y;
+                cover-=.085f*smoothstep(.10f,.90f,rise);
+            }
+            v.color*=cover;
+            if(std::abs(v.p.y)<.036f&&length(pt)<24.f)g.island->shore.push_back(pt);
+        }
+    }
     return result;
 }
 void populate(Garden& g) {
@@ -205,19 +223,23 @@ Inst instance(vec3 p,float scale,quat q){
     Inst a;
     a.posScale=vec4(p,scale);a.rotation=packed(q);return a;
 }
-Garden::Garden(unsigned n):field(land(n)){
+Garden::Garden(unsigned n):field(land(n?n:24)){
     for(unsigned i=0;i<prototypes;++i)shapes[i]=growTree(forestSeed+1009*i);
     plant(n);
 }
 void Garden::plant(unsigned n){
+    island.reset();
     field=HeightField(land(n));
+    const bool artwork=n==0;
+    if(artwork) { island=std::make_unique<Scene>(field); n=8; }
     Layout l;
     l.trees.reserve(n);
     l.flowers.reserve(n*1480);
     l.leaves.reserve(n*580);
-    l.stone=instance(surface(field,gate),1,yaw(.18f));
+    l.stone=artwork?instance(surface(field,marker),1,yaw(.40f)):instance(surface(field,gate),1,yaw(.18f));
     Random rng{forestSeed};
     auto plantOne=[&](vec2 p) {
+        if(!artwork){
         if(l.trees.size()>=n||distance(p,gate)<4.24f||std::abs(p.x-pathX(p.y))<1.55f) return;
         // Preserve the first glade, then scallop the outer treeline and leave
         // pockets of meadow between colonies rather than filling a half-disc.
@@ -232,8 +254,10 @@ void Garden::plant(unsigned n){
             if(length(p-vec2(t.x,t.z))<3.58f) return;
         }
         if(normalAt(field,p).y<.991f)return;
+        }
         unsigned id=unsigned(l.trees.size());
         float scale=id==0?1.03f:rng(.82f,1.16f);
+        if(artwork){const float sizes[]{.84f,.91f,.75f,.83f,.88f,.79f,.95f,.81f};scale=sizes[id];}
         quat q=yaw(id==0?.63f:rng(0,tau));
         vec3 pos=surface(field,p);
         Tree tr;
@@ -264,6 +288,10 @@ void Garden::plant(unsigned n){
         l.low=min(l.low,low);l.high=max(l.high,high);
         l.trees.push_back(tr);
     };
+    if(artwork) {
+        for(vec2 p:{vec2(-15.9f,3.22f),vec2(-11.6f,2.35f),vec2(-16.25f,-1.12f),vec2(-12.2f,-2.76f),
+                     vec2(-8.85f,-4.84f),vec2(-14.4f,-5.73f),vec2(-10.27f,-8.42f),vec2(-6.35f,-9.15f)})plantOne(p);
+    } else {
     // Frame the first bend, then fill successively larger half-discs by rejection sampling.
     for(vec2 p:{vec2(2.55f,.48f),vec2(-4.16f,-.30f),vec2(1.88f,-4.23f),vec2(-6.88f,-4.83f),
                 vec2(6.68f,-1.80f),vec2(-2.46f,-7.46f),vec2(6.4f,-6.65f)})plantOne(p);
@@ -271,6 +299,7 @@ void Garden::plant(unsigned n){
         float radius=std::sqrt(float(l.trees.size()+1))*4.15f+1.8f;
         float a=rng(0,3.14159265f), r=std::sqrt(rng())*radius;
         plantOne({r*std::cos(a),.55f-r*std::sin(a)});
+    }
     }
     if(l.trees.size()!=n)throw std::runtime_error("Unable to satisfy planting constraints");
     layout=std::move(l);
@@ -286,7 +315,8 @@ void Garden::plant(unsigned n){
         float d=glm::distance(shapes[t.model].leaves[j].p,spray);
         if(d<radius){radius=d;leaf=t.leafFirst+j;}
     }
-    populate(*this);
+    if(artwork)island->build(*this);
+    else populate(*this);
     soil=groundMesh(*this);
 }
 

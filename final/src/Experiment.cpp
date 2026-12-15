@@ -44,7 +44,7 @@ Options::Options(int argc,char** argv){
             if(++i>=argc)throw std::invalid_argument("Missing value for "+key);
             return argv[i];
         };
-        if(key=="--trees")trees=unsigned(std::stoul(grab()));
+        if(key=="--trees"){trees=unsigned(std::stoul(grab()));if(!trees)throw std::invalid_argument("Positive tree count required");}
         else if(key=="--view")view=std::stoi(grab());
         else if(key=="--light")light=std::stoi(grab());
         else if(key=="--seconds")seconds=std::stod(grab());
@@ -70,11 +70,11 @@ Options::Options(int argc,char** argv){
         else if(key=="--no-pigment")pigment=false;
         else throw std::invalid_argument("Unknown option "+key);
     }
-    if(captureAt<0||!std::isfinite(captureAt)||width<320||height<180||width>8192||height>8192||trees<1||trees>maxCount||
-       (msaa!=0&&msaa!=2&&msaa!=4)||view<0||view>11||light<0||light>3||seconds<0||!std::isfinite(seconds))
+    if(captureAt<0||!std::isfinite(captureAt)||width<320||height<180||width>8192||height>8192||trees>maxCount||
+       (msaa!=0&&msaa!=2&&msaa!=4)||view<0||view>25||light<0||light>3||seconds<0||!std::isfinite(seconds))
         throw std::invalid_argument("Unsupported window, sample, view, light, duration or tree count");
     if(scenario!="live"&&scenario!="static"&&scenario!="wind"&&scenario!="walk"&&scenario!="bloom"&&
-       scenario!="mixed"&&scenario!="wide"&&scenario!="scale"&&scenario!="cycles")
+       scenario!="circuit"&&scenario!="ascent"&&scenario!="mixed"&&scenario!="wide"&&scenario!="scale"&&scenario!="cycles")
         throw std::invalid_argument("Unsupported experiment: "+scenario);
     if(scenario!="live"){
         open=scenario!="bloom"&&scenario!="mixed";

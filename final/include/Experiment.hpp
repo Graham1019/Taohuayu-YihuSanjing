@@ -5,7 +5,7 @@
 namespace grove {
 namespace fs=std::filesystem;
 struct Options {
-    unsigned trees=defaultCount;
+    unsigned trees=0;
     int width=1920,height=1080,view=1,light=0,msaa=4;
     double seconds=0,captureAt=0;
     std::string scenario="live";
@@ -52,5 +52,7 @@ struct Tour {
     void move(double t,double dt,Controls&,Clock&,Garden&,Wind&,Display&,Frame&,unsigned& change);
     const Inst* follow(CameraPose&,const Garden&,const Wind&,float sim);
 };
+void circuit(CameraPose& camera,float fraction);
+void ascent(Controls& c,const Scene& scene,float t);
 void exercise(const std::string&,double t,double dt,Controls&,Clock&,Garden&,Display&,unsigned& change);
 }
