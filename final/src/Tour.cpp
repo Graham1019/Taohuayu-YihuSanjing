@@ -43,11 +43,11 @@ void ascent(Controls& c,const Scene& scene,float t){
     cam.yaw=.57f+.62f*fade(.5f,3.5f)-1.8335f*fade(3.58f,7.46f)+3.141593f*turn
             +1.49f*fade(30.18f,32.56f)+.41f*fade(32.4f,35.1f);
     cam.pitch=.025f+.204f*fade(.7f,5.89f)+.185f*fade(6.f,9.f)-.193f*fade(11.6f,15.f)
-              +.496f*fade(15.1f,17.1f)-1.038f*fade(17.12f,21.8f)-.053f*fade(22.8f,25.f)
+              +.937f*fade(14.9f,17.1f)-1.479f*fade(17.12f,21.8f)-.053f*fade(22.8f,25.f)
               +.409f*fade(28.87f,32.61f);
     cam.fov=62.f+9.f*fade(13.f,16.f)-9.f*fade(21.f,24.f);
 }
-void exercise(const std::string& scenario,double t,double dt,Controls& c,Clock& clock,Garden& garden,Display& ui,unsigned& change){
+void exercise(const std::string& scenario,double t,double dt,Controls& c,Clock& clock,Garden& garden,Display& ui,int& change){
     if(scenario=="live")return;
     ui.clean=true;
     if(garden.island){
@@ -57,6 +57,20 @@ void exercise(const std::string& scenario,double t,double dt,Controls& c,Clock& 
         }
         if(scenario=="ascent"){
             ascent(c,*garden.island,float(t));return;
+        }
+        if(scenario=="water"){
+            c.mode=Controls::Mode::Flight;
+            c.camera.look({-1.7f+3.4f*std::sin(float(t)*.36f),.58f+.23f*std::sin(float(t)*.59f),17.35f},
+                          {-2.f,1.53f,1.3f},54.f);
+            return;
+        }
+        if(scenario=="wind"||scenario=="cycles"||scenario=="mixed"){
+            c.mode=Controls::Mode::Flight;
+            c.camera=viewFor(2,garden,0,{});
+            if(scenario=="mixed"&&t>1.)clock.start();
+            float v=float(t);
+            pilot(c,dt,1.21f*std::cos(v*1.33f),.58f*std::sin(v*1.33f));
+            return;
         }
     }
     if(scenario=="wide"||scenario=="scale") c.camera=viewFor(7,garden,0,{});
@@ -75,114 +89,164 @@ void exercise(const std::string& scenario,double t,double dt,Controls& c,Clock& 
     }
 }
 
-void Tour::move(double t,double dt,Controls& c,Clock& clock,Garden& g,Wind& wind,Display& ui,Frame& f,unsigned& change){
+// F4 is a set of camera and gesture cues, evaluated in real time. It never
+// edits a particle pose. Move, click or scroll to continue from the same pose.
+void Tour::move(const std::string& script,double t,double dt,Controls& c,Clock& clock,Garden& g,
+                Wind& wind,Display& ui,Frame& f,Seasons& seasons){
+    bool proof=script=="proof";
     if(prev<0){
-        firstCount=unsigned(g.layout.trees.size());clock={};
-        wind.reset(g.layout.flowers);c.cancelAll();
+        clock={};wind.reset(g.layout.flowers);c.cancelAll();seasons.set(0,true);
+        if(proof)clock.bloom=g.layout.lastBloom+1;
     }
-    auto crossed=[&](double time){return t>=time&&prev<time;};
-    auto shot=[&](int id){c.camera=viewFor(id,g,float(clock.time),wind.userWind());};
-    auto localTime=[&](double start,double end){return glm::smoothstep(0.f,1.f,float((t-start)/(end-start)));};
-    auto card=[&](std::u32string a,std::u32string b){ui.title=std::move(a);ui.caption=std::move(b);};
-    ui.help=false;ui.statistics=false;ui.lighting=0;ui.initialHint=false;
-    f.pigment=true;f.transmission=true;
+    auto crossed=[&](double at){return t>=at&&prev<at;};
+    auto s=[&](float a,float b){return smoothstep(a,b,float(t));};
+    auto caption=[&](const char32_t* title,const char32_t* info=U""){
+        ui.title=title;ui.caption=info;
+    };
+    auto shot=[&](int id){
+        c.mode=Controls::Mode::Flight;c.camera=viewFor(id,g,float(clock.time),wind.userWind());
+    };
+    auto lens=[&](float distance,float amount=1.f){focus=distance;aperture=amount;};
+    auto& camera=c.camera;
+    auto entrance=[&](float turn){
+        c.mode=Controls::Mode::Flight;
+        vec3 centre{0,2.08f,0};
+        camera.look({.05f+69.f*std::sin(turn),28.2f,69.f*std::cos(turn)},centre,23.27f);
+        lens(length(camera.eye-centre));
+    };
+    dip=false;following=false;focus=aperture=0;
+    f.pigment=f.transmission=true;
+    ui.lighting=0;ui.caption.clear();ui.title.clear();
     float sx=0,sy=0;
-    if(t<7){
-        shot(1);
-        c.camera.eye.z+=.9f-1.23f*localTime(0,7);
-        card(U"桃花源    /    春入山谷",U"实时程序导览    ·    相机与输入按路线回放");
-    }else if(t<20){
-        clock.start();shot(1);
-        c.camera.eye.z-=.33f+1.15f*localTime(7,20);
-        card(U"B    /    沿小径陆续开花",U"从第一棵树开始，每个枝组和花蕾各有自己的花期");
-    }else if(t<27){
-        shot(2);c.camera.eye.z-=1.12f*localTime(20,27);
-        card(U"枝上春色",U"六种自然树形    ·    花梗与叶柄沿真实枝条生长");
-    }else if(t<36){
-        if(crossed(27)){clock.replay();wind.reset(g.layout.flowers);}
-        shot(3);
-        card(U"R    /    从花蕾到五瓣",U"观察同一朵花的张角、弧度和逐渐显露的花蕊");
-    }else if(t<41){
-        shot(8);card(U"翻过花枝",U"观察花瓣背面、花萼、花梗和枝条的连接");
+    if(script=="journey"||(proof&&t>=141&&t<156)||(!proof&&t>=65&&t<80)){
+        double first=script=="journey"?0.:proof?141.:65.;
+        following=true;
+        if(crossed(first))petal.start(c,clock,g,wind);
+        petal.drive(dt,c,clock,g,wind);
+        if(proof){
+            if(t<144)caption(U"枝头  /  锁定一瓣",U"跟拍实物    ·    右拖离枝，随后松手");
+            else if(t<147.7)caption(U"空中  /  姿态影响阻力",U"风、重力和气流共同改变轨迹");
+            else if(t<151.9)caption(U"水上  /  涟漪与漂移",U"触水后转为漂浮，再次右拖吹向岸边");
+            else caption(U"岸边  /  等风停",U"以岸石和水面高度判断接触");
+        }
+        prev=t;return;
+    }
+    if(proof){
+        if(t<36){
+            c.mode=Controls::Mode::Flight;
+            circuit(camera,float(t/36.));lens(length(camera.eye-vec3(0,2.08f,0)));
+            if(t<7)caption(U"桃花源  ·  一屿四时",U"实机操作回放    /    程序按时间驱动镜头与输入");
+            else if(t<16)caption(U"环岛  /  桃林一侧",U"同一座岛    ·    真实反射随视点改变");
+            else if(t<25)caption(U"环岛  /  亭后",U"回望飞檐、古树与隔水的前岸");
+            else caption(U"环岛  /  回到正面",U"连续一周    ·    未切换场景");
+        }else if(t<73){
+            ascent(c,*g.island,float(t-36));
+            if(t<43)caption(U"G  /  从前岸出发",U"沿真实可走路径转向石阶");
+            else if(t<51)caption(U"上阶  /  二十级",U"视点随踏面抬升    ·    两侧岩石与柱脚挡路");
+            else if(t<59)caption(U"亭中  /  抬头，回望",U"梁架、井心和湖面在同一空间里");
+            else caption(U"出亭  /  原路下阶",U"沿途运行与自由步行相同的碰撞和支撑查询");
+        }else if(t<80){
+            if(crossed(73))c.rest(*g.island);
+            camera.yaw=2.14f+.82f*s(73,80);
+            camera.pitch=-.136f-.21f*s(73,79);
+            caption(U"I 进亭    F 坐观",U"人停下后，风、云和水仍在流动");
+        }else if(t<93){
+            if(crossed(80)){clock.bloom=-1;wind.reset(g.layout.flowers);}
+            if(t>=81)clock.start();
+            shot(18);
+            caption(t<81?U"春初  /  花蕾":U"B  /  从一树到一林",U"花期按树、枝组与花位错开    ·    重复按 B 不打断");
+        }else if(t<98){
+            if(crossed(93)){
+                clock.bloom=-1;wind.reset(g.layout.flowers);
+                auto b=g.layout.flowers[g.macro].bloom;
+                clock.bloom=std::max(0.f,b.x-.9f);
+            }
+            shot(3);
+            caption(U"3  /  同一朵桃花",U"从花蕾到花心显露    ·    此处从该花开放前开始");
+        }else if(t<101.5){
+            shot(8);caption(U"8  /  花背",U"反面的颜色、高光和法线与正面不同");
+        }else if(t<107.5){
+            shot(3);ui.lighting=2;f.transmission=t>=104.5;
+            caption(t<104.5?U"逆光  /  透光关":U"逆光  /  透光开",U"T 切换薄片透光    ·    保留不透明深度");
+        }else if(t<115){
+            bool back=t>=111.25;
+            shot(back?9:4);ui.lighting=3;
+            caption(back?U"9  /  叶背":U"4  /  叶面",U"同片叶的主脉、侧脉、翻卷和双面响应");
+        }else if(t<121.5){
+            shot(5);camera.eye+=camera.right()*(s(115,121.5f)-.5f)*.38f;
+            caption(U"5  /  林外题石",U"桃、花、源自上而下    ·    正面保留天然石纹");
+        }else if(t<128){
+            shot(6);ui.lighting=1;f.pigment=t<124.2;
+            caption(f.pigment?U"6  /  刻槽侧光":U"P  /  去掉朱砂和石纹",U"槽宽决定刀深    ·    最深 28 毫米");
+        }else if(t<141){
+            shot(2);
+            if(t<131.5)sx=.16f;
+            else if(t<134.7)sx=1.07f;
+            else if(t<137.9)sx=-1.13f;
+            else if(t<139.6)sy=.93f;
+            caption(t<131.5?U"右键  /  慢拖":t<134.7?U"右键  /  加速":t<139.6?U"右键  /  换向":U"松手  /  风歇",
+                    U"右下方显示手势风    ·    花瓣从对应花位脱落");
+        }else if(t<162){
+            shot(17);dip=crossed(157.32)||crossed(159.64);
+            caption(U"短点近水  /  两次",U"从画面反投影    ·    被岩石或叶片挡住时不触发");
+        }else if(t<181){
+            entrance(0);
+            if(crossed(162))seasons.set(1);
+            if(crossed(166.7))seasons.set(2);
+            if(crossed(171.4))seasons.set(3);
+            if(crossed(176.1))seasons.set(0);
+            caption(U"候四时  /  同机位",U"夏荫、秋叶、冬雪、春花    ·    岸线与建筑位置不变");
+        }else{
+            if(crossed(181))c.stepOn(*g.island);
+            c.forward=t<183.;c.east=t>=183.&&t<183.44;
+            if(t>=183.45&&t<186.28){
+                if(!c.left)c.button(false,true,c.width*.5,c.height*.5);
+                c.motion(c.x+dt*c.width*(t<184.7?.123:-.214),c.y-19.*dt);
+            }else if(c.left)c.button(false,false,c.x,c.y);
+            if(t>=186.3)c.scroll+=dt*(t<187.1?3.15:-3.15);
+            caption(U"自由镜头  /  键鼠输入回放",U"W D 前进与侧移    ·    左拖转向    ·    滚轮推拉");
+        }
+    }else if(t<13){
+        entrance(.051f*s(1,13));
+        if(t>=2.1)clock.start();
+        if(t<5.8)caption(U"桃花源   ·   一屿四时");
+    }else if(t<22){
+        float a=s(13,22);c.mode=Controls::Mode::Flight;
+        camera.look({2.32f-4.16f*a,1.27f+.72f*a,21.82f-5.31f*a},{-.66f,2.71f,-.31f},46);
+        if(t<17)caption(U"云在水中");
     }else if(t<45){
-        shot(4);card(U"叶片    /    正面",U"叶长方向的主脉、侧脉与自然下垂的叶尖");
-    }else if(t<49){
-        shot(9);card(U"叶片    /    背面",U"同一叶片的背面颜色和高光响应发生改变");
-    }else if(t<57){
-        shot(3);ui.lighting=2;f.transmission=t>=52.5;
-        card(f.transmission?U"T    /    开启透光":U"T    /    关闭透光",U"同一朵花逆光对照    ·    背景不会穿透花瓣");
+        ascent(c,*g.island,float(t-22));
+        if(t>37.4&&t<41.7)caption(U"拾级入风");
+    }else if(t<50){
+        shot(23);camera.eye+=camera.right()*(s(45,50)-.5f)*.11f;lens(.91f,.58f);
+    }else if(t<56){
+        shot(21);camera.pitch+=.11f*(s(50,56)-.41f);lens(.96f,.72f);
+        sx=.26f*std::sin(3.141593f*float((t-50)/6));
+    }else if(t<61){
+        shot(16);camera.pitch+=.37f*(s(56,61)-.23f);
     }else if(t<65){
-        const auto& stone=g.layout.stone;
-        auto local=[&](vec3 p){return vec3(stone.posScale)+rotationOf(stone)*p;};
-        float v=localTime(57,65);
-        c.camera.look(local({-2.48f+3.f*v,1.92f-.32f*v,4.84f}),local({0,1.52f,.18f}),42);
-        card(U"林外立石    /    桃花源",U"不规则石肩、灰色矿脉与手绘竖排行楷");
-    }else if(t<76){
-        shot(6);ui.lighting=1;f.pigment=t<70.5;
-        card(f.pigment?U"沿笔画入石":U"P    /    关闭朱砂和石纹",U"九十度刀口    ·    槽深由笔画宽度决定，最深 28 毫米");
-    }else if(t<83){
-        shot(2);
-        if(t<81.3)sx=.16f;
-        card(U"右键慢拖    /    轻风",U"屏幕向右滑动    ·    右下角显示交互风的方向与速度");
-    }else if(t<92){
-        shot(2);
-        if(t<86.3)sx=1.04f;
-        else if(t<89.6)sx=-1.14f;
-        else sy=.87f;
-        card(U"右键快拖    /    风向改变",U"先向右，再向左，最后向前    ·    枝叶和落瓣共享风场");
-    }else if(t<101){
-        if(crossed(92)){clock.bloom=g.layout.lastBloom+1;wind.reset(g.layout.flowers);source={};}
-        shot(3);
-        if(!source.id&&t>93.)sx=.81f;
-        card(source.id?U"跟随离枝的花瓣":U"从一朵真花开始",U"按花朵和瓣号记录脱落    ·    翻滚时迎风面积随之改变");
-    }else if(t<110){
-        shot(0);sx=t<104.5?-.78f:0;
-        card(U"风歇花落",U"松开后风速平滑下降，接地花瓣短暂滑行后停留");
-    }else if(t<124){
-        if(crossed(110)){shot(1);c.cancelAll();}
-        c.forward=t<112.1;c.east=t>=112.1&&t<112.43;c.west=t>=112.43&&t<112.78;
-        c.back=t>=121&&t<122.7;
-        if(t>=113&&t<118){
-            if(!c.left)c.button(false,true,c.width*.5,c.height*.5);
-            c.motion(c.x+dt*c.width*(t<115.5?.087:-.087),c.y+dt*c.height*(t<115.5?-.025:.025));
-        }else if(c.left)c.button(false,false,c.x,c.y);
-        if(t>=118&&t<121)c.scroll+=dt*(t<119.5?2.7:-2.7);
-        card(U"沿小径行走",U"W A S D 移动    ·    左键环顾    ·    滚轮推进与拉远");
-    }else if(t<135){
-        if(crossed(124))change=128;
-        shot(7);ui.statistics=true;
-        card(U"百树全景    /    128 棵",U"实时显示视锥内树数、绘制次数与录制时的帧时间");
+        shot(17);camera.eye+=camera.right()*(s(61,65)-.5f)*.36f;
+        caption(U"一瓣入湖");
+    }else if(t<86){
+        if(crossed(80))seasons.set(1);
+        entrance(-.09f+.075f*s(80,86));
+        if(t>81.7)caption(U"荷风来迟");
+    }else if(t<93){
+        shot(26);camera.eye+=camera.right()*(s(86,93)-.44f)*.17f;lens(1.15f,.76f);
+    }else if(t<100.5){
+        if(crossed(93))seasons.set(2);
+        entrance(.072f*s(93,100.5));
+        if(t>95.5&&t<99.5)caption(U"一湖暮色");
+    }else if(t<109){
+        if(crossed(100.5))seasons.set(3);
+        entrance(.072f-.057f*s(100.5,109));
+        if(t>103.2&&t<107.9)caption(U"雪停在檐上");
     }else{
-        if(crossed(135))change=firstCount;
-        shot(1);c.camera.eye.z-=.86f*(1-localTime(135,143));
-        if(t<140.5)card(U"桃花源    /    再入春林",U"F1 操作说明    ·    数字键切换镜头    ·    Esc 退出");
-        else card(U"",U"");
+        if(crossed(109))seasons.set(0);
+        entrance(.015f*(1.f-s(109,117)));
+        if(t>111.6&&t<116.2)caption(U"又是春天");
     }
     pilot(c,dt,sx,sy);
     prev=t;
-}
-const Inst* Tour::follow(CameraPose& camera,const Garden& garden,const Wind& wind,float sim) {
-    if(!source.id){
-        for(const auto& e:wind.frameReleases())if(e.flower==garden.macro){
-            source=e;origin=camera;break;
-        }
-    }
-    if(!source.id)return nullptr;
-    const auto* particle=wind.track(source.id);
-    if(!particle)return nullptr;
-    captured=true;
-    vec3 centre=vec3(particle->posScale)+rotationOf(*particle)*(vec3(.03f,.003f,0)*particle->posScale.w);
-    float pull=smoothstep(.18f,2.75f,wind.groundedAge(source.id));
-    float blend=smoothstep(0.f,.36f,sim-source.time);
-    vec3 start=vec3(source.pose.posScale)+rotationOf(source.pose)*(vec3(.03f,.003f,0)*source.pose.posScale.w);
-    // Spherical orbit avoids clipping through the petal during the hand-off.
-    float clearance=centre.y-garden.field.heightAt(centre.x,centre.z).value_or(0);
-    float landing=1-smoothstep(.04f,.65f,clearance);
-    vec3 a=origin.eye-start,b=mix(vec3(.13f,.12f,.22f),vec3(.041f,.272f,.076f),landing);
-    vec3 offset=normalize(mix(normalize(a),normalize(b),blend))*mix(length(a),length(b),blend);
-    vec3 focus=centre+mix(origin.forward()*length(a)+a,vec3(0),blend);
-    camera.look(centre+offset*(1+1.52f*pull),focus,mix(origin.fov,37.f,blend));
-    camera.confine(garden.field);
-    return particle;
 }
 }

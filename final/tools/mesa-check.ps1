@@ -21,13 +21,22 @@ function Run-Preview([string]$Tag,[string]$Options) {
     Get-Content "$cwd/mesa-$Tag-out.txt", "$cwd/mesa-$Tag-error.txt"
     if($p.ExitCode -ne 0){throw "Graphics test failed $($p.ExitCode)"}
 }
-Run-Preview 'frames' '--trees 6 --hidden --eco --width 800 --height 450 --no-vsync --snapshots frames --log mesa.csv'
-if ((Get-ChildItem "$Build/frames" -Filter '*.ppm').Count -lt 25){throw 'Missing Windows render probes'}
+Run-Preview 'frames' '--hidden --eco --width 800 --height 450 --no-vsync --snapshots frames --log mesa.csv'
+if ((Get-ChildItem "$Build/frames" -Filter '*.ppm').Count -lt 52){throw 'Missing Windows render probes'}
+foreach ($shot in @('entrance','waterline','inside','stairs','elder','flower','leaf','groove','backlight','summer','lotus','autumn','winter','winter-eave')) {
+    if ((Get-Item "$Build/frames/$shot.ppm").Length -lt 1080000) {throw "Incomplete $shot"}
+}
 if (-not (Select-String "$Build/mesa.csv.txt" -Pattern 'llvmpipe' -Quiet)){throw 'Unrecognised test renderer'}
 Run-Preview 'default' '--hidden --seconds 3 --log win-default.csv'
-if (!(Select-String "$Build/win-default.csv.txt" -Pattern '^trees=24$' -Quiet)) {throw 'Unexpected default tree count'}
-Run-Preview 'wind' '--trees 6 --hidden --eco --width 640 --height 360 --no-vsync --case wind --seconds 12 --log win-wind.csv'
+if (!(Select-String "$Build/win-default.csv.txt" -Pattern '^trees=8$' -Quiet)) {throw 'Unexpected default tree count'}
+if (!(Select-String "$Build/win-default.csv.txt" -Pattern '^scene=island$' -Quiet)) {throw 'Unexpected layout'}
+Run-Preview 'range' '--trees 64 --hidden --eco --width 640 --height 360 --no-vsync --case wide --seconds 4 --log win-range.csv'
+Run-Preview 'wind' '--hidden --eco --width 640 --height 360 --no-vsync --case wind --seconds 12 --log win-wind.csv'
 $peak = (Import-Csv "$Build/win-wind.csv" | Measure-Object -Property flying -Maximum).Maximum
+$lake = Import-Csv "$Build/mesa.csv"
+if (($lake | Measure-Object -Property mirror_draws -Maximum).Maximum -le 0 -or
+    ($lake | Measure-Object -Property water_faces -Maximum).Maximum -le 0 -or
+    ($lake | Measure-Object -Property flakes -Maximum).Maximum -le 0) {throw 'No lake, reflection or snow'}
 if($peak -le 0){throw 'No airborne petals in software test'}
 Write-Output "Peak airborne $peak. Software GL only, no native GPU or human acceptance implied."
 & "$PSScriptRoot/window-check.ps1" -Executable "$folder/CGFinalProject.exe" -WorkingFolder $cwd

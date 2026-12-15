@@ -1,17 +1,19 @@
 #pragma once
 #include "Overlay.hpp"
+#include "PetalJourney.hpp"
+#include "Environment.hpp"
 #include <filesystem>
 #include <string>
 namespace grove {
 namespace fs=std::filesystem;
 struct Options {
     unsigned trees=0;
-    int width=1920,height=1080,view=1,light=0,msaa=4;
+    int width=1920,height=1080,view=1,light=0,msaa=4,season=0;
     double seconds=0,captureAt=0;
     std::string scenario="live";
-    fs::path log, snapshots, record, verify, capture;
+    fs::path log, snapshots, record, verify, capture, album;
     bool eco=false,vsync=true,open=false,clean=false,smoke=false,hidden=false;
-    bool tour=false,transmission=true,pigment=true,cache=true;
+    bool tour=false,transmission=true,pigment=true,cache=true,sound=true;
     Options(int argc,char** argv);
 };
 struct Metric {
@@ -20,18 +22,31 @@ struct Metric {
     Work render;
     glm::vec3 hand{},eye{};
     WindStats wind;
+    glm::vec4 season{1,0,0,0};
+    int mode=0;
+    unsigned audio=0;
+    std::uint64_t events=0;
+    double threadMs=-1;
+    glm::vec3 direction{};
+    float fov=0,focus=0,aperture=0;
+    bool paused=false,transmission=true,pigment=true;
+    int lighting=0;
 };
+double cpuMilliseconds();
 class Meter {
     struct Impl;
     std::unique_ptr<Impl> impl;
 public:
     Meter(const Options&,const Renderer&,const Garden&,double bootSeconds,int samples);
     ~Meter();
-    void begin();
+    const unsigned* begin();
     void end();
     void add(const Metric&);
     void save();
 };
+// Save the clean back buffer and the exact lens/environment used to draw it.
+fs::path postcard(const fs::path& album,const Frame&,const Renderer&,bool eco);
+glm::vec3 unproject(const Frame&,int x,int y,float depth);
 void saveFrame(const fs::path&,int width,int height);
 class Movie {
     struct Impl;
@@ -43,16 +58,14 @@ public:
     void finish(double t);
 };
 struct Tour {
-    static constexpr double duration=143;
+    static constexpr double duration=117., demonstration=188.;
     double prev=-1;
-    unsigned firstCount=0;
-    Release source{};
-    CameraPose origin{};
-    bool captured=false;
-    void move(double t,double dt,Controls&,Clock&,Garden&,Wind&,Display&,Frame&,unsigned& change);
-    const Inst* follow(CameraPose&,const Garden&,const Wind&,float sim);
+    PetalJourney petal;
+    bool captured=false,following=false,dip=false;
+    float focus=0,aperture=0;
+    void move(const std::string&,double t,double dt,Controls&,Clock&,Garden&,Wind&,Display&,Frame&,Seasons&);
 };
 void circuit(CameraPose& camera,float fraction);
 void ascent(Controls& c,const Scene& scene,float t);
-void exercise(const std::string&,double t,double dt,Controls&,Clock&,Garden&,Display&,unsigned& change);
+void exercise(const std::string&,double t,double dt,Controls&,Clock&,Garden&,Display&,int& change);
 }

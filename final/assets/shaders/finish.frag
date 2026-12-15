@@ -65,7 +65,7 @@ void main(){
             float a=float(j)*2.3999632;
             halo+=texture(veil,st+vec2(sin(a),cos(a))*px*(7.+float(j)*2.22)).rgb;
         }
-        c+=halo*.0211;
+        c+=halo*.0252;
     }
     vec2 q=st*2.-1.;
     c*=1.0-.043*dot(q,q)-.036*q.x*q.x*q.y*q.y;

@@ -1,4 +1,6 @@
 #include "Controls.hpp"
+#include "Environment.hpp"
+#include <glm/gtc/matrix_transform.hpp>
 #include <algorithm>
 #include <iostream>
 #include <cmath>
@@ -46,5 +48,42 @@ int main()try{
     for(auto p:scene.obstacles)check(!scene.passable({p.x,p.y}),"solid entered");
     check(!scene.passable({3,17})&&!scene.passable(marker),"land bounds");
     for(auto& v:scene.granite.vertices)check(std::isfinite(v.p.y)&&std::abs(glm::length(v.n)-1)<.001f,"rock normals");
+    Controls c;c.width=1280;c.height=720;
+    c.camera=viewFor(1,g,0,{});c.setOrbit();
+    for(int i=0;i<9;i++){c.scroll=5;c.step(.016,g.field,.016,&scene);}
+    float worst=0,dy=0;
+    for(float pitch:{.28f,-.12f,-.65f,-1.1f}){
+        c.orbitPitch=pitch;
+        for(int i=0;i<3600;i++){
+            auto old=c.camera.eye;
+            c.dx=1280.*6.283185307/3600./4.54;
+            c.step(1./60,g.field,1./60,&scene);
+            glm::mat4 vp=c.camera.matrix(16.f/9.f),mirror=vp*glm::scale(glm::mat4(1),vec3(1,-1,1));
+            auto p=vp*glm::vec4(c.orbitTarget,1);
+            worst=std::max(worst,glm::length(vec2(p))/p.w);
+            if(i)dy=std::max(dy,std::abs(old.y-c.camera.eye.y));
+            glm::vec4 water(-4.5f,0,-5,1);
+            check(glm::length(vp*water-mirror*water)<1.e-5f,"mirror plane");
+            auto front=vp*glm::vec4(1,3,2,1),reflected=mirror*glm::vec4(1,-3,2,1);
+            check(glm::length(front-reflected)<1.e-5f,"reflection involution");
+        }
+    }
+    std::cout<<"orbit sweep max NDC="<<worst<<" max height step="<<dy<<" m\n";
+    check(dy<.05f,"unstable orbit clearance");
+    check(worst<.0001f,"orbit lost its point of interest");
+    Seasons seasons;
+    auto* island=g.island.get();auto* leaf=g.layout.leaves.data();
+    for(int change:{1,3,2,3,0}){
+        auto before=seasons.weights;seasons.set(change);
+        check(glm::length(before-seasons.weights)<1.e-6f,"abrupt season switch");
+        for(int j=0;j<103;++j){
+            seasons.advance(1./60);
+            auto w=seasons.weights;
+            check(std::abs(w.x+w.y+w.z+w.w-1.f)<1.e-5f&&glm::all(glm::greaterThanEqual(w,glm::vec4(0))),"season weights");
+            check(std::abs(glm::length(grove::daylight(w).sun)-1.f)<1.e-5f,"sun direction");
+        }
+    }
+    seasons.advance(5.);
+    check(seasons.weights.x==1&&g.island.get()==island&&g.layout.leaves.data()==leaf,"season reallocates island");
     std::cout<<"Island support and path checks passed\n";return 0;
 }catch(std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

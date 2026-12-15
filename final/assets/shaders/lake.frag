@@ -31,11 +31,11 @@ void main(){
     float waterDepth=max(0.,surfacePoint.y-bed.y);
     float depth=clamp(dot(surfacePoint-bed,V),0.,53.);
     float open=smoothstep(.003,.24,waterDepth);
-    vec2 s=w*vec2(4.1,8.5)+vec2(1.06*time,-time*.51);
+    vec2 s=w*vec2(4.47,9.66)+vec2(1.06*time,-time*.51);
     float waveA=noise2d(s+2.3*noise2d(s*.36+.14*time));
     float waveB=noise2d(s*vec2(2.2,3.1)-vec2(time*1.1,1.6*time));
     float waveC=noise2d(s.yx*.39+time*.18);
-    vec2 fine=(vec2(waveA,waveB)+.51*waveC-.755)*(.027+.0033*length(hand));
+    vec2 fine=(vec2(waveA,waveB)+.51*waveC-.755)*(.035+.0035*length(hand));
     n.xz+=fine*mix(.41,1.,open)+up;
     n=normalize(n);
     vec2 grad=n.xz;
@@ -56,7 +56,9 @@ void main(){
     float grazing=pow(1.-facing,4.6);
     float F=mix(.038,1.,grazing);
     // Include a soft, sky-coloured scattering layer in deep, clear water.
-    float weight=mix(F,.96,(.075+.47*(1.-facing)+.16*grazing)*open);
+    float deep=smoothstep(.26,1.11,waterDepth);
+    float weight=mix(F,.98,(.083+.53*(1.-facing)+.145*grazing)*open);
+    weight=mix(weight,min(.91,weight+.16),deep*(1.-smoothstep(12.,20.,length(w))));
     vec3 sp=(sunlight*vec4(surfacePoint,1.)).xyz*.5+.5;
     float shadow=1.;
     if(max(abs(sp.x-.5),abs(sp.y-.5))<.494&&sp.z>0.&&sp.z<1.)
@@ -65,9 +67,11 @@ void main(){
     vec3 h=normalize(V+sun);
     float sunspot=pow(sat(dot(h,n)),510.)*.71+pow(sat(dot(h,n)),1040.)*2.2;
     float pool=smoothstep(.59,.88,noise2d(w*.272+time*.03))*.58+.14;
-    float glint=smoothstep(.777,.967,.48*waveB+.52*waveA)*(.013+.42*pow(1.-facing,3.))*pool;
+    float glint=smoothstep(.763,.963,.44*waveB+.56*waveA)*(.037+.56*pow(1.-facing,3.))*pool;
+    float ripple=(waveA-.5)*.023*(.7+waveB);
+    image+=vec3(ripple)*smoothstep(9.,34.,dist);
     float crest=length(up);
-    vec3 surface=mix(opaque,image,weight)*mix(.69,1.,smoothstep(.05,.68,image.b));
+    vec3 surface=mix(opaque,image,weight)*mix(.58,1.,smoothstep(.01,.52,image.b));
     surface+=shadow*(sunspot+.72*glint)*beam*(.4+.6*open);
     surface+=scatter*(.82*crest)*(.41+.59*shadow);
     float hazeSpan=1.-exp(-.0018*max(dist-165.,0.)-.000060*pow(max(dist-152.,0.),2.));

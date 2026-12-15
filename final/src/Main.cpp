@@ -1,4 +1,6 @@
 #include "Experiment.hpp"
+#include "Audio.hpp"
+#include "Lake.hpp"
 #include "ExecutableDirectory.h"
 #include "AssetIndex.hpp"
 #include <glad/glad.h>
@@ -26,7 +28,7 @@ void startWindowTest();
 namespace {
 using namespace glm;
 using Timer=std::chrono::steady_clock;
-constexpr char title[]=u8"桃花源  ·  Peach Blossom Spring";
+constexpr char title[]=u8"桃花源 · 一屿四时    /    Peach Blossom Spring";
 void verifyAssets(const fs::path& root,const fs::path& record) {
     std::ofstream out(record);
     if(!out)throw std::runtime_error("Cannot write verification report");
@@ -53,12 +55,18 @@ void verifyAssets(const fs::path& root,const fs::path& record) {
         out<<entry.path<<" "<<entry.size<<" crc32-ok\n";
     }
     auto rock=makeStone(root);
-    Garden g(24);
+    Garden g(0);
     out<<"stone_vertices="<<rock.vertices.size()<<" trees="<<g.layout.trees.size()
        <<" flowers="<<g.layout.flowers.size()<<" leaves="<<g.layout.leaves.size()<<"\n";
     if(!out)throw std::runtime_error("Failed asset inspection");
 }
 
+fs::path waveFile(const Options& o){
+    if(o.record.empty()||!o.sound)return {};
+    auto path=o.record;path+=".wav";
+    if(path.has_parent_path())fs::create_directories(path.parent_path());
+    return path;
+}
 struct Session {
     Options opt;
     GLFWwindow* window;
@@ -66,13 +74,26 @@ struct Session {
     Wind wind;
     Renderer renderer;
     Overlay overlay;
+    Audio audio;
+    Seasons seasons;
     Controls controls;
     Display display;
     Clock clock;
     Frame frame;
     Tour route;
     bool touring=false,discontinuity=true,autoRun=false;
-    unsigned requested=0;
+    int requested=-1;
+    bool bloomPending=false,savePhoto=false,focusOn=false,armed=false,drawn=false;
+    float focusPlane=1.f;
+    double pressTime=0,originX=0,originY=0,notifyUntil=0;
+    std::u32string note;
+    void notify(std::u32string message,double seconds=2.6){
+        note=std::move(message);notifyUntil=glfwGetTime()+seconds;
+    }
+    bool canRest()const{
+        vec3 p=controls.camera.eye;
+        return garden.island&&distance(vec2(p.x,p.z),hall)<1.69f&&p.y>deck+.32f&&p.y<deck+2.26f;
+    }
     int preset=1;
     double lastSwitch=0,tourTime=0,resetAt=0;
     vec3 smokeBefore{};bool dollyPending=false;
@@ -82,7 +103,9 @@ struct Session {
 
     Session(Options o,GLFWwindow* win,const fs::path& dir):
         opt(std::move(o)),window(win),garden(opt.trees),wind(4096),
-        renderer(dir,garden,opt.eco,opt.cache,opt.msaa),overlay(dir){
+        renderer(dir,garden,opt.eco,opt.cache,opt.msaa),overlay(dir),
+        audio(opt.sound&&!opt.hidden&&opt.snapshots.empty(),waveFile(opt)){
+        seasons.set(garden.island?opt.season:0,true);
         autoRun=opt.hidden||opt.smoke||opt.tour||!opt.snapshots.empty()||!opt.record.empty()||!opt.capture.empty()||opt.scenario!="live";
         frame.pigment=opt.pigment;frame.transmission=opt.transmission;display.lighting=opt.light;
         display.clean=opt.clean;
@@ -101,7 +124,7 @@ struct Session {
                 auto trace=opt.log;trace+=".tracking.csv";
                 tracking.open(trace);
                 if(!tracking)throw std::runtime_error("Could not open petal log");
-                tracking<<"wall_s,sim_s,id,flower,part,released_s,mask,x,y,z,scale,qx,qy,qz,qw,landed_s,min_gap_m,source_x,source_y,source_z\n";
+                tracking<<"wall_s,sim_s,id,flower,part,released_s,mask,x,y,z,scale,qx,qy,qz,qw,landed_s,min_gap_m,source_x,source_y,source_z,centre_x,centre_y,centre_z,water_age_s,water_delta_m,solid_delta_m,splashes_this_frame,journey_s\n";
                 tracking<<std::fixed<<std::setprecision(8);
             }
         }
@@ -127,7 +150,8 @@ struct Session {
     }
     void choose(int id){
         cursor(false);
-        preset=id;
+        preset=id;armed=false;focusOn=false;
+        controls.closeUp=id==3||id==4||(id>=8&&id<=11);
         controls.camera=viewFor(id,garden,float(clock.time),wind.userWind());
         controls.mode=Controls::Mode::Flight;
         if(garden.island&&id==1)controls.setOrbit();
@@ -135,99 +159,44 @@ struct Session {
     }
     void startTour(){
         boundary();
+        if(!garden.island)requested=0;
         route={};tourTime=0;touring=true;controls.paused=false;
-        display.clean=false;display.help=false;display.statistics=false;
+        bloomPending=false;seasons.set(0,true);focusOn=false;
+        controls.mode=Controls::Mode::Flight;controls.closeUp=false;
+        note.clear();event("tour start");
+        display.clean=opt.clean;display.help=false;display.statistics=false;
         discontinuity=true;
     }
     void endTour(){
         touring=false;
-        controls.cancelAll();wind.clearGesture();display={};frame.pigment=frame.transmission=true;
-        if(route.firstCount&&route.firstCount!=garden.layout.trees.size())requested=route.firstCount;
-        choose(1);
+        controls.cancelAll();wind.clearGesture();wind.highlight(0);
+        display.title.clear();display.caption.clear();display.lighting=0;
+        frame.pigment=frame.transmission=true;
+        controls.closeUp=controls.camera.fov<40&&controls.camera.eye.y<8.f;
+        event("tour takeover");
+        notify(U"已接管镜头    ·    1 回到全景");
     }
     void boundary(){
-        cursor(false);controls.cancelAll();wind.clearGesture();discontinuity=true;
+        cursor(false);armed=false;controls.cancelAll();wind.clearGesture();discontinuity=true;
     }
     void replay(){
         cursor(false);
-        clock.replay();wind.reset(garden.layout.flowers);controls.paused=false;
+        clock.bloom=0;wind.reset(garden.layout.flowers);controls.paused=false;
         controls.clearPointer();discontinuity=true;event("reset");
     }
-    void key(int code,int action){
-        const bool press=action==GLFW_PRESS;
-        if(code==GLFW_KEY_ESCAPE&&press){boundary();glfwSetWindowShouldClose(window,1);return;}
-        if(press&&code==GLFW_KEY_F4){if(touring)endTour();else startTour();return;}
-        if(touring||action==GLFW_REPEAT||!controls.focused)return;
-        switch(code) {
-            case GLFW_KEY_W:controls.forward=press;break;
-            case GLFW_KEY_S:controls.back=press;break;
-            case GLFW_KEY_A:controls.west=press;break;
-            case GLFW_KEY_D:controls.east=press;break;
-            case GLFW_KEY_E:controls.lift=press;break;
-            case GLFW_KEY_Q:controls.lower=press;break;
-            case GLFW_KEY_LEFT_SHIFT:case GLFW_KEY_RIGHT_SHIFT:
-                controls.shift=press||glfwGetKey(window,code==GLFW_KEY_LEFT_SHIFT?GLFW_KEY_RIGHT_SHIFT:GLFW_KEY_LEFT_SHIFT)==GLFW_PRESS;break;
-        }
-        if(!press)return;
-        event("key "+std::to_string(code));
-        if(code>=GLFW_KEY_0&&code<=GLFW_KEY_9)choose(code-GLFW_KEY_0);
-        else if(code==GLFW_KEY_COMMA||code==GLFW_KEY_PERIOD)choose(code==GLFW_KEY_COMMA?10:11);
-        else if(code==GLFW_KEY_G&&garden.island){boundary();controls.stepOn(*garden.island);}
-        else if(code==GLFW_KEY_V&&garden.island){boundary();controls.mode=Controls::Mode::Flight;}
-        else if(code==GLFW_KEY_F&&garden.island){
-            vec3 p=controls.camera.eye;
-            if(distance(vec2(p.x,p.z),hall)<1.71f&&std::abs(p.y-deck)<2.4f){
-                boundary();
-                if(controls.mode==Controls::Mode::Rest)controls.mode=Controls::Mode::Walk;
-                else controls.rest(*garden.island);
-            }
-        }
-        else if(code==GLFW_KEY_B){clock.start();controls.paused=false;event("bloom");}
-        else if(code==GLFW_KEY_R)replay();
-        else if(code==GLFW_KEY_SPACE){controls.paused=!controls.paused;boundary();}
-        else if(code==GLFW_KEY_F1){display.clean=false;display.help=!display.help;}
-        else if(code==GLFW_KEY_H)display.clean=!display.clean;
-        else if(code==GLFW_KEY_F2){display.clean=false;display.statistics=!display.statistics;}
-        else if(code==GLFW_KEY_F3){
-            unsigned n=unsigned(garden.layout.trees.size());
-            requested=n<24?24:n<64?64:n<128?128:n<256?256:n<512?512:24;
-            display.statistics=true;display.clean=false;
-        } else if(code==GLFW_KEY_P)frame.pigment=!frame.pigment;
-        else if(code==GLFW_KEY_T)frame.transmission=!frame.transmission;
-        else if(code==GLFW_KEY_L)display.lighting=(display.lighting+1)%4;
-    }
+#include "Visitor.inl"
     static Session& get(GLFWwindow* w){return *static_cast<Session*>(glfwGetWindowUserPointer(w));}
     void install(){
         glfwSetWindowUserPointer(window,this);
         glfwSetKeyCallback(window,[](GLFWwindow*w,int key,int,int action,int){get(w).key(key,action);});
         glfwSetMouseButtonCallback(window,[](GLFWwindow*w,int b,int action,int){
-            auto& s=get(w);
-            if(s.touring||!s.controls.focused||(b!=GLFW_MOUSE_BUTTON_LEFT&&b!=GLFW_MOUSE_BUTTON_RIGHT))return;
-            if(b==GLFW_MOUSE_BUTTON_RIGHT&&action==GLFW_PRESS)s.cursor(true);
-            double x,y;glfwGetCursorPos(w,&x,&y);
-            s.controls.button(b==GLFW_MOUSE_BUTTON_RIGHT,action==GLFW_PRESS,x,y);
-            if(b==GLFW_MOUSE_BUTTON_RIGHT&&action==GLFW_RELEASE)s.cursor(false);
-            s.event("button "+std::to_string(b)+" "+std::to_string(action));
+            double x,y;glfwGetCursorPos(w,&x,&y);get(w).button(b,action,x,y);
         });
-        glfwSetCursorPosCallback(window,[](GLFWwindow*w,double x,double y){
-            auto& s=get(w);
-            if(s.touring)return;
-            if(s.firstRelative){
-                // Some platforms report a synthetic move to the window centre
-                // on capture. Preserve genuine small first deltas.
-                auto& c=s.controls;
-                if(std::abs(x-c.x)>.18*c.width||std::abs(y-c.y)>.18*c.height)c.sampled=false;
-                s.firstRelative=false;
-            }
-            s.controls.motion(x,y);
-        });
-        glfwSetScrollCallback(window,[](GLFWwindow*w,double,double value){
-            auto& s=get(w);
-            if(s.controls.focused&&!s.touring){s.controls.scroll+=value;s.event("wheel "+std::to_string(value));}
-        });
+        glfwSetCursorPosCallback(window,[](GLFWwindow*w,double x,double y){get(w).motion(x,y);});
+        glfwSetScrollCallback(window,[](GLFWwindow*w,double,double value){get(w).wheel(value);});
         glfwSetWindowFocusCallback(window,[](GLFWwindow*w,int yes){
             auto& s=get(w);
-            if(!s.autoRun){
+            if(!s.autoRun||(s.opt.tour&&!s.touring&&!s.opt.hidden)){
                 s.controls.focused=yes!=0;s.boundary();s.event("focus "+std::to_string(yes));
             }
         });
@@ -237,7 +206,7 @@ struct Session {
                 // Restoring the cursor can emit enter/leave after button-up.
                 // Discard just the old rotation anchor and let the gust decay.
                 auto& c=s.controls;
-                c.left=c.sampled=false;c.dx=c.dy=0;
+                s.armed=false;c.left=c.sampled=false;c.dx=c.dy=0;
             }
         });
         glfwSetWindowSizeCallback(window,[](GLFWwindow*w,int width,int height){
@@ -249,7 +218,7 @@ struct Session {
     }
     void tracePetal(double t,const Inst& body){
         if(!tracking.is_open())return;
-        auto& e=route.source;
+        auto& e=route.petal.source;
         auto& field=garden.field;
         auto p=body.posScale,q=body.rotation;
         float gap=1.e6f;
@@ -259,29 +228,38 @@ struct Session {
             auto location=vec3(p)+rotationOf(body)*(v.p*p.w);
             gap=std::min(gap,location.y-field.heightAt(location.x,location.z).value_or(-1.e6f));
         }
+        vec3 centre=vec3(p)+rotationOf(body)*(vec3(.03f,.003f,0)*p.w);
+        float solid=garden.island?garden.island->surface(centre.x,centre.z):field.heightAt(centre.x,centre.z).value_or(-15.f);
+        float lake=lakeHeight({centre.x,centre.z},float(clock.time),wind.userWind());
+        unsigned splashes=0;
+        for(auto& splash:wind.frameSplashes())if(splash.id==e.id)++splashes;
         tracking<<t<<','<<clock.time<<','<<e.id<<','<<e.flower<<','<<e.part<<','<<e.time<<','
                 <<int(garden.layout.flowers.at(e.flower).bloom.w)<<','<<p.x<<','<<p.y<<','<<p.z<<','<<p.w<<','
                 <<q.x<<','<<q.y<<','<<q.z<<','<<q.w<<','<<wind.groundedAge(e.id)<<','<<gap<<','
-                <<e.pose.posScale.x<<','<<e.pose.posScale.y<<','<<e.pose.posScale.z<<'\n';
+                <<e.pose.posScale.x<<','<<e.pose.posScale.y<<','<<e.pose.posScale.z<<','
+                <<centre.x<<','<<centre.y<<','<<centre.z<<','<<wind.floatingAge(e.id)<<','
+                <<centre.y-lake<<','<<centre.y-solid<<','<<splashes<<','<<clock.time-8.<<'\n';
     }
     void resizeGrove(){
-        if(!requested)return;
+        if(requested<0)return;
         double begin=glfwGetTime();
         bool wasOpen=clock.bloom>=garden.layout.lastBloom;
         garden.plant(requested);
         renderer.reloadTerrain(garden);
         wind.reset(garden.layout.flowers);
         if(wasOpen)clock.bloom=garden.layout.lastBloom+1;
-        if(preset==7||touring||opt.scenario=="scale")choose(touring&&requested==route.firstCount?1:7);
+        seasons.set(0,true);bloomPending=false;
+        display.lighting=0;frame.pigment=true;frame.transmission=true;
+        choose(requested?7:1);
         boundary();
         lastSwitch=(glfwGetTime()-begin)*1000;
         event("scale "+std::to_string(requested)+" cpu_ms "+std::to_string(lastSwitch));
-        requested=0;
+        requested=-1;
     }
     // Run a short, deterministic input exercise in a real GL window. No assumptions
     // about OS-level devices are made by this path.
     void smoke(double t,double dt) {
-        auto at=[&](double mark){return resetAt<=mark&&t>=mark;};
+        auto at=[&](double mark){return resetAt<mark&&t>=mark;};
         if(at(.05))key(GLFW_KEY_B,GLFW_PRESS);
         if(at(.35))key(GLFW_KEY_B,GLFW_REPEAT);
         if(at(.60))key(GLFW_KEY_B,GLFW_PRESS);
@@ -303,11 +281,63 @@ struct Session {
         if(at(5.85))glfwSetWindowSize(window,controls.width-20,controls.height-12);
         if(at(6.45)){key(GLFW_KEY_R,GLFW_PRESS);key(GLFW_KEY_1,GLFW_PRESS);}
         if(at(7.1))key(GLFW_KEY_F2,GLFW_PRESS);
+        if(opt.seconds>=17&&garden.island){
+            if(at(7.41)){key(GLFW_KEY_F2,GLFW_PRESS);key(GLFW_KEY_G,GLFW_PRESS);}
+            if(at(7.65))key(GLFW_KEY_J,GLFW_PRESS);
+            if(at(8.02)){
+                if(distance(vec2(controls.camera.eye.x,controls.camera.eye.z),hall+9.78f*outward)>.16f)
+                    throw std::runtime_error("Stair landing blocked");
+                key(GLFW_KEY_I,GLFW_PRESS);key(GLFW_KEY_F,GLFW_PRESS);
+                if(controls.mode!=Controls::Mode::Rest)throw std::runtime_error("No place to rest");
+            }
+            if(at(8.83)){
+                if(controls.camera.eye.y>deck+1.22f)throw std::runtime_error("Failed seated height");
+                key(GLFW_KEY_W,GLFW_PRESS);
+            }
+            if(at(9.01)){
+                key(GLFW_KEY_W,GLFW_RELEASE);
+                if(controls.mode!=Controls::Mode::Walk)throw std::runtime_error("Did not stand");
+                key(GLFW_KEY_V,GLFW_PRESS);key(GLFW_KEY_5,GLFW_PRESS);
+            }
+            if(at(9.26)){
+                if(touch(.5*controls.width,.5*controls.height))throw std::runtime_error("Tap went through monolith");
+                event("solid blocked tap");choose(17);
+            }
+            if(at(9.48)){
+                double x=controls.width*.48,y=controls.height*.73;
+                auto before=wind.ripples().size();
+                button(0,GLFW_PRESS,x,y);motion(x+1,y);button(0,GLFW_RELEASE,x+1,y);
+                if(wind.ripples().empty()&&!before)throw std::runtime_error("Visible water did not receive tap");
+            }
+            if(at(9.98)){
+                key(GLFW_KEY_C,GLFW_PRESS);
+                if(!opt.album.empty())key(GLFW_KEY_X,GLFW_PRESS);
+            }
+            if(at(10.32)){key(GLFW_KEY_C,GLFW_PRESS);key(GLFW_KEY_F8,GLFW_PRESS);}
+            if(at(10.91)){key(GLFW_KEY_TAB,GLFW_PRESS);key(GLFW_KEY_F6,GLFW_PRESS);}
+            if(at(11.26))key(GLFW_KEY_B,GLFW_PRESS);
+            if(at(14.95)){
+                if(bloomPending||clock.bloom<0||clock.bloom>1.)throw std::runtime_error("B did not restore spring");
+                key(GLFW_KEY_F4,GLFW_PRESS);
+            }
+            if(at(15.31)){
+                auto old=controls.camera.eye;key(GLFW_KEY_W,GLFW_PRESS);
+                if(touring||distance(old,controls.camera.eye)>.001f)throw std::runtime_error("Discontinuous takeover");
+            }
+            if(at(15.48)){key(GLFW_KEY_W,GLFW_RELEASE);key(GLFW_KEY_1,GLFW_PRESS);}
+            if(at(15.87))key(GLFW_KEY_F3,GLFW_PRESS);
+        }
+        if(opt.seconds>=17&&at(16.18))key(GLFW_KEY_1,GLFW_PRESS);
+        if(opt.seconds>=17&&at(16.8)&&!garden.island)throw std::runtime_error("Did not restore island");
         resetAt=t;
     }
     std::string inspection() {
-        struct Shot { const char* label;int id; float bloom; int light;bool tint,pass; };
+        struct Shot { const char* label;int id; float bloom; int light;bool tint,pass; int season=0; };
         static const Shot shots[]={
+            {"summer",1,30,0,true,true,1},{"autumn",1,30,0,true,true,2},{"winter",1,30,0,true,true,3},
+            {"lotus",26,30,0,true,true,1},{"lotus-detail",27,30,0,true,true,1},{"summer-path",18,30,0,true,true,1},{"fall-path",18,30,0,true,true,2},
+            {"winter-stairs",12,30,0,true,true,3},{"winter-eave",14,30,0,true,true,3},{"winter-tea",23,30,0,true,true,3},
+            {"winter-elder",16,30,0,true,true,3},{"winter-grove",2,30,0,true,true,3},{"autumn-rear",15,30,0,true,true,2},
             {"bell",21,30,0,true,true},{"ceiling",22,30,0,true,true},{"tea",23,30,0,true,true},
             {"waterline",24,30,0,true,true},{"shallows",25,30,0,true,true},{"stairs",12,30,0,true,true},{"inside",13,30,0,true,true},{"eaves",14,30,0,true,true},
             {"rear",15,30,0,true,true},{"elder",16,30,0,true,true},{"bay",17,30,0,true,true},
@@ -324,6 +354,7 @@ struct Session {
             {"help",1,-1,0,true,true},{"prompt",1,-1,0,true,true}
         };
         const auto& view=shots[captured++];
+        seasons.set(garden.island?view.season:0,true);
         display.help=std::string(view.label)=="help";
         display.clean=!display.help&&std::string(view.label)!="prompt";
         frame.pigment=view.tint;frame.transmission=view.pass;display.lighting=view.light;
@@ -345,13 +376,23 @@ struct Session {
         int samples=renderer.samples();
         Meter meter(opt,renderer,garden,std::chrono::duration<double>(Timer::now()-init).count(),samples);
         std::unique_ptr<Movie> movie;
-        if(!opt.record.empty())movie=std::make_unique<Movie>(opt.record,frame.width,frame.height);
+        if(!opt.record.empty()){
+            // Warm shaders and targets with the clock held. The resulting frames
+            // are not recorded or included in timing-only measurements.
+            frame.camera=controls.camera;frame.season=seasons.weights;
+            frame.sun=daylight(frame.season).sun;
+            auto w=renderer.draw(frame,garden,wind);
+            overlay.draw(frame,w,wind,garden,display);
+            glFinish();
+            movie=std::make_unique<Movie>(opt.record,frame.width,frame.height);
+        }
         double begin=glfwGetTime(),previous=begin;
         double last=begin,elapsed=0;
         auto count=0u;double average=.016;
         std::uint64_t peak=0;
         while(!glfwWindowShouldClose(window)){
             double start=glfwGetTime();
+            double cpu=opt.log.empty()?-1:cpuMilliseconds();
             elapsed=start-begin;
             if(opt.seconds>0&&elapsed>=opt.seconds)break;
             glfwPollEvents();
@@ -364,12 +405,26 @@ struct Session {
             discontinuity=false;previous=start;
             std::string label;
             if(!opt.snapshots.empty()){label=inspection();dt=0;}
-            else if(touring){
-                if(opt.tour)tourTime=elapsed;else tourTime+=dt;
-                if(tourTime>=Tour::duration)endTour();
-                else route.move(tourTime,dt,controls,clock,garden,wind,display,frame,requested);
-            }else if(opt.smoke)smoke(elapsed,dt);
-            else exercise(opt.scenario,elapsed,dt,controls,clock,garden,display,requested);
+            else {
+                if(opt.smoke)smoke(elapsed,dt);
+                if(touring){
+                    resizeGrove();
+                    if(opt.tour)tourTime=elapsed;else tourTime+=dt;
+                    double total=opt.scenario=="proof"?Tour::demonstration:
+                                 opt.scenario=="journey"?PetalJourney::duration:Tour::duration;
+                    if(tourTime>=total)endTour();
+                    else{
+                        route.move(opt.scenario,tourTime,dt,controls,clock,garden,wind,display,frame,seasons);
+                        if(route.dip)touch(.48*controls.width,.73*controls.height);
+                    }
+                }else if(!opt.smoke){
+                    if(opt.scenario=="climate"&&garden.island){
+                        int target=int((elapsed+3.5)/4.)%4;
+                        if(seasons.destination!=target)season(target);
+                    }
+                    if(!opt.tour)exercise(opt.scenario,elapsed,dt,controls,clock,garden,display,requested);
+                }
+            }
             resizeGrove();
             bool physical=!touring&&!opt.smoke&&opt.scenario=="live";
             auto input=controls.step(dt,garden.field,physical?raw:dt,garden.island.get());
@@ -378,19 +433,54 @@ struct Session {
                 dollyPending=false;event("wheel displacement verified");
             }
             if(!controls.paused){
+                seasons.advance(dt);
+                if(bloomPending&&seasons.transition>=1){
+                    clock.start();bloomPending=false;event("bloom resumed");
+                }
                 clock.advance(dt);
-                wind.update(dt,float(clock.time),float(clock.bloom),controls.camera.eye,input,garden.field,garden.layout.flowers,garden.island.get());
+                wind.update(dt,float(clock.time),seasons.weights.x>.9999f?float(clock.bloom):-1.f,controls.camera.eye,input,garden.field,garden.layout.flowers,garden.island.get());
             }
-            if(touring&&tourTime>=92&&tourTime<101)
-                if(const auto* body=route.follow(controls.camera,garden,wind,float(clock.time)))tracePetal(elapsed,*body);
+            if(touring&&route.following){
+                if(const auto* body=route.petal.follow(controls,clock,garden,wind)){
+                    route.captured=true;
+                    tracePetal(elapsed,*body);
+                }
+                route.focus=route.petal.focus;route.aperture=1.f;
+            }
             frame.camera=controls.camera;frame.seconds=float(clock.time);frame.bloom=float(clock.bloom);
-            frame.hand=wind.userWind();frame.inspection=display.lighting;frame.sun=keyLight(display.lighting,garden);
-            frame.focus=controls.mode==Controls::Mode::Orbit?controls.orbitRadius:0;
+            frame.season=seasons.weights;frame.hand=wind.userWind();frame.inspection=display.lighting;
+            frame.sun=garden.island&&!display.lighting?daylight(frame.season).sun:keyLight(display.lighting,garden);
+            frame.focus=controls.mode==Controls::Mode::Orbit?length(controls.orbitTarget-controls.camera.eye):0;
             frame.aperture=frame.focus>0?1.f:0.f;
-            display.paused=controls.paused;display.initialHint=!touring&&elapsed<6&&!opt.open;
+            if(touring){frame.focus=route.focus;frame.aperture=route.aperture;}
+            if(focusOn){frame.focus=focusPlane;frame.aperture=1.12f;}
+            display.paused=controls.paused;display.initialHint=!touring&&elapsed<8&&!opt.open;
+            display.canRest=canRest();display.mode=controls.mode;display.season=seasons.destination;
+            display.pickedFocus=focusOn;display.touring=touring;display.eco=opt.eco;
+            display.notice=glfwGetTime()<notifyUntil?note:U"";
+            display.volume=audio.volume();display.muted=audio.muted();display.device=audio.ready();
+            if(opt.sound&&(audio.ready()||!opt.record.empty())){
+                const auto& c=frame.camera;
+                vec3 shore=garden.island?garden.island->closestWater(c.eye):vec3(0);
+                audio.update(elapsed,{c.eye,c.right(),shore,frame.season,controls.paused,
+                    controls.mode==Controls::Mode::Walk,bool(garden.island)},wind);
+            }
             display.frameMs=float(average*1000);
-            meter.begin();
-            Work r=renderer.draw(frame,garden,wind);
+            const unsigned* queries=meter.begin();
+            Work r=renderer.draw(frame,garden,wind,queries);
+            drawn=true;
+            if(savePhoto){
+                savePhoto=false;
+                try{
+                    auto path=postcard(opt.album,frame,renderer,opt.eco);
+                    event("photo "+path.u8string());
+                    notify(U"留影已保存    ·    图片 / 一屿四时");
+                }catch(const std::exception& ex){
+                    std::cerr<<"Could not save photograph: "<<ex.what()<<'\n';
+                    notify(U"保存失败，请检查图片文件夹");
+                    if(opt.smoke)throw;
+                }
+            }
             unsigned ui=overlay.draw(frame,r,wind,garden,display);r.draws+=ui>0;r.triangles+=ui;
             meter.end();
             if(!label.empty())saveFrame(opt.snapshots/(label+".ppm"),frame.width,frame.height);
@@ -408,6 +498,7 @@ struct Session {
             }
             GLenum glError=glGetError();
             if(glError!=GL_NO_ERROR)throw std::runtime_error("OpenGL error "+std::to_string(glError));
+            if(cpu>=0)cpu=cpuMilliseconds()-cpu;
             double swap=glfwGetTime();
             glfwSwapBuffers(window);
             double end=glfwGetTime();
@@ -415,13 +506,18 @@ struct Session {
             average=.96*average+.04*(end-start);
             peak=std::max<std::uint64_t>(peak,wind.stats().flying);
             meter.add({elapsed,(end-last)*1000,(swap-start)*1000,(end-swap)*1000,clock.time,clock.bloom,
-                       -1,frame.width,frame.height,int(garden.layout.trees.size()),r,frame.hand,frame.camera.eye,wind.stats()});
+                       -1,frame.width,frame.height,int(garden.layout.trees.size()),r,frame.hand,frame.camera.eye,wind.stats(),
+                       frame.season,int(controls.mode),audio.active(),audio.events(),cpu,frame.camera.forward(),
+                       frame.camera.fov,frame.focus,frame.aperture,controls.paused,frame.transmission,frame.pigment,display.lighting});
             last=end;
             if(count%120==0&&opt.smoke)event("smoke draw "+std::to_string(count));
             ++count;
         }
         cursor(false);
         if(movie)movie->finish(elapsed);
+        audio.finish(elapsed);
+        event("audio ready "+std::to_string(int(audio.ready()))+" events "+std::to_string(audio.events())+
+              " playback_samples "+std::to_string(audio.playbackFrames()));
         if(!opt.capture.empty())throw std::runtime_error("Capture time was not reached");
         meter.save();
         std::cout<<"Completed frames="<<count<<" wall="<<elapsed<<" peak_flying="<<peak

@@ -1,5 +1,6 @@
 #include "Arbor.hpp"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <iostream>
 #include <stdexcept>
@@ -20,6 +21,74 @@ float distanceToEdge(vec3 p,vec3 a,vec3 b){
     float t=clamp(dot(p-a,e)/std::max(dot(e,e),1e-15f),0.f,1.f);
     return distance(p,a+t*e);
 }
+void checkFlush() {
+    std::array<vec3,3> reference{};
+    constexpr std::array<float,3> phases{.12f,.46f,.84f};
+    std::size_t faces=1000;
+    for(unsigned lod=0;lod<3;lod++){
+        auto m=makeFlush(lod);
+        expect(m.indices.size()%3==0&&m.indices.size()/3<faces,"invalid flush LOD");
+        faces=m.indices.size()/3;
+        std::array<int,3> roots{},tips{};
+        for(auto& a:m.vertices) {
+            auto found=std::find(phases.begin(),phases.end(),a.part);
+            expect(found!=phases.end()&&a.kind==Leaf,"missing peach flush phase");
+            auto phase=std::size_t(found-phases.begin());
+            expect(std::abs(length(a.n)-1)<1e-4f&&length(a.p)<.2f&&
+                   all(greaterThanEqual(a.uv,vec2(0)))&&all(lessThanEqual(a.uv,vec2(1))),"invalid flush vertex");
+            if(a.uv.x==0) {
+                ++roots[phase];
+                expect(a.p==vec3(0),"summer leaf detached from pedicel");
+            }
+            if(a.uv.x==1) {
+                ++tips[phase];
+                expect(a.p.y>0&&length(a.p)>.11f,"short or inward summer leaf");
+                if(!lod)reference[phase]=a.p;
+                else expect(distance(reference[phase],a.p)<1e-6f,"flush LOD moved tip");
+            }
+        }
+        for(auto count:roots)expect(count==1,"no unique summer leaf base");
+        for(auto count:tips)expect(count==1,"no unique summer leaf tip");
+        for(std::size_t i=0;i<m.indices.size();i+=3) {
+            auto& a=m.vertices.at(m.indices[i]);
+            auto& b=m.vertices.at(m.indices[i+1]);
+            auto& c=m.vertices.at(m.indices[i+2]);
+            expect(a.part==b.part&&a.part==c.part,"summer leaf crosses phase");
+            expect(dot(cross(b.p-a.p,c.p-a.p),a.n+b.n+c.n)>1.e-10f,"degenerate summer leaf");
+        }
+        std::cout<<"summer leaf cluster LOD "<<lod<<" triangles "<<faces<<'\n';
+    }
+    bool rejected=false;
+    try{makeFlush(3);}catch(const std::out_of_range&){rejected=true;}
+    expect(rejected,"unknown flush LOD accepted");
+}
+void checkDistant(int type,const Mesh& full) {
+    Mesh low=makeArbor(type,true);
+    expect(!low.indices.empty()&&low.indices.size()%3==0&&
+           low.indices.size()<full.indices.size(),"distant mesh was not simplified");
+    auto stable=[](const Vertex& v){
+        return (v.kind!=Crown&&v.kind!=Shrub)||v.uv.x==0||v.uv.x==1;
+    };
+    auto first=full.vertices.begin(),end=full.vertices.end();
+    for(auto& v:low.vertices) {
+        expect(std::isfinite(dot(v.p,v.p))&&std::abs(length(v.n)-1.f)<1e-4f,"bad distant vertex");
+        if(!stable(v))continue;
+        first=std::find_if(first,end,stable);
+        expect(first!=end&&v.p==first->p&&v.n==first->n&&v.uv==first->uv&&
+               v.color==first->color&&v.kind==first->kind&&v.part==first->part,"LOD changed attachment");
+        ++first;
+    }
+    expect(std::find_if(first,end,stable)==end,"distant mesh dropped an attachment");
+    for(std::size_t i=0;i<low.indices.size();i+=3){
+        auto& a=low.vertices.at(low.indices[i]);
+        auto& b=low.vertices.at(low.indices[i+1]);
+        auto& c=low.vertices.at(low.indices[i+2]);
+        expect(length(cross(b.p-a.p,c.p-a.p))>1e-9f,"degenerate distant triangle");
+        if(a.kind==Crown||a.kind==Shrub)
+            expect(a.part==b.part&&a.part==c.part,"distant blade crosses seasonal phase");
+    }
+    std::cout<<"distant "<<type<<" triangles "<<low.indices.size()/3<<'\n';
+}
 void check(int type) {
     Mesh m=makeArbor(type);
     expect(m.indices.size()>0&&m.indices.size()%3==0,"missing triangular mesh");
@@ -29,7 +98,9 @@ void check(int type) {
     std::unordered_multimap<float,vec2> wood;
     std::unordered_map<int,std::vector<unsigned>> shoots;
     constexpr float tolerance=.012f;
-    std::size_t snow=0,anchors=0,pads=0;
+    std::size_t snow=0,anchors=0,lotusTips=0,heads=0;
+    std::unordered_map<float,vec3> pads;
+    std::unordered_map<float,int> stems;
     float thickest=0,largestGap=0;
     for(const auto& a:v) {
         expect(std::isfinite(dot(a.p,a.p))&&std::isfinite(dot(a.uv,a.uv))&&
@@ -39,8 +110,11 @@ void check(int type) {
         if(a.kind==OldWood)wood.emplace(a.p.x,vec2(a.p.y,a.p.z));
         if(a.kind==Pad && a.uv.x==0){
             expect(a.p.y>.001f&&a.p.y<.004f,"pad centre above waterline");
-            ++pads;
+            auto result=pads.emplace(a.part,a.p);
+            expect(result.first->second==a.p,"pad centre discontinuity");
         }
+        if(a.kind==Lotus&&a.part>.5f&&a.uv.x==1)++lotusTips;
+        if(a.kind==Frond&&a.p.y<0)stems.emplace(a.part,0);
     }
     for(unsigned i=0;i<t.size();i+=3) {
         expect(std::max({t[i],t[i+1],t[i+2]})<v.size(),"index out of range");
@@ -58,6 +132,10 @@ void check(int type) {
             shoots[cell({x,y,z})].push_back(i);
     }
     for(const auto& a:v){
+        if(a.kind==Wildflower&&a.uv.x==.5f&&a.uv.y==.5f) {
+            expect(stems.count(a.part),"flower without corresponding stalk");
+            ++stems.at(a.part);++heads;
+        }
         if(a.kind==SnowCap) {
             expect(a.part>=0&&a.part<=.0801f,"snow shell height outside design");
             auto range=wood.equal_range(a.p.x);
@@ -81,8 +159,14 @@ void check(int type) {
     if(type<3)expect(snow&&thickest>.01f&&low.y<0,"missing exposed wood or roots");
     if(type<=4||type==9)expect(anchors>0,"bare plant");
     if(type==0)expect(low.x<-6.8f&&high.x<3.55f&&high.y>7&&high.y<9,"canopy outside pavilion composition");
-    if(type==6)expect(pads==4&&low.y>=0&&high.y<.055f,"pad is not near water");
+    if(type==6)expect(pads.size()==4&&low.y>=0&&high.y<.055f,"pad is not near water");
+    if(type==7)expect(lotusTips==21,"missing lotus petal");
     if(type==7||type==8)expect(low.y<0&&high.y>.20f,"missing stem through waterline");
+    if(type==10){
+        expect(stems.size()==8&&heads==12&&high.y>.45f&&high.y<.75f,"incomplete flower cluster");
+        for(auto& pair:stems)expect(pair.second==1||pair.second==2,"missing flower head");
+    }
+    if((type>=1&&type<=4)||type==9)checkDistant(type,m);
     std::cout<<"plant "<<type<<" vertices "<<v.size()<<" triangles "<<t.size()/3
              <<" leaf bases "<<anchors<<" max edge distance "<<largestGap
              <<" snow vertices "<<snow<<" max snow depth "<<thickest<<'\n';
@@ -90,9 +174,10 @@ void check(int type) {
 }
 int main() {
     try {
-        for(int i=0;i<10;i++)check(i);
+        for(int i=0;i<=10;i++)check(i);
+        checkFlush();
         bool rejected=false;
-        try{grove::makeArbor(10);}catch(const std::invalid_argument&){rejected=true;}
+        try{grove::makeArbor(11);}catch(const std::invalid_argument&){rejected=true;}
         expect(rejected,"unknown plant type accepted");
     }catch(const std::exception& e){
         std::cerr<<e.what()<<'\n';

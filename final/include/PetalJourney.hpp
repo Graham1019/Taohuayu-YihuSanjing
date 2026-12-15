@@ -13,7 +13,6 @@ struct PetalJourney {
     const Inst* follow(Controls&, Clock&, Garden&, Wind&);
 private:
     CameraPose origin{};
-    bool started=false;
     float landed=-1;
     glm::vec3 last{};
 };

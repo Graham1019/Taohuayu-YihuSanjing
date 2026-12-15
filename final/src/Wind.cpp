@@ -308,16 +308,79 @@ float rideHeight(const Body& p,Q q,const std::vector<V>& vertices,V n,float seco
     if(weight<1) ride=glm::mix(tangentOffset(vertices,p.pose.posScale.w,q,n),ride,weight);
     return ride;
 }
+// A soft disk contact in the surface film keeps a drifting petal from
+// tunnelling straight through one already caught on the bank. Snapshot
+// previous positions so deleting a particle cannot invalidate a link.
+struct SurfaceFilm {
+    struct Entry {
+        XZ centre;
+        float radius;
+        bool fixed;
+        std::uint64_t id;
+        int next;
+    };
+    static constexpr int side=128,slots=side*side;
+    std::array<int,slots> first{};
+    std::vector<Entry> bodies;
+    explicit SurfaceFilm(std::size_t n){ bodies.reserve(n); }
+    static int index(float x) {return int(std::floor(x/.092f));}
+    static unsigned hash(int x,int z) {
+        // Tiled addressing gives nine distinct neighbourhood lists. Distant
+        // tiles may share lists, but a contact still requires true proximity.
+        return (std::uint32_t(x)&(side-1))+side*(std::uint32_t(z)&(side-1));
+    }
+    void sample(const std::vector<Body>& live) {
+        bodies.clear();
+        if(live.size()<2)return;
+        first.fill(-1);
+        for(auto& b:live)if(b.floating>=0||b.stranded) {
+            XZ p=horizontal(b.centreWorld);
+            auto& start=first[hash(index(p.x),index(p.y))];
+            bodies.push_back({p,.027f*b.pose.posScale.w,b.stranded,b.id,start});
+            start=int(bodies.size()-1);
+        }
+    }
+    void redirect(const Body& b,V& next) const {
+        if(bodies.size()<2)return;
+        XZ p=horizontal(next),v=horizontal(b.velocity),correction(0);
+        int x=index(p.x),z=index(p.y);
+        int budget=32;
+        for(int j=z-1;j<=z+1&&budget>0;++j)for(int i=x-1;i<=x+1&&budget>0;++i) {
+            for(int k=first[hash(i,j)];k>=0&&budget>0;k=bodies[k].next) {
+                --budget;
+                auto& a=bodies[k];
+                if(a.id==b.id)continue;
+                XZ d=p-a.centre;
+                float gap=.027f*b.pose.posScale.w+a.radius;
+                float r2=glm::dot(d,d);
+                if(r2>=gap*gap)continue;
+                float r=std::sqrt(r2);
+                XZ n=r>.00001f?d/r:XZ(b.id<a.id?-1.f:1.f,0);
+                correction+=n*((gap-r)*(a.fixed?.96f:.52f));
+                if(a.fixed) {
+                    // Divert some of the incoming flow around the stuck
+                    // blade. Only a solid surface can end the drift.
+                    XZ tangent(-n.y,n.x);
+                    if(glm::dot(v,tangent)<0)tangent=-tangent;
+                    correction+=tangent*(h*.69f*std::max(0.f,-glm::dot(v,n)));
+                }
+            }
+        }
+        next+=limit(V(correction.x,0,correction.y),.69f*h);
+    }
+};
+
 // Rigid impact followed by drag in a weak surface current. Once stranded,
 // a body cannot repeatedly leave and re-enter the lake as wave crests pass.
 void drift(Body& p,Q& q,const Scene& scene,const std::vector<V>& vertices,
-           V hand,float t,WindStats& counts) {
+           V hand,float t,WindStats& counts,const SurfaceFilm& film) {
     V here=p.centreWorld;
     float sw=std::sin(.47f*t+.63f*here.x+.38f*here.z+p.phase);
     V current(.033f+.034f*sw,0,-.045f+.043f*std::cos(.35f*t-.33f*here.x+.31f*here.z));
     current+=.044f*hand;
     p.velocity=glm::mix(current,p.velocity,std::exp(-4.2f*h));
     V next=here+h*p.velocity;
+    film.redirect(p,next);
     V wave=lakeWave(horizontal(next),t,hand);
     V n=faceNormal(wave);
     // Test the centre, the leading edge and the four principal extremities
@@ -338,7 +401,7 @@ void drift(Body& p,Q& q,const Scene& scene,const std::vector<V>& vertices,
 }
 
 bool islandAdvance(Body& p,const Scene& scene,const std::vector<V>& vertices,
-                   V hand,float t,V eye,Impulses& impulses,WindStats& counts) {
+                   V hand,float t,V eye,Impulses& impulses,WindStats& counts,const SurfaceFilm& film) {
     constexpr float slide=.36f,fade=1.4f;
     p.age+=h;
     Q q=quat(p.pose.rotation);
@@ -347,7 +410,7 @@ bool islandAdvance(Body& p,const Scene& scene,const std::vector<V>& vertices,
         if(p.floating>=p.lifetime) return false;
         if(p.floating>p.lifetime-fade)
             p.pose.posScale.w=p.scale*glm::smoothstep(0.f,fade,p.lifetime-p.floating);
-        drift(p,q,scene,vertices,hand,t,counts);
+        drift(p,q,scene,vertices,hand,t,counts,film);
     } else if(p.grounded>=0) {
         p.grounded+=h;
         if(p.grounded>=p.lifetime) return false;
@@ -477,6 +540,7 @@ struct Wind::Impl {
     std::vector<Candidate> nearSites;
     std::uint64_t epoch=0;
     Impulses waves;
+    SurfaceFilm film;
     WindStats counts;
     Release last;
     V hand{}, previousHand{}, forward{0,0,-1};
@@ -487,7 +551,7 @@ struct Wind::Impl {
     bool held=false;
     Random events{0x51d73493u}, detail{0xa15d32b7u}, motion{0xd5ce3a7bu};
 
-    explicit Impl(std::size_t capacity):maxBodies(capacity),waves(capacity) {
+    explicit Impl(std::size_t capacity):maxBodies(capacity),waves(capacity),film(capacity) {
         live.reserve(capacity); draw.reserve(capacity); frame.reserve(std::min<std::size_t>(capacity,72));
         regions.reserve(169);
         // Either LOD can be used when the eye approaches a resting particle.
@@ -696,9 +760,10 @@ struct Wind::Impl {
             filter();
             float t=time-float(remaining);
             waves.age();
+            if(scene)film.sample(live);
             for(std::size_t i=0;i<live.size();) {
                 auto& surface=vertices[unsigned(live[i].pose.misc.w)];
-                bool keep=scene? islandAdvance(live[i],*scene,surface,hand,t,eye,waves,counts)
+                bool keep=scene? islandAdvance(live[i],*scene,surface,hand,t,eye,waves,counts,film)
                                : advance(live[i],ground,surface,hand,t);
                 if(keep) { ++i; continue; }
                 live[i]=live.back(); live.pop_back(); ++counts.recycled;

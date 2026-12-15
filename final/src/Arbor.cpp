@@ -18,6 +18,7 @@ struct Point { vec3 p; float r; };
 using Path = std::vector<Point>;
 struct Orchard {
     int type=0;
+    bool distant=false;
     Mesh mesh;
     unsigned seed=20261215;
     float draw(float a=0,float b=1) {
@@ -134,6 +135,12 @@ struct Orchard {
     // single pole. The first point is the exact leaf attachment on its twig.
     void blade(vec3 base,vec3 tip,float hw,vec3 face,vec3 c,int mat,float token,
                int ribs=3,float arc=.12f) {
+        // Approximate the projected area of the original blade with one
+        // broader middle section. Do not resample the shoot or skip leaves.
+        if(distant&&type!=0&&(mat==Shrub||mat==Crown)){
+            hw*=ribs==2?1.215f:1.285f;
+            ribs=1;
+        }
         vec3 d=unit(tip-base);
         vec3 w=unit(cross(face,d),transverse(d));
         vec3 n=unit(cross(d,w));
@@ -161,7 +168,13 @@ struct Orchard {
         bool willow=type==1;
         float arch=draw(.041f,.162f);
         float bladeSize=draw(.89f,1.07f);
-        tube({{a,.008f*size},{mid,.0051f*size},{b,.0014f*size}},3,vec3(.35f,.315f,.157f));
+        // Pendulous willow shoots can exceed a metre. Extra rings sample
+        // their wind bend without moving any leaf off its original axis.
+        Point root{a,.008f*size},elbow{mid,.0051f*size},tip{b,.0014f*size};
+        auto between=[](Point a,Point b){return Point{.5f*(a.p+b.p),.5f*(a.r+b.r)};};
+        Path path=pendant?Path{root,between(root,elbow),elbow,between(elbow,tip),tip}
+                         :Path{root,elbow,tip};
+        tube(path,3,vec3(.35f,.315f,.157f));
         float phase=draw(0,tau);
         for(int i=0;i<leaves;++i) {
             float u=(i+draw(.65f,.99f))/leaves;
@@ -481,14 +494,18 @@ struct Orchard {
     void waterLeaves(){
         // The mouth of a pad remains a real gap. Concentric rings roll up
         // toward the rim; UV stores radius and azimuth for the radial veins.
-        constexpr int sides=28, rings=4;
+        constexpr int sides=42, rings=3;
         for(int i=0;i<4;i++){
             float t=i*turn+.31f;
             float r=draw(.12f,.206f),token=draw();
             vec3 p=heading(t)*(.126f+i*.086f)+up*draw(.0015f,.0035f);
             vec3 c=mix(vec3(.104f,.292f,.174f),vec3(.372f,.509f,.195f),draw());
             float gap=draw(.107f,.36f),lip=draw(.061f,.15f);
-            auto center=v(p,up,c*.87f,Pad,0,.5f,token);
+            // Duplicate the pole UV for each sector. A shared angle here
+            // would bend the radial veins into rings near the centre.
+            unsigned center=unsigned(mesh.vertices.size());
+            for(int j=0;j<sides;j++)
+                v(p,up,c*.87f,Pad,0,(j+.5f)/sides,token);
             for(int ring=1;ring<=rings;++ring) {
                 float u=float(ring)/rings;
                 for(int j=0;j<=sides;++j) {
@@ -504,7 +521,7 @@ struct Orchard {
                     vec3 norm=up-u*u*(3*rim*d+.44f*slope*cross(d,up));
                     auto idx=v(q,norm,c*(1.06f-.15f*u+rib),Pad,u,f,token);
                     if(!j)continue;
-                    if(ring==1)tri(center,idx,idx-1);
+                    if(ring==1)tri(center+j-1,idx,idx-1);
                     else quad(idx-sides-2,idx-sides-1,idx,idx-1);
                 }
             }
@@ -512,62 +529,82 @@ struct Orchard {
     }
     void petal(vec3 p,vec3 d,float reach,float height,float radius,float blush) {
         vec3 s=cross(d,up);
-        auto frame=[&](float u,float v) {
-            float shape=std::pow(std::max(0.f,4*u*(1-u)),.71f);
-            float r=reach*(.82f*u+.18f*u*u);
-            float y=height*(.64f*u+.36f*u*u)-.023f*shape;
-            float half=radius*shape*(.75f+.47f*u);
-            float crease=.008f*(.1f+v*v)*shape;
-            return p+d*(r-.56f*crease)+up*(y+crease)+s*(v*half);
+        float twist=draw(-.24f,.24f),lip=draw(.004f,.010f);
+        float turnAtTip=draw(-.013f,.012f);
+        auto frame=[&](float u,float x) {
+            float mass=std::max(0.f,4*u*(1-u));
+            float shape=std::pow(mass,.66f);
+            float r=reach*(.93f*u+.07f*u*u);
+            float y=height*(.35f*u+.65f*u*u)-.015f*mass;
+            float half=radius*shape*(.79f+.41f*u);
+            float crease=lip*(.18f+x*x)*shape+twist*x*half*(2*u-1);
+            float roll=.0016f*mass*std::sin(5*x+8*u+twist*14);
+            float lean=turnAtTip*u*u+.002f*mass;
+            return p+d*(r-.58f*crease)+up*(y+crease+roll)+s*(x*half+lean);
         };
         auto add=[&](float u,float x) {
             vec3 q=frame(u,x);
-            vec3 tangent=frame(std::min(u+.008f,1.f),x)-frame(std::max(0.f,u-.008f),x);
-            vec3 side=frame(u,x+.018f)-frame(u,x-.018f);
-            vec3 n=unit(cross(side,tangent),unit(cross(s,tangent)));
-            float pigment=.76f*smoothstep(.50f,1.f,u)+.12f*std::abs(x)+blush;
-            vec3 c=mix(vec3(1,.957f,.87f),vec3(.96f,.34f,.52f),pigment);
-            c=mix(vec3(.86f,.68f,.33f),c,smoothstep(0.f,.24f,u));
-            return v(q,n,c,Lotus,u,(x+1)*.5f,.12f);
+            vec3 tangent=frame(std::min(u+.002f,1.f),x)-frame(std::max(0.f,u-.002f),x);
+            vec3 side=frame(u,x+.004f)-frame(u,x-.004f);
+            vec3 n=unit(cross(unit(side,s),tangent));
+            float rim=.129f*std::abs(x)*smoothstep(.27f,.83f,u);
+            float pigment=.635f*smoothstep(.44f,1.f,u)+rim+blush;
+            vec3 c=mix(vec3(.96f,.925f,.837f),vec3(.929f,.281f,.484f),pigment);
+            c=mix(vec3(.81f,.61f,.25f),c,smoothstep(0.f,.32f,u));
+            return v(q,n,c,Lotus,u,(x+1)*.5f,.72f);
         };
-        unsigned k=add(0,0);
-        for(int j=1;j<7;++j) {
-            float t=j/7.f;
-            for(int i=0;i<5;++i) {
-                unsigned q=add(t,(i-2)*.5f);
+        constexpr int rows=10,spans=6;
+        unsigned base=add(0,0);
+        for(int j=1;j<rows;++j) {
+            float u=.5f-.5f*std::cos((tau*.5f)*j/rows);
+            for(int i=0;i<=spans;++i) {
+                unsigned q=add(u,2.f*i/spans-1.f);
                 if(i==0)continue;
-                if(j==1)tri(k,q-1,q);
-                else quad(q-6,q-5,q,q-1);
+                if(j==1)tri(base,q-1,q);
+                else quad(q-spans-2,q-spans-1,q,q-1);
             }
         }
         unsigned tip=add(1,0);
-        for(unsigned i=tip-5;i<tip-1;i++)tri(i,i+1,tip);
+        for(unsigned i=tip-spans-1;i<tip-1;i++)tri(i,i+1,tip);
     }
     void lotus(){
         vec3 cap(.038f,.275f,.02f);
-        tube({{{0,-.34f,0},.008f},{{.012f,0,.007f},.007f},{cap,.006f}},8,vec3(.36f,.53f,.154f),Lotus,.12f);
+        tube({{{0,-.34f,0},.008f},{{.012f,0,.007f},.007f},{cap,.006f}},10,vec3(.326f,.482f,.155f),Lotus,.12f);
+        auto first=mesh.vertices.size();
         // Three overlapping whorls with increasingly upright inner petals.
         for(int layer=0;layer<3;++layer) {
             int count=8-layer;
             for(int i=0;i<count;i++){
-                float angle=tau*i/count+turn*layer+draw(-.07f,.07f);
+                float angle=tau*i/count+turn*layer+draw(-.115f,.115f);
                 vec3 d=heading(angle);
-                float reach=draw(.113f,.127f)-.032f*layer;
-                float height=draw(.042f,.059f)+.020f*layer;
-                float width=draw(.036f,.045f)-.006f*layer;
-                petal(cap+.002f*up*float(layer),d,reach,height,width,draw(-.05f,.11f));
+                float reach=draw(.112f,.128f)-.029f*layer;
+                float height=draw(.037f,.057f)+.018f*layer;
+                float width=draw(.036f,.044f)-.006f*layer;
+                petal(cap+.002f*up*float(layer),d,reach,height,width,draw(-.091f,.10f));
             }
         }
-        tube({{cap-.008f*up,.011f},{cap+.041f*up,.018f}},14,vec3(.95f,.72f,.16f),Lotus,.12f);
+        tube({{cap-.008f*up,.009f},{cap+.017f*up,.014f},
+              {cap+.036f*up,.022f},{cap+.041f*up,.020f}},18,vec3(.91f,.681f,.109f),Lotus,.12f);
         for(int j=0;j<24;j++){
             vec3 d=heading(turn*j);
-            vec3 tip=cap+up*draw(.039f,.054f)+.022f*d;
-            tube({{cap+.009f*d,.0011f},{tip,.001f},{tip+.004f*up,.0019f}},4,vec3(.99f,.64f,.16f),Lotus,.12f);
+            vec3 tip=cap+up*draw(.037f,.052f)+.027f*d;
+            vec3 elbow=cap+.019f*d+.021f*up;
+            tube({{cap+.008f*d,.001f},{elbow,.00077f},{tip,.00083f},
+                  {tip+.002f*up,.0017f},{tip+.005f*up,.0011f}},4,vec3(.92f,.571f,.104f),Lotus,.12f);
         }
         for(int j=0;j<7;++j) {
             vec3 p=cap+.039f*up;
-            if(j)p+=.011f*heading(tau*j/6.f);
-            tube({{p,.0022f},{p+.004f*up,.0019f}},6,vec3(.45f,.38f,.12f),Lotus,.12f);
+            if(j)p+=.0129f*heading(tau*j/6.f);
+            tube({{p,.0031f},{p+.00235f*up,.0027f},{p+.0034f*up,.0016f}},7,
+                 vec3(.514f,.415f,.129f),Lotus,.12f);
+        }
+        // Incline the flower head along the stem. Instance yaw turns this
+        // lean with the model, keeping the entire head attached at the cap.
+        vec3 y=unit({.095f,1,.063f}),x=unit(cross(y,vec3(0,0,1)));
+        mat3 frame(x,y,cross(x,y));
+        for(auto i=first;i<mesh.vertices.size();++i){
+            auto& a=mesh.vertices[i];
+            a.p=cap+frame*(a.p-cap);a.n=frame*a.n;
         }
     }
     void reeds(){
@@ -590,12 +627,138 @@ struct Orchard {
             }
         }
     }
+    void daisy(vec3 p,vec3 n,float radius,float phase) {
+        vec3 side=transverse(n),crosswise=cross(n,side);
+        auto around=[&](float a){return std::cos(a)*side+std::sin(a)*crosswise;};
+        int count=7+int(draw(0,3));
+        float begin=draw(0,tau),dish=draw(.04f,.29f);
+        for(int i=0;i<count;i++){
+            vec3 d=around(begin+tau*i/count+draw(-.054f,.054f)),w=cross(n,d);
+            float width=draw(.221f,.291f)*(8.f/count);
+            float reach=draw(.87f,1.07f),cup=dish+draw(-.22f,.13f);
+            vec3 c=vec3(1.f,.969f,.857f)*draw(.916f,1.025f);
+            auto add=[&](float u,float x) {
+                float y=.013f+.14f*std::sin(.87f*tau*u)+cup*u*u+.081f*x*x;
+                float slope=.122f*tau*std::cos(.87f*tau*u)+2*cup*u;
+                vec3 pos=p+radius*((.11f+reach*u*.89f)*d+width*x*w+n*y);
+                return v(pos,n-.83f*slope*d-.38f*x*w,c*(.88f+.14f*u),Wildflower,
+                         u,.5f+.5f*x,phase);
+            };
+            unsigned root=add(0,0),one=add(.44f,-.77f);
+            add(.44f,.73f);add(.83f,-1);add(.83f,.88f);
+            add(.972f,-.60f);add(.974f,.53f);
+            unsigned tip=add(1,0);
+            tri(root,one,one+1);
+            quad(one,one+2,one+3,one+1);
+            quad(one+2,one+4,one+5,one+3);
+            tri(one+4,tip,one+5);
+        }
+        // Gold disc florets share a small domed receptacle above the stalk.
+        constexpr int disk=9;
+        auto centre=v(p+.22f*radius*n,n,{1,.807f,.18f},Wildflower,.5f,.5f,phase);
+        for(int j=0;j<disk;j++){
+            vec3 d=around(tau*j/disk);
+            v(p+radius*(.214f*d+.087f*n),n+.95f*d,{.944f,.572f,.064f},Wildflower,.45f,.5f,phase);
+        }
+        auto base=v(p-.089f*radius*n,-n,{.56f,.403f,.074f},Wildflower,0,.5f,phase);
+        for(int j=0;j<disk;j++) {
+            unsigned a=centre+1+j,b=centre+1+(j+1)%disk;
+            tri(centre,a,b);tri(base,b,a);
+        }
+    }
+    void wildflowers(){
+        // Keep one phase per branching plant so that a seasonal cutoff
+        // removes the stalk and both its main and secondary blooms together.
+        for(int j=0;j<8;j++){
+            vec3 d=heading(j*turn),s=cross(d,up);
+            float phase=.062f+.106f*j;
+            float h=draw(.44f,.66f)+(j==0?.048f:0.f);
+            float width=j?draw(.18f,.34f):.062f;
+            vec3 a=.059f*d-.089f*up,b=d*(width*.5f)+up*(h*.37f);
+            vec3 q=width*d+up*h+s*draw(-.067f,.076f);
+            vec3 k=mix(b,q,.51f)+s*.034f;
+            vec3 green=mix(vec3(.213f,.367f,.139f),vec3(.42f,.536f,.113f),draw());
+            tube({{a,.006f},{b,.0043f},{k,.0034f},{q,.0023f}},4,green,Frond,phase);
+            for(int i=0;i<4;i++){
+                vec3 p=i==0?mix(a,b,.54f):i==1?b:i==2?mix(b,k,.4f):k;
+                vec3 r=heading(i*turn+.72f*j);
+                float span=draw(.164f,.217f)-.029f*i;
+                float rise=draw(.031f,.106f);
+                blade(p,p+span*r+rise*up,span*.23f,up+.32f*r,green,Frond,phase,3,.17f);
+            }
+            vec3 facing=unit(up+d*draw(.21f,1.08f));
+            daisy(q,facing,draw(.043f,.069f),phase);
+            if(j%2==0){
+                vec3 tip=k+.11f*s+up*draw(.057f,.172f);
+                vec3 bend=mix(b,tip,.53f)+.023f*d;
+                tube({{b,.0037f},{bend,.0027f},{tip,.0019f}},4,green,Frond,phase);
+                daisy(tip,unit(up+.47f*s-.31f*d),draw(.032f,.053f),phase);
+            }
+        }
+    }
+    // Summer shoots use the existing pedicel and its local frame. Each blade
+    // meets the pedicel at a single pole. The poles and phases survive LOD.
+    void flush(unsigned lod) {
+        struct Blade {float azimuth, rise, roll, length, width, phase; vec3 pigment;};
+        const Blade leaves[]={
+            {.13f,.37f,-.27f,.167f,.0217f,.12f,{.265f,.486f,.149f}},
+            {2.51f,.68f,.40f,.148f,.0201f,.46f,{.353f,.526f,.121f}},
+            {4.43f,.98f,-.13f,.123f,.0179f,.84f,{.456f,.588f,.163f}}
+        };
+        // Match the peach leaf parameter grids. Preserve projected area on
+        // the distant two-triangle blades by widening their central section.
+        unsigned rows=lod==0?22:lod==1?5:2, spans=lod==0?6:lod==1?2:1;
+        for(auto b:leaves) {
+            vec3 radial=heading(b.azimuth);
+            vec3 d=std::cos(b.rise)*radial+std::sin(b.rise)*up;
+            vec3 across=cross(radial,up);
+            vec3 face=std::cos(b.roll)*cross(across,d)+std::sin(b.roll)*across;
+            vec3 side=cross(d,face);
+            auto point=[&](float u,float x) {
+                float mass=4*u*(1-u);
+                float half=b.width*std::pow(mass,.84f)*(1+.29f*(.5f-u));
+                float edge=lod?0.f:.00056f*smoothstep(.05f,.28f,mass)*
+                    std::cos(11*tau*u)*std::pow(std::abs(x),6.f);
+                float width=(lod==2?1.26f:1.f)*half+edge;
+                float sweep=.23f*b.width*mass*(2*b.phase-1);
+                float bend=b.length*(.118f*mass-.114f*u*u);
+                float fold=half*(.22f*std::abs(x)+.114f*x*(2*u-1));
+                return b.length*u*d+(sweep+x*width)*side+(bend+fold)*face;
+            };
+            auto vertex=[&](float u,float x) {
+                vec3 tangent=point(std::min(1.f,u+.001f),x)-point(std::max(0.f,u-.001f),x);
+                vec3 w=unit(point(u,x+.001f)-point(u,x-.001f),side);
+                float ridge=std::exp(-x*x*140.f)*(1-u);
+                vec3 c=mix(vec3(.427f,.519f,.153f),b.pigment,smoothstep(0.f,.62f,u));
+                c*=.96f+.13f*ridge-.083f*x*x+.062f*u;
+                return v(point(u,x),cross(w,tangent),c,Leaf,u,.5f+.5f*x,b.phase);
+            };
+            unsigned base=vertex(0,0),last=base;
+            for(unsigned i=1;i<rows;++i) {
+                for(unsigned j=0;j<=spans;++j) {
+                    last=vertex(float(i)/rows,2.f*j/spans-1.f);
+                    if(j==0)continue;
+                    if(i==1)tri(base,last-1,last);
+                    else quad(last-spans-2,last-spans-1,last,last-1);
+                }
+            }
+            unsigned tip=vertex(1,0);
+            for(unsigned j=last-spans;j<last;++j)tri(j,tip,j+1);
+        }
+    }
 };
 }
-Mesh makeArbor(int type){
-    if(type<0||type>9)throw std::invalid_argument("Unknown arbor model");
+Mesh makeFlush(unsigned lod) {
+    if(lod>2)throw std::out_of_range("Unknown peach flush LOD");
     Orchard o;
-    o.type=type; o.seed+=137u*unsigned(type);
+    o.flush(lod);
+    return std::move(o.mesh);
+}
+Mesh makeArbor(int type){return makeArbor(type,false);}
+Mesh makeArbor(int type,bool distant){
+    if(type<0||type>10)throw std::invalid_argument("Unknown arbor model");
+    Orchard o;
+    o.type=type; o.distant=distant; o.seed+=137u*unsigned(type);
     // Large crowns grow once and are then instanced, regardless of season.
     if(type<=2) {
         o.mesh.vertices.reserve(type==0?304000:64000);
@@ -608,7 +771,8 @@ Mesh makeArbor(int type){
     else if(type==6)o.waterLeaves();
     else if(type==7)o.lotus();
     else if(type==8)o.reeds();
-    else o.azalea();
+    else if(type==9)o.azalea();
+    else o.wildflowers();
     return std::move(o.mesh);
 }
 }

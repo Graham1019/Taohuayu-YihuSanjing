@@ -11,7 +11,7 @@ inline constexpr glm::vec2 elder{-3.28f,-4.56f};
 inline constexpr glm::vec2 marker{-6.64f,1.14f};
 inline constexpr glm::vec2 landing{-.45f,7.4f};
 inline constexpr float deck=4.65f;
-constexpr int plantKinds=10;
+constexpr int plantKinds=11;
 float islandHeight(float x, float z);
 float pathWeight(glm::vec2 p);
 struct Scene {
@@ -22,6 +22,7 @@ struct Scene {
     Scene& operator=(const Scene&)=delete;
     void build(Garden&);
     float surface(float x,float z,float belowY=1.e5f) const;
+    float orbitFloor(glm::vec2 p)const;
     float walkHeight(glm::vec2 p) const;
     bool passable(glm::vec2 p) const;
     glm::vec2 walk(glm::vec2 start,glm::vec2 delta) const;
@@ -29,7 +30,7 @@ struct Scene {
     bool lineOfSight(glm::vec3 a,glm::vec3 b) const;
     Mesh pavilion, granite;
     std::array<std::vector<Inst>,plantKinds> plants;
-    std::vector<Inst> leaves, florets;
+    std::vector<Inst> autumnFloor;
     std::vector<glm::vec3> obstacles; // horizontal x,z, radius
     std::vector<glm::vec2> shore;
     const HeightField& field;

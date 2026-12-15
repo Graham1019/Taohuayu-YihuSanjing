@@ -69,7 +69,8 @@ vec3 ground(vec2 p,float y,float ny) {
         field=mix(field,vec3(.36,.41,.247)*(.73+.59*soil),smoothstep(.12,.61,1.-ny));
         vec3 clay=soil*vec3(.89,.89,.87)*(.72+.32*macro+.20*leafy.r);
         field=mix(field,clay,walk*.88);
-        field=mix(field,soil*vec3(.64,.69,.58),1.-smoothstep(-.018,.23,y+.17*(loam-.53)));
+        vec3 gravel=mix(soil*vec3(.51,.535,.46),earth*vec3(.49,.68,.58),smoothstep(.28,.65,loam));
+        field=mix(field,gravel,1.-smoothstep(-.018,.23+.16*season.y,y+.17*(loam-.53)));
         return field;
     }
     float z=p.y;
@@ -82,12 +83,16 @@ vec3 ground(vec2 p,float y,float ny) {
 }
 void main(){
     vec3 N=normalize(normal),V=normalize(eye-position);
-    bool sheet=kind==2||kind==6||kind==9||kind==11||kind==14||(kind>=23&&kind<=28)||kind==32;
+    bool sheet=kind==2||kind==6||kind==9||kind==11||kind==14||(kind>=23&&kind<=28)||kind==32||kind==33||(kind==34&&detail>.5);
     bool reverse=!gl_FrontFacing;
     if(sheet&&reverse)N=-N;
     float d=length(eye-position);
     vec3 albedo=tint;
     float shininess=15.,specular=.011,through=0.;
+    if(kind==31){
+        color=vec4(mix(vec3(.52,.648,.84),vec3(1.15,1.24,1.38),.5+.5*dot(N,sun)),1.);
+        return;
+    }
     if(kind==8) {
         albedo*=ground(position.xz,position.y,N.y);
         float grain=mottling(position.xz*12.);
@@ -114,15 +119,28 @@ void main(){
         float seams=abs(fract(bed*2.8+.088*sand)-.5);
         float hair=1.-smoothstep(.002,.028+fwidth(seams),seams);
         float stripe=stoneNoise(vec3(p.x*.89,bed*22.,p.z*.62));
-        float damp=1.-smoothstep(-.02,.21,position.y+.10*(sand-.5));
+        float damp=1.-smoothstep(-.02,.21+.17*season.y,position.y+.10*(sand-.5));
         albedo*=(.73+.31*macro+.25*(ridged-.37)+.25*(sand-.34)+.23*grain*fade+.12*stripe);
         albedo*=1.-.16*hair*fade;
         float mossCover=smoothstep(.53,.79,macro*.61+ridged*.38+.16*sand-.08*abs(N.y-.67));
-        float growth=kind==29?.64:kind==15?.21:.044;
+        float growth=kind==29?.52:kind==15?.21:.044;
         albedo=mix(albedo,vec3(.283,.397,.132)*(.71+ridged*.49+grain*.31),growth*mossCover);
         albedo*=1.-damp*.34;
-        if(kind==29)albedo*=.95+.08*smoothstep(.1,.79,N.y);
+        if(kind==29){
+            float lip=smoothstep(.23,.88,N.y);
+            float warm=stoneNoise(p*.53+.35*ridged);
+            vec3 sunbleached=mix(vec3(.90,.91,.94),vec3(1.15,1.045,.978),warm);
+            albedo*=sunbleached*(.881+.204*lip);
+            albedo+=vec3(.088,.076,.077)*smoothstep(.49,.74,sand*.37+macro*.63)*lip;
+            if(position.z>7.8&&abs(position.x+1.)<1.78)albedo*=1.08;
+        }
         specular=mix(.013,.078,damp);shininess=mix(22.,81.,damp);
+        if(kind==29){
+            // A thin quartz vein follows the tilted bedding plane across blocks.
+            float line=abs(sin(12.1*bed+.35*macro+.093*stripe));
+            float coverage=1.-smoothstep(.024,.112+fwidth(line),line);
+            albedo=mix(albedo,vec3(.801,.761,.707),fade*coverage*.31);
+        }
         float height=(.009*ridged+.0031*sand+.00053*grain*fade-.0019*hair*fade);
         N=relief(N,height*(kind==29?1.4:.57));
     } else if(kind==16||kind==19){
@@ -159,8 +177,12 @@ void main(){
         float detailMask=1.-smoothstep(2.5,9.1,d);
         float vein=rib+.39*(1.-smoothstep(.04,.22,abs(sin(uv.x*24.-blade*3.8))));
         if(kind==26){
-            vein=.91*(1.-smoothstep(.06,.34,abs(sin(43.982297*uv.y))))*(1.-uv.x);
+            vein=.91*smoothstep(.08,.31,uv.x)*(1.-smoothstep(.06,.34,abs(sin(43.982297*uv.y))))*(1.-uv.x);
             albedo*=.91+.19*mottling(uv*vec2(13.,9.));
+        }
+        if(kind==27&&detail>.5){
+            float vein=.5+.5*cos(24.*uv.y+3.*uv.x+2.2*sin(4.*uv.x));
+            albedo.gb*=vec2(1.-.12*vein,1.-.046*vein);
         }
         if(kind!=27)albedo+=vec3(.108,.089,.013)*vein*detailMask;
         if(reverse)albedo*=vec3(1.09,1.033,1.186);
@@ -224,6 +246,19 @@ void main(){
         if(reverse)albedo=albedo*vec3(1.19,1.07,1.26)+vec3(.036,.046,.048);
         specular=reverse?.017:.074; shininess=reverse?10.:43.;
         through=.32*(1.-.68*rib);
+    } else if(kind==32){
+        through=.31;specular=.017;
+        albedo*=.975+.071*mottling(uv*vec2(31.,12.));
+    } else if(kind==33){
+        through=.61;specular=.022;
+        albedo*=1.09;
+    } else if(kind==34){
+        if(detail>.5){
+            float barbs=.6+.4*abs(cos(uv.x*91.+abs(uv.y-.5)*6.));
+            albedo*=.93+.09*barbs;
+            through=.205;
+        }
+        specular=.022;
     } else if(kind==9) {
         through=.34;specular=.008;
     }
@@ -238,7 +273,7 @@ void main(){
             albedo=mix(albedo,vec3(.47,.445,.391)*value,season.w*.9);
         }
         float top=0.;
-        if(kind!=7&&kind!=20&&kind!=21&&kind!=18&&kind!=19&&kind!=16&&season.w>.001) {
+        if(kind!=7&&kind!=20&&kind!=21&&kind!=18&&kind!=19&&kind!=16&&kind!=34&&season.w>.001) {
             float patches=stoneNoise(position*3.47);
             top=smoothstep(.06,.62,N.y+.53*(patches-.4));
             if(kind==17&&detail>0.)top=0.;
@@ -278,7 +313,10 @@ void main(){
     float shade=1.;
     if(island){
         float pool=noise2d(position.xz*.193+vec2(.54,.13)-seconds*.003);
-        shade=mix(.48,1.37,smoothstep(.20,.77,pool));
+        shade=mix(.41,1.54,smoothstep(.20,.77,pool));
+        float clearing=1.-smoothstep(2.,7.7,length((position.xz-vec2(-.54,6.31))*vec2(.78,1.58)));
+        shade+=clearing*.22;
+        if(kind==29||kind==15)shade+=.18*smoothstep(.5,.87,N.y);
         shade=mix(shade,1.48,smoothstep(4.76,9.7,position.y));
         if(kind==7||kind==2)shade=1.;
     }
@@ -311,7 +349,9 @@ void main(){
     if(island) {
         float foreground=smoothstep(18.,24.,position.z)*smoothstep(22.,50.,eye.z);
         float shoreOcclusion=mix(.84,1.,smoothstep(-.1,.32,position.y));
-        outLinear*=mix(vec3(shoreOcclusion),vec3(.048,.067,.104),foreground);
+        outLinear*=mix(vec3(shoreOcclusion),vec3(.074,.108,.139),foreground);
+        if(kind==23||kind==25||kind==24||kind==9)
+            outLinear*=mix(vec3(1.),vec3(.94,1.,1.37),season.x);
     }
     // Keep unresolved microfacets inside the HDR range feeding the veil.
     color=vec4(clamp(outLinear,vec3(0.),vec3(9.)),1.);

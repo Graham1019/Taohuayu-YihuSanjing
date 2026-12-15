@@ -15,17 +15,17 @@ void main(){
     vec3 firmament=mix(air,zenith,1.-exp(-8.8*h))+.18*scatter*rim;
     // Two virtual cloud sheets. The common world-space projection includes eye
     // translation and works unchanged for the reflected viewpoint.
-    vec2 p=(eye.xz+r.xz*max(100.,475.-eye.y)/max(.058,r.y))*.0039;
+    vec2 p=(eye.xz+r.xz*max(100.,475.-eye.y)/max(.058,r.y))*.00346;
     p+=vec2(.0062,-.0011)*seconds*breeze;
-    p=mat2(.922,-.387,.387,.922)*p+vec2(1.77,2.38);
+    p=mat2(.922,-.387,.387,.922)*p+vec2(1.38,3.03);
     float a=rolling(p*.85);
     float b=rolling(p*vec2(1.38,1.78)+vec2(a*2.,.23));
     float density=.66*a+.34*b;
-    float edge=smoothstep(.54,.78,density);
+    float edge=smoothstep(.546,.792,density);
     float lobe=rolling(p*.97+vec2(.05,.09));
     float hole=smoothstep(.54,.84,lobe);
     vec3 cloud=mix(.74*air,scatter*1.32,sat(.29+5.1*(density-lobe)+.42*edge));
-    firmament=mix(firmament,cloud,(.94*edge+.22*hole)*smoothstep(.052,.149,h));
+    firmament=mix(firmament,cloud,(.83*edge+.15*hole)*smoothstep(.052,.149,h));
     firmament+=smoothstep(.49,.88,photo.b)*photo*.32;
     // Faint painted-looking, directionally continuous distant ridgelines.
     float az=atan(r.z,r.x);

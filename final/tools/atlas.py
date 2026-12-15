@@ -8,7 +8,8 @@ ttf=Path(sys.argv[1])
 if hashlib.sha256(ttf.read_bytes()).hexdigest()!='a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da':
     raise ValueError("expected the Noto Sans SC source in final/vendor/README.md")
 chars=set(chr(i) for i in range(32,127))
-for f in (root/'src').glob('*.cpp'):
+for f in (root/'src').glob('*'):
+    if f.suffix not in {'.cpp','.inl'}: continue
     for line in re.findall(r'U"([^"\n]+)"',f.read_text(encoding="utf8")):
         chars.update(line)
 font=ImageFont.truetype(str(ttf),52)

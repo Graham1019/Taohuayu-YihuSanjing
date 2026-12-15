@@ -1,0 +1,120 @@
+#include "Experiment.hpp"
+#include <glad/glad.h>
+#include <algorithm>
+#include <array>
+#include <ctime>
+#include <cstdlib>
+#include <fstream>
+#include <iomanip>
+#include <sstream>
+#include <stdexcept>
+#include <vector>
+
+namespace grove {
+glm::vec3 unproject(const Frame& f,int x,int y,float depth){
+    glm::vec4 ndc{(x+.5f)*2.f/f.width-1.f,(y+.5f)*2.f/f.height-1.f,depth*2.f-1.f,1.f};
+    auto p=glm::inverse(f.camera.matrix(float(f.width)/f.height))*ndc;
+    return glm::vec3(p)/p.w;
+}
+namespace {
+using Bytes=std::vector<std::uint8_t>;
+void big(Bytes& b,std::uint32_t v){
+    for(int i=24;i>=0;i-=8)b.push_back(std::uint8_t(v>>i));
+}
+void chunk(std::ofstream& os,const char* tag,const Bytes& data){
+    static const auto table=[] {
+        std::array<std::uint32_t,256> t{};
+        for(std::uint32_t i=0;i<256;i++){
+            auto v=i;
+            for(int k=0;k<8;k++)v=(v>>1)^((v&1)?0xedb88320u:0);
+            t[i]=v;
+        }
+        return t;
+    }();
+    std::uint32_t crc=~0u;
+    auto feed=[&](unsigned x){crc=(crc>>8)^table[(crc^x)&255];};
+    for(int i=0;i<4;i++)feed(unsigned(tag[i]));
+    for(auto x:data)feed(x);
+    Bytes b;big(b,std::uint32_t(data.size()));big(b,~crc);
+    os.write(reinterpret_cast<const char*>(b.data()),4);
+    os.write(tag,4);
+    if(!data.empty())os.write(reinterpret_cast<const char*>(data.data()),std::streamsize(data.size()));
+    os.write(reinterpret_cast<const char*>(b.data()+4),4);
+}
+// PNG with stored DEFLATE blocks keeps this optional feature self contained.
+// Row order changes here. All RGB bytes are taken directly from the back buffer.
+void png(const fs::path& name,int w,int h){
+    const std::size_t stride=std::size_t(w)*3;
+    Bytes rgb(stride*h);
+    glReadBuffer(GL_BACK);
+    glPixelStorei(GL_PACK_ALIGNMENT,1);
+    glReadPixels(0,0,w,h,GL_RGB,GL_UNSIGNED_BYTE,rgb.data());
+    std::ofstream os(name,std::ios::binary);
+    os.exceptions(std::ios::badbit|std::ios::failbit);
+    os.write("\211PNG\r\n\032\n",8);
+    Bytes hdr;big(hdr,w);big(hdr,h);
+    hdr.insert(hdr.end(),{8,2,0,0,0});
+    chunk(os,"IHDR",hdr);
+    chunk(os,"sRGB",{0});
+    Bytes block{0x78,0x01};block.reserve(65548);
+    std::uint32_t a=1,b=0;
+    for(int y=h-1;y>=0;y--){
+        unsigned n=unsigned(stride+1);
+        block.insert(block.end(),{std::uint8_t(y==0),std::uint8_t(n),std::uint8_t(n>>8),
+                                  std::uint8_t(~n),std::uint8_t((~n)>>8),0});
+        b=(b+a)%65521u;
+        const auto* row=rgb.data()+stride*y;
+        for(std::size_t i=0;i<stride;++i){
+            a+=row[i];if(a>=65521u)a-=65521u;
+            b+=a;if(b>=65521u)b-=65521u;
+        }
+        block.insert(block.end(),row,row+stride);
+        if(y==0)big(block,b<<16|a);
+        if(block.size()>=32768||y==0){chunk(os,"IDAT",block);block.clear();}
+    }
+    chunk(os,"IEND",{});os.close();
+}
+fs::path pictures(){
+#ifdef _WIN32
+    const auto* home=_wgetenv(L"USERPROFILE");
+#else
+    const auto* home=std::getenv("HOME");
+#endif
+    if(!home)throw std::runtime_error("No home folder");
+    return fs::path(home)/"Pictures"/fs::u8path(u8"一屿四时");
+}
+}
+fs::path postcard(const fs::path& album,const Frame& f,const Renderer& renderer,bool eco){
+    auto dir=album.empty()?pictures():album;
+    fs::create_directories(dir);
+    std::time_t stamp=std::time(nullptr);
+    std::tm now{};
+#ifdef _WIN32
+    localtime_s(&now,&stamp);
+#else
+    localtime_r(&stamp,&now);
+#endif
+    std::ostringstream stem;stem<<"Island-"<<std::put_time(&now,"%Y%m%d-%H%M%S");
+    auto path=dir/stem.str();
+    for(unsigned i=2;fs::exists(fs::path(path)+=".png")||fs::exists(fs::path(path)+=".json");++i)
+        path=dir/(stem.str()+"-"+std::to_string(i));
+    auto photo=fs::path(path)+=".png";
+    png(photo,f.width,f.height);
+    std::ofstream os(fs::path(path)+=".json");
+    os.exceptions(std::ios::badbit|std::ios::failbit);
+    auto tuple=[&](auto p){
+        os<<'[';
+        for(int i=0;i<p.length();++i){if(i)os<<", ";os<<p[i];}
+        os<<']';
+    };
+    os<<std::setprecision(9)<<std::boolalpha<<"{\n  \"size\": ["<<f.width<<", "<<f.height<<"],\n  \"eye_m\": ";
+    tuple(f.camera.eye);os<<",\n  \"forward\": ";tuple(f.camera.forward());
+    os<<",\n  \"vertical_fov_degrees\": "<<f.camera.fov<<",\n  \"focus_m\": "<<f.focus<<",\n  \"aperture\": "<<f.aperture
+      <<",\n  \"season_weights\": ";tuple(f.season);os<<",\n  \"sun\": ";tuple(f.sun);os<<",\n  \"wind_m_s\": ";tuple(f.hand);
+    os<<",\n  \"time_s\": "<<f.seconds<<",\n  \"bloom_s\": "<<f.bloom<<",\n  \"pigment\": "<<f.pigment
+      <<",\n  \"transmission\": "<<f.transmission<<",\n  \"eco\": "<<eco<<",\n  \"samples\": "<<renderer.samples()
+      <<",\n  \"exposure\": "<<f.exposure*daylight(f.season).exposure<<"\n}\n";
+    os.close();
+    return photo;
+}
+}

@@ -10,7 +10,7 @@ namespace grove {
 // Mesh coordinates are local. sRGB albedos, decoded in fragment shader.
 enum Material { Bark, Stem, Petal, Sepal, Pollen, Filament, Leaf, Stone, Soil, Grass, Pebble, Litter, Conifer, Understory, Herb,
     Masonry, Timber, Tile, Gold, Joinery, Slab, SnowCap, OldWood, Crown, Shrub, Frond, Pad, Lotus, Reed,
-    Granite, Gravel, Flake, Fallen, Wildflower };
+    Granite, Gravel, Flake, Fallen, Wildflower, Egret };
 struct Vertex {
     glm::vec3 p{}, n{0,1,0};
     glm::vec2 uv{}; // petal / leaf: u=base→tip, v=across [0,1]

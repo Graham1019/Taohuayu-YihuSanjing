@@ -49,6 +49,8 @@ CameraPose viewFor(int id,const Garden& g,float time,vec3 hand){
     else if(g.island&&id==23)c.look({-.38f,5.58f,-4.68f},{-1,5.14f,-5.17f},47);
     else if(g.island&&id==24)c.look({1.35f,2.18f,21.61f},{-.44f,3.18f,1.91f},46);
     else if(g.island&&id==25)c.look({-.19f,1.35f,17.67f},{2.71f,.56f,2.21f},46);
+    else if(g.island&&id==26)c.look({20.96f,.74f,5.16f},{21.3f,.33f,4.1f},45);
+    else if(g.island&&id==27)c.look({21.81f,.74f,3.15f},{22.09f,.36f,3.31f},52);
     else if(id==2) c.look({.32f,1.86f,7.27f},{2.5f,2.31f,.12f},45.f);
     else if(id==5)c.look(local({.04f,1.61f,4.72f}),local({0,1.48f,.24f}),44.f);
     else if(id==6)c.look(local({.86f,1.86f,1.24f}),local({-.044f,1.6f,.39f}),39.f);
@@ -109,25 +111,43 @@ void Controls::motion(double px,double py){
 }
 void Controls::setOrbit(){
     orbitTarget={0,2.08f,0};
-    orbitRadius=length(camera.eye-orbitTarget);mode=Mode::Orbit;
+    orbitRadius=length(camera.eye-orbitTarget);orbitPitch=camera.pitch;clearance=-20;mode=Mode::Orbit;
 }
 void Controls::stepOn(const Scene& scene){
     cancelAll();mode=Mode::Walk;
     vec3 seat{landing.x,scene.walkHeight(landing)+1.57f,landing.y};
-    camera.look(seat,{1.3f,3.52f,-3.15f},62);
+    camera.look(seat,{2.15f,2.08f,4.65f},62);
+    approach=1.57f;
+}
+void Controls::arrive(const Scene& scene,bool stair){
+    vec2 p(camera.eye.x,camera.eye.z);
+    if(stair||!scene.passable(p)||std::abs(p.y)>18||camera.eye.y>scene.walkHeight(p)+3.8f){
+        if(!stair){ stepOn(scene);return; }
+        p=hall+outward*9.78f;
+        if(!scene.passable(p)){stepOn(scene);return;}
+        camera.look({p.x,scene.walkHeight(p)+1.57f,p.y},{0,5.94f,-4.3f},63);
+    }else{
+        camera.eye.y=scene.walkHeight(p)+1.57f;
+        camera.fov=62;
+    }
+    cancelAll();mode=Mode::Walk;approach=1.57f;
+}
+void Controls::stand(){
+    mode=Mode::Walk;
+    if(approach<.5f)approach=1.16f;
 }
 void Controls::rest(const Scene& scene){
-    cancelAll();mode=Mode::Rest;
+    cancelAll();mode=Mode::Rest;approach=1.57f;
     vec2 q=hall-outward*.44f;
-    camera.look({q.x,scene.walkHeight(q)+1.16f,q.y},{10.f,3.38f,7.83f},65);
+    camera.look({q.x,scene.walkHeight(q)+approach,q.y},{10.f,3.38f,7.83f},65);
 }
 WindInput Controls::step(double dt,const HeightField& field,double gestureSeconds,const Scene* scene){
     if(!focused){cancelAll();return {};}
     double w=std::max(width,1),h=std::max(height,1);
-    bool macro=camera.fov<=38.5f&&mode==Mode::Flight&&camera.eye.y<17;
+    bool macro=closeUp&&mode==Mode::Flight;
     bool moving=forward||back||east||west||lift||lower;
     if(!scene)mode=Mode::Flight;
-    if(mode==Mode::Rest&&(moving||scroll!=0))mode=Mode::Walk;
+    if(mode==Mode::Rest&&(moving||scroll!=0))stand();
     if(!right&&(dx!=0||dy!=0)) {
         if(shift&&mode!=Mode::Walk&&mode!=Mode::Rest){
             float scale=mode==Mode::Orbit?orbitRadius*.34f:macro?.4f:5.f;
@@ -136,7 +156,8 @@ WindInput Controls::step(double dt,const HeightField& field,double gestureSecond
             else camera.eye+=drag;
         }else{
             camera.yaw+=float(dx/w)*(mode==Mode::Orbit?4.54f:3.3f);
-            camera.pitch-=float(dy/h)*(mode==Mode::Orbit?1.33f:2.2f);
+            if(mode==Mode::Orbit)orbitPitch-=float(dy/h)*1.33f;
+            else camera.pitch-=float(dy/h)*2.2f;
         }
     }
     camera.pitch=clamp(camera.pitch,-1.545f,1.545f);
@@ -146,10 +167,13 @@ WindInput Controls::step(double dt,const HeightField& field,double gestureSecond
     if(mode==Mode::Orbit){
         orbitRadius=clamp(orbitRadius*std::exp(-.072f*sw),8.5f,102.f);
         orbitTarget=clamp(orbitTarget,vec3(-21.f,.8f,-15.f),vec3(21.f,9.f,15.f));
-        camera.pitch=clamp(camera.pitch,-1.45f,asin(clamp((orbitTarget.y-.32f)/orbitRadius,-.5f,.93f)));
+        orbitPitch=clamp(orbitPitch,-1.45f,asin(clamp((orbitTarget.y-.32f)/orbitRadius,-.5f,.93f)));
+        camera.pitch=orbitPitch;
         camera.eye=orbitTarget-camera.forward()*orbitRadius;
         camera.fov=mix(44.f,23.27f,smoothstep(12.f,68.f,orbitRadius));
-        camera.eye.y=std::max(camera.eye.y,scene->surface(camera.eye.x,camera.eye.z)+.35f);
+        float floor=scene->orbitFloor({camera.eye.x,camera.eye.z});
+        clearance=std::max(floor,mix(clearance,floor,1.f-std::exp(-10.f*float(dt))));
+        camera.eye.y=std::max(camera.eye.y,clearance);
     }else if(mode==Mode::Walk||mode==Mode::Rest){
         vec3 direction{std::sin(camera.yaw),0,-std::cos(camera.yaw)};
         vec3 wish=direction*front+camera.right()*side;
@@ -157,7 +181,9 @@ WindInput Controls::step(double dt,const HeightField& field,double gestureSecond
         vec3 step=wish*float(dt)*(shift?3.46f:1.76f)+direction*sw*.24f;
         vec2 p=scene->walk({camera.eye.x,camera.eye.z},{step.x,step.z});
         camera.eye.x=p.x;camera.eye.z=p.y;
-        float target=scene->walkHeight(p)+(mode==Mode::Rest?1.16f:1.57f);
+        if(approach<.5f)approach=1.57f;
+        approach=mix(approach,mode==Mode::Rest?1.16f:1.57f,1.f-std::exp(-4.5f*float(dt)));
+        float target=scene->walkHeight(p)+approach;
         camera.eye.y=mix(camera.eye.y,target,1.f-std::exp(-19.f*float(dt)));
         camera.eye.y=clamp(camera.eye.y,target-.115f,target+.12f);
     }else{
@@ -167,6 +193,7 @@ WindInput Controls::step(double dt,const HeightField& field,double gestureSecond
         camera.eye+=camera.forward()*sw*(macro?.024f:scene?clamp(.054f*length(camera.eye),.35f,3.f):.44f);
     }
     camera.confine(field);
+    if(mode==Mode::Orbit)camera.look(camera.eye,orbitTarget,camera.fov);
     // Down, movement and release can all arrive in the same event pump.
     const double ratio=gestureSeconds>dt?dt/gestureSeconds:1.;
     WindInput input{!paused&&(right||windX!=0||windY!=0),windX*ratio,windY*ratio,width,height,camera.forward(),camera.right()};

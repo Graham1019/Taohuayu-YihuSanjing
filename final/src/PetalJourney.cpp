@@ -23,20 +23,19 @@ void PetalJourney::start(Controls& c,Clock& clock,Garden& g,Wind& wind) {
     *this={};
     c.cancelAll();c.paused=false;c.mode=Controls::Mode::Flight;
     wind.reset(g.layout.flowers);
-    clock.time=8.5;clock.bloom=g.layout.lastBloom+2.;
+    clock.time=8.;clock.bloom=g.layout.lastBloom+2.;
     c.camera=viewFor(3,g,float(clock.time),wind.userWind());
 }
 void PetalJourney::drive(double dt,Controls& c,Clock& clock,Garden& g,Wind& wind) {
-    if(!source.id) {
-        if(!started&&clock.time>=10.) {
-            started=true;
-            wind.reset(g.layout.flowers);
-        }
-        c.camera=viewFor(3,g,float(clock.time),wind.userWind());
-    }
+    if(!source.id)c.camera=viewFor(3,g,float(clock.time),wind.userWind());
     vec3 cue(0);
-    if(started&&(!source.id||clock.time-source.time<.31)&&clock.time<13.)cue={-.505f,0,.62f};
-    if(source.id&&wind.floatingAge(source.id)>.8f&&clock.time<21.9)cue={.32f,0,-1.f};
+    if(clock.time>=10.&&(!source.id||clock.time-source.time<.31)&&clock.time<13.)cue={-.505f,0,.62f};
+    // Leave the first ring alone. Then curve the second drag along the
+    // shore, so a cluster already at the edge can spread out in the eddy.
+    if(source.id&&clock.time<21.9) {
+        float wet=wind.floatingAge(source.id);
+        if(wet>.8f)cue=mix(vec3(.438f,0,-.76f),vec3(.81f,0,-.44f),smoothstep(3.2f,4.2f,wet));
+    }
     drag(c,dt,cue);
 }
 const Inst* PetalJourney::follow(Controls& c,Clock& clock,Garden& g,Wind& wind) {
@@ -56,14 +55,14 @@ const Inst* PetalJourney::follow(Controls& c,Clock& clock,Garden& g,Wind& wind) 
     float age=std::max(0.f,now-source.time);
     float handoff=smoothstep(0.f,.68f,age);
     float above=smoothstep(.13f,2.36f,age);
-    float water=smoothstep(1.5f,4.98f,age);
-    float drift=smoothstep(5.5f,8.22f,age);
+    float water=smoothstep(1.14f,3.13f,age);
+    float drift=smoothstep(3.51f,7.46f,age);
     float pull=landed<0?0:smoothstep(.69f,3.63f,now-landed);
     vec3 start=centreOf(source.pose);
     vec3 a=origin.eye-start;
     vec3 side=mix(vec3(-.093f,.093f,.196f),vec3(-.177f,.091f,.139f),above);
-    vec3 b=mix(side,vec3(-.054f,.211f,.427f),water);
-    b=mix(b,vec3(.107f,.164f,.315f),drift);
+    vec3 b=mix(side,vec3(-.051f,.273f,.325f),water);
+    b=mix(b,vec3(.067f,.204f,.28f),drift);
     b=mix(b,vec3(.73f,.325f,2.25f),pull);
     vec3 offset=normalize(mix(normalize(a),normalize(b),handoff))*mix(length(a),length(b),handoff);
     vec3 aim=mix(a+origin.forward()*length(a),vec3(0),handoff);

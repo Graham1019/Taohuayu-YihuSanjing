@@ -1,4 +1,5 @@
 #include "Lake.hpp"
+#include "PetalJourney.hpp"
 #include "Scene.hpp"
 #include "Wind.hpp"
 
@@ -136,6 +137,82 @@ void tracked(const std::vector<Inst>& original) {
              <<" beach_s="<<stranded<<" drift_x="<<firstBank.x-firstWater.x
              <<" water_centre_offset_max_m="<<maxFloatingError<<'\n';
 }
+// Replay ordinary camera input on the real island. Avoid exact particle IDs,
+// PRNG counts or coordinates as cross-compiler acceptance conditions.
+void islandTrip() {
+    Garden garden(0);
+    check(garden.island!=nullptr,"no island in petal journey");
+    Clock clock;
+    Controls controls;
+    controls.width=1280;
+    controls.height=720;
+    Wind wind;
+    PetalJourney shot;
+    shot.start(controls,clock,garden,wind);
+    auto epoch=wind.generation();
+    int presses=0,lifts=0,splashes=0,observed=0;
+    float air=-1,wet=-1,shore=-1,worstAlignment=1;
+    XZ entry{},stranding{};
+    constexpr double dt=1./60.;
+    for(int k=1;k<=int(PetalJourney::duration/dt);++k) {
+        bool held=controls.right;
+        shot.drive(dt,controls,clock,garden,wind);
+        if(held!=controls.right) {
+            if(controls.right)++presses;
+            else ++lifts;
+        }
+        auto input=controls.step(dt,garden.field,dt,garden.island.get());
+        clock.advance(dt);
+        wind.update(dt,float(clock.time),float(clock.bloom),controls.camera.eye,input,
+                    garden.field,garden.layout.flowers,garden.island.get());
+        auto* body=shot.follow(controls,clock,garden,wind);
+        check(wind.generation()==epoch,"particle pool reset within the shot");
+        auto id=shot.source.id;
+        if(!id)continue;
+        float t=float(k*dt);
+        if(air<0) {
+            air=t;
+            bool acquired=false;
+            for(auto& release:wind.frameReleases())
+                if(release.id==id&&release.flower==garden.macro&&release.part==shot.source.part)acquired=true;
+            check(acquired,"journey did not acquire a real macro flower event");
+        }
+        auto missing=unsigned(garden.layout.flowers.at(shot.source.flower).bloom.w);
+        check((missing&(1u<<shot.source.part))!=0,"tracked petal also visible on its source");
+        for(auto& e:wind.frameSplashes())if(e.id==id) {
+            ++splashes;
+            wet=t;entry={e.position.x,e.position.z};
+            bool ring=false;
+            for(auto r:wind.ripples()) if(glm::length(XZ(r)-entry)<.002f)ring=true;
+            check(ring,"tracked contact did not produce a local ripple");
+        }
+        if(!body) {
+            check(shore>=0,"tracked particle recycled before it could reach the bank");
+            continue;
+        }
+        check(body==wind.track(id),"camera switched from its original particle");
+        V pos=centre(*body);
+        float align=glm::dot(controls.camera.forward(),glm::normalize(pos-controls.camera.eye));
+        check(std::isfinite(align)&&align>.94f&&shot.focus>.06f,"tracked petal left the frame");
+        worstAlignment=std::min(worstAlignment,align);
+        if(wind.floatingAge(id)>=0) ++observed;
+        if(wind.groundedAge(id)>=0) {
+            check(garden.island->lineOfSight(controls.camera.eye,pos),"shore pull crossed an obstacle");
+            XZ at(pos.x,pos.z);
+            if(shore<0) { shore=t;stranding=at; }
+            check(glm::length(at-stranding)<.002f,"bank anchor wandered");
+        }
+    }
+    float travel=glm::length(stranding-entry);
+    check(presses==2&&lifts==2&&!controls.right,"unbalanced drag sequence");
+    check(air>0&&wet>air&&shore>wet+.7f&&observed>40&&splashes==1&&travel>.4f,
+          "island journey lost flight, water contact, drift or bank");
+    std::cout<<"island_trip flower="<<shot.source.flower<<" part="<<shot.source.part
+             <<" id="<<shot.source.id<<" release_s="<<air<<" splash_s="<<wet<<" beach_s="<<shore
+             <<" wet_frames="<<observed<<" horizontal_drift_m="<<travel
+             <<" min_view_cos="<<worstAlignment<<" press_release_pairs="<<lifts<<'\n';
+}
+
 void limit(const std::vector<Inst>& original,bool dry) {
     HeightField field(bank(dry?2:0));
     Scene target(field);
@@ -180,6 +257,7 @@ int main() try {
     tracked(real);
     limit(real,false);
     limit(real,true);
+    islandTrip();
     std::cout<<"Lake checks passed\n";
     return 0;
 } catch(const std::exception& e) {

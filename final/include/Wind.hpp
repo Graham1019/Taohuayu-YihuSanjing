@@ -1,7 +1,9 @@
 #pragma once
 #include "Grove.hpp"
 #include <cstddef>
+#include <cstdint>
 #include <memory>
+#include <vector>
 
 class HeightField;
 

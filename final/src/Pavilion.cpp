@@ -214,11 +214,18 @@ struct Build {
             if(glm::dot(v[i]-centrePoint,n)<0)n=-n;
             vec3 lower=v[i]-up*h,lower2=v[j]-up*h;
             vec3 upper=v[i]-up*bevel,upper2=v[j]-up*bevel;
+            auto first=m.vertices.size();
             face(lower,lower2,upper2,upper,n,c*.81f,mat);
             m.vertices[m.vertices.size()-4].color*=.66f;
             m.vertices[m.vertices.size()-3].color*=.66f;
             face(upper,upper2,top[j],top[i],glm::normalize(n+up),c*1.04f,mat);
-            if(contact)pavement(centrePoint,top[i],top[j],c,mid);
+            if(contact){
+                for(auto h0=first;h0<m.vertices.size();++h0){
+                    auto& q=m.vertices[h0];
+                    q.color*=.906f*floorLight(q.p);
+                }
+                pavement(centrePoint,top[i],top[j],c,mid);
+            }
             else {
                 auto a=vert(top[i],up,{top[i].x,top[i].z},c*.97f,mat);
                 auto b=vert(top[j],up,{top[j].x,top[j].z},c*.97f,mat);
@@ -270,6 +277,7 @@ struct Build {
                      vec3(.019f,.009f,-.018f)*std::cos(seed*3.23f);
         constexpr int slices=8;
         struct Cut { vec3 p[slices],c[slices]; } previous{};
+        unsigned last[slices]{};
         for(int j=0;j<=n;++j) {
             float t=float(j)/n,x=glm::mix(left,rightEdge,t);
             float chip=.5f+.24f*std::cos(seed*21.4f+j*8.63f)
@@ -298,13 +306,25 @@ struct Build {
                     int l=(k+1)%slices;
                     vec3 a=previous.p[k],b=current.p[k],d=previous.p[l],e=current.p[l];
                     vec3 normal=glm::normalize(glm::cross(d-a+e-b,b-a+e-d));
-                    unsigned u=unsigned(m.vertices.size());
-                    auto put=[&](const Cut& row,int h){
-                        auto q=row.p[h];
-                        vert(q,normal,{glm::dot(q-p,right),glm::dot(q-p,front-up)},row.c[h],Masonry);
+                    auto pair=[&](const Cut& row){
+                        unsigned u=unsigned(m.vertices.size());
+                        for(int h:{k,l}){
+                            auto q=row.p[h];
+                            vert(q,normal,{glm::dot(q-p,right),glm::dot(q-p,front-up)},row.c[h],Masonry);
+                        }
+                        return u;
                     };
-                    put(previous,k);put(current,k);put(current,l);put(previous,l);
-                    quad(u,u+1,u+2,u+3);
+                    if(j==1)last[k]=pair(previous);
+                    else {
+                        // Share normals along this stone only. Keep the
+                        // break in slope where the lip meets the riser.
+                        auto& v=m.vertices;
+                        unsigned edge=last[k];
+                        v[edge].n=v[edge+1].n=glm::normalize(v[edge].n+normal);
+                    }
+                    unsigned u=pair(current);
+                    quad(last[k],u,u+1,last[k]+1);
+                    last[k]=u;
                 }
             }
             if(!j||j==n) {
@@ -378,7 +398,15 @@ struct Build {
         // Stone drum, contrasting collar, slightly tapering cinnabar shaft.
         turn(p,16,a,granite*.92f,Masonry,{{-.012f,.188f},{.053f,.188f},{.073f,.171f},
             {.082f,.15f},{.113f,.172f},{.152f,.167f},{.173f,.149f},{.19f,.151f}});
+        auto shaft=m.vertices.size();
         turn(p,20,a,red,Timber,{{.18f,.118f},{.368f,.124f},{1.77f,.116f},{2.59f,.111f}});
+        for(auto i=shaft;i<m.vertices.size();++i){
+            auto& v=m.vertices[i];
+            float y=v.p.y-p.y;
+            float axial=glm::smoothstep(.18f,.351f,y)*(1-glm::smoothstep(1.98f,2.58f,y));
+            float light=.93f+.07f*glm::dot(v.n,out(a));
+            v.color*=light*(.707f+.293f*axial);
+        }
         for(float y:{.193f,2.31f}){
             float r=y<1?.128f:.119f;
             turn(p+up*y,20,a,dark*.82f,Joinery,{{0,r},{.015f,r+.003f},{.09f,r+.003f},{.097f,r}});
@@ -404,12 +432,53 @@ struct Build {
             box(q+up*2.957f,a,{.141f,.07f,.14f},brass*.756f,Gold);
         }
     }
+    // Miter each rail at the bay bisector. This keeps adjacent seats from
+    // fighting for the same depth samples when viewed from the pavilion.
+    void rail(float angle,float y,float offset,float width,float height,float bevel,vec3 c,
+              Material material,bool seat=false) {
+        const float w=width*.5f,h=height*.5f,b=bevel;
+        vec2 profile[]={{b-w,h},{w-b,h},{w,h-b},{w,b-h},{w-b,-h},{b-w,-h},{-w,b-h},{-w,h-b}};
+        vec3 x=tangent(angle),z=out(angle),root=radial(angle,beam+offset,y);
+        auto extent=[&](float depth){return (beam+offset+depth)*tan30-.0012f;};
+        auto point=[&](vec2 local,float t){return root+z*local.x+up*local.y+x*(extent(local.x)*t);};
+        for(int j=0;j<8;++j) {
+            vec2 a=profile[j],d=profile[(j+1)%8]-a;
+            vec3 normal=glm::normalize(up*d.x-z*d.y);
+            int across=seat&&j==0?5:1,along=seat&&j==0?22:7;
+            for(int i=0;i<=across;++i){
+                vec2 v=a+d*(float(i)/across);
+                for(int k=0;k<=along;++k){
+                    float t=2.f*k/along-1.f;
+                    float u=t*extent(v.x),l=v.x+offset;
+                    float end=glm::length(vec2(.5f*radius-std::abs(u),l));
+                    float ao=.715f+.285f*glm::smoothstep(.069f,.309f,end);
+                    if(seat){
+                        // The tray occupies a small patch of the rear bench.
+                        if(angle==bay*3) {
+                            float e=std::max(std::abs(u-.26f)-.215f,std::abs(l+.154f)-.123f);
+                            ao*=.582f+.418f*glm::smoothstep(-.02f,.046f,e);
+                        }
+                        ao*=1-.23f*glm::smoothstep(-.069f,.02f,l);
+                    }
+                    float wear=j==1||j==7?1.157f:j>=3&&j<=5?.838f:1.f;
+                    auto id=vert(point(v,t),normal,{u,v.x+v.y},c*(ao*wear),material);
+                    if(i&&k)quad(id-along-2,id-along-1,id,id-1);
+                }
+            }
+        }
+        for(float side:{-1.f,1.f}) {
+            vec3 n=glm::normalize(x*side-tan30*z);
+            auto id=vert(point({0,0},side),n,{0,0},c*.803f,material);
+            for(auto v:profile)vert(point(v,side),n,v,c*.831f,material);
+            for(int i=0;i<8;++i)tri(id,id+1+i,id+1+(i+1)%8);
+        }
+    }
     void lintel(float a) {
         vec3 x=tangent(a),z=out(a);
         auto at=[=](float u,float y,float l=0){return radial(a,beam+l,y)+u*x;};
-        box(at(0,2.49f),a,{radius+.21f,.214f,.164f},red,Timber);
-        box(at(0,2.395f),a,{radius-.11f,.049f,.19f},dark,Joinery);
-        box(at(0,2.625f),a,{radius+.12f,.069f,.185f},dark,Joinery);
+        rail(a,2.49f,0,.164f,.214f,.008f,red,Timber);
+        rail(a,2.395f,0,.19f,.049f,.004f,dark,Joinery);
+        rail(a,2.625f,0,.185f,.069f,.005f,dark,Joinery);
         // A double strip of muted blue lacquer and brass pins, visible inside.
         for(float s:{-1.f,1.f}){
             box(at(0,2.50f,s*.083f),a,{1.464f,.093f,.012f},verdigris*.87f,Joinery);
@@ -444,14 +513,17 @@ struct Build {
         auto at=[=](float u,float y,float l=0){return radial(a,beam+l,y)+u*x;};
         for(float s:{-1.f,1.f}){
             // Two broad boards form the seat. The rear board nestles into the posts.
-            box(at(0,.427f,-.148f+s*.103f),a,{s>0?1.472f:1.373f,.074f,.20f},red*.89f,Joinery);
+            rail(a,.427f,-.148f+s*.103f,.2f,.074f,.006f,red*.958f,Joinery,true);
             box(at(s*.533f,.194f,-.14f),a,{.125f,.401f,.234f},dark,Joinery);
             box(at(s*.533f,.359f,-.14f),a,{.153f,.077f,.396f},red*.83f,Joinery);
-            box(at(s*.533f,.054f,-.14f),a,{.162f,.12f,.27f},granite*.89f,Masonry);
+            auto foot=at(s*.533f,.114f,-.14f);
+            vec3 dx=.081f*x,dz=.135f*z;
+            flag<4>({foot-dx-dz,foot-dx+dz,foot+dx+dz,foot+dx-dz},.127f,.009f,
+                    granite*.88f,Masonry);
         }
         box(at(0,.30f,-.162f),a,{1.321f,.084f,.079f},red,Joinery);
-        box(at(0,.86f,.024f),a,{radius,.081f,.106f},red,Timber);
-        box(at(0,.506f,.005f),a,{radius,.067f,.069f},red*.91f,Timber);
+        rail(a,.86f,.024f,.106f,.081f,.008f,red,Timber);
+        rail(a,.506f,.005f,.069f,.067f,.005f,red*.91f,Timber);
         for(int j=-2;j<=2;++j){
             float u=.28f*j;
             for(float s:{-1.f,1.f}){
@@ -670,16 +742,16 @@ struct Build {
         // Hexagonal painted coffers and a hanging central lotus below the crown.
         // The rafters enter the edge of the outer ring from all six slopes.
         turn(centre,6,.5f*bay,red*.78f,Joinery,{{3.384f,.79f},{3.416f,.862f},{3.453f,.894f},{3.48f,.854f}});
-        turn(centre,6,.5f*bay,verdigris*.9f,Joinery,{{3.365f,.685f},{3.39f,.714f}});
-        turn(centre,6,.5f*bay,brass*.74f,Gold,{{3.367f,.734f},{3.39f,.758f}});
+        turn(centre,6,.5f*bay,verdigris*1.078f,Joinery,{{3.365f,.685f},{3.39f,.714f}});
+        turn(centre,6,.5f*bay,brass*.888f,Gold,{{3.367f,.734f},{3.39f,.758f}});
         turn(centre,12,.25f*bay,red,Joinery,{{3.322f,.41f},{3.35f,.442f},{3.37f,.476f}});
         for(int i=0;i<12;++i) {
             float a=i*.5f*bay;
             vec3 p=radial(a,.135f,3.292f),q=radial(a,.36f,3.313f);
             for(float s:{-1.f,1.f}){
                 vec3 h=radial(a,.259f,3.297f)+tangent(a)*(.057f*s);
-                strut(p,h,up,.022f,.062f,brass*.88f,Gold);
-                strut(h,q,up,.022f,.062f,brass*.88f,Gold);
+                strut(p,h,up,.022f,.062f,brass*1.055f,Gold);
+                strut(h,q,up,.022f,.062f,brass*1.055f,Gold);
             }
         }
         turn(centre,16,0,brass,Gold,{{3.22f,.06f},{3.246f,.095f},{3.31f,.151f},{3.331f,.161f}});
@@ -690,14 +762,38 @@ struct Build {
         turn(centre,16,0,brass*.76f,Gold,{{4.619f,.136f},{4.655f,.139f},{4.672f,.074f},{4.736f,.11f},
                                       {4.81f,.097f},{4.859f,.038f},{4.94f,.017f}});
     }
+    // The cup feet and the base of the teapot only span a few shadow texels.
+    // Sample their contact on the slats rather than using floating decals.
+    void traySlat(vec3 p,float angle,int i) {
+        float z=i*.019f;
+        auto point=[&](float u,float y,float v){return p+tangent(angle)*u+up*y+out(angle)*v;};
+        constexpr float w=.199f,edge=.0085f;
+        vec3 c=red*(.791f+.057f*std::cos(4.f*i));
+        for(float sign:{-1.f,1.f}){
+            float l=z+edge*sign;
+            face(point(-w,.018f,l),point(w,.018f,l),point(w,.022f,l),point(-w,.022f,l),
+                 sign*out(angle),.713f*c,Joinery);
+        }
+        for(int j=0;j<=26;++j){
+            float u=w*(j/13.f-1.f);
+            auto k=unsigned(m.vertices.size());
+            for(float v:{z-edge,z+edge}){
+                float d=glm::length(vec2(u+.084f,v))-.031f;
+                for(float s:{-1.f,1.f})
+                    d=std::min(d,glm::length(vec2(u-.093f-.039f*s,v-.045f*s))-.015f);
+                float ao=.481f+.519f*glm::smoothstep(-.006f,.043f,d);
+                vert(point(u,.022f,v),up,{u,v},c*ao,Joinery);
+            }
+            if(j)quad(k-2,k-1,k+1,k);
+        }
+    }
     void tea(){
         // A narrow draining tray on the rear bench leaves the floor clear.
         float a=bay*3;
         vec3 x=tangent(a),z=out(a),p=radial(a,beam-.154f,.464f)+x*.26f;
         vec3 celadon{.628f,.816f,.754f},lip{.876f,.878f,.734f};
         box(p+up*.009f,a,{.433f,.018f,.245f},dark*.773f,Joinery);
-        for(int i=-5;i<=5;++i)
-            box(p+up*.019f+z*(i*.019f),a,{.401f,.006f,.017f},red*(.733f+.052f*std::cos(4.f*i)),Joinery);
+        for(int i=-5;i<=5;++i)traySlat(p,a,i);
         auto glazed=m.vertices.size();
         for(float s:{-1.f,1.f}){
             box(p+s*.206f*x+.025f*up,a,{.019f,.028f,.242f},red*.881f,Joinery);
@@ -735,7 +831,7 @@ struct Build {
 }
 Mesh makePavilion() {
     Build b;
-    b.m.vertices.reserve(102000);b.m.indices.reserve(320000);
+    b.m.vertices.reserve(97000);b.m.indices.reserve(330000);
     b.masonry();b.cheek(-1);b.cheek(1);
     for(int i=0;i<6;++i){
         b.frame(i*bay,i);

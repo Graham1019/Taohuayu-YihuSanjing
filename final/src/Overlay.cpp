@@ -13,7 +13,7 @@ using namespace glm;
 using Text=std::u32string;
 struct Point { vec2 pos,uv; vec4 color; };
 struct Glyph {float x,y,advance;};
-const vec4 white(.99f,.98f,.95f,1),ink(.055f,.104f,.105f,.83f),pink(1,.72f,.78f,1),dim(.84f,.89f,.84f,1);
+const vec4 white(.99f,.98f,.95f,1),ink(.055f,.104f,.105f,.83f),pink(1,.801f,.663f,1),dim(.84f,.89f,.84f,1);
 Text number(double value,int decimals=0) {
     std::ostringstream out;out<<std::fixed<<std::setprecision(decimals)<<value;
     auto s=out.str();return Text(s.begin(),s.end());
@@ -77,58 +77,115 @@ struct Overlay::Impl {
         if(ui.clean)return 0;
         stream.clear();
         screen=vec2(f.width,f.height)*std::max(900.f/f.height,1280.f/f.width);
-        float x=28, y=screen.y-28;
-        if(ui.help) {
-            rect(28,28,496,476,ink);rect(28,28,4,476,pink);
-            text(55,77,30,U"桃花源",pink);text(372,74,17,U"F1  关闭帮助",dim);
-            struct Entry{Text key,description;};
-            float line=126;
-            for(const Entry& row:{
-                Entry{U"B   /   R",U"依次开花   /   重置并重播"},
-                Entry{U"右键按住滑动",U"控制风向和风速"},
-                Entry{U"W A S D   /   E Q",U"前后左右   /   升降"},
-                Entry{U"左键   /   Shift + 左键",U"环顾   /   平移"},
-                Entry{U"滚轮   /   空格",U"推进拉远   /   暂停时间"},
-                Entry{U"1   2   3   4   5   6",U"入口、树、花、叶、石、字"},
-                Entry{U"7   8   9   0   ,   .",U"全景、花背、叶背、地面、侧面"},
-                Entry{U"P   /   T   /   L",U"朱砂、透光、切换光向"},
-                Entry{U"F2   /   F3   /   F4",U"统计、树量、实时导览"},
-                Entry{U"H   /   Esc",U"隐藏提示   /   退出"}}){
-                text(56,line,18,row.key,pink);text(237,line,17,row.description);line+=39;
+        const float x=42, y=screen.y-40;
+        const vec4 jade(.71f,.883f,.809f,1),seal(.75f,.19f,.145f,.94f);
+        auto inkText=[&](float a,float b,float size,const Text& s,vec4 color=white){
+            text(a+1,b+2,size,s,vec4(.012f,.042f,.059f,.75f));
+            text(a,b,size,s,color);
+        };
+        auto width=[&](float size,const Text& s){
+            float n=0;
+            for(auto cp:s)n+=glyphs.at(cp).advance*size/52.f;
+            return n;
+        };
+        auto chip=[&](float a,float b,const Text& s){
+            rect(a,b-37,width(20,s)+38,52,ink);text(a+19,b,20,s);
+        };
+        const Text seasons[]={U"春",U"夏",U"秋",U"冬"};
+        if(ui.help){
+            float left=screen.x*.5f-540,top=screen.y*.5f-333;
+            rect(left,top,1080,666,vec4(.035f,.098f,.115f,.948f));
+            rect(left+38,top+34,44,44,seal);text(left+47,top+66,26,seasons[ui.season]);
+            text(left+101,top+67,33,U"桃花源   ·   一屿四时");
+            text(left+864,top+64,20,U"F1    收起    /    继续",jade);
+            rect(left+38,top+104,1004,1,vec4(jade.r,jade.g,jade.b,.42f));
+            struct Row{const char32_t* key;Text info;};
+            auto group=[&](float a,float b,const Text& name,std::initializer_list<Row> lines){
+                text(a,b,22,name,jade);
+                b+=41;
+                for(auto row:lines){text(a,b,19,row.key,pink);text(a+187,b,19,row.info);b+=36;}
+            };
+            group(left+42,top+145,U"登岛    /    观景",{
+                {U"1    ·    左键拖动",U"全景环绕    Shift 加拖动平移"},
+                {U"G    /    J    /    I",U"步行登岸    阶前    亭内"},
+                {U"W A S D    ·    Shift",U"移动    按住加速"},
+                {U"V    ·    E    /    Q",U"自由飞行    上升或下降"},
+                {U"左拖    /    滚轮",U"转向    推近或拉远"},
+                {U"F    ·    移动",U"亭中坐观    起身"}});
+            group(left+557,top+145,U"风物    /    四时",{
+                {U"B    /    R",U"归春唤花    重播花期"},
+                {U"右键长按滑动",U"方向与速度控制风"},
+                {U"左键轻点近水",U"泛起涟漪    扰动浮花"},
+                {U"Tab    /    F5 – F8",U"下一季    春 夏 秋 冬"},
+                {U"M    /    −    +",U"静音    音量  "+number(ui.volume*100)+U" %"},
+                {U"Home   /   空格",U"重置为春初    暂停时间"}});
+            group(left+42,top+415,U"留影    /    导览",{
+                {U"C    /    [    ]",U"中心对焦开关    调整焦平面"},
+                {U"X    /    H",U"留影与机位    显隐界面"},
+                {U"F4    ·    任意移动",U"进入导览    自由接管"},
+                {U"F2    /    F3    /    1",U"统计    林场规模    回岛"},
+                {U"Esc",U"退出作品"}});
+            group(left+557,top+415,U"近观    /    课程检查",{
+                {U"0    2    7    N",U"近水   桃林   岛背   莲池"},
+                {U"3    8    ,",U"花朵正面    反面    侧面"},
+                {U"4    9    .",U"叶片正面    反面    侧面"},
+                {U"5    6    P",U"石碑    刻槽    朱砂与石纹"},
+                {U"L    /    T",U"轮换光向    花瓣透光"}});
+        }else if(!ui.title.empty()){
+            float n=std::max(width(28,ui.title),width(19,ui.caption));
+            if(!ui.caption.empty()){
+                rect(x,y-86,n+46,96,ink);rect(x,y-86,4,96,seal);
+                text(x+22,y-47,28,ui.title);text(x+22,y-11,19,ui.caption,dim);
+            }else{
+                rect(x,y-36,32,32,seal);text(x+6,y-12,20,seasons[ui.season]);
+                inkText(x+48,y-10,27,ui.title);
             }
-        } else if(!ui.title.empty()) {
-            rect(x,y-99,635,99,ink);rect(x,y-99,4,99,pink);
-            text(x+23,y-59,26,ui.title);text(x+24,y-22,19,ui.caption,dim);
-        } else if(f.bloom<0||ui.initialHint){
-            rect(x,y-56,452,56,ink);rect(x,y-56,4,56,pink);
-            text(x+19,y-20,21,f.bloom<0?U"B  陆续开花":U"R  重播花期",pink);
-            text(x+170,y-20,19,U"右键滑动起风     F1  操作说明");
+        }else if(!ui.touring){
+            if(ui.initialHint&&garden.island&&ui.mode==Controls::Mode::Orbit&&!ui.statistics){
+                float b=79;
+                for(auto cp:Text(U"一屿四时")){
+                    inkText(x,b,39,Text(1,cp));b+=47;
+                }
+                rect(x+5,b-23,30,30,seal);text(x+11,b-1,18,seasons[ui.season]);
+            }
+            if(!ui.notice.empty()){
+                auto phrase=ui.notice;
+                if(phrase==U"环境音量")phrase+=U"    "+number(ui.volume*100)+U" %";
+                chip(x,y,phrase);
+            }else if(ui.canRest){
+                chip(x,y,ui.mode==Controls::Mode::Rest?U"F   起身    ·    Tab   候四时":U"F   驻亭听风");
+            }else if(ui.initialHint&&garden.island&&ui.mode==Controls::Mode::Orbit){
+                chip(x,y,U"B   唤花       右拖   起风       G   登岛       F4   导览       F1   操作");
+            }else if(!garden.island)chip(x,y,U"F3   切换树量       1   返回小岛");
+            else if(f.bloom<0&&ui.season==0&&!ui.statistics)inkText(x,y,19,U"B   唤花      F1   操作");
         }
-        if(ui.statistics) {
-            float sx=screen.x-337;
-            rect(sx,28,309,163,ink);
-            text(sx+19,64,21,number(ui.frameMs,2)+U" ms    "+number(1000/std::max(.01f,ui.frameMs),1)+U" FPS",pink);
-            text(sx+19,101,18,U"桃树  "+number(double(garden.layout.trees.size()))+U"    视锥内  "+number(w.visible));
-            text(sx+19,134,18,U"绘制  "+number(w.draws)+U"    在空中  "+number(double(wind.stats().flying)));
-            text(sx+19,167,17,number(f.width)+U" × "+number(f.height)+U"    着地  "+number(double(wind.stats().grounded)),dim);
+        if(ui.statistics&&!ui.help){
+            float sx=screen.x-382;
+            rect(sx,30,347,254,ink);rect(sx,30,4,254,jade);
+            text(sx+20,70,22,number(ui.frameMs,2)+U" ms    "+number(1000/std::max(.01f,ui.frameMs),1)+U" FPS",pink);
+            text(sx+20,108,18,number(f.width)+U" × "+number(f.height)+(ui.eco?U"    兼容档":U"    艺术档"));
+            text(sx+20,142,18,U"桃树  "+number(double(garden.layout.trees.size()))+U"    视锥内  "+number(w.visible));
+            text(sx+20,176,18,U"绘制  "+number(w.draws)+U"    三角形  "+number(w.triangles/1e6,2)+U" M");
+            auto& q=wind.stats();
+            text(sx+20,210,18,U"空中 "+number(q.flying)+U"   漂浮 "+number(q.floating)+U"   着地 "+number(q.grounded));
+            text(sx+20,247,18,U"涟漪 "+number(q.ripples)+U"   "+(ui.device?(ui.muted?Text(U"静音"):U"音量 "+number(ui.volume*100)+U" %"):Text(U"音频设备未连接")),dim);
         }
-        if(ui.paused||!f.pigment||!f.transmission||ui.lighting!=0){
-            float xx=screen.x-337,yy=ui.statistics?207.f:28.f;
-            rect(xx,yy,309,48,ink);
+        if(!ui.help&&(ui.paused||!f.pigment||!f.transmission||ui.lighting!=0||ui.pickedFocus)){
             Text s=ui.paused?U"暂停   ":U"";
             if(!f.pigment)s+=U"无朱砂   ";
             if(!f.transmission)s+=U"透光关   ";
-            if(ui.lighting)s+=ui.lighting==1?U"侧光":U"逆光";
-            text(xx+17,yy+31,18,s);
+            if(ui.lighting)s+=ui.lighting==1?U"侧光   ":U"逆光   ";
+            if(ui.pickedFocus)s+=U"焦平面  "+number(f.focus,2)+U" m";
+            chip(screen.x-77-width(20,s),ui.statistics?340.f:67.f,s);
         }
         float speed=length(f.hand);
-        if(speed>.08f){
-            float base=screen.x-300;
-            rect(base,y-66,272,66,ink);
+        if(speed>.08f&&!ui.help&&(!ui.touring||!ui.caption.empty())){
+            float base=screen.x-302;
+            rect(base,y-51,260,64,ink);
             auto r=f.camera.right();
-            arrow({base+36,y-33},normalize(vec2(dot(f.hand,r),-dot(f.hand,cross(vec3(0,1,0),r)))));
-            text(base+70,y-27,20,U"风   "+number(speed,2)+U"  m/s");
-            rect(base+70,y-15,178,3,vec4(.45f,.48f,.46f,1));rect(base+70,y-15,178*speed/9,3,pink);
+            arrow({base+36,y-19},normalize(vec2(dot(f.hand,r),-dot(f.hand,cross(vec3(0,1,0),r)))));
+            text(base+70,y-14,20,U"风   "+number(speed,2)+U"  m/s");
+            rect(base+70,y-2,173,3,vec4(.45f,.48f,.46f,1));rect(base+70,y-2,173*speed/9,3,pink);
         }
         if(stream.empty())return 0;
         glDisable(GL_DEPTH_TEST);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);

@@ -15,12 +15,12 @@ struct Frame {
 };
 struct DrawStats {
     unsigned visible=0, wood[3]{}, flowers[3]{}, leaves[3]{};
-    unsigned draws=0, shadows=0;
+    unsigned draws=0, shadows=0, instances=0, foliage[2]{}, flush[3]{};
     std::uint64_t triangles=0, shadowTriangles=0, uploaded=0;
 };
 struct Work : DrawStats {
     DrawStats reflected{}, mainPass{};
-    unsigned waterFaces=0, drift=0;
+    unsigned flightBytes=0, waterFaces=0, flakes=0, drift=0, fallen=0;
     int reflectW=0, reflectH=0;
     double stages[5]{}; // CPU submission wall time including driver waits, ms
 };
@@ -31,10 +31,10 @@ public:
     Renderer(const std::filesystem::path& assets,const Garden&,bool economical,bool cache=true,int samples=4);
     ~Renderer();
     void reloadTerrain(const Garden&);
-    Work draw(const Frame&,const Garden&,const Wind&);
+    Work draw(const Frame&,const Garden&,const Wind&,const unsigned* queries=nullptr);
     int shadowSize()const;
     int samples()const;
     // Resolved depth of the last presented world, before any UI.
-    float readDepth(int x,int y) const;
+    float readDepth(int x,int y,bool* water=nullptr) const;
 };
 }

@@ -18,12 +18,14 @@ struct Controls {
     CameraPose camera;
     Mode mode=Mode::Flight;
     glm::vec3 orbitTarget{0,2.08f,0};
-    float orbitRadius=74, approach=0;
+    float orbitRadius=74, approach=0, orbitPitch=0, clearance=-20;
     void stepOn(const Scene&);
+    void arrive(const Scene&,bool stair);
+    void stand();
     void rest(const Scene&);
     void setOrbit();
     int width=1,height=1;
-    bool left=false,right=false,focused=true,paused=false;
+    bool left=false,right=false,focused=true,paused=false,closeUp=false;
     bool forward=false,back=false,east=false,west=false,lift=false,lower=false;
     bool shift=false,sampled=false;
     double x=0,y=0,dx=0,dy=0,windX=0,windY=0,scroll=0;

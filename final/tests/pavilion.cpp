@@ -1,6 +1,7 @@
 #include "Pavilion.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <iostream>
 #include <stdexcept>
 
@@ -40,12 +41,21 @@ float height(const Mesh& m,vec2 p,float limit) {
 int main()try{
     const auto m=grove::makePavilion();
     require(!m.indices.empty()&&m.indices.size()%3==0,"empty or truncated pavilion");
-    std::size_t snow=0,bell=0;
+    std::size_t snow=0,bell=0,tea=0;
     float maxY=-1,maxDepth=0;
     for(auto& v:m.vertices){
         require(std::isfinite(v.p.x+v.p.y+v.p.z+v.uv.x+v.uv.y+v.part+v.color.x+v.color.y+v.color.z),
                 "non-finite position or material");
         require(std::abs(glm::length(v.n)-1)<.0001f,"invalid normal");
+        require(v.kind>=Masonry&&v.kind<=SnowCap,"material ID outside pavilion range");
+        require(std::min({v.color.r,v.color.g,v.color.b})>=0&&
+                std::max({v.color.r,v.color.g,v.color.b})<=1,"albedo outside sRGB range");
+        if(int(v.kind)==Tile&&v.part>0){
+            require(v.p.y>=5.135f&&v.p.y<5.28f&&glm::distance(xz(v.p),centre)<1.58f,
+                    "porcelain must sit under the roof on the rear bench");
+            ++tea;
+        }
+        if(int(v.kind)==Tile&&v.p.y<7.f)require(v.part>0,"unsheltered porcelain");
         if(int(v.kind)==grove::SnowCap){
             require(v.p.y>7.4f&&v.part>=0&&v.part<.2f,"snow misplaced or displaced too far");
             maxDepth=std::max(maxDepth,v.part);++snow;
@@ -56,6 +66,7 @@ int main()try{
         }
         maxY=std::max(maxY,v.p.y);
     }
+    require(tea>0,"missing tea tray");
     require(maxY>9.35f&&maxY<9.85f&&snow>0&&maxDepth>.07f&&bell>0,"lost upper detail");
     for(std::size_t k=0;k<m.indices.size();k+=3){
         const auto& a=m.vertices.at(m.indices[k]);
@@ -79,6 +90,12 @@ int main()try{
         // Each roof bay must cover the occupied space, with a walkable
         // layer below it. This also checks the hidden rear and side bays.
         require(height(m,centre+dir*1.85f,20.f)>7.4f,"roof hole");
+        vec2 corner=out*std::cos(a+.523598776f)+across*std::sin(a+.523598776f);
+        float valley=height(m,centre+dir*2.435f,20.f);
+        float hip=height(m,centre+corner*2.88f,20.f);
+        require(valley>7.4f&&hip>valley+.42f,"broken or flattened swept eave");
+        float drum=height(m,centre+corner*1.68f,4.86f);
+        require(std::abs(drum-4.84f)<.005f,"missing stone post base");
         float ground=height(m,centre+dir*.846f,6.65f);
         require(ground>4.63f&&ground<4.66f,"deck support or headroom");
     }

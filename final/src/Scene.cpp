@@ -35,7 +35,7 @@ float down(vec2 pt){return dot(pt-hall,outward);}
 float staircase(vec2 p) {
     return 4.65f-(down(p)-2.15f)*(.17f/.35f);
 }
-float edge(vec2 p) {
+float edge(vec2 p,bool carved) {
     float x=p.x,z=p.y;
     // Inset landing between a pair of low spurs. A second bay cuts under the outer peach.
     vec2 q=p+vec2(.42f*std::cos(.82f*z)+.63f*std::sin(.4f*x+.22f*z),
@@ -44,6 +44,10 @@ float edge(vec2 p) {
     d-=4.45f*bump(p,{-1.05f,11.5f},{5.26f,4.95f})+1.55f*bump(p,{-16.9f,5.22f},{2.83f,2.53f});
     d+=1.4f*bump(p,{8.2f,11.8f},{2.85f,2.7f})+1.65f*bump(p,{-11.25f,11.f},{2.12f,3.5f});
     d+=.12f*std::sin(x*1.8f+z*.76f)*std::sin(z*1.6f-.45f*x)+.084f*std::cos(z*3.9f+x*.83f);
+    if(!carved)return d;
+    // One broken inlet leaves room for the reflected crown and the white landing.
+    d-=1.18f*bump(p,{1.6f,10.61f},{3.45f,2.16f})*smoothstep(7.27f,8.76f,z);
+    d+=.92f*bump(p,{7.33f,13.49f},{1.81f,2.4f})+.84f*bump(p,{-10.84f,12.73f},{2.1f,2.02f});
     return d;
 }
 vec3 xyz(vec2 p,float h){return {p.x,h,p.y};}
@@ -66,9 +70,9 @@ float pathWeight(vec2 p){
                        length((p-marker)*vec2(.71f,.81f)),length((p-landing)*vec2(.6f,.83f))});
     return 1-smoothstep(.42f,1.24f,d+.11f*std::sin(p.x*1.9f+p.y)+.054f*std::sin(p.y*3.36f));
 }
-float islandHeight(float x,float z){
+static float islandHeightImpl(float x,float z,bool carved){
     vec2 p{x,z};
-    float d=edge(p);
+    float d=edge(p,carved);
     float rough=std::sin(x*.85f+z*.69f)+.63f*std::cos(z*1.28f-.57f*x)+.39f*std::cos(x*1.89f+z*2.41f)
                 +.14f*std::sin(x*4.74f-z*3.24f);
     float open=pathWeight(p);
@@ -90,7 +94,12 @@ float islandHeight(float x,float z){
     h=mix(h,ramp,mask);
     h=mix(h,.33f+.43f*smoothstep(1.3f,5.83f,x),open*.82f*smoothstep(3.81f,5.25f,z)*(1.f-smoothstep(6.23f,10.f,x)));
     h=mix(h,.623f+.017f*std::sin(.93f*x+.47f*z),1.f-smoothstep(.63f,2.12f,std::min(distance(p,vec2(-8.85f,-4.84f)),distance(p,vec2(-6.35f,-9.15f)))));
+    if(carved&&z>8.f&&z<19.f){
+        float cut=smoothstep(8.3f,10.92f,z)*(1.f-smoothstep(4.f,8.9f,std::abs(x)));
+        h-=.08f*cut;
+    }
     float waterbed=.235f*d+.027f*rough-.17f*std::max(-d-1.7f,0.f);
+    if(carved)waterbed-=1.84f*smoothstep(.11f,1.83f,-d)*smoothstep(7.9f,11.35f,z)*(1.f-smoothstep(7.6f,15.2f,std::abs(x)));
     h=mix(std::max(-9.2f,waterbed),h,smoothstep(.14f,2.28f,d));
     // Separate low outcroppings on the far side of the opening camera's inlet.
     if(z>18.f){
@@ -103,6 +112,8 @@ float islandHeight(float x,float z){
     return h;
 }
 
+float islandHeight(float x,float z){return islandHeightImpl(x,z,true);}
+
 // Project upward faces to the lake plane. Each bucket stores triangle references
 // in metres, not a top-only raster: a petal under an eave can land on the deck.
 struct Scene::Grid {
@@ -111,6 +122,35 @@ struct Scene::Grid {
     static constexpr float scale=4.f;
     std::vector<Tri> faces;
     std::vector<std::vector<uint32_t>> bins;
+    // A Lipschitz upper envelope for the orbiting camera. Unlike a few
+    // height probes moving with the eye, the envelope is continuous at eaves.
+    static constexpr int n=545;
+    std::vector<float> lift;
+    void bakeLift(const Scene& scene){
+        lift.resize(n*n);
+        for(int y=0;y<n;++y)for(int x=0;x<n;++x){
+            lift[y*n+x]=std::max(.32f,scene.surface(float(x-272)/8.f,float(y-272)/8.f)+.54f);
+        }
+        auto ramp=[&](int start,int stride){
+            for(int i=1;i<n;++i){
+                int q=start+stride*i;
+                lift[q]=std::max(lift[q],lift[q-stride]-.176f);
+            }
+            for(int i=n-2;i>=0;--i){
+                int q=start+stride*i;
+                lift[q]=std::max(lift[q],lift[q+stride]-.176f);
+            }
+        };
+        for(int i=0;i<n;++i)ramp(i*n,1);
+        for(int i=0;i<n;++i)ramp(i,n);
+    }
+    float floorAt(vec2 p)const{
+        vec2 uv=p*8.f+272.f;
+        int x=int(std::floor(uv.x)),y=int(std::floor(uv.y));
+        if(x<0||x>=n-1||y<0||y>=n-1||lift.empty())return .32f;
+        int i=y*n+x;
+        return mix(mix(lift[i],lift[i+1],uv.x-x),mix(lift[i+n],lift[i+n+1],uv.x-x),uv.y-y);
+    }
     Grid():bins(sideN*sideN){}
     static int key(float u){return clamp(int((u+34.f)*scale),0,sideN-1);}
     void insert(const Mesh& m) {
@@ -146,6 +186,7 @@ float Scene::surface(float x,float z,float ceiling) const{
     float h=field.heightAt(x,z).value_or(-15.f);
     return grid->at({x,z},h,ceiling);
 }
+float Scene::orbitFloor(vec2 p)const{return grid->floorAt(p);}
 float Scene::walkHeight(vec2 p)const {
     float h=field.heightAt(p.x,p.y).value_or(-15);
     if(hexDist(p)<2.15f)return deck;
@@ -209,6 +250,8 @@ struct ShoreBuilder {
         int n=close?16:9;
         int rows=close?8:5;
         float a=dice(.43f,.7f),b=dice(.37f,.68f);
+        bool split=base.x>-14.f&&base.z>-.18f&&radius.x>.72f;
+        if(split){a*=.83f;b*=.72f;}
         float sy=dice(-.28f,.22f),sx=dice(-.27f,.27f);
         vec2 drift{dice(-.3f,.3f),dice(-.28f,.26f)};
         vec2 axis(std::cos(yaw),std::sin(yaw));
@@ -232,6 +275,12 @@ struct ShoreBuilder {
                 vec2 q=vec2(powSign(std::cos(t),a),powSign(std::sin(t),a))*(range*(1+erode));
                 q+=drift*y;
                 float h=y+.52f*(sx*q.x+sy*q.y)+dice(-.095f,.095f)*worn;
+                if(split){
+                    float wedge=q.x+.43f*q.y+.23f*y;
+                    if(wedge>1.13f)q.x-=.88f*(wedge-1.13f);
+                    h-=.12f*std::max(0.f,.5f-std::abs(q.x+.53f*q.y-y*.27f));
+                    if(i+1==rows)h+=.08f*(q.x-.3f*q.y);
+                }
                 add({q.x,h,q.y},clamp(y,-.99f,1.f));
             }
         }
@@ -276,9 +325,10 @@ void Scene::build(Garden& g){
     };
     auto sapling=[&](int k,vec2 p,float size,float angle){
         put(plants[k],p,h(p)-.035f,size,angle);
+        if(k==1)plants[k].back().misc.w=1.f;
         if(k&&p.y<20)obstacle(p,.245f*size);
     };
-    sapling(0,elder,1,0);
+    sapling(0,elder,1.088f,0);
     sapling(1,{14.63f,4.37f},1.17f,-.47f);
     sapling(1,{17.47f,-2.73f},.73f,1.4f);
     sapling(2,{9.76f,-2.98f},.89f,-.57f);
@@ -287,10 +337,21 @@ void Scene::build(Garden& g){
     sapling(2,{-9.84f,6.67f},.68f,-.88f);
     sapling(2,{10.48f,26.45f},1.18f,1.71f);
     sapling(1,{-12.43f,26.34f},1.04f,-1.21f);
+    // Distribute boulders on the underlying bed, then cut the inlet and
+    // settle them onto the final mesh. A local change must not reshuffle the
+    // stones at the far end of the island. Only the strip at z=7..20 differs.
+    TerrainConfig bedConfig=field.config();
+    bedConfig.heightFunction=[](float x,float z){return z>6.5f&&z<20.5f?islandHeightImpl(x,z,false):0.f;};
+    HeightField bed(bedConfig);
+    auto stratum=[&](vec2 p){return p.y>=7.f&&p.y<=20.f?bed.heightAt(p.x,p.y).value_or(-9.f):h(p);};
     ShoreBuilder stones{granite,Dice{627035u}};
     auto boulder=[&](float x,float z,float w,float y,float d,float angle,float protrude){
         vec2 q{x,z};
-        stones.rock(xyz(q,h(q)+protrude*y),{w,y,d},angle);
+        // Wider, partly buried shelves and pockets of grass at the near shore.
+        float shore=smoothstep(7.8f,10.6f,z)*(1.f-smoothstep(15.f,17.5f,z));
+        float low=shore*smoothstep(3.06f,5.2f,x)*(1.f-smoothstep(11.8f,14.8f,x));
+        low=std::max(low,.87f*bump(q,{13.4f,8.66f},{3.f,1.72f}));
+        stones.rock(xyz(q,h(q)+(protrude-low*.68f)*y),{w*(1.f+.21f*shore),y*(1.f-.23f*shore-.37f*low),d},angle);
     };
     // High terrace, then the flanks of the steps, then separate sunlit shelves.
     boulder(-2.64f,-1.85f,2.18f,1.48f,1.53f,-.34f,-.56f);
@@ -326,11 +387,11 @@ void Scene::build(Garden& g){
         if(i<194&&((std::abs(c.x)<4.4f&&c.y>4)||distance(c,vec2(-16.64f,3.2f))<3.1f))continue;
         float r=dice(.24f,1.21f);
         if(i>=65&&i<194&&std::sin(a*9.f-.7f)+std::cos(a*4.f+.72f)<-.25f)continue;
-        if(!safe(c,r)||h(c)<-.69f)continue;
+        if(!safe(c,r)||stratum(c)<-.69f)continue;
         for(int j=0;j<5;++j){
             vec2 q=c+r*vec2{dice(-1.19f,1.19f),dice(-.98f,.98f)};
             float s=r*std::pow(.68f,float(j));
-            if(!safe(q,s)||h(q)<-.38f)continue;
+            if(!safe(q,s)||stratum(q)<-.38f)continue;
             float top=dice(.40f,1.32f)*s,depth=s*dice(.48f,.89f),yaw=dice(-.67f,.48f),raise=dice(-.43f,.37f);
             boulder(q.x,q.y,s,top,depth,yaw,raise);
         }
@@ -360,7 +421,7 @@ void Scene::build(Garden& g){
     for(int i=0;i<246;++i){
         float a=dice(0,tau);
         vec2 c=vec2(std::cos(a)*20.7f,std::sin(a)*13.f)*dice(.85f,1.14f);
-        if(h(c)>.53f||h(c)<-.91f||(c.y>7&&std::abs(c.x)<2))continue;
+        if(stratum(c)>.53f||stratum(c)<-.91f||(c.y>7&&std::abs(c.x)<2))continue;
         float r=dice(.21f,.48f);
         for(int k=0;k<3;++k){
             vec2 p=c+vec2{dice(-.77f,.77f),dice(-.72f,.72f)};
@@ -384,7 +445,14 @@ void Scene::build(Garden& g){
         float x=dice(-16,16),z=dice(24,32),r=dice(.38f,1.47f);
         if(h({x,z})>-.45f)boulder(x,z,r,r*.63f,r*.66f,dice(-1.41f,1.41f),.012f);
     }
-    grid->insert(granite);grid->insert(pavilion);
+    // Thin tabular slabs sit in the landing. The top just clears the waterline.
+    stones.rock({-.91f,.041f,8.35f},{1.65f,.134f,.58f},-.12f,.66f);
+    stones.rock({-.02f,-.052f,8.56f},{1.04f,.117f,.57f},-.37f,.55f);
+    stones.rock({-1.99f,.025f,8.33f},{.77f,.161f,.72f},-.27f,.58f);
+    stones.rock({-3.47f,.12f,8.38f},{1.11f,.48f,.72f},.38f,.21f);
+    stones.rock({2.41f,.16f,8.31f},{1.74f,.48f,1.11f},-.21f,.49f);
+    stones.rock({10.12f,.04f,10.82f},{1.53f,.35f,.7f},-.58f,.47f);
+    grid->insert(granite);grid->insert(pavilion);grid->bakeLift(*this);
     auto onPath=[&](vec2 p){return pathWeight(p)>.18f||hexDist(p)<2.36f||
         (std::abs(side(p))<1.16f&&down(p)>0&&down(p)<9.66f)||distance(p,marker)<1.33f;};
     auto avoidView=[&](vec2 p){
@@ -463,6 +531,24 @@ void Scene::build(Garden& g){
             }
         }
     }
+    // Twelve-blossom sprays catch the light in uneven groups. Separate seed
+    // keeps polishing this border independent of the water plants and grasses.
+    Dice flowers{0x7239e341};
+    for(vec3 patch:{vec3(-8.1f,8.41f,2.6f),vec3(-9.81f,7.46f,1.1f),vec3(-4.32f,5.13f,1.32f),
+        vec3(-2.18f,3.67f,1.86f),vec3(-4.27f,8.63f,2.f),vec3(-11.6f,9.3f,2.12f),
+        vec3(2.93f,4.08f,1.18f),vec3(5.31f,8.12f,2.37f),vec3(9.2f,9.1f,2.04f),
+        vec3(8.9f,11.5f,2.13f),vec3(12.8f,6.76f,2.2f),vec3(15.2f,6.1f,2.1f),
+        vec3(14.8f,-3.44f,2.38f),vec3(3.07f,-9.83f,2.6f),vec3(-15.4f,-7.13f,1.86f)}){
+        for(int j=0;j<16;++j){
+            vec2 p=vec2(patch)+patch.z*vec2{flowers(-1,1),flowers(-.61f,.61f)};
+            float y=h(p);
+            if(y<.018f||onPath(p)||surface(p.x,p.y)>y+.063f||avoidView(p))continue;
+            float size=flowers(.57f,1.16f);
+            auto flower=instance(xyz(p,y-.034f),size,angleAxis(flowers(0,tau),vec3(0,1,0)));
+            flower.bloom.z=flowers();
+            plants[10].push_back(flower);
+        }
+    }
     for(int j=0;j<5010;++j){
         vec2 c{dice(-20.3f,20.3f),dice(-13.1f,12.52f)};
         if(j<302)c={dice(-19,19),dice(24,31)};
@@ -513,5 +599,38 @@ void Scene::build(Garden& g){
         auto& v=g.litter.back();
         v.rotation=packed(quat(vec3(0,1,0),normalAt(field,p))*rotationOf(v));
     }
+    // Dwarf grasses fill the low right-hand spit, with larger tussocks
+    // at the parting line. Do not alter the placement stream of any trees.
+    Dice turf{0xda9c6efu};
+    for(int i=0;i<3400;i++){
+        vec2 p{turf(5.4f,16.2f),turf(7.11f,13.28f)};
+        float y=h(p);
+        if(y<.006f||surface(p.x,p.y)>y+.031f||onPath(p))continue;
+        float size=turf(.81f,2.64f);
+        auto t=instance(xyz(p,y-.012f),size,angleAxis(turf(0,tau),vec3(0,1,0)));
+        t.bloom.z=turf();
+        g.grass.push_back(t);
+    }
+    plants[1].front().posScale.w=1.31f;
+    // Fallen leaves gather in the lee of each tree, leaving the deck, paths
+    // and submerged ground clear. Their centres use the same support as walking.
+    auto litterPatch=[&](vec2 root,float radius,int n){
+        for(int i=0;i<n;++i){
+            float a=dice(0,tau),r=std::sqrt(dice())*radius;
+            vec2 p=root+vec2(std::cos(a),std::sin(a))*r+vec2(-.67f,.13f);
+            float y=h(p);
+            if(y<.034f||surface(p.x,p.y)>y+.009f||hexDist(p)<2.3f||stairZone(p))continue;
+            if(pathWeight(p)>.54f&&dice()<.56f)continue;
+            vec3 normal=normalAt(field,p);
+            if(normal.y<.69f)continue;
+            float size=dice(.49f,1.12f);
+            put(autumnFloor,p,y+.005f,size,dice(0,tau));
+            auto& leaf=autumnFloor.back();
+            leaf.rotation=packed(quat(vec3(0,1,0),normal)*rotationOf(leaf));
+        }
+    };
+    for(auto& t:g.layout.trees)litterPatch(horizontal(t.pose.posScale),2.72f,228);
+    for(int j=0;j<3;++j)for(auto& plant:plants[j])if(plant.posScale.z<19)
+        litterPatch(horizontal(plant.posScale),(j?3.7f:5.5f)*plant.posScale.w,j?351:1460);
 }
 } // namespace grove

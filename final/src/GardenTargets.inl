@@ -18,11 +18,11 @@ struct Target {
         w=width;h=height;texture=tex;
         glGenFramebuffers(1,&fbo);glBindFramebuffer(GL_FRAMEBUFFER,fbo);
         auto add=[&](GLuint& id,bool z) {
-            GLenum slot=z?GL_DEPTH_ATTACHMENT:GL_COLOR_ATTACHMENT0;
-            GLenum fmt=z?GL_DEPTH_COMPONENT24:GL_RGBA16F;
+            GLenum slot=z?GL_DEPTH_STENCIL_ATTACHMENT:GL_COLOR_ATTACHMENT0;
+            GLenum fmt=z?GL_DEPTH24_STENCIL8:GL_RGBA16F;
             if(tex){
                 glGenTextures(1,&id);glBindTexture(GL_TEXTURE_2D,id);
-                glTexImage2D(GL_TEXTURE_2D,0,fmt,w,h,0,z?GL_DEPTH_COMPONENT:GL_RGBA,z?GL_UNSIGNED_INT:GL_HALF_FLOAT,nullptr);
+                glTexImage2D(GL_TEXTURE_2D,0,fmt,w,h,0,z?GL_DEPTH_STENCIL:GL_RGBA,z?GL_UNSIGNED_INT_24_8:GL_HALF_FLOAT,nullptr);
                 glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,z?GL_NEAREST:GL_LINEAR);
                 glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,z?GL_NEAREST:GL_LINEAR);
                 glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
@@ -46,7 +46,7 @@ struct Target {
     }
     void resolveTo(const Target& dest)const {
         glBindFramebuffer(GL_READ_FRAMEBUFFER,fbo);glBindFramebuffer(GL_DRAW_FRAMEBUFFER,dest.fbo);
-        glBlitFramebuffer(0,0,w,h,0,0,w,h,GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT,GL_NEAREST);
+        glBlitFramebuffer(0,0,w,h,0,0,w,h,GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT|GL_STENCIL_BUFFER_BIT,GL_NEAREST);
     }
 };
 void bindMap(unsigned unit,GLuint id){
