@@ -2,3 +2,5 @@
 /assets/config/tree_anchors.txt text eol=lf
 # Binary model bytes must never undergo line-ending conversion.
 /assets/models/tree/*.glb -text
+# Keep dependency patch context stable on Windows checkouts.
+/vcpkg-overlay/assimp/*.patch text eol=lf whitespace=-blank-at-eol
