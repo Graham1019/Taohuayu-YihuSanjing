@@ -45,8 +45,13 @@ void shoreWalk(Controls& c,const Scene& scene,float seconds){
     float look=std::atan2(forward.x,-forward.y)+.38f*window(8,15)-.33f*window(19,27)
                +.43f*window(31,38)-.49f*window(43,49);
     float grade=scene.walkHeight(ahead)-scene.walkHeight(behind);
-    c.camera.yaw=look-1.83f*smoothstep(56.15f,60.f,seconds);
-    c.camera.pitch=.14f*grade-.055f+.205f*window(18,28)+.141f*window(44,52)+.14f*smoothstep(55.f,60.f,seconds);
+    // Finish looking along the opening tangent. Reach the same heading
+    // before handing the camera back even if the last frame is a little early.
+    float settle=smoothstep(55.64f,59.72f,seconds);
+    vec2 first=onPath(2.9f)-landing;
+    float initialPitch=.14f*(scene.walkHeight(landing+first)-scene.walkHeight(landing))-.055f;
+    c.camera.yaw=mix(look,std::atan2(first.x,-first.y),settle);
+    c.camera.pitch=mix(.14f*grade-.055f+.205f*window(18,28)+.141f*window(44,52),initialPitch,settle);
     c.camera.fov=66.f;
 }
 void trailView(CameraPose& c,float t){
@@ -78,11 +83,14 @@ void ascent(Controls& c,const Scene& scene,float t){
     vec2 pos(cam.eye.x,cam.eye.z);
     vec2 p=scene.walk(pos,wanted-pos);
     cam.eye.x=p.x;cam.eye.z=p.y;
-    float turn=fade(16.6f,22.91f);
+    // A short acceleration, constant-rate pan and soft stop avoid a
+    // simultaneous peak in yaw and pitch under the eaves.
+    float pan=clamp(t-15.83f,0.f,7.f);
+    float turn=(pan<1.f?.5f*pan*pan:pan>6.f?6.f-.5f*(7.f-pan)*(7.f-pan):pan-.5f)/6.f;
     cam.yaw=.57f+.62f*fade(.5f,3.5f)-1.8335f*fade(3.58f,7.46f)+3.141593f*turn
             +1.49f*fade(30.18f,32.56f)+.41f*fade(32.4f,35.1f);
     cam.pitch=.025f+.204f*fade(.7f,5.89f)+.185f*fade(6.f,9.f)-.193f*fade(11.6f,15.f)
-              +.937f*fade(14.9f,17.1f)-1.479f*fade(17.12f,21.8f)-.053f*fade(22.8f,25.f)
+              +.937f*fade(14.36f,17.03f)-1.479f*fade(17.16f,22.62f)-.053f*fade(22.8f,25.f)
               +.409f*fade(28.87f,32.61f);
     cam.fov=62.f+9.f*fade(13.f,16.f)-9.f*fade(21.f,24.f);
 }

@@ -126,7 +126,7 @@
         if(!press)return;
         if(code==GLFW_KEY_1&&(!world().island||requested>0)){
             requested=world().island?-1:0;display.statistics=false;
-            if(world().island)choose(1);
+            if(world().island){choose(1);notify(U"一屿四时",1.25);}
         }
         else if(code>=GLFW_KEY_0&&code<=GLFW_KEY_9)choose(code-GLFW_KEY_0);
         else if(code==GLFW_KEY_COMMA||code==GLFW_KEY_PERIOD)choose(code==GLFW_KEY_COMMA?10:11);

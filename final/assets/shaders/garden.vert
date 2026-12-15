@@ -20,6 +20,7 @@ flat out int kind;
 #include "lake.glsl"
 uniform vec4 season;
 uniform bool island;
+uniform bool clipLake;
 uniform float breeze;
 void rejectFace(){gl_Position=vec4(2,2,2,1);gl_ClipDistance[0]=-1.;}
 vec3 rotateQ(vec4 q, vec3 v) { return v + 2.0*cross(q.xyz,cross(q.xyz,v)+q.w*v); }
@@ -139,6 +140,9 @@ void main(){
     if((mode>=1&&mode<=3)||mode==8)
         position+=sway(mode==1?position:pivot,misc.x,misc.y,seconds,hand);
     if(island&&kind==29&&normal.y>.08)position.y+=season.w*.059*smoothstep(.08,.8,normal.y);
-    gl_ClipDistance[0]=position.y+.009;
+    // Give non-reflection draws a strictly positive distance as well as
+    // disabling the GL plane. This keeps the submerged bed in the main pass
+    // on software drivers that otherwise clip negative distances here.
+    gl_ClipDistance[0]=clipLake ? position.y+.009 : 1.;
     gl_Position=vp*vec4(position,1.);
 }

@@ -24,8 +24,8 @@
     "size": 19932
   },
   "shaders/garden.vert": {
-    "sha256": "bc6721af7391596084857a166e62c9e832031503b04cc8d564acbf722ba7bbd0",
-    "size": 6323
+    "sha256": "4b152fb0a62b6d5de73e2cf302272eb3bccfadf3d978e5c4ae9953641a7aaa0f",
+    "size": 6584
   },
   "shaders/lake.frag": {
     "sha256": "caa0e0f93d34ef87a6ec126dbff1454b6923d97795b819fcf312f3869d7833a0",

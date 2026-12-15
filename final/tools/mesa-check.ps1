@@ -31,7 +31,7 @@ if (-not (Select-String "$Build/mesa.csv.txt" -Pattern 'llvmpipe' -Quiet)){throw
 # this process only, never against a baked image or another driver's hashes.
 Copy-Item "$cwd/frames/cameras.csv" "$cwd/mesa-cameras.csv"
 @'
-import csv, math, sys
+import csv, math, statistics, sys
 from pathlib import Path
 root = Path(sys.argv[1])
 def read(path):
@@ -58,6 +58,18 @@ for i, name in enumerate(('entrance','summer','autumn','winter')):
 for name, light, pigment, transmission in (('letters',1,1,1),('groove',1,0,1),('backlight',2,1,1),
                                            ('opaque',2,1,0),('leaf-light',3,1,1)):
     check(tuple(int(views[name][k]) for k in ('inspection','pigment','transmission'))==(light,pigment,transmission),name)
+# A shallow, unobstructed part of the pond just right of the lotus.
+# If the mirror clip survives into the main view, this patch has no
+# submerged stone, only smooth teal water. Use a broad detail threshold
+# instead of a vendor-specific image hash.
+lens = views['lotus-detail']
+w,h = int(lens['width']),int(lens['height'])
+pond = (root/'frames/lotus-detail.ppm').read_bytes().split(b'\n',3)[3]
+bed = [pond[3*(y*w+x)+1] for y in range(round(.40*h),round(.68*h))
+       for x in range(round(.638*w),round(.852*w))]
+deviation = statistics.pstdev(bed)
+print(f'Pond bed green channel standard deviation {deviation:.3f}')
+check(deviation>3.5, 'Submerged bed missing in the main view')
 def sample(name):
     data=(root/'frames'/(name+'.ppm')).read_bytes().split(b'\n',3)[3]
     return data[::37]

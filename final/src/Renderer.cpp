@@ -299,6 +299,7 @@ struct Renderer::Impl {
         auto& s=casting?depth:surface;
         auto& layout=g.layout;
         s.use();s.setMat4("vp",vp);s.setFloat("seconds",f.seconds);s.setFloat("bloomClock",f.bloom);s.setVec3("hand",f.hand);
+        s.setBool("clipLake",mirrored);
         Frustum frustum(vp);
         for(auto& group:trees)for(auto& set:group)set.clear();
         for(auto& set:flowers)set.clear();

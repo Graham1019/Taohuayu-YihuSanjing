@@ -9,7 +9,7 @@ inline constexpr AssetRecord assetList[] = {
     {"shaders/depth.frag", 32u, 0x2e84594au},
     {"shaders/finish.frag", 2994u, 0xfb42d698u},
     {"shaders/garden.frag", 19932u, 0x19d02d8du},
-    {"shaders/garden.vert", 6323u, 0xf6b538e1u},
+    {"shaders/garden.vert", 6584u, 0x16bede79u},
     {"shaders/lake.frag", 3608u, 0x9b701475u},
     {"shaders/lake.glsl", 1899u, 0x6fa6b1aeu},
     {"shaders/lake.vert", 287u, 0x8013ba26u},

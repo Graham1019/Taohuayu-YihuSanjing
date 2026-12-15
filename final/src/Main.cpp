@@ -284,6 +284,7 @@ struct Session {
         renderer.reloadTerrain(world());
         display.lighting=0;frame.pigment=true;frame.transmission=true;
         choose(requested?7:1);
+        if(!requested&&!touring)notify(U"一屿四时",1.25);
         boundary();
         lastSwitch=(glfwGetTime()-begin)*1000;
         event("scale "+std::to_string(requested)+" cpu_ms "+std::to_string(lastSwitch));
