@@ -32,6 +32,24 @@
             overlay.draw(frame,r,wind,world(),display);
             require((r.reflectW>0&&r.reflectH>0&&r.waterFaces>0&&r.reflected.draws>0)==(place==Place::Islet||place==Place::WestLake),
                     "unexpected mirror or lake");
+            if(name=="tea-panel"||name=="lake-chart"){
+                // Read inside the opaque title band, away from borders and
+                // controls. A missing font can leave the coloured cards intact.
+                auto canvas=lakeUI::canvas(frame.width,frame.height);
+                bool chart=name=="lake-chart";
+                vec4 area=chart?vec4(51,34,286,74):vec4(96,38,360,78);
+                float k=frame.width/canvas.x;
+                int ww=int((area.z-area.x)*k),hh=int((area.w-area.y)*k);
+                std::vector<unsigned char> rgba(ww*hh*4u);
+                glReadPixels(int(area.x*k),frame.height-int(area.w*k),ww,hh,GL_RGBA,GL_UNSIGNED_BYTE,rgba.data());
+                int bright=0,dark=0;
+                for(size_t j=0;j<rgba.size();j+=4){
+                    bright+=rgba[j]>134&&rgba[j+1]>134&&rgba[j+2]>116;
+                    dark+=rgba[j]<80&&rgba[j+1]<107&&rgba[j+2]<118;
+                }
+                record(name+" title glyphs="+std::to_string(bright)+" dark="+std::to_string(dark));
+                require(bright>ww*hh*.008f&&dark>ww*hh*.36f,"unreadable title "+name);
+            }
             if(!name.empty())saveFrame(opt.stills/(name+".ppm"),frame.width,frame.height);
             require(glGetError()==GL_NO_ERROR,"OpenGL error at "+name);
             glfwSwapBuffers(window);presentedNow();

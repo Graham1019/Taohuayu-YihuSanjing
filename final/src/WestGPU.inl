@@ -411,13 +411,11 @@ struct WestGPU {
             if(count)glUniform4fv(glGetUniformLocation(water->handle(),name),count,&data->x);
         };
         array("ripples[0]","rippleCount",int(room.rings.size()),room.rings.data());
-        std::array<vec4,12> koi{};
+        std::array<vec4,16> koi{};
         int count=0;
-        if(distance(wl::xz(eye),room.shoal)<54)for(auto& a:room.fish){
-            float age=std::fmod(f.seconds+a.phase,2.34f);
-            if(a.depth<.18f&&age<1.73f&&count<12)koi[count++]=vec4(a.p-a.v*age,age,1.-(a.depth-.12f)*9.f);
-        }
-        for(auto r:room.contacts)if(count<12)koi[count++]=r;
+        if(distance(wl::xz(eye),room.shoal)<54)
+            for(auto r:room.finMarks)koi[count++]=r;
+        for(auto r:room.contacts)if(count<16)koi[count++]=r;
         array("shoal[0]","koiCount",count,koi.data());
         glEnable(GL_STENCIL_TEST);glStencilFunc(GL_ALWAYS,1,0xff);glStencilOp(GL_KEEP,GL_KEEP,GL_REPLACE);
         glBindVertexArray(empty);glDrawArrays(GL_TRIANGLES,0,6);

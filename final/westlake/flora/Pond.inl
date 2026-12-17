@@ -19,28 +19,19 @@ struct Nelumbo : Pen {
     }
     // A shallow cup at the petiole, then an asymmetric upturn and a
     // ruffled outer rim. Us and Vs run along and around the radial ribs.
-    void leaf(vec3 center,bool floating,bool spent=false) {
-        int sides=lod==0?30:lod==1?16:lod==2?9:6;
-        int bands=lod==0?4:lod==1?2:1;
-        float r=floating?.245f:spent?(form==Shredded?.193f:.175f):.304f;
+    void leaf(vec3 center,bool floating) {
+        int sides=lod==0?44:lod==1?20:lod==2?10:6;
+        int bands=lod==0?5:lod==1?2:1;
+        float r=floating?.245f:.304f;
         auto point=[&](float a,float t) {
             float cut=std::min(1.f,std::abs(std::sin(a*.5f))*16.f);
             float ripple=std::sin(6*a+.4f)+.51f*std::sin(a*11.0f);
             float margin=(.942f+.083f*std::sin(3*a+.73f)+.038f*ripple);
-            float taper=t*(margin-(spent?.49f:.132f)*(1.f-cut)*t);
+            float taper=t*(margin-.132f*(1.f-cut)*t);
             float x=r*taper*std::cos(a),z=r*taper*std::sin(a);
             float slope=std::sin(2*a+.82f)*.208f+std::cos(a+.23f)*.391f;
-            float h=t*(.379f+.82f*slope)+t*t*(.086f*ripple-.252f*t);
-            if(spent) {
-                if(form==Shredded) {
-                    h=h*.784f+t*(.433f*std::sin(4*a+.91f)+.413f*std::cos(a+.4f))-.451f*t*t;
-                    z*=.634f;
-                    x*=.746f;
-                }else {
-                    h=h*.39f+.31f*std::sin(5*a+.82f)*t-1.31f*t*t+.41f*t*std::sin(a);
-                    z*=.32f;
-                }
-            }else if(floating)h=.117f*h+.032f*t;
+            float h=t*(.379f+.82f*slope)+t*t*(.068f*ripple-.249f*t);
+            if(floating)h=.083f*h+.029f*t;
             return center+vec3(x,r*h,z);
         };
         for(int j=0;j<=sides;++j) {
@@ -53,17 +44,15 @@ struct Nelumbo : Pen {
                 vec3 around=point(a+.041f,q)-point(a-.041f,q);
                 vec3 n=i?unit(cross(around,along)):Y;
                 n=unit(mix(n,Y,.116f));
-                vec3 c=spent?mix(vec3(.641f,.518f,.219f),vec3(.316f,.211f,.114f),t)
-                  :mix(vec3(.451f,.538f,.236f),freshColor(floating),std::sqrt(t));
+                vec3 c=mix(vec3(.439f,.559f,.276f),freshColor(floating),std::sqrt(t));
                 c*=.948f+.082f*std::cos(a-.28f)+.037f*std::cos(a*13.f);
-                uint32_t k=v(point(a,t),n,c,spent?Spent:LotusLeaf,{t,u},0);
-                bool tear=spent&&t>.46f&&((j*13+5)%11<2);
-                if(i && j && !tear)quad(col+i-bands-2,col+i-bands-1,k,k-1);
+                uint32_t k=v(point(a,t),n,c,LotusLeaf,{t,u},0);
+                if(i && j)quad(col+i-bands-2,col+i-bands-1,k,k-1);
             }
         }
     }
     static vec3 freshColor(bool floating) {
-        return floating?vec3(.24f,.478f,.231f):vec3(.189f,.379f,.187f);
+        return floating?vec3(.231f,.462f,.277f):vec3(.159f,.366f,.236f);
     }
     void rolled(vec3 center) {
         vec3 axis=unit(vec3(.53f,.74f,.06f)),along=tangent(axis),up=cross(axis,along);
@@ -142,66 +131,228 @@ struct Nelumbo : Pen {
             }
         }
     }
-    void flower(bool bud) {
-        vec3 axis=unit(bud?vec3(.149f,1,.042f):vec3(.27f,1,.122f));
+    // A closed bud has an asymmetric pear-shaped core. Independent,
+    // overlapping tepals wind up it. The shorter outer sepals cup the
+    // base just above the stem and leave the pointed pink tip visible.
+    void closedBud(vec3 base,vec3 axis) {
         vec3 a=tangent(axis),b=cross(axis,a);
-        vec3 base=bud?vec3(.16f,.869f,.027f):vec3(.181f,.954f,.04f);
-        stalk(base,stemColor,LotusFlower,.0076f);
+        auto spoke=[&](float phi){return std::cos(phi)*a+std::sin(phi)*b;};
+        auto profile=[](float t){
+            float belly=std::pow(std::max(0.f,4*t*(1-t)),.622f);
+            return .0062f*(1-t)+.0358f*belly*(1.239f-.697f*t);
+        };
+        auto core=[&](float t){return base+.117f*t*axis+.0051f*t*t*b;};
+        int rings=lod==0?12:lod==1?7:lod==2?4:3;
+        int sides=lod==0?16:lod==1?9:lod==2?6:4;
+        vec3 baseGreen(.363f,.486f,.166f);
+        vec3 rose(.901f,.194f,.412f);
+        for(int j=0;j<=rings;++j) {
+            uint32_t row=uint32_t(mesh.vertices.size());
+            float t=float(j)/rings;
+            vec3 col=mix(baseGreen,vec3(.982f,.601f,.661f),smoothstep(.0f,.45f,t));
+            col=mix(col,rose,smoothstep(.41f,.941f,t));
+            float slope=(profile(clamp(t-.017f,0.f,1.f))-profile(clamp(t+.017f,0.f,1.f)))/.0037f;
+            for(int k=0;k<=sides;++k) {
+                float u=float(k)/sides;
+                vec3 d=spoke(tau*u);
+                auto i=v(core(t)+profile(t)*d,d+axis*slope,col,LotusFlower,{t,u},.31f);
+                if(j&&k)quad(row+k-sides-2,row+k-sides-1,i,i-1);
+            }
+        }
+        if(lod>1)return;
+        const int count=lod==0?12:8;
+        for(int n=0;n<count;++n) {
+            bool sepal=n<4;
+            float angle=phyllo*n+.197f;
+            float stop=sepal?rng(.287f,.467f):rng(.716f,1.f);
+            float start=sepal?.004f:rng(.056f,.229f);
+            float span=sepal?.931f:.705f;
+            float twist=rng(.261f,.597f);
+            float peel=(sepal?.0017f:.00049f)+.0061f*(1.f-n/float(count));
+            auto point=[&](float t,float u) {
+                float q=mix(start,stop,clamp(t,0.f,1.f));
+                float w=std::pow(std::max(0.f,std::sin(pi*t)),.723f);
+                vec3 ray=spoke(angle+(w+.041f)*span*u+twist*(t-.37f));
+                float offset=peel*(.121f+.86f*w+.217f*u*w+.616f*t*t*t);
+                return core(q)+ray*(profile(q)+offset)+axis*(.0031f*t*t);
+            };
+            int rows=lod==0?9:4,cols=lod==0?5:3;
+            for(int j=0;j<=rows;++j) {
+                uint32_t row=uint32_t(mesh.vertices.size());
+                float t=float(j)/rows;
+                for(int k=0;k<=cols;++k) {
+                    float u=2.f*k/cols-1;
+                    vec3 x=point(t,u);
+                    vec3 norm=unit(cross(point(t,u+.016f)-point(t,u-.016f),
+                                         point(t+.016f,u)-point(t-.016f,u)));
+                    if(dot(norm,x-core(mix(start,stop,t)))<0)norm=-norm;
+                    vec3 c=sepal?mix(baseGreen,vec3(.747f,.637f,.344f),t):
+                               mix(vec3(1.f,.694f,.687f),vec3(.973f,.349f,.562f),t);
+                    c=mix(c,sepal?vec3(.718f,.459f,.307f):rose,smoothstep(.464f,1.08f,t+.203f*u*u));
+                    c*=.858f+.173f*t+.062f*u;
+                    auto i=v(x,norm,c,LotusFlower,{t,.5f+.5f*u},.41f);
+                    if(j&&k)quad(row+k-cols-2,row+k-cols-1,i,i-1);
+                }
+            }
+        }
+    }
+    // Three whorls. The inner tepals lean inward at the rim while the
+    // lower, wider outer ones catch the light on either side of a crease.
+    void openLotus(vec3 base,vec3 axis) {
+        vec3 a=tangent(axis),b=cross(axis,a);
         if(lod>=3) {
-            blade(base,base+axis*.128f,a*(bud?.043f:.147f),b,{1,.454f,.593f},LotusFlower,0);
-            blade(base,base+axis*.128f,b*(bud?.043f:.147f),a,{1,.598f,.723f},LotusFlower,0);
+            for(int j=0;j<5;++j) {
+                vec3 d=std::cos(tau*j/5)*a+std::sin(tau*j/5)*b;
+                vec3 tip=base+axis*(j%2?.087f:.057f)+d*.127f;
+                blade(base,tip,.073f*cross(axis,d),axis-.22f*d,
+                      mix(vec3(.962f,.495f,.602f),vec3(1.f,.789f,.779f),j*.233f),LotusFlower,0);
+            }
             return;
         }
-        vec3 cream(.975f,.708f,.682f),pink(.939f,.169f,.369f);
-        int count=bud?7:21;
-        if(lod==1)count=bud?5:12;
-        if(lod==2)count=bud?4:7;
-        for(int i=0;i<count;++i) {
-            float t=i/float(count),angle=phyllo*i;
-            vec3 d=std::cos(angle)*a+std::sin(angle)*b;
-            float h=bud?.138f:.064f+.071f*t;
-            float run=bud?.011f:.133f-.077f*t;
-            float w=bud?.028f:.055f-.022f*t;
-            h*=rng(.935f,1.14f);run*=rng(.928f,1.09f);
-            vec3 c=bud?mix(pink,stemColor,i<2?.857f:.13f):cream;
-            vec3 e=bud?mix(pink,vec3(.971f,.535f,.622f),t*.56f):mix(pink,cream,t*.41f);
-            petal(base+d*(bud?.007f:.014f),axis,d,w,h,run,c,e,LotusFlower,
-                  lod==0?7:lod==1?4:2,lod==0?4:lod==1?2:1);
+        for(int ring=0;ring<3;++ring) {
+            int m=lod==0?(ring==1?9:7):lod==1?(ring==2?4:6):(ring==0?5:3);
+            for(int j=0;j<m;++j) {
+                float phi=tau*j/m+ring*phyllo+rng(-.079f,.077f);
+                vec3 ray=std::cos(phi)*a+std::sin(phi)*b;
+                vec3 side=cross(axis,ray);
+                float width=(.050f-.0081f*ring)*rng(.891f,1.098f);
+                float h=(.042f+.026f*ring)*rng(.777f,1.119f);
+                float reach=(.136f-.0312f*ring)*rng(.917f,1.085f);
+                float twist=rng(-.29f,.26f);
+                float turn=rng(.003f,.009f)+.006f*ring;
+                float blush=rng(.179f,.892f);
+                auto point=[&](float t,float u) {
+                    float q=std::max(0.f,std::sin(t*pi));
+                    float w=.016f+.984f*std::pow(q,.624f)*(.796f+.377f*t);
+                    float bend=t*(1.f+.251f*ring*(1-t));
+                    float span=.013f+reach*bend+turn*q-width*.286f*w*u*u;
+                    float rise=h*(.32f*t+.68f*t*t)+width*w*(.171f*u*u+.112f*twist*u);
+                    rise-=.0135f*t*t*t*t;
+                    return base+ray*span+axis*(rise+.0024f*ring)+side*(width*(w*u+twist*t*t));
+                };
+                int rows=lod==0?8:lod==1?5:2,cols=lod==0?6:lod==1?3:2;
+                for(int r=0;r<=rows;++r) {
+                    float t=float(r)/rows;
+                    uint32_t row=uint32_t(mesh.vertices.size());
+                    for(int c=0;c<=cols;++c) {
+                        float u=float(c)*2/cols-1.f;
+                        vec3 n=unit(cross(point(t+.015f,u)-point(t-.015f,u),
+                                          point(t,u+.016f)-point(t,u-.016f)));
+                        if(dot(n,axis)<0)n=-n;
+                        vec3 warm(1.f,.79f,.715f),rose(.964f,.235f,.454f);
+                        float dye=smoothstep(.225f,1.f,t+.153f*u*u);
+                        vec3 tint=mix(warm,rose,dye*(.58f+.398f*blush));
+                        tint*=.747f+.268f*smoothstep(0.f,.426f,t)+.044f*u*u;
+                        auto i=v(point(t,u),n,tint,LotusFlower,{t,.5f+.5f*u},.52f);
+                        if(r&&c)quad(row+c-cols-2,row+c-cols-1,i,i-1);
+                    }
+                }
+            }
         }
-        if(bud)return;
-        receptacle(base,axis,.030f,LotusFlower);
-        if(lod==0)for(int i=0;i<34;++i) {
+        receptacle(base+.013f*axis,axis,.027f,LotusFlower);
+        if(lod<2)for(int i=0;i<(lod==0?74:21);++i) {
             float angle=i*phyllo;
-            vec3 d=std::cos(angle)*a+std::sin(angle)*b;
-            float run=rng(.032f,.05f),h=rng(.026f,.043f);
-            stem(base+.024f*d,base+run*d+axis*h,.0013f,.0024f,
-                 {1.12f,.741f,.136f},LotusFlower,0,1);
+            vec3 ray=std::cos(angle)*a+std::sin(angle)*b;
+            float r=rng(.029f,.044f),h=rng(.028f,.049f);
+            vec3 tip=base+r*ray+axis*h;
+            stem(base+.021f*ray,tip,.00087f,.0013f,{1.f,.728f,.227f},LotusFlower,0,1);
+            if(lod==0) {
+                vec3 e=tip+.0046f*ray+.0033f*axis;
+                blade(tip,e,cross(axis,ray)*.0024f,axis,{1.17f,.829f,.12f},LotusFlower,0);
+            }
+        }
+    }
+    void flower(bool bud) {
+        vec3 axis=unit(bud?vec3(.094f,1,.048f):vec3(.066f,1,.385f));
+        vec3 base=bud?vec3(.16f,.869f,.027f):vec3(.181f,.954f,.04f);
+        stalk(base,stemColor,LotusFlower,.0074f);
+        if(bud)closedBud(base,axis);
+        else openLotus(base,axis);
+    }
+    // The blade buckles across a main vein. Its two sides dry at different
+    // rates. One type retains a broad section, the other crumples and hangs
+    // below the petiole. Preserve the folded silhouettes even at mid-lake.
+    void spentBlade(vec3 center) {
+        bool broad=form==Shredded;
+        int n=lod==0?32:lod==1?17:lod==2?11:lod==3?8:5;
+        int m=lod==0?4:lod==1?2:1;
+        auto point=[&](float a,float t) {
+            float wave=.117f*std::sin(a*5-.761f)+.081f*std::sin(a*11+.6f);
+            float tear=std::pow(.5f+.5f*std::sin(a*7-.729f),6.f);
+            float reach=(.939f+wave+.12f*std::cos(3*a)-.396f*tear)*t;
+            float x=std::cos(a)*reach,z=std::sin(a)*reach;
+            float fold=.195f*std::sin(a*3+.411f)*t+.127f*std::sin(a*6-.552f)*t;
+            if(broad) {
+                float y=fold+.716f*x+.312f*z+.414f*std::abs(z)-.581f*t*t*t;
+                return center+vec3(.223f*x+.022f*z*t,.218f*y,.139f*z+.037f*x);
+            }
+            float y=fold-.212f*x+.519f*z-1.053f*t*t;
+            return center+vec3(.125f*x+.083f*t*t,.213f*y,.061f*z-.074f*x*t);
+        };
+        auto color=[&](float a,float t) {
+            vec3 c=broad?vec3(.674f,.615f,.286f):vec3(.599f,.427f,.194f);
+            vec3 straw=broad?vec3(.913f,.714f,.317f):vec3(.787f,.591f,.327f);
+            c=mix(c,straw,.565f+.33f*std::sin(3*a+.12f));
+            float burn=smoothstep(.612f,1.15f,t+.114f*std::cos(11*a));
+            return mix(c,vec3(.397f,.286f,.134f),burn*.87f);
+        };
+        for(int j=0;j<=n;++j) {
+            float u=j/float(n),a=tau*u;
+            uint32_t col=uint32_t(mesh.vertices.size());
+            for(int i=0;i<=m;++i) {
+                float t=i/float(m),r=std::max(.058f,t);
+                auto along=point(a,r+.023f)-point(a,r-.023f);
+                auto around=point(a+.073f,r)-point(a-.073f,r);
+                vec3 normal=unit(cross(around,along)+.000005f*Y);
+                auto k=v(point(a,t),normal,color(a,t),Spent,{t,u},.69f);
+                bool cut=m>=2&&i==m&&((j*17+1)%13<3);
+                if(i&&j&&!cut)quad(col+i-m-2,col+i-m-1,k,k-1);
+            }
+        }
+        // Do not interrupt the indexed columns of the lamina above.
+        if(lod==0)for(int j=1;j<n;j+=4) {
+            float a=tau*j/n;
+            vec3 mid=point(a,.58f);
+            vec3 toe=point(a,1.f)+vec3(.014f,-.034f,.011f);
+            stem(center,mid,.0016f,.0013f,oldStem,Spent,0,1);
+            stem(mid,toe,.0013f,.0006f,oldStem,Spent,0,1);
         }
     }
     void winter() {
-        vec3 tip(.212f,.719f,-.124f);
-        vec3 end(.479f,.54f,-.203f);
-        if(form==Shredded){tip=vec3(-.054f,.518f,.076f);end=vec3(.023f,.694f,.096f);}
+        vec3 split(-.124f,.327f,.057f);
+        vec3 grain(.573f,.433f,.229f);
         if(form==ReedStem) {
-            stem(-.11f*Y,tip,.0081f,.0062f,oldStem,Spent,0,lod<2?2:1);
-            stem(tip,tip+vec3(.242f,-.207f,.038f),.0062f,.003f,oldStem,Spent,0,1);
-            vec3 split(-.081f,.41f,.054f);
-            stem(-.09f*Y,split,.009f,.0041f,oldStem*.834f,Spent,0,1);
-            stem(split,split+vec3(-.235f,-.19f,-.015f),.0041f,.001f,oldStem,Spent,0,1);
+            vec3 tip(.203f,.772f,-.12f);
+            vec3 splitEnd=split+vec3(-.226f,-.146f,-.027f);
+            if(lod<=2) {
+                auto bent=std::array<vec3,4>{-.11f*Y,{.011f,.236f,.013f},{.113f,.641f,-.048f},tip};
+                if(lod==0)branch(smoothPath(bent),.0068f,.0043f,4,grain,Spent,0);
+                else for(int k=0;k<3;++k)stem(bent[k],bent[k+1],.0074f,.0057f,grain,Spent,0,1);
+            }else stem(-.11f*Y,tip,.009f,.007f,grain,Spent,0,1);
+            vec3 elbow=tip+vec3(.098f,-.147f,.043f);
+            stem(tip,elbow,.0056f,.0038f,grain*1.17f,Spent,0,1);
+            if(lod<=2)stem(elbow,tip+vec3(.113f,-.272f,.038f),.0042f,.0013f,oldStem,Spent,0,1);
+            stem(-.09f*Y,split,.0078f,.0039f,oldStem,Spent,0,1);
+            stem(split,splitEnd,.0039f,.0011f,grain,Spent,0,1);
             return;
         }
-        stalk(tip,oldStem,Spent,.009f);
-        stem(tip,end,.0094f,.0068f,oldStem,Spent,0);
-        if(lod<=2)leaf(end,false,true);
-        else blade(end-.18f*Y,end+.037f*Y,direction(.2f)*.168f,Y,
-                   {.361f,.267f,.147f},Spent,0);
-        vec3 broken(-.145f,.536f,-.189f);
-        stem(-.12f*Y,broken,.008f,.006f,oldStem*.827f,Spent,0,1);
-        stem(broken,broken+vec3(.08f,-.212f,.073f),.005f,.002f,oldStem,Spent,0,1);
+        bool broad=form==Shredded;
+        vec3 tip=broad?vec3(-.071f,.582f,.094f):vec3(.162f,.686f,-.126f);
+        vec3 end=broad?vec3(.024f,.759f,.131f):vec3(.383f,.465f,-.157f);
+        stalk(tip,grain,Spent,.0077f);
+        if(lod<=1) {
+            vec3 bend=mix(tip,end,.56f)+vec3(.0f,.038f,.019f);
+            stem(tip,bend,.0072f,.0061f,grain,Spent,0);
+            stem(bend,end,.0062f,.0051f,grain,Spent,0);
+        }else stem(tip,end,.0091f,.0067f,grain,Spent,0,1);
+        spentBlade(end);
+        vec3 broken(-.154f,broad?.427f:.576f,-.139f);
+        stem(-.12f*Y,broken,.0072f,.0048f,oldStem,Spent,0,1);
+        stem(broken,broken+vec3(.09f,-.172f,.087f),.0049f,.0023f,grain,Spent,0,1);
     }
     Mesh grow() {
         switch(form) {
-        case Pads:leaf(.039f*Y,true);break;
+        case Pads:leaf(.021f*Y,true);break;
         case PadRise:{
             vec3 center(.108f,.512f,.15f);
             stalk(center,stemColor,LotusStem);

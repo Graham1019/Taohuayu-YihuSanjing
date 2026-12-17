@@ -119,7 +119,7 @@ fs::path postcard(const fs::path& album,const Frame& f,const Renderer& renderer,
       <<",\n  \"exposure\": "<<f.exposure*(f.west?1.f:daylight(f.season).exposure);
     if(f.west){
         auto& w=*f.west;auto& a=w.weather;
-        os<<",\n  \"profile_version\": 4,\n  \"walking\": "<<(controls.mode==Controls::Mode::Walk)
+        os<<",\n  \"profile_version\": 5,\n  \"walking\": "<<(controls.mode==Controls::Mode::Walk)
           <<",\n  \"foot_height\": "<<controls.approach<<",\n  \"grey\": "<<w.grey
           <<",\n  \"season_target\": "<<seasons.destination<<",\n  \"season_progress\": "<<seasons.transition
           <<",\n  \"season_from\": ";tuple(seasons.before);
@@ -138,6 +138,8 @@ fs::path postcard(const fs::path& album,const Frame& f,const Renderer& renderer,
         os<<",\n  \"seat\": ";tuple(glm::vec3(w.cruise.facing,w.cruise.turn,w.cruise.previousDrive));
         os<<",\n  \"ripples_x_z_age_strength\": [";
         for(size_t j=0;j<w.rings.size();++j){if(j)os<<", ";tuple(w.rings[j]);}
+        os<<"],\n  \"dorsal_x_z_age_strength\": [";
+        for(size_t j=0;j<w.finMarks.size();++j){if(j)os<<", ";tuple(w.finMarks[j]);}
         os<<"],\n  \"shoal_x_z_vx_vz_length_depth_phase\": [";
         for(size_t j=0;j<w.fish.size();++j){
             const auto& a=w.fish[j];if(j)os<<", ";

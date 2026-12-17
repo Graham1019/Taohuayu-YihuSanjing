@@ -108,6 +108,10 @@
             at=inspect("tea-landing",west->tea,true);
             record("PASS T03 cold hold, preserved global pause and volume, landed with colour and depth");
             auto teaLens=controls.camera;
+            tapKey(GLFW_KEY_U);snap("lake-chart");
+            require(west->chart&&!renderer.selectionMap(),"chart did not take portal focus");
+            tapKey(GLFW_KEY_U);snap();
+            require(!west->chart&&equivalent(controls.camera,teaLens),"chart altered camera");
             // Direct press and release through a menu must use UI input only.
             tapKey(GLFW_KEY_Z);snap("tea-panel");auto panelSerial=crossing.serial;
             auto panelTap=[&](float a,float b){

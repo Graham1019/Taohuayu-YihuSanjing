@@ -495,6 +495,8 @@ void World::assemble(){
         float h=rand();
         fish.push_back({p,.241f*radial(rand()*tau),.264f+.35f*rand(),.127f+.316f*h*h,rand()*tau});
     }
+    // Relax the sampled school before it can appear in a saved view.
+    stepFish(0,0);
     boatGroup=unsigned(model.groups.size());
     model.groups.push_back(object(ferry(),{},3.75f,720));
     birdGroup=unsigned(model.groups.size());
@@ -513,6 +515,73 @@ void World::assemble(){
     model.views.push_back({"canal",at(cruise.position+vec2(4.4f,12.f),1.85f),at(cruise.position,.99f),26});
     model.views.push_back({"lake",{-252,409,-1360},{-233,0,11},55});
     model.views.push_back({"liulang-bird",{529.2f,2.56f,369.2f},{522.1f,4.12f,366.3f},37});
+}
+namespace {
+float swimDepth(const Animal& f,size_t index,float t){
+    float rise=(index%7==1?.063f:.042f)*sin(f.phase+t*1.263f);
+    return clamp(f.depth+rise,f.length*.15f,min(.472f,-ground(f.p)-.086f));
+}
+// Tapered bounds at the tail root, flank, shoulder and head. Each bound
+// follows the axial wave in westShape.glsl. The thin fins stay flexible.
+struct Body {
+    vec2 point[4];
+    float depth;
+    Body()=default;
+    explicit Body(const Animal& f,unsigned i,float t){
+        depth=swimDepth(f,i,t);
+        vec2 forward=unit(f.v)*f.length;
+        const float span[]={-.178f,.013f,.199f,.375f};
+        float phase=t*(5.3f+4.2f*f.phase*.16f)+f.phase*3.012f;
+        float sweep=.149f+.093f*min(length(f.v),1.f);
+        for(int k=0;k<4;++k){
+            float a=span[k],b=max(.35f-a,0.f);
+            point[k]=forward*a+perpendicular(forward)*(b*b*sweep*sin(phase+3.8f*a));
+        }
+    }
+};
+void separate(std::vector<Animal>& school,float t,int rounds,vec2 shoal){
+    std::array<Body,52> shape;
+    for(unsigned i=0;i<school.size();++i)shape.at(i)=Body(school[i],i,t);
+    constexpr float widths[]={.108f,.146f,.154f,.121f};
+    for(int pass=0;pass<rounds;++pass){
+        bool disturbed=false;
+        for(unsigned i=1;i<school.size();++i){
+            auto& a=school[i];
+            for(unsigned j=0;j<i;++j){
+                auto& b=school[j];
+                vec2 from=a.p-b.p;
+                float reach=(a.length+b.length)*.53f+.004f;
+                if(sq(from)>reach*reach)continue;
+                float dz=shape[i].depth-shape[j].depth;
+                if(abs(dz)>.155f*(a.length+b.length)+.007f)continue;
+                float worst=.00006f;
+                vec2 correction(0);
+                for(int s=0;s<4;++s)for(int e=0;e<4;++e){
+                    vec2 d=from+(shape[i].point[s]-shape[j].point[e]);
+                    float gap=a.length*widths[s]+b.length*widths[e]+.006f;
+                    float rr=gap*gap-dz*dz;
+                    float dd=sq(d);
+                    if(rr<=dd)continue;
+                    float r=sqrt(dd),penetration=sqrt(rr)-r;
+                    if(penetration>worst){
+                        worst=penetration;
+                        correction=(r>.00001f?d/r:unit(perpendicular(a.v)))*(penetration+.0003f);
+                    }
+                }
+                if(sq(correction)<1e-9f)continue;
+                float weight=b.length/(a.length+b.length);
+                auto valid=[&](vec2 q){return sq(q-shoal)<25.4f&&ground(q)<-.476f;};
+                vec2 u=a.p+weight*correction,v=b.p-(1-weight)*correction;
+                if(!valid(u)){u=a.p;v=b.p-correction;}
+                if(!valid(v)){v=b.p;u=a.p+correction;}
+                if(valid(u))a.p=u;
+                if(valid(v))b.p=v;
+                disturbed=true;
+            }
+        }
+        if(!disturbed)break;
+    }
+}
 }
 void World::stepFish(float dt,float time){
     scare=max(0.f,scare-dt);
@@ -540,13 +609,33 @@ void World::stepFish(float dt,float time){
         float pulse=smoothstep(0.f,1.6f,scare)*(1-smoothstep(.27f,3.4f,distance(disturbance,f.p)));
         a+=4.53f*pulse*unit(f.p-disturbance);
         float speed=(.222f+.114f*sin(f.phase+time*.73f)+.104f*hard+.762f*pulse)*(1-.39f*weather.cover.w);
-        next[i]=unit(f.v+a*dt)*mix(length(f.v),speed,1-exp(-dt*3.46f));
+        vec2 dir=unit(f.v);
+        float omega=dot(a,perpendicular(dir))/max(.18f,length(f.v));
+        float turnRate=2.76f+pulse*1.94f;
+        float angle=clamp(omega,-turnRate,turnRate)*dt;
+        next[i]=(dir*cos(angle)+perpendicular(dir)*sin(angle))*mix(length(f.v),speed,1-exp(-dt*3.46f));
     }
     for(unsigned i=0;i<fish.size();++i){
         auto& f=fish[i];
         vec2 q=f.p+dt*next[i];
         if(ground(q)<-.476f&&distance(q,shoal)<5.04f){f.p=q;f.v=next[i];}
         else f.v=.34f*unit(shoal-f.p);
+    }
+    separate(fish,time,dt>0?5:24,shoal);
+    // Emit on the upward stroke. Lock the centre to the lake, even if the
+    // fish turns round immediately afterwards. Replay saves these contacts.
+    if(dt<=0)return;
+    for(auto& mark:finMarks)mark.z+=dt;
+    finMarks.erase(remove_if(finMarks.begin(),finMarks.end(),[](vec4 q){return q.z>2.4f;}),finMarks.end());
+    for(unsigned i=0;i<fish.size();++i){
+        const auto& f=fish[i];
+        float start=f.phase-.635f*tau;
+        if(floor((start+time*1.263f)/tau)==floor((start+(time-dt)*1.263f)/tau))continue;
+        float submersion=swimDepth(f,i,time)-.12f*f.length;
+        float weight=1-smoothstep(.05f,.139f,submersion);
+        if(weight<=0||finMarks.size()>=10)continue;
+        auto nose=f.p+unit(f.v)*(.18f*f.length);
+        finMarks.emplace_back(nose,0,weight*clamp(.4f+.84f*length(f.v),.4f,1.f));
     }
 }
 void World::animate(float t){
@@ -556,8 +645,7 @@ void World::animate(float t){
     fishBatch.clear();
     for(unsigned i=0;i<fish.size();++i){
         const auto& f=fish[i];
-        float rise=(i%7==1?.063f:.042f)*sin(f.phase+t*1.263f);
-        float depth=clamp(f.depth+rise,f.length*.141f,min(.472f,-ground(f.p)-.086f));
+        float depth=swimDepth(f,i,t);
         fishBatch.push_back({vec4(at(f.p,-depth),f.length),faceAlong(f.v),{f.phase,length(f.v),float(i%9),depth}});
     }
     auto& boat=model.groups.at(boatGroup).instances;

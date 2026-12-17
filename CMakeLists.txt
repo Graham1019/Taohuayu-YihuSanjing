@@ -103,10 +103,14 @@ add_custom_target(copy_grove
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/third_party/glad/LICENSE" "${notices}/GLAD.txt"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/third_party/stb/LICENSE" "${notices}/stb_image.txt"
     VERBATIM)
+# Do not allow a local UI layout flag to hide a GL object name.
+if(NOT MSVC)
+    set_source_files_properties(final/src/Overlay.cpp PROPERTIES COMPILE_OPTIONS "-Wshadow;-Werror=shadow")
+endif()
 add_dependencies(CGFinalProject copy_grove)
 include(CTest)
 if(BUILD_TESTING)
-    foreach(test botany wind stone world scene lake pavilion arbor audio egret portal west)
+    foreach(test botany wind stone world scene lake pavilion arbor audio egret portal west koi)
         add_executable(${test}_check final/tests/${test}.cpp)
         target_link_libraries(${test}_check PRIVATE orchard)
         add_test(NAME ${test} COMMAND ${test}_check final/assets WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")

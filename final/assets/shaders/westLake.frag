@@ -6,7 +6,7 @@ uniform float nearClip,farClip;
 uniform vec3 axisX,axisY;
 uniform vec4 hull;
 uniform float speed;
-uniform vec4 ripples[8], shoal[12];
+uniform vec4 ripples[8], shoal[16];
 uniform int rippleCount,koiCount;
 in vec3 world;
 layout(location=0) out vec4 scene;
@@ -74,7 +74,7 @@ void main(){
         }
         for(int i=0;i<koiCount;i++){
             vec4 r=shoal[i];
-            slope+=.051*ring(p-r.xy,r.z,.37)*r.w;
+            slope+=.073*ring(p-r.xy,r.z,.37)*r.w*(1.-smoothstep(1.43,2.39,r.z));
         }
     }
     vec2 d=p-hull.xy;

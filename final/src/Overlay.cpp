@@ -197,8 +197,8 @@ struct Overlay::Impl {
                 chip(x,y,f.bloom<0?U"桃花林    ·    B   唤花     W   入林     单击题石   归屿":U"桃花林    ·    1   林口     F1   操作");
             else if(f.bloom<0&&ui.season==0&&!ui.statistics)inkText(x,y,19,U"B   唤花      F1   操作");
         }
-        bool atlas=f.west&&f.west->chart;
-        if(ui.statistics&&!ui.help&&!atlas){
+        const bool chartOpen=f.west&&f.west->chart;
+        if(ui.statistics&&!ui.help&&!chartOpen){
             float sx=screen.x-382;
             rect(sx,30,347,254,ink);rect(sx,30,4,254,jade);
             text(sx+20,70,22,number(ui.frameMs,2)+U" ms    "+number(1000/std::max(.01f,ui.frameMs),1)+U" FPS",pink);
@@ -211,7 +211,7 @@ struct Overlay::Impl {
             else text(sx+20,210,18,U"空中 "+number(q.flying)+U"   漂浮 "+number(q.floating)+U"   着地 "+number(q.grounded));
             text(sx+20,247,18,U"涟漪 "+number(f.west?f.west->rings.size():q.ripples)+U"   "+(ui.device?(ui.muted?Text(U"静音"):U"音量 "+number(ui.volume*100)+U" %"):Text(U"音频设备未连接")),dim);
         }
-        if(!ui.help&&!atlas&&(ui.paused||!f.pigment||!f.transmission||ui.lighting!=0||ui.pickedFocus)){
+        if(!ui.help&&!chartOpen&&(ui.paused||!f.pigment||!f.transmission||ui.lighting!=0||ui.pickedFocus)){
             Text s=ui.paused?U"暂停   ":U"";
             if(!f.pigment)s+=U"无朱砂   ";
             if(!f.transmission)s+=U"透光关   ";
@@ -220,7 +220,7 @@ struct Overlay::Impl {
             chip(screen.x-77-width(20,s),ui.statistics?340.f:67.f,s);
         }
         float speed=length(f.hand);
-        if(speed>.08f&&!ui.help&&!atlas&&(!ui.touring||!ui.caption.empty())){
+        if(speed>.08f&&!ui.help&&!chartOpen&&(!ui.touring||!ui.caption.empty())){
             float base=screen.x-302;
             rect(base,y-51,260,64,ink);
             auto r=f.camera.right();

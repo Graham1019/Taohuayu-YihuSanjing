@@ -63,7 +63,7 @@ struct World {
     Cruise cruise;
     std::vector<unsigned char> leaves, noise;
     std::vector<Animal> fish;
-    std::vector<vec4> rings;
+    std::vector<vec4> rings,finMarks;
     vec3 tea{}, bell{}, bird{}, cat{};
     vec4 boatWake{};
     vec2 shoal{}, disturbance{};

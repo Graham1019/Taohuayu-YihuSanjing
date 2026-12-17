@@ -28,11 +28,12 @@ void plantFragment(inout vec3 color,vec2 uv,float kind,float part,vec3 p) {
         if(texture(foliageMap,uv,-.65).a<.186)discard;
     } else if(form==44) {
         float a=uv.y*100.53096;
-        float rib=1.-smoothstep(.011,.095+fwidth(a)*.81,abs(sin(a*.5)));
-        float cell=sin(uv.x*137.+2.*sin(a));
+        float spoke=abs(sin(a*.5));
+        float rib=1.-smoothstep(.011,.102+fwidth(a)*.38,spoke);
+        float cell=sin(uv.x*119.+4.18*spoke+1.23*sin(a+uv.x*6.));
         float nearWeight=1.-smoothstep(.005,.038,max(fwidth(uv.x),fwidth(uv.y)));
-        color+=vec3(.13,.133,.058)*rib*max(0.,1.-uv.x)*nearWeight;
-        color*=1.+.049*cell*nearWeight;
+        color+=vec3(.097,.116,.052)*rib*max(0.,1.-uv.x)*nearWeight;
+        color*=1.+(.018*cell+.024*cos(a))*nearWeight;
         // Rain on the lotus leaf gathers on the waxy surface. This small
         // transient highlight is tied to the leaf, not to the display.
         if(climate.x>.005) {
@@ -56,7 +57,18 @@ void plantFragment(inout vec3 color,vec2 uv,float kind,float part,vec3 p) {
             color+=mask*vec3(.447,.557,.619)*(wet*(.51*bead+.839*glint)+.21*crown*(1.-t));
         }
     } else if(form==45) {
-        color*=1.+.048*sin(19.*uv.y+1.36*uv.x);
+        if(part>.25) {
+            float ridge=abs(2.*uv.y-1.);
+            float vein=cos(54.*uv.y+1.43*uv.x+sin(15.*uv.y));
+            float resolved=1.-smoothstep(.026,.124,fwidth(uv.y));
+            color*=1.+resolved*(.024*vein+.065*pow(1.-min(1.,ridge),5.)
+                          -.136*smoothstep(.871,1.,ridge));
+        }
+    } else if(form==46 && part>.6) {
+        float vein=sin(uv.y*47.124);
+        float resolved=1.-smoothstep(.012,.079,fwidth(uv.y));
+        color*=1.+resolved*(.046*sin(67.*uv.x+4.119*vein)
+                            -.166*(1.-smoothstep(.03,.147,abs(vein))));
     } else if(form==43 || form==47 || form==48 || form==49) {
         float edge=abs(.5-uv.y);
         color+=vec3(.052,.061,.015)*(1.-smoothstep(.0,.06,edge));

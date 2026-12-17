@@ -79,5 +79,16 @@ vec3 aerial(vec3 result,vec3 position){
         result=mix(result,vec3(.092,.171,.218),.51*clearTop);
         scatter=mix(scatter,horizonColor(d),.36*bank);
     }
-    return mix(scatter,result,vis);
+    vec3 attenuated=mix(scatter,result,vis);
+    // The outer DEM ring dissolves into the same horizon as the sky
+    // hemisphere. Use absolute survey limits as well as ray length so
+    // climbing or flying across the basin cannot uncover a straight edge.
+    if(z>3600.){
+        vec2 border=min(position.xz+vec2(10800.,7560.),vec2(8160.,7920.)-position.xz);
+        float terminal=1.-smoothstep(320.,2860.,min(border.x,border.y));
+        terminal=max(terminal,smoothstep(5300.,10700.,z));
+        float sky=terminal*smoothstep(3600.,5030.,z);
+        attenuated=mix(attenuated,horizonColor(d),sky);
+    }
+    return attenuated;
 }

@@ -80,15 +80,25 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
     } else if(form==44 || form==50) {
         keep=dot(season,vec4(.252,1.,.107,0.));
         chosen=info.y;
-        color*=season.x*vec3(1.07,1.12,.79)+season.y*vec3(.89,1.,.921)
-              +season.z*vec3(1.367,.779,.439)+season.w*vec3(.761);
+        color*=season.x*vec3(1.07,1.12,.79)
+              +season.y*mix(vec3(.712,.891,.931),vec3(1.088,1.11,1.042),info.x)
+              +season.z*mix(vec3(1.612,1.082,.679),vec3(2.177,.81,.463),info.x)
+              +season.w*vec3(.761);
     } else if(form==45) {
         keep=season.y*(1.-.693*snow);
         chosen=info.y;
+        if(local.y>.79)color*=mix(vec3(.783,.781,.832),vec3(.936,.906,.908),info.x);
     } else if(form==46) {
         keep=dot(season,vec4(.033,.008,.924,.025));
-        color*=mix(vec3(.718,.614,.549),vec3(1.236,1.153,1.028),info.x);
         chosen=info.y;
+        // Independent curvature, age and height. All points on a broken
+        // stem, including its folded blade, share the same deformation.
+        float bend=smoothstep(.06,.953,local.y);
+        vec2 dir=vec2(cos(phase),sin(phase*2.));
+        p.xz+=base.w*bend*vec2(.196,.149)*dir;
+        p.y=base.y+(p.y-base.y)*(.854+.257*info.x)+base.w*.333*dot(dir,local.xz)*bend;
+        vec3 ochre=mix(vec3(.579,.475,.477),vec3(1.167,1.123,1.091),info.x);
+        color*=mix(ochre,vec3(.594,.878,.563),smoothstep(.731,.982,info.x));
     } else if(form==47) {
         color*=season.x*vec3(1.1,1.08,.918)+season.y*vec3(.846,1.,.944)
               +season.z*vec3(1.15,.90,.82)+season.w*vec3(1.273,.88,.87);
@@ -102,6 +112,7 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
         keep=dot(season,vec4(0.,.39,1.,.033));
         chosen=info.y;
         color*=mix(vec3(.816,.577,.411),vec3(.924,1.,.954),season.y);
+        color*=mix(vec3(1.),mix(vec3(.681,.557,.651),vec3(.982,.863,.84),info.x),season.z);
     } else if(form==55) {
         keep=smoothstep(.032,.315,snow);
         p.y+=uv.x*snow;
