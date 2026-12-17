@@ -861,6 +861,12 @@ int run(int argc,char** argv){
     auto root=executableDirectory(fs::u8path(argv[0]))/"assets";
     if(!options.verify.empty()){verifyAssets(root,options.verify);return 0;}
     glfwSetErrorCallback([](int id,const char* text){std::cerr<<"GLFW "<<id<<": "<<text<<'\n';});
+#ifdef __APPLE__
+    // Assets are anchored to the executable. Keep the caller's working
+    // directory for relative slates, event logs, photos and movie outputs.
+    // A signed .app must never become the default capture destination.
+    glfwInitHint(GLFW_COCOA_CHDIR_RESOURCES,GLFW_FALSE);
+#endif
     if(!glfwInit())throw std::runtime_error("Cannot initialise GLFW");
     struct Terminate {~Terminate(){glfwTerminate();}} terminate;
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR,3);glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR,3);

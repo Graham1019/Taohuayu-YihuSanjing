@@ -76,9 +76,9 @@ python3 -B final/tools/westlake/measurements.py build-meter
 
 在单独的目录配置 `-DCG_MAC_INPUT_TEST=ON` 后，GroveInputTest 的普通测试覆盖开花、拖动、缩放、失焦、最小化、题石往返与留影。在相同命令前设置环境变量 `CG_CHECK_TEA=1` 并给出至少 26 秒，另一组测试会向本应用的 Cocoa 视图发送茶壶、翻书、选景、压力场、失焦与回程事件。窗口会显示并改变大小。此工具仅在测试构建启用，不能把其事件回放当作真人输入。
 
-用同一提交号完成上述两个平台的 Release 构建后，在 Mac 上使用新的输出与中间目录。打包脚本检查资源成员与 SHA-256、Mac 应用签名、Mach-O 架构与系统库、Windows GUI 子系统与 DLL 导入。Windows 实际绘制验证另行进行。
+用同一提交号完成上述两个平台的 Release 构建后，在 Mac 上使用新的输出与中间目录。打包脚本检查资源成员与 SHA-256、Mac 应用签名、Mach-O 架构与系统库、Windows GUI 子系统与 DLL 导入。带 --check-draw 时需要可用的本机 OpenGL 环境。程序将从独立解压包启动，以相对路径读取分镜、写入中文目录，随后再次核对临时签名和整个应用目录的内容。Windows 实际绘制验证另行进行。
 
 ```sh
 python3 -B final/tools/westlake/packages.py --mac build-release/bin --windows build-windows/bin \
-  --revision "$REV" --out build-distribution --work build-packaging
+  --revision "$REV" --out build-distribution --work build-packaging --check-draw
 ```

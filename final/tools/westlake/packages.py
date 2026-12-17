@@ -119,6 +119,7 @@ def main():
     for name in ('mac','windows','out','work'):
         ap.add_argument('--'+name,type=Path,required=True)
     ap.add_argument('--revision',required=True)
+    ap.add_argument('--check-draw',action='store_true',help='render a relative-path survey in a new folder')
     opt=ap.parse_args()
     ensure(re.fullmatch(r'[0-9a-f]{40}',opt.revision),'invalid source revision')
     work=opt.work.resolve()
@@ -155,6 +156,21 @@ def main():
         z.extractall(target)
     wx=target/'WestLake'
     ensure(examine(wx/(APP+'.exe'))['sha256']==w['sha256'],'Windows image changed')
+    if opt.check_draw:
+        cwd=work/'相对路径复验'
+        cwd.mkdir()
+        (cwd/'lens.txt').write_text("moon santan 2 0 2 0 3\n",encoding='ascii')
+        args=[str(binary),'--hidden','--no-vsync','--width','960','--height','540',
+              '--clean','--slate','lens.txt','--survey','记录']
+        run=subprocess.run(args,cwd=cwd,check=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+                           text=True,timeout=100)
+        ensure('GL_errors=0' in run.stdout and opt.revision in run.stdout,'bad output or revision')
+        ensure((cwd/'记录/stations.csv').is_file() and (cwd/'记录/moon.ppm').stat().st_size>960*540*3,
+               'relative survey output did not land in the caller directory')
+        ensure(verify_tree(mac,launch)==m['members'],'signed contents changed during survey')
+        m['after_draw']=call('codesign','--verify','--deep','--strict','--verbose=2',bundle)
+        m['relative_survey']=digest(cwd/'记录/moon.ppm')
+        (proof/'Apple-survey.txt').write_text(run.stdout,encoding='utf-8')
     w['zip_sha256']=digest(wz)
     w['members']=verify_tree(win,wx)
     check(wx/'assets')
