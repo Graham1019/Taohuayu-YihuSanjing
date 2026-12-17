@@ -5,7 +5,7 @@ struct WestUnit {
     GLsizei count=0;
     vec3 center{},halfBox{};
     float nearD=0,farD=0;
-    bool casts=false,plants=false,kinetic=false,used=false;
+    bool casts=false,plants=false,kinetic=false,used=false,reuse=false;
     size_t cursor=0;
     std::vector<wl::Instance> visible,previous[4];
     WestUnit()=default;
@@ -77,9 +77,10 @@ struct WestUnit {
         Mesh{}.vertices.swap(m.vertices);Mesh{}.indices.swap(m.indices);
         return true;
     }
+    size_t active(int pass)const{return reuse?previous[pass].size():visible.size();}
     void draw(DrawStats& w,const int pass,bool instances){
         if(!count)return;
-        size_t n=instances?visible.size():1;
+        size_t n=instances?active(pass):1;
         if(!n)return;
         if(instances){
             if(!views[pass]){
@@ -88,7 +89,7 @@ struct WestUnit {
             }
             auto& prior=previous[pass];
             size_t bytes=n*sizeof(wl::Instance);
-            if(prior.size()!=n||std::memcmp(prior.data(),visible.data(),bytes)){
+            if(!reuse&&(prior.size()!=n||std::memcmp(prior.data(),visible.data(),bytes))){
                 glBindBuffer(GL_ARRAY_BUFFER,streams[pass]);
                 glBufferData(GL_ARRAY_BUFFER,GLsizeiptr(bytes),visible.data(),GL_DYNAMIC_DRAW);
                 w.uploaded+=bytes;prior=visible;
@@ -141,8 +142,15 @@ struct WestGPU {
     struct GroupInfo {
         size_t first=0;
         std::vector<unsigned char> previous;
+        std::vector<unsigned> active;
+        bool dynamic=true;
     };
     std::vector<GroupInfo> prototypes;
+    struct CutKey {mat4 vp{0};vec3 origin{0};};
+    std::array<CutKey,4> cuts{};
+    vec3 lastEye{0};
+    float lastBias=-1;
+    bool levelsMatch=false;
     std::vector<wl::Batch*> sources;
     size_t next=0,uploaded=0;
     GLuint leaves=0,ink=0,plaques=0,roof=0,roofFBO=0;
@@ -226,7 +234,10 @@ struct WestGPU {
             ink=pixels(w.noise,512,9);
             for(auto& b:w.model.batches)registerUnit(b);
             for(auto& g:w.model.groups){
-                prototypes.push_back({sources.size(),{}});
+                unsigned j=unsigned(prototypes.size());
+                bool dynamic=j>=w.driftBase||j==w.boatGroup||j==w.fishGroup||
+                             j==w.catGroup||j==w.birdGroup;
+                prototypes.push_back({sources.size(),{},{},dynamic});
                 for(auto& b:g.levels)registerUnit(b);
             }
             break;
@@ -305,8 +316,12 @@ struct WestGPU {
     void chooseLevels(const Frame& frame){
         auto& groups=frame.west->model.groups;
         float lensBias=clamp(tangent/.472f,.35f,1.247f)*(eco?1.36f:1.f);
+        levelsMatch=eye==lastEye&&lastBias==lensBias;
+        lastEye=eye;lastBias=lensBias;
         for(unsigned j=0;j<groups.size();++j){
             auto& g=groups[j];auto& meta=prototypes[j];
+            if(levelsMatch&&!meta.dynamic)continue;
+            meta.active.clear();
             auto& old=meta.previous;
             old.resize(g.instances.size(),255);
             if(g.levels.empty())continue;
@@ -321,11 +336,16 @@ struct WestGPU {
                 float d=std::max(.0f,length(delta)-r);
                 if(g.levels.size()>1)d*=lensBias;
                 auto lod=old[i];
-                if(lod<g.levels.size()&&d>=g.levels[lod].near*.961f&&d<g.levels[lod].far*1.039f)continue;
+                if(lod<g.levels.size()&&d>=g.levels[lod].near*.961f&&d<g.levels[lod].far*1.039f){
+                    meta.active.push_back(unsigned(i));continue;
+                }
                 old[i]=255;
                 for(unsigned level=0;level<g.levels.size();++level){
                     auto& b=g.levels[level];
-                    if(d>=b.near&&d<b.far){old[i]=static_cast<unsigned char>(level);break;}
+                    if(d>=b.near&&d<b.far){
+                        old[i]=static_cast<unsigned char>(level);
+                        meta.active.push_back(unsigned(i));break;
+                    }
                 }
             }
         }
@@ -338,13 +358,23 @@ struct WestGPU {
         else glClear(GL_DEPTH_BUFFER_BIT);
         if(flip)glEnable(GL_CLIP_DISTANCE0);
         if(!roofPass){
+            // Reuse only the identical cut of fixed instance transforms.
+            // All shaders still run, including wind, lighting and seasons.
+            // Actors, loose leaves and contact effects always rebuild.
+            auto& key=cuts[pass];
+            bool same=levelsMatch&&key.vp==vp&&key.origin==origin;
+            key={vp,origin};
             for(size_t j=0;j<model.groups.size();++j){
                 auto& meta=prototypes[j];
                 const auto& group=model.groups[j];
-                for(size_t k=0;k<group.levels.size();k++)units[meta.first+k]->visible.clear();
-                for(size_t k=0;k<group.instances.size();++k){
+                for(size_t k=0;k<group.levels.size();k++){
+                    auto& u=*units[meta.first+k];
+                    u.reuse=same&&!meta.dynamic;
+                    u.visible.clear();
+                }
+                if(same&&!meta.dynamic)continue;
+                for(unsigned k:meta.active){
                     auto lod=meta.previous[k];
-                    if(lod==255)continue;
                     WestUnit& unit=*units[meta.first+lod];
                     if(casting&&!unit.casts)continue;
                     const auto& x=group.instances[k];float scale=x.posScale.w;
@@ -383,8 +413,9 @@ struct WestGPU {
                 shader.setBool("instanced",true);
                 for(size_t j=model.batches.size();j<units.size();++j){
                     WestUnit& u=*units[j];
-                    if(int(u.plants)!=family||u.visible.empty())continue;
-                    stats.visible+=unsigned(u.visible.size());
+                    if(int(u.plants)!=family)continue;
+                    if(!u.active(pass)){u.previous[pass].clear();continue;}
+                    stats.visible+=unsigned(u.active(pass));
                     u.draw(stats,pass,true);
                 }
             }
