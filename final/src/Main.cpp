@@ -874,7 +874,20 @@ int run(int argc,char** argv){
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT,GL_TRUE);
     glfwWindowHint(GLFW_SAMPLES,0); // Multisampling belongs to the HDR world, not the HUD.
     glfwWindowHint(GLFW_VISIBLE,GLFW_FALSE);
-    std::unique_ptr<GLFWwindow,decltype(&glfwDestroyWindow)> window(glfwCreateWindow(960,540,title,nullptr,nullptr),glfwDestroyWindow);
+    // WGL can retain the initial drawable until the first buffer swap even
+    // when GLFW already reports the new client extent. Hidden survey, photo
+    // and movie jobs read that first back buffer. Size it before creation.
+#ifdef _WIN32
+    // Window frame constraints otherwise crop even an invisible 1080p
+    // export to the desktop work area on small monitors.
+    if(options.hidden)glfwWindowHint(GLFW_DECORATED,GLFW_FALSE);
+    const int initialWidth=options.width,initialHeight=options.height;
+#else
+    // Cocoa needs a small probe window to discover the screen backing scale.
+    constexpr int initialWidth=960,initialHeight=540;
+#endif
+    std::unique_ptr<GLFWwindow,decltype(&glfwDestroyWindow)> window(
+        glfwCreateWindow(initialWidth,initialHeight,title,nullptr,nullptr),glfwDestroyWindow);
     if(!window)throw std::runtime_error("OpenGL 3.3 Core is required. Check your graphics driver.");
     auto* w=window.get();glfwMakeContextCurrent(w);
     if(!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))throw std::runtime_error("OpenGL function loading failed");
@@ -882,7 +895,8 @@ int run(int argc,char** argv){
     int fw,fh;glfwGetFramebufferSize(w,&fw,&fh);
     const bool exact=options.fixedPixels();
     auto points=[&](double extent){return int(exact?std::ceil(extent):std::round(extent));};
-    int width=points(960.*options.width/std::max(fw,1)),height=points(540.*options.height/std::max(fh,1));
+    int width=points(double(initialWidth)*options.width/std::max(fw,1));
+    int height=points(double(initialHeight)*options.height/std::max(fh,1));
     if(options.scenario=="live"&&!options.tour&&options.restore.empty()&&options.record.empty()&&options.capture.empty()&&options.survey.empty()&&options.log.empty()&&options.snapshots.empty()&&!options.smoke){
         int x,y,sw,sh;glfwGetMonitorWorkarea(glfwGetPrimaryMonitor(),&x,&y,&sw,&sh);
         float fit=std::min({1.f,.90f*sw/width,.88f*sh/height});

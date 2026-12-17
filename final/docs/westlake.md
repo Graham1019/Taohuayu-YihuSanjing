@@ -82,3 +82,13 @@ python3 -B final/tools/westlake/measurements.py build-meter
 python3 -B final/tools/westlake/packages.py --mac build-release/bin --windows build-windows/bin \
   --revision "$REV" --out build-distribution --work build-packaging --check-draw
 ```
+
+## Windows 首帧与大图输出
+
+在 Wine 的 WGL 环境中，隐藏窗口改过尺寸后，首个交换前的后缓冲可能仍只有旧的绘制范围，即使 GLFW 已经报告新尺寸。Windows 版在创建窗口时就给足所需像素。隐藏窗口不申请桌面边框，避免较小桌面的边框约束。下面的额外测试检查两张实机画面的上沿、右侧和角落像素，可识别这种无 OpenGL 错误的裁切。传入解压目录中的程序，输出到新目录，需要实际 GL 上下文。
+
+```powershell
+python final/tools/westlake/viewport.py --exe WestLake/CGFinalProject.exe --out check-initial-draw
+```
+
+常规统一提交的打包命令不变。若仅更新了 Windows 端，可在 packages.py 的 --revision 填入原 Mac 源码标识，另附 --windows-revision 给出 Windows 补丁的完整提交标识。两者分别由可执行文件内容和打包记录核对。

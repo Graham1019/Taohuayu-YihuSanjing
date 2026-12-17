@@ -119,9 +119,12 @@ def main():
     for name in ('mac','windows','out','work'):
         ap.add_argument('--'+name,type=Path,required=True)
     ap.add_argument('--revision',required=True)
+    ap.add_argument('--windows-revision',help='separate 40-digit identity for a Windows-only patch')
     ap.add_argument('--check-draw',action='store_true',help='render a relative-path survey in a new folder')
     opt=ap.parse_args()
     ensure(re.fullmatch(r'[0-9a-f]{40}',opt.revision),'invalid source revision')
+    winrev=opt.windows_revision if opt.windows_revision is not None else opt.revision
+    ensure(re.fullmatch(r'[0-9a-f]{40}',winrev),'invalid Windows source revision')
     work=opt.work.resolve()
     base=opt.out.resolve()
     proof=base/'验证记录/平台'
@@ -130,7 +133,7 @@ def main():
     mac=work/'Apple'
     win=work/'Win'
     m=prepare(mac,opt.revision,opt.mac)
-    w=prepare(win,opt.revision,opt.windows,True)
+    w=prepare(win,winrev,opt.windows,True)
     mz=base/'WestLake_macOS_arm64.zip'
     wz=base/'WestLake_Windows_x64.zip'
     pack(mac,mz)
