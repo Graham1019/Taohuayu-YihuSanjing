@@ -263,6 +263,12 @@ void main(){
         }
         if(k==0&&world.y<0.)c*=.81;
         gloss=k==4?.046:.022;
+        if(k==8&&id.y==211.){
+            // White lime over the reading room is wall-washed from the
+            // recessed lamp at its base. The timber frame interrupts it.
+            float wash=1.-.767*smoothstep(.14,1.,tex.y);
+            metalLight+=vec3(1.092,.724,.314)*wash*(night+.424*hours.y+.089*hours.w);
+        }
         if(k==8 && id.y<=-2.){
             // Distant urban walls only. Integrate a periodic window mask
             // over the pixel footprint to avoid aliasing across the lake.
@@ -365,7 +371,8 @@ void main(){
             light*=.774+.235*fiber+.084*stripes;
             c*=.81+.231*fiber;
         }
-        emissive=light*(night*1.716+hours.y*.246+hours.w*.162+.009);
+        emissive=light*(night*1.716+hours.y*.421+hours.w*.162+.009);
+        if(k==12&&id.y==211.)emissive*=2.512;
         emissive*=.829+.154*sin(0.83*world.x+0.341*world.z)+.166*ink(world.xy*.241);
         if(k==11){
             reflection=.24;
@@ -504,6 +511,9 @@ void main(){
     if(spill>0.){
         float lampPower=night+.327*hours.y+.227*hours.w;
         vec3 energy=vec3(1.58,.719,.207)*lampPower*spill;
+        // Marble parapets receive the upward grazing wash from
+        // the segmented strip beneath them, including their lake face.
+        if(k==4&&id.y==212.)energy*=1.+vec3(3.16,2.96,2.21)*(1.-.62*smoothstep(1.21,2.,world.y));
         result+=energy*(rgb+.028);
     }
     if(thin){
@@ -542,7 +552,10 @@ void main(){
         }
     }
     result*=footOcclusion;
-    if(emissive>0.)result+=emissive*vec3(1.568,.662,.195)*pow(max(c,vec3(.012)),vec3(1.14));
+    if(emissive>0.){
+        vec3 tint=k==11&&id.y>2.?vec3(1.816,1.183,.531):vec3(1.568,.662,.195);
+        result+=emissive*tint*pow(max(c,vec3(.012)),vec3(1.14));
+    }
     if(radiance>0.)result+=radiance*c;
     if(k==23){
         float velvet=pow(1.-ndv,3.);

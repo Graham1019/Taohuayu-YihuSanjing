@@ -93,11 +93,23 @@ void Weather::step(double seconds,vec4 season){
     store(snow,cover.w*(.31f+.09f*season.w),thaw);
     store(wet,cover.y*.91f+.106f*cover.w+.89f*snow*thaw,(.014f+.084f*warmth)*cover.x+.009f);
 }
-vec3 Weather::sun()const{
-    // Midday south, sunset west-northwest from Changqiao, moon to the southeast.
-    float yaw=dot(light,vec4(-.36f,-1.82f,.81f,1.68f));
-    float alt=dot(light,vec4(.88f,.121f,.19f,.137f));
+// The two emitters stay on their own bearings as light crosses the lake.
+// Only the shadow projection rotates, while the direct term is zero.
+static vec3 sourceAxis(float yaw,float alt){
     return vec3(sin(yaw)*cos(alt),sin(alt),cos(yaw)*cos(alt));
+}
+vec3 Weather::dayAxis()const{
+    float day=std::max(.0001f,light.x+light.y+light.w);
+    float yaw=dot(light,vec4(-.36f,-1.82f,0,1.68f))/day;
+    float high=dot(light,vec4(.88f,.121f,0,.137f))/day;
+    return sourceAxis(yaw,mix(high,.099f,smoothstep(0.f,.42f,light.z)));
+}
+vec3 Weather::moonAxis()const{
+    return sourceAxis(.81f,mix(.133f,.19f,smoothstep(.63f,.989f,light.z)));
+}
+vec3 Weather::sun()const{
+    float shift=smoothstep(.302f,.722f,light.z);
+    return normalize(mix(dayAxis(),moonAxis(),shift));
 }
 vec3 Weather::wind(vec3 gust)const{return windSpeed*vec3(.91f,0,.42f)+gust;}
 

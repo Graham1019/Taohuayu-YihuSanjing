@@ -28,3 +28,18 @@ Elevation processing includes reprojection, resampling, local water level
 normalisation, filtering, hand-graded garden and building sites, design of
 submerged surfaces, contour fitting and simplification. The source DEM is a
 surface model and may include tree canopy and parts of buildings.
+
+## Lunar surface
+
+The unmodified 2048 × 1024 JPEG `lroc_color_2k.jpg` accompanies this educational work.
+Source and credit are [NASA Scientific Visualization Studio, CGI Moon Kit](https://science.nasa.gov/svs/cgi-moon-kit/),
+visualization by Ernie Wright (USRA). The data include the Lunar Reconnaissance Orbiter
+Camera (LROC) WAC natural-color mosaic from Arizona State University.
+[Original color map](https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a004700/a004720/lroc_color_2k.jpg) accessed 18 December 2026.
+SHA-256 `f7130a1822681fa7512d7dcfd40db8c10b9ba4f06777910348698260ed7a2170`.
+
+The renderer decodes relative luminance and shades a sphere in the sky and in the water reflection.
+Angular size, phase, orientation, exposure and atmospheric effects are artistic choices.
+This is not a scientific simulation or an ephemeris.
+Use follows [NASA images and media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/).
+No agency endorsement is implied. This file is separate from the geographic database.

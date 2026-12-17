@@ -19,7 +19,7 @@ void cameras(Model& m){
     view(m,"yudai",{-1430,2.38f,-882},{-1347.5f,8,-579},8.5f);
     // O03. Southeast terrace, southern viewing gallery and eastern gable.
     auto ph=readingRoom();
-    view(m,"pinghu",ph(46,2.18f,11.5f),ph(0,4.93f,6.4f),26.5f);
+    view(m,"pinghu",ph(95,2.10f,2.91f),ph(0,8.59f,9.86f),16.75f);
     view(m,"pinghu-walk",ph(0,2.72f,9.4f),ph(7,2.20f,9.4f),52);
     view(m,"pinghu-windows",ph(.35f,2.79f,1.65f),ph(0,2,11),63);
     view(m,"pinghu-fret",ph(-9.108f,2.554f,-7),ph(7,2.91f,-7),57.6f);

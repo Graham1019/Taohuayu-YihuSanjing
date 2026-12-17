@@ -221,9 +221,26 @@ void variations(World& w){
     for(int i=0;i<25000;++i){
         a.set((i/35)%4,(i/23)%4);auto before=a.fetch;a.step(dt,s.weights);
         check(a.fetch>before&&a.fetch-before<.09,"cloud motion discontinuity");
+        auto key=a.sun();
+        check(std::abs(length(key)-1)<.00001f&&key.y>.02f&&key.y<.99f,
+              "invalid shadow basis on rapid day change");
     }
     a.set(0,0);for(int i=0;i<60*180;++i)a.step(dt,s.weights);
     check(a.cover==vec4(1,0,0,0)&&a.light==a.cover,"long tour left subnormal weights");
+    // At dawn/sunset the two shafts must not sweep across the horizon
+    // while they still contribute a visible disc or a reflected highlight.
+    for(int source:{1,3,0})for(int dir:{0,1}){
+        a.set(0,source,true);
+        auto solar=normalize(xz(a.dayAxis())),lunar=normalize(xz(a.moonAxis()));
+        a.set(0,dir?2:source,true);
+        a.set(0,dir?source:2);
+        for(int i=0;i<650;++i){
+            a.step(dt,s.weights);
+            auto key=normalize(xz(a.sun()));
+            if(a.light.z<.294f)check(distance(key,solar)<.0001f,"sunset drift");
+            if(a.light.z>.736f)check(distance(key,lunar)<.0001f,"moon drift");
+        }
+    }
     std::cout<<"weather=12 residual_snow="<<snow<<" retarget_steps=25000\n";
 }
 void life(World& w){

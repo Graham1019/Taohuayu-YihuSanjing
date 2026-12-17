@@ -12,20 +12,24 @@
     "size": 5171
   },
   "WestLake-credits.md": {
-    "sha256": "f7bdf9c3a8942da80f77d745471f3d5fcd13a4f89322c8fcd9c396afcf49b722",
-    "size": 1542
+    "sha256": "77784719dc02f7dcb47524185c04338177eff6de3e18f068b578398ec61aee8a",
+    "size": 2589
   },
   "WestLake.bin": {
     "sha256": "58613437cc51ea357576bd1caa8ab028dde2ed46510e55948c777eea3605ad0a",
     "size": 10723044
+  },
+  "lroc_color_2k.jpg": {
+    "sha256": "f7130a1822681fa7512d7dcfd40db8c10b9ba4f06777910348698260ed7a2170",
+    "size": 457942
   },
   "plaques.png": {
     "sha256": "be5324013249d4e7a45dc38ec3de2a28e0b0dc2357f8db9975be9ccb038e34ce",
     "size": 317619
   },
   "shaders/atmosphere.glsl": {
-    "sha256": "ada3ec27066c94b39a03e80f861d1b614cc2cfeaee1eff3278c27c9eea588a50",
-    "size": 5378
+    "sha256": "728252f81cdf0f18cffd09efa341f99951d3c5084aaf3a485845af0c39dc677b",
+    "size": 6265
   },
   "shaders/day.glsl": {
     "sha256": "0cacbf9764a4e7c0dac4f67b20ed4bb5e55119b615e4efee79ad986e4530db80",
@@ -36,8 +40,8 @@
     "size": 32
   },
   "shaders/finish.frag": {
-    "sha256": "f92c039d031dc7d37f3b80cf89fc0d508d39ea1d593be5995f5ff45a1df860e2",
-    "size": 10583
+    "sha256": "190b29f0106f6007ab8ff0df15950c8941dbb93b9b0c54b00f4f596b7843dce5",
+    "size": 10669
   },
   "shaders/garden.frag": {
     "sha256": "e8cc377ea991d21a3c7edf01d7499828e82b34c516b6a0e545df29b010d6feca",
@@ -155,9 +159,13 @@
     "sha256": "43e4fd8568bad40cb5ed5682b1fde24baaa288e07b5740c2bddbc6b3ebb7f0a7",
     "size": 32
   },
+  "shaders/westGlow.frag": {
+    "sha256": "284f9670b8c61dc0c25e971a9a1f2ebba96d17eb881d80cf687da8b2c1ed0b93",
+    "size": 1503
+  },
   "shaders/westLake.frag": {
-    "sha256": "caa7993d8b5a0752cbd58e2d61634fe77be600cb62f12d28b61df96406fec266",
-    "size": 8570
+    "sha256": "438221022c5d9eb102168cc08da1c8e9c0cf426a7c4ef932d873826788dd39e9",
+    "size": 8593
   },
   "shaders/westLake.vert": {
     "sha256": "b80c2c0ebeaf4e5740044505e18f2990967c7eac153d2974bbcf2176b7dd728e",
@@ -168,20 +176,20 @@
     "size": 3132
   },
   "shaders/westShape.glsl": {
-    "sha256": "e46935fed4a9c63f72f375e800eae21a8e2c341522c6247514996b118ba911ab",
-    "size": 6278
+    "sha256": "4e3c6011d4265574a962e1b3b3c342d74acee4815ee8e9dda5e420c1d18bdddd",
+    "size": 6913
   },
   "shaders/westSky.frag": {
-    "sha256": "141d6bcb48b6371f3a26cf1aa65558d8102a5c95a6615fe3a5d558e48dbbd3cb",
-    "size": 4391
+    "sha256": "1be5a7a450c931b0e1f53b0c76ed8dd89da4b1bdf0f35da1596c84cd9598817c",
+    "size": 5710
   },
   "shaders/westSky.vert": {
     "sha256": "3bf8b297314ef29a8a8ff4332a36b0301827e2a21e15c90f7b0b3c17421bfb82",
     "size": 211
   },
   "shaders/westSurface.glsl": {
-    "sha256": "d1dd79a807abcd4e95e34da7787a978ebbb77349c3e363053036d51be7258822",
-    "size": 27376
+    "sha256": "33a7e0bdc0d3f9f3faad9383c6ce40790b87aaf45cd3bd86bd12b835307dc049",
+    "size": 28063
   },
   "shaders/westTea.glsl": {
     "sha256": "e4a481c5b43af29800214de0d5611ccdc5b2c135ee8d759c57e52e9406270bd4",

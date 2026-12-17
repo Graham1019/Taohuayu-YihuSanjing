@@ -364,7 +364,8 @@ function buildPlate(){
  const p=plate,c=p.camera,r=refs[p.ref];
  const weather=['晴','雨','雾','雪'][c.weather],hour=['正午','晚霞','星夜','清晨'][c.hour];
  const season=['春','夏','秋','冬'][['spring','summer','autumn','winter'].findIndex(k=>Number(c[k])>.5)];
- const climate=season+' · '+weather+' · '+hour;
+ const startHour=['正午','晚霞','星夜','清晨'][c.hour_from];
+ const climate=season+' · '+weather+' · '+(+c.light_elapsed_s>0?startHour+' → '+hour+' '+(+c.light_elapsed_s).toFixed(2)+' s':hour);
  $('plateNo').textContent=p.id;
  $('plateName').textContent=p.name;
  $('caption').textContent=p.caption;

@@ -4,6 +4,7 @@ uniform vec4 climate;   // precipitation, fog, snowing, accumulated wetness
 uniform vec4 hours;     // noon, sunset, lunar night, dawn
 uniform vec4 season;
 uniform vec3 eye, sun, wind, drift, teaCentre;
+uniform vec3 dayAxis, moonAxis;
 vec2 pressurePath(){return vec2(.91,.42)*drift.z;}
 uniform float seconds, snow, haze, air, night, obscured;
 uniform vec3 zenith, horizon, solar, diffuseSky, hazeColor;
@@ -13,6 +14,20 @@ uniform sampler2D paper;
 float morningMist(){return climate.y*(hours.w+.84*hours.x);}
 float sat(float x){return clamp(x,0.,1.);}
 float ink(vec2 q){return texture(paper,q).r;}
+// During a time change the sky passes through a short blue hour.
+// Dim the disc and corresponding water glint while the key changes sides.
+float sourceVisibility(){
+    return 1.-smoothstep(.041,.293,night)+smoothstep(.737,.974,night);
+}
+// Blend *intensities* from distinct directions. A rotating axis would
+// carry a streak of red light all the way across the lake at twilight.
+float scatterCosine(vec3 d){
+    return mix(sat(dot(d,dayAxis)),sat(dot(d,moonAxis)),night);
+}
+float afterglow(){
+    float t=4.*hours.y*night;
+    return t*t*(1.-obscured);
+}
 float rand2d(vec2 p){
     vec3 x=fract(p.xyx*.1031);
     x+=dot(x,x.yzx+33.33);
@@ -26,14 +41,15 @@ float cityGlow(vec3 d){
     return night*pow(sat(.34+.693*turn),3.)*exp(-5.71*abs(d.y))*(1.-.32*obscured);
 }
 vec3 horizonColor(vec3 d){
-    float along=sat(dot(d,sun));
+    float along=sat(dot(d,dayAxis));
     float tint=hours.y+.68*hours.w;
-    float glow=pow(along,5.)*(1.-.87*obscured);
+    float glow=pow(scatterCosine(d),5.)*(1.-.87*obscured);
     float duskSide=hours.y*(1.-smoothstep(.53,.972,along))*(1.-obscured);
     vec3 hue=mix(horizon,vec3(.339,.403,.434),duskSide*.968);
     hue+=climate.y*vec3(.184,.176,.165)*(1.-.947*night);
     hue=mix(hue,vec3(.431,.762,1.075),morningMist()*(1.-.51*along));
     hue+=vec3(.062,.027,.008)*cityGlow(d);
+    hue=mix(hue,vec3(.662,.213,.167),.425*afterglow()*(.35+.65*along));
     return hue+glow*(vec3(.528,.208,.071)*tint+vec3(.143,.113,.063)*hours.x+
         vec3(.057,.073,.084)*night);
 }
@@ -43,7 +59,10 @@ vec3 baseSky(vec3 d){
     vec3 upper=mix(zenith,vec3(.16,.136,.172),hours.y*.24*(1.-obscured));
     upper=mix(upper,vec3(.192,.441,.749),morningMist());
     vec3 result=mix(upper,low,exp(-h*(4.9+hours.y*1.33)));
-    float aureole=pow(sat(dot(d,sun)),18.)*(1.-obscured*.94);
+    float aureole=pow(sat(dot(d,dayAxis)),18.)*(1.-obscured*.94);
+    float rose=afterglow()*(.23+.77*sat(dot(d,dayAxis)));
+    result=mix(result,vec3(.031,.082,.187),rose*smoothstep(.101,.227,h)*.94);
+    result+=vec3(.182,.042,.044)*rose*exp(-141.*(h-.066)*(h-.066));
     result+=vec3(.38,.26,.115)*aureole*(hours.w+.38*hours.x);
     result+=vec3(.38,.113,.049)*(hours.y+.48*hours.w)*(1.-.91*obscured)*
         exp(-abs(h-.152)*8.)*(.063+.937*aureole);
@@ -75,7 +94,7 @@ vec3 atmosphere(vec3 result,vec3 position,bool additive){
     float tau=max(0.,z-3.)*haze*(air*airLength+lakeLength*(.000052+.00067*climate.x+
         .00073*climate.z)+layer*.00141);
     float vis=exp(-tau);
-    float sunlit=pow(sat(dot(d,sun)),7.);
+    float sunlit=pow(scatterCosine(d),7.);
     vec3 ambientHaze=mix(hazeColor,vec3(.117,.213,.269),hours.y*(1.-sunlit)*(1.-obscured));
     vec3 scatter=mix(ambientHaze,horizonColor(d),.39*sunlit+.345*(1.-vis));
     if(climate.y>.008){

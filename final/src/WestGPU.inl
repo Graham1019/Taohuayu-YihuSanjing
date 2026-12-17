@@ -124,6 +124,7 @@ struct WestLight {
         horizon=mix(time({.421f,.669f,.712f},{1.14f,.378f,.097f},{.044f,.084f,.154f},{.783f,.545f,.397f}),grey*1.39f,obscured);
         solar=time({1.76f,1.509f,1.177f},{2.687f,1.112f,.457f},{.138f,.222f,.372f},{2.08f,1.267f,.775f})*
             (1.f-obscured*.925f);
+        solar*=1.f-smoothstep(.056f,.301f,night)+smoothstep(.723f,.987f,night);
         sky=time({.248f,.346f,.391f},{.171f,.204f,.284f},{.051f,.083f,.135f},{.344f,.36f,.371f});
         sky+=grey*(.87f*obscured+.27f*weather.snow);
         sky*=1.f-obscured*night*.41f;
@@ -139,6 +140,8 @@ struct WestLight {
 struct WestGPU {
     RootLight rootField;
     LampFlux lamps;
+    Target glowHalf,glowFull;
+    std::unique_ptr<Shader> diffusion;
     Path assets;
     std::unique_ptr<Shader> solid,foliage,depth,leafDepth,sky,water,rain,aerosol,puddles;
     Target atmosphere;
@@ -158,7 +161,7 @@ struct WestGPU {
     std::vector<wl::Batch*> sources;
     size_t next=0,uploaded=0;
     GLuint leaves=0,ink=0,plaques=0,roof=0,roofFBO=0;
-    GLuint farShadow=0,farFBO=0;
+    GLuint farShadow=0,farFBO=0,moon=0;
     static constexpr int farMapSize=2304;
     static constexpr int roofSize=1024;
     vec4 roofBounds{1e6,1e6,1.f/112.f,0};
@@ -166,8 +169,8 @@ struct WestGPU {
     bool ready=false,priming=false;
     explicit WestGPU(const Path& dir):assets(dir){}
     ~WestGPU(){
-        GLuint names[]={leaves,ink,plaques,roof,farShadow};
-        glDeleteTextures(5,names);glDeleteFramebuffers(1,&roofFBO);glDeleteFramebuffers(1,&farFBO);
+        GLuint names[]={leaves,ink,plaques,roof,farShadow,moon};
+        glDeleteTextures(6,names);glDeleteFramebuffers(1,&roofFBO);glDeleteFramebuffers(1,&farFBO);
     }
     void farMap(){
         glGenTextures(1,&farShadow);glBindTexture(GL_TEXTURE_2D,farShadow);
@@ -207,6 +210,7 @@ struct WestGPU {
         for(int i=0;i<11;++i)shader->setInt(slots[i],i);
         shader->setInt("distantShadow",11);
         shader->setInt("groundShade",13);
+        shader->setInt("lunarMap",14);
     }
     static GLuint pixels(std::vector<unsigned char>& source,int size,int levels){
         if(source.size()!=unsigned(size*size*4))throw std::runtime_error("Invalid procedural foliage or noise map");
@@ -217,6 +221,20 @@ struct WestGPU {
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
         std::vector<unsigned char>().swap(source);
+        return name;
+    }
+    static GLuint monochrome(std::vector<unsigned char>& texels,int width,int height,bool clampT){
+        if(texels.size()!=size_t(width)*height)throw std::runtime_error("Unexpected R8 texture size");
+        GLuint name=0;
+        glGenTextures(1,&name);
+        glBindTexture(GL_TEXTURE_2D,name);
+        glPixelStorei(GL_UNPACK_ALIGNMENT,1);
+        glTexImage2D(GL_TEXTURE_2D,0,GL_R8,width,height,0,GL_RED,GL_UNSIGNED_BYTE,texels.data());
+        std::vector<unsigned char>().swap(texels);
+        glGenerateMipmap(GL_TEXTURE_2D);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+        if(clampT)glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
         return name;
     }
     bool pump(wl::World& w,size_t budget){
@@ -234,7 +252,9 @@ struct WestGPU {
         case 4:programs(sky,"westSky.vert","westSky.frag");break;
         case 5:programs(water,"westLake.vert","westLake.frag");break;
         case 6:programs(rain,"rain.vert","rain.frag");break;
-        case 7:plaques=texture(assets/"plaques.png");roofMap();farMap();break;
+        case 7:
+            if(!priming)plaques=monochrome(w.epigraphy,1024,3072,false);
+            roofMap();farMap();break;
         case 8:leaves=pixels(w.leaves,priming?4:1024,priming?2:5);break;
         case 9:
             ink=pixels(w.noise,priming?4:512,priming?2:9);
@@ -257,6 +277,10 @@ struct WestGPU {
             uploaded+=lamps.build(w.model.lampCentres);
             if(!priming)std::cout<<"West Lake luminous cells "<<lamps.count<<std::endl;
             break;
+        case 14:
+            programs(diffusion,"screen.vert","westGlow.frag");
+            break;
+        case 15:if(!priming)moon=monochrome(w.lunar,2048,1024,true);break;
         default:
             const size_t initial=budget;
             while(budget&&next<units.size()&&units[next]->upload(*sources[next],budget))++next;
@@ -310,6 +334,7 @@ struct WestGPU {
     void set(Shader& s,const Frame& f,const WestLight& d,vec3 from,bool mirror){
         s.use();
         s.setVec3("eye",from);s.setVec3("sun",d.sun);s.setVec3("wind",d.wind);
+        s.setVec3("dayAxis",d.weather.dayAxis());s.setVec3("moonAxis",d.weather.moonAxis());
         s.setVec3("zenith",d.zenith);s.setVec3("horizon",d.horizon);s.setVec3("diffuseSky",d.sky);
         s.setVec3("solar",d.solar);s.setVec3("hazeColor",d.scattering);
         set4(s,"season",f.season);set4(s,"hours",d.hours);set4(s,"climate",d.climate);
@@ -452,6 +477,23 @@ struct WestGPU {
             }
         }
     }
+    void bloom(Work& work,Target& source,Target& quarter){
+        // Do not disturb the depth or identity inputs of the display pass.
+        glActiveTexture(GL_TEXTURE1);
+        glowHalf.init(quarter.w,quarter.h,0,true,false);
+        glowFull.init(quarter.w,quarter.h,0,true,false);
+        auto filter=[&](Target& output,int step,GLuint fine,GLuint previous){
+            output.bind();diffusion->setInt("stepIndex",step);
+            bindMap(5,fine);bindMap(7,previous);
+            glDrawArrays(GL_TRIANGLES,0,3);
+            ++work.draws;++work.triangles;
+        };
+        diffusion->use();
+        filter(quarter,0,source.image,source.image);
+        filter(glowHalf,1,source.image,quarter.image);
+        filter(glowFull,2,quarter.image,glowHalf.image);
+        bindMap(5,source.image);bindMap(7,glowFull.image);
+    }
     void waterPass(const Frame& f,const WestLight& d,Work& w,GLuint empty,Target& hdr,Target& opaque,Target& mirror){
         hdr.resolveTo(opaque);hdr.bind();
         bindMap(5,opaque.image);bindMap(6,opaque.depth);bindMap(7,mirror.image);
@@ -564,9 +606,9 @@ struct WestGPU {
         glEnable(GL_DEPTH_TEST);glDepthMask(GL_TRUE);glDisable(GL_BLEND);
         bindMap(13,0);
         rootField.update(frame,work);
-        bindMap(13,rootField.map);
+        bindMap(13,rootField.map);bindMap(14,moon?moon:ink);
         bindMap(0,ink);for(int i=1;i<=3;++i)bindMap(i,textures[i]);
-        bindMap(4,0);bindMap(8,0);bindMap(9,leaves);bindMap(10,plaques);
+        bindMap(4,0);bindMap(8,0);bindMap(9,leaves);bindMap(10,plaques?plaques:ink);
         if((day.climate.w>.002f||day.climate.x>.002f||day.climate.z>.002f||day.weather.snow>.002f)&&
            distance(vec2(roofBounds),wl::xz(eye))>18){
             roofBounds.x=round(eye.x/12.f)*12.f;roofBounds.y=round(eye.z/12.f)*12.f;
@@ -589,7 +631,7 @@ struct WestGPU {
         work.draws+=m.draws+r.draws;work.uploaded+=m.uploaded+r.uploaded;
         work.triangles+=m.triangles+r.triangles;work.visible=m.visible;
         work.instances+=m.instances+r.instances;mark(2);
-        bindMap(13,0);
+        bindMap(13,0);bindMap(14,0);
         waterPass(frame,day,work,empty,hdr,opaque,mirror);
         mark(3);
     }

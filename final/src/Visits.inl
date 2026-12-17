@@ -27,7 +27,23 @@
     void requestLake(){
         if(lakeReady||incoming.valid()||west)return;
         lakeError=false;lakeStart=glfwGetTime();event("preparing westlake");
-        incoming=std::async(std::launch::async,wl::create,assetRoot);
+        incoming=std::async(std::launch::async,[](const fs::path& root){
+            auto w=wl::create(root);
+            // Decode on the scenery worker. Ownership crosses threads with
+            // the world itself; GL has not seen the incomplete world yet.
+            auto unpack=[&](const char* file,int columns,int rows,std::vector<unsigned char>& level){
+                int width=0,height=0,channels=0;
+                auto path=root/file;
+                std::unique_ptr<stbi_uc,decltype(&stbi_image_free)> pixels(
+                    stbi_load(path.u8string().c_str(),&width,&height,&channels,1),stbi_image_free);
+                if(!pixels||width!=columns||height!=rows)
+                    throw std::runtime_error(std::string("Invalid West Lake texture ")+file);
+                level.assign(pixels.get(),pixels.get()+width*height);
+            };
+            unpack("plaques.png",1024,3072,w->epigraphy);
+            unpack("lroc_color_2k.jpg",2048,1024,w->lunar);
+            return w;
+        },assetRoot);
     }
     void pumpLake(bool immediate=false){
         try{

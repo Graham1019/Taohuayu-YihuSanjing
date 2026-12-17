@@ -32,7 +32,9 @@ struct Weather {
     vec4 light{1,0,0,0}; // day, sunset, night, sunrise
     void set(int weather,int time,bool snap=false);
     void step(double dt,vec4 season);
-    vec3 sun()const;
+    vec3 sun()const;       // shadow key
+    vec3 dayAxis()const;
+    vec3 moonAxis()const;
     vec3 wind(vec3 gust)const;
 };
 struct Animal {
@@ -68,7 +70,7 @@ struct World {
     Model model;
     Weather weather;
     Cruise cruise;
-    std::vector<unsigned char> leaves, noise;
+    std::vector<unsigned char> leaves, noise, lunar, epigraphy;
     std::vector<Animal> fish;
     std::vector<vec4> rings,finMarks;
     vec3 tea{}, bell{}, bird{}, cat{};

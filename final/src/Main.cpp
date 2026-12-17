@@ -2,6 +2,7 @@
 #include "West.hpp"
 #include "LakePanel.inl"
 #include <future>
+#include <stb_image.h>
 #include "Audio.hpp"
 #include "Pavilion.hpp"
 #include "Egret.hpp"

@@ -21,7 +21,8 @@ HERE = Path(__file__).resolve().parent
 ATLAS = HERE.parents[2] / 'westlake' / 'geo' / 'atlas'
 SEASON = ('spring', 'summer', 'autumn', 'winter')
 ALIGN = ('bookmark seed spring summer autumn winter weather hour sim_s width height msaa '
-         'quality eye_x eye_y eye_z longitude latitude dir_x dir_y dir_z fov_y near far').split()
+         'quality eye_x eye_y eye_z longitude latitude dir_x dir_y dir_z fov_y near far '
+         'hour_from light_elapsed_s light_noon light_sunset light_night light_dawn').split()
 HOSTS = {'ywhz.hangzhou.com.cn', 'z.hangzhou.com.cn', 'www.theworldofchinese.com',
          'cdn.theworldofchinese.com'}
 
@@ -110,12 +111,16 @@ def make_plan(plates):
         parts = line.split('#', 1)[0].split()
         if not parts:
             continue
-        check(len(parts) == (14 if parts[1] == '@' else 7), '错误分镜行 ' + line)
+        transition = None
+        if len(parts) >= 3 and parts[-3] == 'hour-to':
+            transition = (int(parts[-2]), float(parts[-1]))
+            parts = parts[:-3]
+        check(len(parts) >= 2 and len(parts) == (14 if parts[1] == '@' else 7), '错误分镜行 ' + line)
         name, bookmark, season, weather, hour, study, seconds, *pose = parts
         check(name not in result and study == ('1' if name.endswith('-grey') else '0'),
               f'分镜名称或材质标记有误 {name}')
         result[name] = (bookmark, int(season), int(weather), int(hour), int(study),
-                        float(seconds), list(map(float, pose)))
+                        float(seconds), list(map(float, pose)), transition)
     keys = {f"plate-{p['id']}-{kind}" for p in plates for kind in ('grey', 'live')}
     check(keys == set(result), '分镜清单与机位说明不一致')
     return result
@@ -123,7 +128,7 @@ def make_plan(plates):
 
 def verify_pose(row, expected):
     name = row['frame']
-    bookmark, season, weather, hour, study, seconds, pose = expected
+    bookmark, season, weather, hour, study, seconds, pose, transition = expected
     for k in ALIGN:
         if k not in ('bookmark', 'quality'):
             check(math.isfinite(float(row[k])), f'{name} 无效的 {k}')
@@ -136,7 +141,15 @@ def verify_pose(row, expected):
           f'{name} 方向向量应归一化')
     check(0 < float(row['fov_y']) < 180 and 0 < float(row['near']) < float(row['far']),
           f'{name} 投影参数超界')
-    check((bookmark, weather, hour, study) == (row['bookmark'], int(row['weather']),
+    end, elapsed = transition or (hour, 0.)
+    check(0 <= end < 4 and 0 <= elapsed <= min(seconds, 10) and int(row['hour_from']) == hour and
+          math.isclose(float(row['light_elapsed_s']), elapsed, abs_tol=1e-6), f'{name} 光线过渡与分镜不符')
+    a = math.exp(-elapsed / 1.04)
+    for i, period in enumerate(('noon', 'sunset', 'night', 'dawn')):
+        weight = a * (hour == i) + (1. - a) * (end == i)
+        check(math.isclose(float(row['light_' + period]), weight, abs_tol=1e-5),
+              f'{name} {period} 光线权重与分镜不符')
+    check((bookmark, weather, end, study) == (row['bookmark'], int(row['weather']),
           int(row['hour']), int(row['study'])), f'{name} 站点、天气、时刻或灰模开关不符')
     check(math.isclose(float(row['sim_s']), seconds, abs_tol=0.0001) and
           all(math.isclose(float(row[k]), float(i == season), abs_tol=0.00001)

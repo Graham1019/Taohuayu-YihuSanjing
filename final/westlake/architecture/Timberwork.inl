@@ -3,7 +3,7 @@
 struct RoofFinish{
     Paint pan=tile,edge=ridge,wood=beams;
     float curl=.63f,scale=1;
-    bool lit=false,detail=true;
+    bool lit=false,detail=true,outline=false;
 };
 void cord(Mesh& m,vec3 a,vec3 b,float radius,Paint mat,int n=6){
     tube(m,a,b,radius,radius,n,mat);
@@ -77,7 +77,17 @@ void tileFan(Site& h,Surface point,float span,float rise,float run,RoofFinish st
         vec3 a=point(x0,0),b=point(x1,0);
         face(h.s,a,b,b-up*(.131f*s),a-up*(.131f*s),style.edge);
         plank(h.m,a-up*(.182f*s),b-up*(.182f*s),.116f*s,.132f*s,style.wood,51);
-        if(style.lit)plank(h.m,a-up*(.127f*s),b-up*(.127f*s),.112f*s,.033f*s,lamp,51);
+        if(style.lit){
+            // The emitter is fixed to the outward face of the fascia.
+            // Centring both the lamp and the wood on the eave line put
+            // their visible faces behind one another at a low eye height.
+            vec2 normal=turn(glm::normalize(xz(b-a)));
+            float centre=.5f*(x0+x1);
+            if(glm::dot(normal,xz(point(centre,.19f)-point(centre,0)))>0)normal=-normal;
+            vec3 shift=at(normal*.065f*s,-.151f*s);
+            auto glow=style.outline?Paint(0xffdc92,Lantern,211):lamp;
+            plank(h.m,a+shift,b+shift,.021f*s,(style.outline?.046f:.026f)*s,glow,51);
+        }
         for(int j=0;j<ny;j++){
             float v0=float(j)/ny,v1=float(j+1)/ny;
             auto c=point(x0,v0),d=point(x1,v0),e=point(x1,v1),f=point(x0,v1);
@@ -214,12 +224,17 @@ void xieshan(Site& h,Frame f,float eave,float w,float depth,float rise,RoofFinis
                 face(h.s,f(x,base,z),f(x,base,q),f(x,hAt(0,t1),q),f(x,hAt(0,t0),z),wall,.88f,.68f);
                 beam(h.m,f(k*G,hAt(0,t0)-.055f*s,z),f(k*G,hAt(0,t1)-.055f*s,q),
                     .214f*s,.14f*s,style.wood,51);
+                if(style.outline){
+                    auto topLight=Paint(0xffdb91,Lantern,211);
+                    beam(h.m,f(k*(G+.104f*s),hAt(0,t0)-.083f*s,z),
+                        f(k*(G+.104f*s),hAt(0,t1)-.083f*s,q),.024f*s,.046f*s,topLight,51);
+                }
             }
         }
         beam(h.m,f(k*G,base,-D*(1-cut)),f(k*G,base,D*(1-cut)),.123f*s,.166f*s,style.wood);
         if(style.lit){
             beam(h.m,f(k*(G+.08f*s),base,-D*(1-cut)),f(k*(G+.08f*s),base,D*(1-cut)),
-                .044f*s,.04f*s,lamp);
+                .044f*s,.04f*s,style.outline?Paint(0xffdfac,Lantern,211):lamp);
         }
     }
     auto crest=[&](float t){

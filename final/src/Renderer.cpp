@@ -550,7 +550,9 @@ struct Renderer::Impl {
         }
         hasSelection=selecting;
         bindMap(9,selection[cursorIndex].image);
-        if(!eco){
+        if(!eco&&f.west){
+            west->bloom(w,scene,veil);
+        }else if(!eco){
             veil.bind();glow.use();
             glDrawArrays(GL_TRIANGLES,0,3);++w.draws;++w.triangles;
             bindMap(7,veil.image);
@@ -567,6 +569,7 @@ struct Renderer::Impl {
         finish.setFloat("farD",f.west?wl::farClip:std::max(430.f,f.camera.eye.y*4.6f));
         set4(finish,"season",f.season);
         set4(finish,"passage",f.passage);
+        finish.setBool("lakeBloom",f.west!=nullptr);
         finish.setBool("hasAir",localAir);
         finish.setBool("allowHover",selecting);
         finish.setBool("showCinnabar",f.pigment&&f.place!=Place::WestLake);finish.setBool("tea",f.teaPassage);

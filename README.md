@@ -1,18 +1,41 @@
-# 桃花源 · 一石通幽
+# 桃花源 · 壶中西湖
 
-秋天留在岛上，山谷里的桃花仍可以慢慢开。鼠标移到古树左下方的“桃花源”题石，等淡金色沿石缘亮起，轻点左键入林。在林口按 **B** 唤花，按 **W** 顺路走。再点同一座石头，就回到岛上离开时的机位。迷路时按 **1** 回到当前一境的入口，按 **5** 近看石刻。
+亭中一壶茶，容得湖山十景。
 
-《一屿四时》的 [PR #12](https://github.com/Graham1019/CG-Homework1/pull/12) 合并后，本轮从 **codex/final-peach-grove** 的 **aac5d988** 分出。三个场景共用一个进程。桃花屿有 8 株桃树，桃花林采用 24 株谷地布局，F3 的规模测试另有独立布局。两处艺术场景在本次运行中分别保存，退出程序后重新开始。
+按 **B** 唤花，按 **Y** 靠近亭内茶壶，等壶身泛起微光，轻点左键。云气散开时，已经到了孤山南麓的临水茶席。点桌上的书或按 **U** 展开湖山图。想归岛时，按 **Y** 找到茶席，再点一次壶身。**Y 只调整机位**。也能在 **Z** 面板点“归桃花屿”。
 
-Windows 请将独立运行包解压到新目录，双击 **CGFinalProject.exe**，保留同目录的 assets 和 Licenses。需要支持 OpenGL 3.3 Core 的显卡驱动。Mac 预览使用 arm64 应用。请保留旧版原目录。
+古树下“桃花源”题石仍通往桃花林。轻点石面入林，在林口按 **B** 唤花，按 **W** 沿小路走。点林中题石回到岛上。岛、林、湖三处在本次运行中分别保留状态。独立压力场由 **F3** 进入，按 **1** 回到发起处。
 
-[双场景与验收](final/docs/portal.md) · [林口与步行](final/docs/portal-grove.md) · [云气过渡](final/docs/portal-mist.md) · [石音](final/docs/portal-audio.md)
+本作从已验收的 [题石过渡版本](https://github.com/Graham1019/CG-Homework1/pull/13) `codex/stone-scene-portal` 的 `d7dc433d2e88d29e635520eba9e1dbe9962d93b2` 分出，工作分支为 `codex/westlake-ten-scenes`。发行版的提交号见版本记录与程序日志。
+
+Mac Apple Silicon 解压后打开应用，保留包内资源。使用本地临时签名，未经公证。Windows x64 解压到新目录后打开 **CGFinalProject.exe**，保留同目录的 assets 和 Licenses。需要支持 OpenGL 3.3 Core 的硬件驱动。
+
+[西湖设计与复拍](final/docs/westlake.md) · [地形与湖岸](final/westlake/geo/README.md) · [点位档案](final/westlake/geo/atlas/README.md) · [建筑](final/westlake/architecture/README.md) · [植被](final/westlake/flora/README.md) · [参考板](final/tools/westlake/board/README.md)
+
+[题石过渡](final/docs/portal.md) · [林口步行](final/docs/portal-grove.md) · [云气](final/docs/portal-mist.md) · [石音](final/docs/portal-audio.md)
+
+## 游湖
+
+| 按键 | 动作 |
+|---|---|
+| U、Z | 展开游湖图或湖山面板。面板可分别选物候、天候和时段 |
+| 1 至 0 | 苏堤春晓、曲院风荷、平湖秋月、断桥残雪、柳浪闻莺、花港观鱼、雷峰夕照、双峰插云、南屏晚钟、三潭印月 |
+| 半角逗号、句号、I、N | 上一景、下一景、应用本景意境、本景近景循环。普通旅行保留天气与时段 |
+| F4、F9、F10 | 约 90 秒十景导览、约 12 秒当前机位运镜、随白鹭飞行。移动键、拖动和滚轮可接管 |
+| J、G、V | 直达本景步道、附近落地或下船、自由飞行。WASD 前后左右，Shift 加速。飞行用 E、Q 升降 |
+| O、F | O 登舟。船上用 F 停续、W 和 S 手动控制。陆上按提示靠近铜钟、猫或茶席互动 |
+| 左拖、滚轮、Shift | 转向、推拉。按住 Shift 以滚轮变焦，飞行中加左拖可平移 |
+| 右拖、左键点近水 | 送一阵风、荡开涟漪。到花港鱼池试试，观察游鱼如何避开落点 |
+| Tab、F5 至 F8 | 轮换季节或直达春、夏、秋、冬。Z 可选晴雨雾雪及正午、晚霞、星夜、清晨 |
+| F1、F2、K | 键位说明、运行统计、切换艺术与均衡档。Mac 的功能键可能需配合 fn |
+| 空格、C、[ ]、X、H | 暂停、对焦、调节焦面、无界面留影附机位 JSON、显隐界面 |
+| M、−、=、Esc | 静音、降低或提高音量、结束游览 |
 
 ## 一屿四时原作资料
 
 [基线](final/docs/baseline.md) · [场景约定](final/docs/contract.md) · [古树](final/docs/arbor.md) · [亭与石阶](final/docs/pavilion.md) · [水](final/docs/lake.md) · [桃花](final/docs/botany.md) · [石刻](final/docs/stone.md) · [风](final/docs/wind.md) · [创作目录](final/catalog.json) · [依赖](final/vendor/README.md)
 
-## 第一次游览
+## 旧岛与桃林
 
 开场停在含苞的春天。按 B，约 9.34 秒后最后一朵开放。按 2 靠近桃林，长按右键向湖面划动，松手后等花瓣落水。按 G 在可走处落脚，按 J 直达阶前，按住 W 顺阶走入亭中，靠近中央按 F 坐观。用 Tab 等一季，按 1 回到全景。Mac 功能键可能需要配合 fn。
 
@@ -24,9 +47,9 @@ Windows 请将独立运行包解压到新目录，双击 **CGFinalProject.exe**�
 | V、E Q | 自由飞行、升降。飞行能穿过建筑，地形下限仍生效。需要沿路避障时用 G |
 | F4、F9 | 岛上的 117 秒艺术导览、60 秒沿岸步行。F4 从春初重放，F9 保留季节。移动键、鼠标按下、滚轮或再按导览键可接管 |
 | 空格、C、[ ] | 暂停环境后仍可构图。中心深度对焦开关，调近或调远焦面。全景本身有轻景深 |
-| X、H | 保存无界面 PNG 与同名机位 JSON 到个人目录的 Pictures/一屿四时，显隐提示。可用 --album 指定可写目录 |
+| X、H | 保存无界面 PNG 与同名机位 JSON 到个人目录的 Pictures/壶中西湖，显隐提示。可用 --album 指定可写目录 |
 | M、−、= | 静音、降低或提高音量。普通窗口保存偏好。启动时可传 --silent，缺音频设备时画面照常运行 |
-| F1、F2、K、Esc | 帮助、统计、在艺术与兼容档之间切换、退出。帮助页拦截场景手势 |
+| F1、F2、K、Esc | 帮助、统计、在艺术与均衡档之间切换、退出。帮助页拦截场景手势 |
 
 | 互动与作业检查 | 效果 |
 |---|---|
@@ -51,9 +74,9 @@ ctest --test-dir build-win -C Release --output-on-failure
 .\build-win\bin\Release\CGFinalProject.exe
 ```
 
-如需生成运行包，用 PowerShell 7 执行 `./final/tools/windows.ps1`，附加校验工具需要 Python 3.9 以上标准库。Windows 运行包使用静态 CRT，脚本检查 AMD64、GUI 子系统、普通与延迟导入、许可证和 26 份运行资产。软件图形回归脚本仅供一次性 CI，另行解压同一个包并注入独立的 Mesa 测试环境。请勿将测试 DLL 放在正式程序目录。
+如需生成运行包，用 PowerShell 7 执行 `./final/tools/windows.ps1`，附加校验工具需要 Python 3.9 以上标准库。Windows 运行包使用静态 CRT，脚本检查 AMD64、GUI 子系统、普通与延迟导入、许可证和 57 份运行资产。软件图形回归脚本仅供一次性 CI，另行解压同一个包并注入独立的 Mesa 测试环境。请勿将测试 DLL 放在正式程序目录。
 
-macOS 使用 Command Line Tools 和 CMake。
+macOS 使用 Command Line Tools 和 CMake。本次 Windows 交叉构建与带源码身份的构建方式另见 [西湖设计与复拍](final/docs/westlake.md)。
 
 ```sh
 cmake -S . -B build-final -DCMAKE_BUILD_TYPE=Release
@@ -64,9 +87,9 @@ build-final/bin/CGFinalProject
 
 工程在构建目录中解压并校验本地依赖。运行资产以可执行文件所在目录为基准。重烘焙资产后执行 `python3 final/tools/assets.py --refresh` 并重建，`--stage` 检查实际目录，`--negative` 后接程序路径测试丢失和篡改。重新制作界面图集时先用 `python3 final/tools/atlas.py 字体文件`。运行和日常构建均无需此步骤。
 
-## 本轮复验
+## 题石过渡复验
 
-详见 [交互边界、输入轨迹和测量条件](final/docs/portal.md)。下列命令在本机生成测试输入，并用正式程序回放两次往返。轨迹只含鼠标与按键。完整性能复测另用 portal_measure.py 和基线可执行文件。
+详见 [交互边界、输入轨迹和测量条件](final/docs/portal.md)。下列命令在本机生成测试输入，并用正式程序回放两次往返。轨迹只含鼠标与按键。此处的轨迹仅覆盖原题石入口。湖区与基线复测使用 [新采样脚本](final/tools/westlake/sample.py)。
 
 ```sh
 python3 final/tools/portal_tracks.py build-tracks
@@ -76,7 +99,7 @@ cmake --build build-probe --target CGFinalProject --parallel
 build-probe/bin/PortalCheck --hidden --no-vsync --width 1280 --height 720 --stills build-probe/views
 ```
 
-## 实机采样与复核
+## 原作实机采样与复核
 
 - 默认艺术岛有 8 株桃树，春景共 11,348 个花位。压力林场用 `--trees 1..2560`，规模上限是输入保护值。另有 `--view 0..27`、`--season 0..3`、`--full` 盛开、`--clean` 隐去界面。可见树统计指通过视锥的树冠，可能部分受遮挡。
 - 计时以实际 framebuffer 为准。默认请求 1920×1080 和垂直同步，普通窗口在小桌面自动收小。艺术档使用 4× MSAA、3072 方形阴影和横纵各 2/3 的反射。兼容档 `--eco` 使用单采样、1536 阴影、横纵各 1/3 的反射，缩短近景细节范围并关闭屏幕遮蔽和辉光。实际样本数受驱动上限约束。

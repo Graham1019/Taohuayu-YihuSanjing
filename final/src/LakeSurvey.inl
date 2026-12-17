@@ -5,10 +5,10 @@
         fs::create_directories(opt.survey);
         std::ofstream csv(opt.survey/"stations.csv");
         csv.exceptions(std::ios::badbit|std::ios::failbit);
-        csv<<"frame,bookmark,seed,spring,summer,autumn,winter,weather,hour,study,sim_s,width,height,msaa,quality,eye_x,eye_y,eye_z,longitude,latitude,dir_x,dir_y,dir_z,fov_y,near,far,draws,instances,triangles,shadow_size,reflection_width,reflection_height\n";
+        csv<<"frame,bookmark,seed,spring,summer,autumn,winter,weather,hour,study,sim_s,width,height,msaa,quality,eye_x,eye_y,eye_z,longitude,latitude,dir_x,dir_y,dir_z,fov_y,near,far,draws,instances,triangles,shadow_size,reflection_width,reflection_height,hour_from,light_elapsed_s,light_noon,light_sunset,light_night,light_dawn\n";
         csv<<std::setprecision(11);
         auto& w=*west;
-        struct Shot {std::string name,id;int season=-1,sky=-1,hour=-1,study=0;float time=3.125f,track=0;wl::View custom;};
+        struct Shot {std::string name,id;int season=-1,sky=-1,hour=-1,study=0,toHour=-1;float time=3.125f,track=0,lightTime=0;wl::View custom;};
         std::vector<Shot> frames;
         if(!opt.slate.empty()){
             std::ifstream file(opt.slate);
@@ -28,9 +28,14 @@
                         throw std::invalid_argument("Invalid optical station");
                 }
                 std::string cue;
-                if(line>>cue){
-                    if(cue!="track"||!(line>>s.track)||s.track<0||s.track>1)
-                        throw std::invalid_argument("Expected track [0..1]: "+row);
+                bool tracked=false;
+                while(line>>cue){
+                    if(cue=="track"&&!tracked&&line>>s.track&&s.track>=0&&s.track<=1){
+                        tracked=true;
+                    }else if(cue=="hour-to"&&s.hour>=0&&s.toHour<0&&line>>s.toHour>>s.lightTime&&
+                             s.toHour>=0&&s.toHour<=3&&s.lightTime>=0&&s.lightTime<=10&&s.lightTime<=s.time){
+                        // Pre-roll light with the same relaxation as a live key change.
+                    }else throw std::invalid_argument("Invalid lens or time transition: "+row);
                 }
                 frames.push_back(s);
             }
@@ -56,7 +61,14 @@
             seasons.set(2,true);w.weather.set(0,0,true);
             if((opt.intent||!opt.slate.empty())&&shot.id!="@")w.effect(w.site,seasons,true);
             if(shot.season>=0)seasons.set(shot.season,true);
-            w.weather.set(shot.sky,shot.hour,true);w.weather.fetch=shot.time*w.weather.windSpeed;
+            w.weather.set(shot.sky,shot.hour,true);
+            const int from=w.weather.hour;
+            w.weather.fetch=(shot.time-shot.lightTime)*w.weather.windSpeed;
+            if(shot.toHour>=0){
+                w.weather.set(-1,shot.toHour);
+                int ticks=std::max(1,int(std::ceil(shot.lightTime*60)));
+                for(int j=0;j<ticks;++j)w.weather.step(double(shot.lightTime)/ticks,seasons.weights);
+            }
             // Advance the live shoal with bounded timesteps; other subjects
             // have analytic poses. Cap very late stills at a 30 s pre-roll.
             float span=std::min(shot.time,30.f);
@@ -72,7 +84,9 @@
                 <<stat.samples<<','<<(opt.eco?"balanced":"art")<<','<<e.x<<','<<e.y<<','<<e.z<<','<<gps.x<<','<<gps.y<<','
                 <<d.x<<','<<d.y<<','<<d.z<<','<<frame.camera.fov<<','<<wl::nearClip(e.y)<<','<<wl::farClip<<','
                 <<stat.draws<<','<<stat.mainPass.instances<<','<<stat.triangles<<','<<stat.shadowSize<<','
-                <<stat.reflectW<<','<<stat.reflectH<<'\n';
+                <<stat.reflectW<<','<<stat.reflectH<<','<<from<<','<<shot.lightTime;
+            for(int i=0;i<4;++i)csv<<','<<w.weather.light[i];
+            csv<<'\n';
             saveFrame(opt.survey/(shot.name+".ppm"),frame.width,frame.height);
             if(glGetError()!=GL_NO_ERROR)throw std::runtime_error("Lake survey failed "+shot.name);
             glfwSwapBuffers(window);

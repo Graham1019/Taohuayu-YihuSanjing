@@ -3,7 +3,7 @@ in vec2 st;
 out vec4 color;
 uniform sampler2D hdr,zBuffer,veil;
 uniform float exposure,nearD,farD,focus,aperture;
-uniform bool economical,hasAir;
+uniform bool economical,hasAir,lakeBloom;
 uniform sampler2D shafts;
 uniform float tangentY;
 uniform vec4 season;
@@ -180,7 +180,9 @@ void main(){
         }
         c*=1.-min(.46,occlusion*.134);
     }
-    if(!economical){
+    if(!economical&&lakeBloom){
+        c+=texture(veil,st).rgb*.283;
+    }else if(!economical){
         vec3 halo=texture(veil,st).rgb*3.;
         for(int j=0;j<8;++j){
             float a=float(j)*2.3999632;

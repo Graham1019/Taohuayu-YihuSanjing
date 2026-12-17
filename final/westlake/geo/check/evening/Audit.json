@@ -15,10 +15,10 @@
   "model_sha256": {
     "paths.tsv": "63273a44dccf254883c1404abd4f87874e54ec05dbc784b8b428e22fc2ff9e21",
     "roots.tsv": "d8c687f8a7b1e07d6b114ccc409b17f2b52fe40f9555568edda85a5fbaa6ac40",
-    "views.tsv": "70f9b4a179d1cacdb7541523382b3300c9c508b85a62a9fefe076dad5c3ed3f6",
+    "views.tsv": "9180a9f0f00ea6ff2e21115a695d1b68180c477bc3d5b7c0d36e8b9a6564e979",
     "walls.tsv": "a97d50be5e38c02c384a9be01a6fe92eb396624ee78bb4c77f7891ec17b22463",
     "decks.tsv": "3217bd5eab4c31818bbad32c71799f25cef33b905e62e72c364906c6db18b6e0",
-    "lights.tsv": "382fbf732871f63588b88e2d98a785a7d0a1a49d7680d862fc31dcd9e4d49e1f"
+    "lights.tsv": "efa61cf4ac8bf2d4f70f68b21a1c640bf0c6ac6f9be46f51fcda0d0671a7a956"
   },
   "probe_sha256": {
     "Survey.cpp": "4ab39d179c3b674cca50b7302a719be02b87f798f28ee330341f6a08e24e775b",
@@ -28,7 +28,7 @@
   },
   "result_sha256": {
     "ShoreLamps.inl": "f0cbd34de39e150f1d1d3489fc3312a8d38d0caeaeeeef729ed2bea572eed84b",
-    "ShoreLamps.csv": "121aaac8e145ec7b27ce01cb3cde0b8e4a5014e7d1d27d6ac20dbca443bf9ea9"
+    "ShoreLamps.csv": "a1454afaa077cc16f392f44cc6ac828cc150c38aeff03fdbb05dea7819c12ef5"
   },
   "baseline_match": true,
   "candidate_count": 6456,

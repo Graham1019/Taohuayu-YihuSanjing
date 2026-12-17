@@ -1,6 +1,27 @@
 #version 330 core
 #include "atmosphere.glsl"
+uniform sampler2D lunarMap;
 in vec3 ray;
+// Orthographic intersection with a distant unit sphere. Its tangent frame
+// belongs to the world, so the inverted lake eye sees the same near side.
+// Map longitude 0 at u=0.5, north at v=0. The angular radius is enlarged
+// for the landscape camera. This is an artistic full moon, not a calendar.
+vec3 lunarRadiance(vec3 d,float radius,float footprint){
+    vec3 east=normalize(cross(sun,vec3(0.,1.,0.)));
+    vec3 north=cross(east,sun);
+    vec2 p=vec2(dot(d,east),dot(d,north))/radius;
+    float roll=-.23;
+    p=mat2(cos(roll),sin(roll),-sin(roll),cos(roll))*p;
+    float z=sqrt(max(.0001,1.-dot(p,p)));
+    vec3 n=normalize(vec3(p,z));
+    vec2 uv=vec2(.5+.15915494*atan(n.x,n.z),.5-.31830989*asin(clamp(n.y,-1.,1.)));
+    float level=log2(max(1.,.846*footprint*325.95/(radius*max(.218,n.z))));
+    float albedo=textureLod(lunarMap,uv,level).r;
+    float sunlit=clamp(dot(n,normalize(vec3(-.236,.175,.955))),0.,1.);
+    float phase=.073+.927*smoothstep(.0,.316,sunlit);
+    float glow=(.212+3.39*pow(albedo,3.76))*phase*(.735+.265*sunlit);
+    return glow*vec3(1.114,1.071,.944);
+}
 layout(location=0) out vec4 scene;
 layout(location=1) out vec2 identity;
 float stars(vec2 p,float threshold,float scale){
@@ -16,10 +37,10 @@ void main(){
     identity=vec2(0.);
     vec3 d=normalize(ray);
     float high=max(d.y,0.);
-    float cosine=sat(dot(d,sun));
+    float cosine=scatterCosine(d);
     float r=length(d-sun);
     vec3 result=baseSky(d);
-    float nightCloud=night*smoothstep(.025,.22,high)*(1.-smoothstep(.12,.89,obscured));
+    float nightCloud=smoothstep(.63,1.,night)*smoothstep(.025,.22,high)*(1.-smoothstep(.12,.89,obscured));
     if(nightCloud>.001){
         // Stereographic coordinates avoid an azimuth seam at true north.
         vec2 sphere=d.xz/(1.+high);
@@ -27,19 +48,18 @@ void main(){
         float gas=ink(sphere*.71);
         vec3 milk=vec3(.039,.043,.061)*max(0.,gas-.31)*band;
         float lights=stars(sphere*107.,.962,238.)+.22*stars(sphere*181.+18.,.914,140.);
-        result+=nightCloud*sat(r*1.9)*(milk+lights*vec3(.96,1.05,1.29));
+        result+=nightCloud*sat(length(d-moonAxis)*1.9)*(milk+lights*vec3(.96,1.05,1.29));
     }
     float radius=mix(.0126,.019,night);
     float edge=max(.00007,.83*fwidth(r));
     float disk=1.-smoothstep(radius-edge,radius+edge,r);
     float sunSet=hours.y+.72*hours.w;
     vec3 source=mix(mix(vec3(9.5,8.2,6.8),vec3(9.5,5.8,2.35),sunSet),vec3(1.89,1.82,1.58),night);
-    if(night>.001&&r<.024){
-        vec2 coords=(d.xy-sun.xy)*12.6;
-        source*=mix(1.,.37+1.33*ink(coords+vec2(0.,.67)),night);
-    }
+    vec3 body=source;
+    if(night>.001&&disk>.0)body=mix(source,lunarRadiance(d,radius,edge),night);
     float profile=.079*exp(-r*6.)+.257*exp(-r*21.)+.74*exp(-r*71.);
-    result+=source*(disk+.44*profile)*(1.-.998*obscured);
+    vec3 corona=.44*source*profile*(1.-.963*disk*night);
+    result+=(body*disk+corona)*(1.-.998*obscured)*sourceVisibility();
     // Two optical layers. Project onto drifting horizontal strata, warp
     // the footprints with large eddies, erode the caps with finer ones and
     // integrate a short path along the light direction to model silver lining.
@@ -57,8 +77,9 @@ void main(){
     float threshold=.585+.036*night-.078*sunSet-.191*obscured;
     float edgeCloud=n-threshold;
     float cap=smoothstep(-.043,.048,edgeCloud);
-    float shadow=ink(q+.016*sun.xz+vec2(.32,.917))*.7+
-        ink(q*3.13+vec2(.054,.146)+sun.xz*.054-flow*.41)*.3;
+    vec2 scatterDirection=mix(dayAxis.xz,moonAxis.xz,night);
+    float shadow=ink(q+.016*scatterDirection+vec2(.32,.917))*.7+
+        ink(q*3.13+vec2(.054,.146)+scatterDirection*.054-flow*.41)*.3;
     float rim=sat(.518+3.6*(n-shadow)-1.46*edgeCloud);
     float cirrus=ink(plane*vec2(.033,.147)-flow*.31);
     float highVeil=smoothstep(.42,.736,cirrus+fragments*.13-.07);
@@ -81,8 +102,9 @@ void main(){
     float tufts=smoothstep(.471,.674,.38*cells+.49*fragments+.13*granular);
     vapor+=mistDay*(.124+tufts*.417)*vec3(.898,.949,.98)*smoothstep(.041,.246,high);
     density*=1.-mistDay*(.65-.47*tufts);
+    density*=1.-.65*afterglow();
     density*=smoothstep(.003,.102,high);
-    result=mix(result,vapor,density*(1.-.736*exp(-r*13.)*(1.-obscured)));
+    result=mix(result,vapor,density*(1.-.736*exp(-r*13.)*sourceVisibility()*(1.-obscured)));
     result=mix(horizonColor(d),result,smoothstep(-.011,.047,d.y));
     if(study)result=mix(vec3(.66),vec3(.33),high);
     scene=vec4(result,1);

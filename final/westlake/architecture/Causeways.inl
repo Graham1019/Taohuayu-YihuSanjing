@@ -20,7 +20,7 @@ void ironLight(Site& h,Frame p,float floor,float ht,bool round=false){
     auto c=at(p.p,floor+3.83f*s);
     if(floor<5.5f)h.world.pathLights.emplace_back(c,3.83f*s);
     if(round){
-        lathe(h.m,p.p,c.y,s,10,lamp,{{-.19f,.09f},{-.09f,.19f},{.04f,.208f},{.17f,.129f},{.21f,.013f}});
+        lathe(h.m,p.p,c.y,s,10,Paint(0xffe3b6,Lantern,211),{{-.19f,.09f},{-.09f,.19f},{.04f,.208f},{.17f,.129f},{.21f,.013f}});
         drum(h.m,p.p,c.y-.23f*s,c.y-.14f*s,.071f*s,.16f*s,8,iron);
     }else{
         lathe(h.m,p.p,c.y,s,6,cap,{{-.46f,.046f},{-.34f,.1f},{-.29f,.2f},{-.255f,.168f}},0,pi/6,false);

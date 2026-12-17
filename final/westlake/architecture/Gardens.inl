@@ -138,7 +138,7 @@ void autumnMoon(Model& model){
         quay(h,f.move(k*9,-7),4.64f,4.53f,y,true);
         walkway(h,{f(k*10.13f,-5.06f),f(k*10.13f,-2.82f),f(k*9.37f,-2.82f),
             f(k*9.37f,3.18f),f(k*9.065f,3.18f),f(k*9.065f,5.63f)},1.55f,y,Rail::Wood);
-        stoneRail(h,Frame(f(k*11.5f,11.08f),k*f.v),y,11.04f,.853f,true,true,marble,true);
+        stoneRail(h,Frame(f(k*11.5f,11.08f),k*f.v),y,11.04f,.853f,true,true,Paint(0xc2bdac,Stone,212),true);
         stoneRail(h,f.face(k*10.96f,5.712f,-1),y,1.06f,.826f);
         gardenWall(h,f.move(k*9.16f,-12.68f),1,13.39f,2.85f);
         bench(h,f.face(5.15f*k,6.04f),y,2.53f);
@@ -151,16 +151,32 @@ void autumnMoon(Model& model){
                 box(h.m,planting.move(.62f*side,0),y+.093f,.126f,.183f,1.37f,ash);
             }
             box(h.d,planting,y+.021f,1.13f,.041f,1.13f,Paint(0x554735,Earth));
+            // Two recessed uplights on opposing sides of the bed. Paired
+            // with the same coordinates on Terrace trees in westShape.
+            for(float side:{-1.f,1.f}){
+                vec2 centre=planting(.434f*side,.325f);
+                drum(h.m,centre,y+.022f,y+.061f,.074f,.069f,10,patina,2);
+                drum(h.m,centre,y+.061f,y+.067f,.056f,.052f,10,lamp,2);
+                for(int bar=-1;bar<=1;++bar)
+                    box(h.d,Frame(centre,f.u).move(0,bar*.026f),y+.069f,.109f,.005f,.005f,bronze);
+            }
         }
     }
-    stoneRail(h,f.move(0,16.52f),y,23.09f,.854f,true,true,marble,true);
+    stoneRail(h,f.move(0,16.52f),y,23.09f,.854f,true,true,Paint(0xc2bdac,Stone,212),true);
+    // The marble facing the garden is shielded by the parapet. Only
+    // lake-facing stone receives the strong upward wash of the channel.
+    for(auto mesh:{&h.s,&h.m,&h.d,&h.f})
+        for(auto& a:mesh->vertices)if(a.kind==Stone&&a.part==212.f){
+            vec2 toFace=xz(a.p)-f(0,11.075f);
+            if(dot(xz(a.n),toFace)<=1.f)a.part=-1;
+        }
     // Underside light strips are fixed to the outward coping, as in O03.
     // Segment the sources so radiance follows the full length of the pier.
     auto toeLight=[&](Frame rail,int bays,float length){
         float gap=length/bays;
         for(int i=0;i<bays;++i){
             auto led=rail.move((i+.5f)*gap-length*.5f,0);
-            box(h.m,led,y+.017f,gap-.07f,.062f,.046f,Paint(0xd9aa66,Lantern));
+            box(h.m,led,y+.017f,gap-.07f,.062f,.046f,Paint(0xffd27b,Lantern,211));
             box(h.m,led,y+.072f,gap,.049f,.061f,bronze);
             box(h.d,led.move(0,-.057f),y+.051f,gap,.051f,.102f,bronze);
         }
@@ -175,8 +191,8 @@ void autumnMoon(Model& model){
     // Upper viewing floor. A full three-bay lower passage opens from the shore onto the lake.
     auto hall=f.move(0,.5f);
     openHall(h,hall,y,14.72f,9.55f,4.16f,3,2,beams,1.163f,true);
-    interior(h,hall,y,12.51f,7.19f,4,3,2,teak,glass,true,true);
-    const auto finish=RoofFinish{tile,ridge,beams,.814f,1.095f,true};
+    interior(h,hall,y,12.51f,7.19f,4,3,2,teak,Paint(0x8a8074,Window,2.21f),true,true);
+    const auto finish=RoofFinish{tile,ridge,beams,.814f,1.095f,true,true,true};
     xieshan(h,hall,y+4.137f,17.6f,12.223f,1.13f,finish,.437f,beams);
     ledge(h,hall,y+4.72f,13.83f,8.479f,beams,.342f,false);
     box(h.s,hall,y+5,13.623f,1.55f,8.88f,beams,15);
@@ -184,7 +200,7 @@ void autumnMoon(Model& model){
     box(h.d,hall,y+5.21f,13.894f,.048f,9.167f,brass);
     openHall(h,hall,y+5.08f,13.343f,8.58f,2.64f,3,2,cedar,1);
     interior(h,hall,y+5.272f,13.015f,8.063f,2.411f,3,2,teak,paper,false,true);
-    xieshan(h,hall,y+7.611f,15.81f,10.92f,2.78f,finish,.475f,ivory);
+    xieshan(h,hall,y+7.611f,15.81f,10.92f,2.78f,finish,.475f,Paint(0xf6eddc,Wall,211));
     for(float k:{-1.f,1.f}){
         for(int i=-1;i<=1;i++)for(float j:{-1.f,1.f}){
             auto p=hall(4.91f*i+j*1.931f,k*4.802f);

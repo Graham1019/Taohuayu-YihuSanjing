@@ -153,5 +153,21 @@ void main(){
     gl_Position=vp*vec4(p-origin,1.);
     gl_ClipDistance[0]=p.y-.002;
     spill=instanced?0.:lamp;
+#ifdef GARDEN
+    if(instanced&&info.z== -2.){
+        // Two small grilles in the planting bed. Follow wind-displaced
+        // vertices in both the main and reflected views.
+        for(int side=-1;side<=1;side+=2){
+            float u=.434*float(side);
+            vec3 spot=base.xyz+vec3(.707107*(.325+u),.078,.707107*(.325-u));
+            vec3 light=spot-p;
+            float radius=dot(light,light);
+            vec3 l=light*inversesqrt(.00001+radius);
+            float beam=smoothstep(.38,.903,-l.y);
+            float sight=.052+.948*max(0.,dot(n,l));
+            spill+=beam*sight*26.7/(2.8+radius);
+        }
+    }
+#endif
     world=p;normalW=n;pigment=col;tex=coord;id=skin;objectInfo=info;
 }

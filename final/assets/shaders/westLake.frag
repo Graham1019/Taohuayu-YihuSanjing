@@ -147,7 +147,7 @@ void main(){
     breakup*=1.-.76*mirrorMist;
     reflected*=mix(vec3(.694,.827,.90),vec3(.407,.762,.81),day);
     reflected*=mix(vec3(1.),vec3(1.072,1.046,1.134),mirrorMist);
-    float sunsetHue=smoothstep(.623,.995,sat(dot(-v,sun)));
+    float sunsetHue=smoothstep(.623,.995,sat(dot(-v,dayAxis)));
     vec3 twilight=mix(vec3(.77,.92,1.087),vec3(1.096,.964,.883),sunsetHue);
     reflected*=mix(vec3(1.),twilight,dusk);
     reflected=mix(reflected,mix(horizonColor(-v)*vec3(.42,.69,.702),vec3(.028,.148,.139),.643*day),breakup);
@@ -174,7 +174,7 @@ void main(){
     float glint=pow(sat(dot(r,sun)),mix(1233.,427.,sat(.15*windSpeed)));
     vec3 shine=mix(vec3(1.03,.92,.682),vec3(1.08,.417,.095),hours.y+.43*hours.w);
     shine=mix(shine,vec3(.67,.86,1.),night);
-    result+=shade*shine*glint*(2.26-1.32*night)*(1.-.985*obscured)*(.28+.72*fresnel);
+    result+=sourceVisibility()*shade*shine*glint*(2.26-1.32*night)*(1.-.985*obscured)*(.28+.72*fresnel);
     result+=vec3(.33,.53,.54)*foam*diffuseSky;
     if(study)result=mix(vec3(.187,.26,.28),reflected,.4);
     if(chart){
