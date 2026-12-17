@@ -1,0 +1,23 @@
+# Same viewer input as the movie. On software GL, wait for a valid
+# presented frame before each probe. No fixed FPS or forced scene changes.
+0.00 await 0 0
+0.03 move .375 .50
+0.36 mark 1 0
+0.37 await 0 0
+0.47 button 0 1
+0.47 button 0 0
+0.47 button 0 1
+0.47 button 0 0
+0.50 key 292 1
+0.51 key 292 0
+0.52 await 1 0
+0.65 move .281 .522
+0.98 mark 2 0
+0.99 await 1 0
+1.04 button 0 1
+1.04 button 0 0
+1.05 await 2 0
+1.16 move .375 .50
+1.50 mark 3 0
+1.55 await 2 0
+1.60 key 256 1
