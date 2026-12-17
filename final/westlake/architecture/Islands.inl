@@ -79,9 +79,11 @@ void moonStone(Model& model,Frame a){
     lathe(h.d,p,0,1,12,bronze,{{.491f,.095f},{.546f,.043f},{.576f,.108f},{.604f,.119f}});
     drum(h.d,p,.603f,.793f,.043f,.039f,9,Paint(0xc39564,Wall),2);
     drum(h.d,p,.793f,.823f,.005f,.004f,6,ink);
-    lathe(h.m,p,0,1,8,Paint(0xffd399,Lantern),{{.806f,.006f},{.821f,.02f},
-         {.842f,.016f}},1);
-    tube(h.m,at(p,.842f),at(p+a.u*.013f,.904f),.016f,.002f,8,Paint(0xf18414,Lantern),2);
+    lathe(h.m,p,0,1,12,Paint(0xffd399,Lantern),{{.806f,.004f},{.812f,.012f},
+         {.821f,.017f},{.831f,.0178f},{.842f,.015f}},1);
+    auto tip=at(p+a.u*.011f,.899f),curve=at(p+a.u*.008f,.871f);
+    tube(h.m,at(p,.842f),curve,.015f,.0057f,12,Paint(0xffad3c,Lantern));
+    tube(h.m,curve,tip,.0057f,.0011f,12,Paint(0xfa861f,Lantern),2);
     lathe(h.s,p,0,1,16,cap,{{1.179f,.291f},{1.204f,.318f},{1.241f,.411f},{1.278f,.406f},
         {1.316f,.366f},{1.341f,.266f},{1.368f,.222f}},3);
     // A second, slotted lantern stage stands below the inverted lotus and gourd.

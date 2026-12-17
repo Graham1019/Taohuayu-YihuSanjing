@@ -33,6 +33,8 @@ void main(){
         p.y+=.016*tail*cos(phase);
         n.x+=.31*tail*cos(phase)*normal.z;
         if(skin.y==1.)p.y+=.018*sin(phase*1.43)*abs(p.z)*6.;
+    }else if(k==22){
+        col*=info.rgb;
     }else if(k==18){
         float wing=max(0.,abs(p.z)-.029);
         float phase=seconds*36.*info.y+info.x;
@@ -40,6 +42,20 @@ void main(){
         p.y+=wing*sin(beat);
         p.z=sign(p.z)*(min(abs(p.z),.029)+wing*cos(beat));
     }else if(k==19){
+        if(skin.y==4.){
+            float a=sin(seconds*1.124+.864)*.098;
+            mat2 turn=mat2(cos(a),sin(a),-sin(a),cos(a));
+            vec2 hip=vec2(-2.343,.746);
+            p.xy=hip+turn*(p.xy-hip);n.xy=turn*n.xy;
+        }
+        if(skin.y==5.){
+            vec3 anchor=vec3(-2.689,.576,.597);
+            float a=sin(seconds*1.124+.864)*(-.193);
+            mat2 pivot=mat2(cos(a),sin(a),-sin(a),cos(a));
+            p.xz=anchor.xz+pivot*(p.xz-anchor.xz);
+            p.y+=.083*(p.z-anchor.z)*cos(seconds*1.124+.864);
+            n.xz=pivot*n.xz;
+        }
         if(skin.y==2.){
             vec3 o=vec3(-1.89,.648,.665);
             float a=.36*sin(info.y);

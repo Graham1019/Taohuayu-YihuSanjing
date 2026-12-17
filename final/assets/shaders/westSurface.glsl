@@ -119,7 +119,7 @@ void main(){
     float distanceToEye=max(.001,length(v));
     v/=distanceToEye;
     bool spray=k>=33&&k<=42;
-    bool thin=k>=33&&k!=44&&k!=46&&k!=50&&k!=53;
+    bool thin=k==22||(k>=33&&k!=44&&k!=46&&k!=50&&k!=53);
     float back=dot(v,n);
     if(back<0.&&!spray)n=-n;
     vec3 nearTea=world-teaCentre;
@@ -141,6 +141,8 @@ void main(){
         float mark=lettering(name);
         c=mix(c,china(name),mark);
         if(name>16&&name!=24&&name!=26&&name<=28){radiance=mark*.091;gloss=.26*mark;}
+    }else if(k==22){
+        gloss=.075;c*=.82+.18*smoothstep(0.,.13,world.y);
     }else if(k==17){
         c=carp(c,tex,objectInfo.z);gloss=.247;
     }else if(k==19&&id.y==1.){
@@ -249,6 +251,7 @@ void main(){
             float pattern=ink(q*.233);
             float cap=top*top*(k==32?.81:1.);
             if(spray)cap*=.62;
+            if(k==22&&objectInfo.w>0.)cap=0.;
             if(k==7)cap=sqrt(top);
             if(k==3)cap*=.52+.421*smoothstep(.35,.67,ink(q*.052));
             // Spring-facing stone loses snow first. Lower treads are wet and patchy.

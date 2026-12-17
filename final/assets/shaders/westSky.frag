@@ -19,7 +19,7 @@ void main(){
     float cosine=sat(dot(d,sun));
     float r=length(d-sun);
     vec3 result=baseSky(d);
-    float nightCloud=night*smoothstep(.025,.22,high);
+    float nightCloud=night*smoothstep(.025,.22,high)*(1.-smoothstep(.12,.89,obscured));
     if(nightCloud>.001){
         // Stereographic coordinates avoid an azimuth seam at true north.
         vec2 sphere=d.xz/(1.+high);
@@ -68,10 +68,14 @@ void main(){
     vec3 ember=mix(vec3(.099,.062,.121),vec3(1.248,.208,.078),pow(rim,1.44)*toward);
     ember+=vec3(1.33,.485,.093)*pow(cosine,7.)*(.146+.908*rim);
     ember*=.86+.51*smoothstep(.057,.161,high);
-    vapor=mix(vapor,ember,sunSet);
+    float warm=smoothstep(.35,.979,cosine);
+    vec3 greyDusk=mix(vec3(.143,.194,.247),vec3(.823,.582,.442),rim);
+    vapor=mix(vapor,mix(greyDusk,ember,.108+.892*warm),sunSet);
     vapor=mix(vapor,vec3(.016,.033,.065)+vec3(.108,.134,.154)*rim*pow(cosine,7.),night);
     vapor=mix(vapor,horizon*(.369+.67*rim),obscured*.938);
-    density*=smoothstep(-.006,.054,high);
+    float greySky=climate.y*(1.-.916*night);
+    vapor+=vec3(.242,.264,.277)*greySky*(1.-smoothstep(.068,.42,high));
+    density*=smoothstep(.003,.102,high);
     result=mix(result,vapor,density*(1.-.736*exp(-r*13.)*(1.-obscured)));
     result=mix(horizonColor(d),result,smoothstep(-.011,.047,d.y));
     if(study)result=mix(vec3(.66),vec3(.33),high);

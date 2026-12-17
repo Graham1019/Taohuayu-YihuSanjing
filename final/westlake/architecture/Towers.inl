@@ -304,6 +304,21 @@ void platform(Model& model,Frame f){
             stoneRail(h,a.move(-access*2.224f,-.193f),top,span-4.54f,.996f,false);
             stairs(h,side(-access*10.649f,29.785f),side(access*7.04f,29.785f),
                 baseHeight(side(-access*10.649f,29.785f))+.091f,top,3.195f,granite);
+            // The stair landing is open only to the terrace and down the flight.
+            stoneRail(h,side.move(access*9.211f,31.393f),top,4.51f,.974f,false);
+            stoneRail(h,side.move(access*11.357f,29.53f).rotate(pi*.5f),top,3.91f,.974f,false);
+            auto p0=side(-access*10.649f,29.785f),p1=side(access*7.04f,29.785f);
+            float bottom=baseHeight(p0)+.091f;
+            for(float k:{-1.f,1.f}){
+                auto lateral=side.v*k*1.577f;
+                auto begin=at(p0+lateral,bottom),end=at(p1+lateral,top);
+                plank(h.m,begin+.915f*up,end+.915f*up,.19f,.147f,stone);
+                for(int j=0;j<=16;j++){
+                    auto v=glm::mix(begin,end,j/16.f);
+                    box(h.m,Frame(xz(v),side.u),v.y+.479f,.181f,1.041f,.183f,granite);
+                }
+                h.wall(xz(begin),xz(end),.112f,bottom,top+1);
+            }
             for(int j=0;j<6;j++){
                 float t=j/6.f;
                 auto v=side.move(access*(-10.549f+t*17.605f),29.81f);
@@ -390,7 +405,9 @@ void pagodaLevel(Model& model,Frame a,int i){
     if(!last){
         float g2=galleries[i+1];
         octagon(h.s,a,eave+.403f,eave+.756f,r+.285f,r+.178f,copperShade);
-        octagon(h.s,a,eave+.759f,top-.998f,r+.196f,r+.141f,ivory.shade(.644f));
+        float reveal=base?eave+3.956f:eave+1.386f;
+        octagon(h.s,a,eave+.749f,reveal,r+.196f,r+.164f,copperShade);
+        octagon(h.s,a,reveal,top-.998f,r+.164f,r+.141f,ivory.shade(.644f));
         octagon(h.s,a,top-1.267f,top-.61f,g2-.901f,g2+.173f,copper);
         octagon(h.s,a,top-.941f,top-.866f,g2-.137f,g2-.096f,Paint(0xb28a54,Lantern));
     }
@@ -398,7 +415,8 @@ void pagodaLevel(Model& model,Frame a,int i){
     // The gallery ceiling runs from the enclosure to the outer purlin. Without
     // this underside a view from the terrace looks through into the attic.
     octagon(h.m,a,soffit+.044f,soffit+.119f,g+.539f,g+.749f,copperShade,1);
-    octagon(h.m,a,soffit-.021f,soffit+.108f,g+.473f,g+.476f,copper);
+    octagon(h.m,a,soffit-.021f,eave+.231f,g+.473f,g+.476f,copper);
+    octagon(h.m,a,eave+.169f,eave+.206f,g+.488f,g+.487f,brass);
     auto finish=RoofFinish{blueTile,blueRidge,copper,(base?.926f:.697f),base?1.684f:1.487f,true,true};
     radialRoof(h,a,8,eave,roof,last?1.927f:r-.023f,last?top-eave:base?4.157f:1.568f,finish);
     if(last)octagon(h.s,a,eave+.155f,eave+.359f,r+.584f,r+.323f,copperShade,2);

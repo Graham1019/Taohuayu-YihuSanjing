@@ -1,4 +1,5 @@
 #include "Experiment.hpp"
+#include "West.hpp"
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include <algorithm>
@@ -91,7 +92,7 @@ Options::Options(int argc,char** argv){
     if(!survey.empty()&&lake.empty())lake="tea";
     if(!lake.empty()&&(trees||smoke||tour||!snapshots.empty()||(scenario!="live"&&scenario!="static")))
         throw std::invalid_argument("Use --lake in a live or static art visit");
-    if(hour< -1||hour>3||weather< -1||weather>3||season<0||season>3||captureAt<0||!std::isfinite(captureAt)||width<320||height<180||width>8192||height>8192||trees>maxCount||
+    if(hour< -1||hour>3||weather< -1||weather>3||season<0||season>3||captureAt<0||!std::isfinite(captureAt)||width<(restore.empty()?320:1)||height<(restore.empty()?180:1)||width>8192||height>8192||trees>maxCount||
        (msaa!=0&&msaa!=2&&msaa!=4)||view<0||view>27||light<0||light>3||seconds<0||!std::isfinite(seconds))
         throw std::invalid_argument("Unsupported window, sample, view, light, duration or tree count");
     if(scenario!="live"&&scenario!="static"&&scenario!="wind"&&scenario!="walk"&&scenario!="bloom"&&
@@ -140,7 +141,7 @@ struct Meter::Impl {
     int bits=0;
     double lastRam=-2,ram=-1;
     bool active=false;
-    Impl(const Options& o,const Renderer& r,const Garden& g,double boot,int samples):opt(o){
+    Impl(const Options& o,const Renderer& r,const Garden& g,double boot,int samples,const Frame& start,int season):opt(o){
         frames.reserve(32768);
         glGetQueryiv(GL_TIME_ELAPSED,GL_QUERY_COUNTER_BITS,&bits);
         if(bits>0)glGenQueries(capacity*passes,slots);
@@ -148,12 +149,16 @@ struct Meter::Impl {
             prepare(opt.log);
             auto info=opt.log;info+=".txt";
             std::ofstream meta(info);
-            meta<<"renderer="<<glGetString(GL_RENDERER)<<"\nvendor="<<glGetString(GL_VENDOR)
+            auto lake=start.west;
+            meta<<"revision="<<WESTLAKE_SOURCE_ID<<"\nrenderer="<<glGetString(GL_RENDERER)<<"\nvendor="<<glGetString(GL_VENDOR)
                 <<"\napi="<<glGetString(GL_VERSION)<<"\nglsl="<<glGetString(GL_SHADING_LANGUAGE_VERSION)
-                <<"\nseed="<<forestSeed<<"\nquality="<<(opt.eco?"eco":"full")<<"\nshadow="<<r.shadowSize()
+                <<"\nseed="<<(lake?wl::seed:forestSeed)<<"\nquality="<<(opt.eco?"eco":"full")<<"\nshadow="<<r.shadowSize()
                 <<"\nsamples="<<samples<<"\nvsync_requested="<<int(o.vsync)<<"\ncase="<<o.scenario
-                <<"\ntrees="<<g.layout.trees.size()<<"\nscene="<<(g.island?"island":"range")
-                <<"\nlaunch_view="<<o.view<<"\nlaunch_season="<<o.season
+                <<"\ntrees="<<g.layout.trees.size()<<"\nscene="<<(lake?"westlake":g.island?"island":"range")
+                <<"\nlaunch_view="<<(lake?lake->current:std::to_string(o.view))<<"\nlaunch_season="<<season
+                <<"\nlaunch_weather="<<(lake?lake->weather.sky:-1)<<"\nlaunch_hour="<<(lake?lake->weather.hour:-1)
+                <<"\nframebuffer="<<start.width<<"x"<<start.height<<"\nhidden="<<int(o.hidden)
+                <<"\nprofile_restored="<<int(!o.restore.empty())
                 <<"\ngpu_queries="<<(o.passes?"sections":"whole_frame")<<"\nrecording="<<!o.record.empty()<<"\nwave_capture="<<!o.wave.empty()<<"\ntour="<<o.tour
                 <<"\ntree_request="<<o.trees<<"\nflowers="<<g.layout.flowers.size()<<"\nleaves="<<g.layout.leaves.size()
                 <<"\nboot_ms="<<boot*1000<<"\nquery_bits="<<bits<<"\ncache="<<int(opt.cache)<<"\n";
@@ -182,8 +187,8 @@ struct Meter::Impl {
     }
     ~Impl(){if(bits>0)glDeleteQueries(capacity*passes,slots);}
 };
-Meter::Meter(const Options& o,const Renderer&r,const Garden&g,double b,int samples):
-    impl(std::make_unique<Impl>(o,r,g,b,samples)){}
+Meter::Meter(const Options& o,const Renderer&r,const Garden&g,double b,int samples,const Frame& f,int season):
+    impl(std::make_unique<Impl>(o,r,g,b,samples,f,season)){}
 Meter::~Meter()=default;
 const unsigned* Meter::begin(){
     auto& a=*impl;
@@ -210,7 +215,7 @@ void Meter::add(const Metric& m){
 void Meter::save(){
     auto& a=*impl;
     if(a.opt.log.empty())return;
-    a.poll();
+    glFinish();a.poll(); // Drain only after the wall-time sample has ended.
     std::ofstream out(a.opt.log);
     out<<"index,start_s,frame_ms,cpu_submit_ms,swap_ms,gpu_ms,rss_mib,width,height,trees,visible,tree0,tree1,tree2,flower0,flower1,flower2,leaf0,leaf1,leaf2,draws,shadow_draws,triangles,shadow_triangles,instance_bytes,sim_s,bloom_s,wind_x,wind_z,flying,grounded,released,recycled,blocked,eye_x,eye_y,eye_z";
     out<<",floating,ripples,splashes,beached,flakes,falling_leaves,floor_leaves,sound_active,sound_events,camera_mode,spring,summer,autumn,winter,thread_cpu_ms";
@@ -220,7 +225,9 @@ void Meter::save(){
             out<<','<<pass<<'_'<<field;
     for(auto domain:{"submit","gpu"})for(auto pass:{"shadow","mirror","main","water","post"})out<<','<<domain<<'_'<<pass<<"_ms";
     out<<",dir_x,dir_y,dir_z,fov,focus,aperture,paused,transmission,pigment,inspection_light,msaa,shadow_size";
-    out<<",world,epoch,passage,passage_time,mesh_vaos,crown_blocks,pointer_x,pointer_y,season_progress,queued_bloom\n";
+    out<<",world,epoch,passage,passage_time,mesh_vaos,crown_blocks,pointer_x,pointer_y,season_progress,queued_bloom";
+    out<<",seed,bookmark,site,weather,hour,aboard,sheltered,wetness,snowpack,breeze_m_s,wind_travel_m,boat_m,vessel_m_s,extinction,bell_s";
+    out<<",cover_clear,cover_rain,cover_fog,cover_snow,light_noon,light_dusk,light_night,light_dawn,drift_air,drift_water,lake_rings\n";
     out<<std::fixed<<std::setprecision(5);
     std::size_t i=0;
     for(auto& s:a.frames){
@@ -248,7 +255,12 @@ void Meter::save(){
         out<<','<<m.direction.x<<','<<m.direction.y<<','<<m.direction.z<<','<<m.fov<<','<<m.focus<<','<<m.aperture
            <<','<<m.paused<<','<<m.transmission<<','<<m.pigment<<','<<m.lighting<<','<<r.samples<<','<<r.shadowSize
            <<','<<int(m.place)<<','<<m.epoch<<','<<m.passage<<','<<m.passageTime<<','<<m.meshArrays<<','<<m.blocks
-           <<','<<m.mouseX<<','<<m.mouseY<<','<<m.seasonProgress<<','<<m.pendingBloom<<'\n';
+           <<','<<m.mouseX<<','<<m.mouseY<<','<<m.seasonProgress<<','<<m.pendingBloom
+           <<','<<m.siteSeed<<','<<m.station<<','<<m.site<<','<<m.sky<<','<<m.hour<<','<<m.aboard<<','<<m.sheltered
+           <<','<<m.wet<<','<<m.snow<<','<<m.breeze<<','<<m.fetch<<','<<m.boatPosition<<','<<m.vesselSpeed<<','<<m.visibility<<','<<m.bell;
+        for(int j=0;j<4;++j)out<<','<<m.cover[j];
+        for(int j=0;j<4;++j)out<<','<<m.light[j];
+        out<<','<<m.leavesInAir<<','<<m.leavesOnLake<<','<<m.rings<<'\n';
     }
     if(!out)throw std::runtime_error("Failed writing measurements");
 }

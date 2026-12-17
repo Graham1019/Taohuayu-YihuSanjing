@@ -25,7 +25,7 @@ def axis(i):
     return unit(d*np.sign(-d[1]))
 def midpoint(i):return np.array(way(i).interpolate(.5,normalized=True).coords[0])
 # Length of the two Bai causeway crossings includes the sloped masonry wings.
-# Their clear apertures are separate parameters; see sources.md.
+# Their clear apertures are separate parameters; see atlas/sources.md.
 BRIDGES=[
  (30072147,'yingbo','映波桥',17,7,7.4),
  (30072144,'suolan','锁澜桥',16.9,6.4,6.2),
@@ -52,7 +52,7 @@ def geoanchors():
                     note=note,observed='2026-12-18',version='WL1')
     for n,(w,key,label,l,b,c) in enumerate(BRIDGES):
         add(key,label,'bridge','w'+str(w),'6-18' if n<6 else '8-22',
-            ('D04/P01/P09' if n<6 else ('D01/O04/P05' if n==7 else 'O04/_K1A1526')),
+            ('D04/P01/P09' if n<6 else ('D01/O04' if n==6 else ('D01/O04/P05' if n==7 else '_K1A1526'))),
             '道路桥段按里程取中点。桥洞净跨与整段长度分别处理')
     add('sudi','苏堤春晓御碑','marker','n4427429075','4-12','D04/P01','压堤桥南、西缘')
     add('quyuan','曲院风荷公园','region','w975710351','20-60','O02/D02','公园示意范围的面积重心')
@@ -60,7 +60,7 @@ def geoanchors():
         '文保西偏22米，以苏堤接北岸一段的北端推定，不使用东浦桥旁信息牌',np.array(way(975869980).coords[0])+[-22,0])
     add('brewery','曲院','area','n4408977189','10-30','D02')
     add('jiuqu','岳湖九曲桥','bridge','w51714396','8-20','O02/D02','折桥中点。与南侧玉带桥同名标注，按走向区分')
-    add('yudai','玉带桥','bridge','w590630494','6-16','O02/D02','堤间单跨')
+    add('yudai','玉带桥','bridge','w590630494','6-16','_K1A1595/_K1A1603','金沙堤上三跨梁柱式石桥，中跨设桥亭')
     add('pinghu','平湖秋月临水平台','platform','w1470146570','5-15','O03/D10')
     add('pinghu_marker','平湖秋月御碑亭','marker','n13686504507','7-15','D10/P10',
         '对应御碑地物，细部在东北曲桥头调整。原点记录于 survey.geojson.gz')
@@ -118,6 +118,6 @@ def write_anchors():
             f.write('    {"'+k+'", '+fmt(pos(k))+'},\n')
         f.write('};\n')
     with open(HERE/'anchors.csv','w',encoding='utf-8-sig',newline='') as f:
-        w=csv.DictWriter(f,fieldnames=list(next(iter(A.values())).keys()))
+        w=csv.DictWriter(f,lineterminator='\n',fieldnames=list(next(iter(A.values())).keys()))
         w.writeheader();w.writerows(A.values())
 if __name__=='__main__':write_anchors()

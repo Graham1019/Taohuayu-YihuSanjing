@@ -20,7 +20,7 @@ void cameras(Model& m){
     // O03. Southeast terrace, southern viewing gallery and eastern gable.
     auto ph=readingRoom();
     view(m,"pinghu",ph(46,2.18f,11.5f),ph(0,4.93f,6.4f),26.5f);
-    view(m,"pinghu-walk",ph(0,2.72f,9.4f),ph(0,1.98f,12),45);
+    view(m,"pinghu-walk",ph(0,2.72f,9.4f),ph(7,2.20f,9.4f),52);
     view(m,"pinghu-windows",ph(.35f,2.79f,1.65f),ph(0,2,11),63);
     auto dq=broken();
     view(m,"duanqiao",{99,2.52f,-1864.62f},{207,2.64f,-1794.47f},47);

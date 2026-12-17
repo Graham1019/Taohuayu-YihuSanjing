@@ -44,11 +44,18 @@ struct Cruise {
     vec2 position{},heading{};
     vec3 dock[2]{};
     float distance=0, speed=0, direction=1, yawOffset=0, paddle=0, elapsed=0;
+    // Course sign is separate from the direction a passenger is seated.
+    float facing=1, turn=0, previousDrive=0;
     bool aboard=false, automatic=false;
+    void toggle();
+    bool docked() const {return !automatic&&speed==0&&(distance<=.001f||distance>=metres.back()-.001f);}
     void build(Model& m);
     void sample();
     void pilot(Controls& c,float dt);
     void board(Controls& c,bool resume=false);
+};
+struct Crown {
+    unsigned group,index;
 };
 struct World {
     Model model;
@@ -61,9 +68,13 @@ struct World {
     vec4 boatWake{};
     vec2 shoal{}, disturbance{};
     std::unordered_map<std::string,View> views;
-    std::unordered_map<int,std::vector<unsigned>> solidGrid;
+    std::unordered_map<int,std::vector<unsigned>> solidGrid,deckGrid;
+    std::unordered_map<int,std::vector<Crown>> groves;
+    std::vector<std::vector<vec3>> shoots;
+    unsigned driftBase=0,aloft=0,down=0,afloat=0;
+    std::vector<vec4> contacts;
     unsigned boatGroup=0,fishGroup=0,birdGroup=0;
-    float scare=0, bellAge=60, tourTime=0;
+    float scare=0, bellAge=60, tourTime=0, poseTime=0;
     unsigned bellSerial=0,tapSerial=0;
     int site=2;
     bool panel=false,guided=false,grey=false;
@@ -78,6 +89,7 @@ struct World {
     bool water(vec2 p);
     bool ring(vec3 p);
     bool shelter(vec3 p)const;
+    float obstruction(vec3 source,vec3 listener)const;
     float surface(vec2 p,float maxHeight=10000)const;
     bool clear(vec2 p,float y)const;
     vec2 walk(vec2 start,vec2 delta,float& feet)const;
@@ -86,6 +98,8 @@ struct World {
     int district(vec2 xz)const;
     void stepFish(float dt,float t);
     void assemble();
+    void prepareDrift();
+    void flutter(vec3 eye,float time,vec4 season,vec3 gust);
 };
 std::unique_ptr<World> create(const std::filesystem::path& assets);
 mat4 lens(const CameraPose& camera,float aspect);

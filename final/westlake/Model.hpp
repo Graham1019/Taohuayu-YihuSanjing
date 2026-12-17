@@ -8,7 +8,7 @@ using grove::Vertex;
 using glm::vec2;
 using glm::vec3;
 using glm::vec4;
-enum Kind { Earth=0, Grass, Cliff, Paving, Stone, Timber, Lacquer, Tile, Wall, Bronze, Gold, Window, Lantern, Ceramic, Wood, Moss, Pot, Fish, Bird, Hull, Glass, Inscription, Foliage=32 };
+enum Kind { Earth=0, Grass, Cliff, Paving, Stone, Timber, Lacquer, Tile, Wall, Bronze, Gold, Window, Lantern, Ceramic, Wood, Moss, Pot, Fish, Bird, Hull, Glass, Inscription, Drifter, Tabby, Foliage=32 };
 // p,n,uv,color (sRGB albedo),kind,part. Two sided geometry; per vertex ambient occlusion can tint color.
 // Static batches are authored directly in world space. All LODs share a pivot and footprint.
 // distance is horizontal metres from eye to bounding sphere surface. 'far' can be 1e6.

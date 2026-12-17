@@ -286,26 +286,96 @@ void yudaiGarden(Model& model){
     Site h(model);
     Frame a(anchor("yudai"),{.955f,-.298f});
     // Three lintel openings under the covered central bay, not a single high round arch.
-    float y=2.88f;
-    ledge(h,a,y,36,5.96f,granite,.773f);
+    constexpr float y=4.475f,r=4.74f,base=1.205f,w=9.4f;
+    ledge(h,a,y,r*2,w,granite,.717f);
+    // Six double-eye panels sit over the flat head. Continue both bands on
+    // the incline at the same pitch as the stone treads, including the bores.
+    auto parapet=[&](vec3 p,vec3 q,int count){
+        h.wall(xz(p),xz(q),.109f,std::min(p.y,q.y),std::max(p.y,q.y)+.87f);
+        plank(h.s,p+.094f*up,q+.094f*up,.24f,.191f,ash);
+        plank(h.s,p+.613f*up,q+.613f*up,.212f,.184f,granite);
+        for(int i=0;i<=count;i++){
+            auto c=glm::mix(p,q,float(i)/count);
+            Frame v(xz(c),a.u);
+            box(h.m,v,c.y+.368f,.202f,.739f,.227f,granite);
+            box(h.d,v,c.y+.732f,.237f,.068f,.259f,granite);
+            if(i<count){
+                if(count==6)lion(h,v,c.y+.764f,.568f,ash);
+                else lathe(h.d,v.p,c.y+.749f,1,7,ash,
+                    {{0,.089f},{.067f,.062f},{.121f,.091f},{.161f,.087f},{.229f,.037f}});
+            }
+            if(i==count)continue;
+            auto d=glm::mix(p,q,float(i+1)/count);
+            for(float t:{.135f,.5f,.865f}){
+                vec3 mid=glm::mix(c,d,t);
+                plank(h.m,mid-(d-c)*.116f+up*.344f,mid+(d-c)*.116f+up*.344f,.162f,.376f,granite);
+            }
+        }
+    };
     for(float k:{-1.f,1.f}){
-        auto pier=a.move(k*5.933f,0);
-        box(h.s,pier,.77f,1.46f,3.13f,6.131f,ash);
-        box(h.m,pier,.116f,1.62f,.512f,6.247f,moss);
-        box(h.m,pier,2.022f,1.856f,.334f,6.265f,granite);
-        box(h.s,a.move(k*17.38f,0),1.154f,2.018f,3.207f,6.069f,ash);
-        trestle(h,a(k*17.92f,0),a(k*29.8f,0),5.644f,y,1.074f,Rail::Rock);
-        stoneRail(h,a.face(0,k*2.816f,k),y,35.78f,.876f);
+        auto pier=a.move(k*3.365f,0);
+        box(h.s,pier,1.522f,2.13f,4.502f,w+.036f,ash);
+        box(h.m,pier,.116f,2.202f,.512f,w+.113f,moss);
+        for(int j=0;j<8;j++)box(h.m,pier,.549f+j*.421f,2.158f,.411f,w+.058f,
+            ash.shade(.849f+.209f*noise(j)));
+        box(h.m,pier,3.622f,2.426f,.334f,w+.095f,granite);
+        for(float side:{-1.f,1.f}){
+            // Triangular cutwaters project from the masonry face at both ends.
+            auto front=pier.face(0,side*(w*.5f-.047f),side);
+            for(int row=0;row<11;row++){
+                float y0=-.383f+.369f*row,y1=y0+.361f;
+                auto pt=[&](float x,float y){return front(x*.933f,y,1.121f*(1-fabsf(x)));};
+                for(float d:{-1.f,1.f})
+                    face(h.m,pt(0,y0),pt(d,y0),pt(d,y1),pt(0,y1),
+                        row<2?moss:ash.shade(.915f+.114f*noise(row)));
+                tri(h.m,pt(0,y1),pt(1,y1),pt(-1,y1),granite);
+            }
+            h.wall(front(-.866f,0),front(0,1.036f),.05f,-1,3.65f);
+            h.wall(front(0,1.036f),front(.866f,0),.05f,-1,3.65f);
+        }
+        auto p=a(k*r,y,0),q=a(k*16.f,base,0);
+        plank(h.s,p-.343f*up,q-.343f*up,w,.681f,granite);
+        h.floor(a.move(k*(r+16.f)*.5f,0),16.f-r+.02f,w,.5f*(y+base),k*(base-y)/(16.f-r));
+        h.roof(a.move(k*(r+16.f)*.5f,0),16.f-r,w,.5f*(y+base)-.61f);
+        for(int i=0;i<29;i++){
+            auto v=glm::mix(p,q,(i+.5f)/29);
+            for(float fl:{-1.f,1.f})
+                box(h.d,Frame(xz(v)+a.v*(fl*2.78f),a.u),v.y-.05f,.39f,.236f,3.45f,slate,31);
+        }
+        plank(h.m,p+.029f*up,q+.029f*up,2.167f,.087f,ash);
+        for(float fl:{-1.f,1.f}){
+            auto d=a.v*(1.083f*fl);
+            plank(h.d,p+at(d,.085f),q+at(d,.085f),.161f,.137f,granite);
+        }
+        for(int j=0;j<4;j++)box(h.s,a.move(k*((k<0?8.736f:8.536f)+2.073f*j),0),
+            .913f-.276f*j,2.096f,3.724f-.569f*j,w-.071f,ash);
+        trestle(h,a(k*15.963f,0),a(k*29.8f,0),w-.135f,base,1.074f,Rail::Rock);
+        float z=k*(w*.5f-.134f);
+        parapet(a(-r,y,z),a(r,y,z),6);
+        for(float u:{-1.f,1.f})parapet(a(u*r,y,z),a(u*16,base,z),7);
     }
-    openHall(h,a,y,7.949f,4.444f,3.44f,3,1,rouge,1.16f,true);
+    h.roof(a,2*r,w,y-.667f);
+    openHall(h,a,y,7.949f,6.122f,3.44f,3,1,rouge,1.16f,true);
     const RoofFinish roof{tile,ridge,rouge,.942f,1.176f};
-    xieshan(h,a,y+3.485f,10.61f,7.427f,1.489f,roof,.572f);
-    box(h.s,a,y+5.181f,6.852f,1.783f,4.161f,beams);
+    xieshan(h,a,y+3.485f,12.615f,9.417f,1.489f,roof,.572f);
     for(float k:{-1.f,1.f}){
+        for(int i=-1;i<=1;i++)fret(h,a.face(i*2.645f,k*3.064f,k),y+2.685f,2.346f,.487f,beams,1);
         auto panel=a.face(0,k*2.103f,k);
-        screenWall(h,panel,y+4.84f,6.818f,1.206f,rouge,paper);
+        fret(h,panel,y+4.782f,6.721f,.704f,beams,1);
+        for(int i=-2;i<=2;i++)box(h.m,panel.move(i*1.694f,0),y+5.038f,.24f,.991f,.243f,rouge);
+        box(h.m,a.move(3.424f*k,0),y+5.056f,.177f,.89f,4.242f,beams);
     }
-    xieshan(h,a,y+6.06f,8.941f,6.42f,2.321f,roof,.65f);
+    xieshan(h,a,y+5.433f,9.623f,6.847f,2.126f,roof,.65f);
+    auto ridgeTop=y+7.783f;
+    for(int i=0;i<13;i++){
+        auto diamond=[&](int j){
+            float t=j*pi*.5f;
+            return a((i-6)*.382f+.191f*cosf(t),ridgeTop+.182f*sinf(t),0);
+        };
+        for(int j=0;j<4;j++)beam(h.d,diamond(j),diamond(j+1),.044f,.062f,ridge);
+    }
+    box(h.m,a,ridgeTop+.18f,5.038f,.089f,.173f,ridge);
+    for(float k:{-1.f,1.f})box(h.m,a.move(2.478f*k,0),ridgeTop,.127f,.473f,.189f,ridge);
     h.finish(2010,517,129,33);
     monument(model,Frame(anchor("quyuan_marker")),1,1.063f);
 }

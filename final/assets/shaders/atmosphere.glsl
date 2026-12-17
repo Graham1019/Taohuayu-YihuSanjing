@@ -20,7 +20,10 @@ vec3 horizonColor(vec3 d){
     float along=sat(dot(d,sun));
     float tint=hours.y+.68*hours.w;
     float glow=pow(along,5.)*(1.-.87*obscured);
-    return horizon+glow*(vec3(.528,.208,.071)*tint+vec3(.143,.113,.063)*hours.x+
+    float duskSide=hours.y*(1.-smoothstep(.53,.972,along))*(1.-obscured);
+    vec3 hue=mix(horizon,vec3(.339,.403,.434),duskSide*.968);
+    hue+=climate.y*vec3(.184,.176,.165)*(1.-.947*night);
+    return hue+glow*(vec3(.528,.208,.071)*tint+vec3(.143,.113,.063)*hours.x+
         vec3(.057,.073,.084)*night);
 }
 vec3 baseSky(vec3 d){
@@ -31,7 +34,7 @@ vec3 baseSky(vec3 d){
     float aureole=pow(sat(dot(d,sun)),18.)*(1.-obscured*.94);
     result+=vec3(.38,.26,.115)*aureole*(hours.w+.38*hours.x);
     result+=vec3(.38,.113,.049)*(hours.y+.48*hours.w)*(1.-.91*obscured)*
-        exp(-abs(h-.152)*8.)*(.25+.75*aureole);
+        exp(-abs(h-.152)*8.)*(.063+.937*aureole);
     return result;
 }
 vec3 aerial(vec3 result,vec3 position){
@@ -55,13 +58,14 @@ vec3 aerial(vec3 result,vec3 position){
         float crest=52.+114.*fleck;
         float mist=exp(-abs(h-crest)*.019);
         float foot=1.-smoothstep(42.,168.,h);
-        layer=climate.y*(lakeLength*(.36+fleck)*(.34+.66*foot)+mist*.24);
+        layer=climate.y*(lakeLength*(.35+fleck)*(.24+.66*foot)+mist*.247);
     }
     float tau=max(0.,z-3.)*haze*(air*airLength+lakeLength*(.000052+.00067*climate.x+
         .00073*climate.z)+layer*.00141);
     float vis=exp(-tau);
     float sunlit=pow(sat(dot(d,sun)),7.);
-    vec3 scatter=mix(hazeColor,horizonColor(d),.41*sunlit+.4*(1.-vis));
+    vec3 ambientHaze=mix(hazeColor,vec3(.117,.213,.269),hours.y*(1.-sunlit)*(1.-obscured));
+    vec3 scatter=mix(ambientHaze,horizonColor(d),.39*sunlit+.345*(1.-vis));
     if(climate.y>.008){
         // Travelling banks of low cloud break into the tree line, with
         // stronger in-scatter half-way up the hills than above the crest.
@@ -69,6 +73,10 @@ vec3 aerial(vec3 result,vec3 position){
         float ridge=exp(-abs(h-95.-(relief-.49)*96.)*.027);
         float bank=smoothstep(.17,.64,relief)*ridge*climate.y*smoothstep(91.,551.,z);
         vis*=1.-.88*bank;
+        // Above the cloud bank, cool peaks emerge cleanly against the sky.
+        float clearTop=smoothstep(115.,284.,h)*climate.y*(1.-.71*night);
+        vis=mix(vis,1.,.776*clearTop);
+        result=mix(result,vec3(.092,.171,.218),.51*clearTop);
         scatter=mix(scatter,horizonColor(d),.36*bank);
     }
     return mix(scatter,result,vis);

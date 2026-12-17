@@ -285,7 +285,7 @@ void mountainGate(Model& model){
         box(h.m,row.move(0,-.096f),high+4.754f,6.531f,.596f,.316f,cinnabarWood);
         for(int j=-8;j<=8;j++){
             float x=1.511f*j;
-            if(fabsf(x)<1.351f)continue;
+            if(fabsf(x)<(k>0?2.14f:1.351f))continue;
             pendant(h,row(x,.574f),high+4.821f,.657f);
         }
         if(k<0)inscription(h,row.move(0,.674f),high+4.139f,1.133f,2.127f,35,ink);
@@ -325,8 +325,12 @@ void mountainGate(Model& model){
         drum(h.m,p.p,6.392f,6.438f,.931f,.917f,16,bronze,2);
         drum(h.m,p.p,6.441f,6.449f,.856f,.841f,16,Paint(0x473626),2);
         h.wall(p.p,p.p,.917f,5.41f,6.445f);
-        for(float t:{.216f,.571f,.915f})drum(h.d,p.p,5.419f+t,5.51f+t,
-            t<.4f?.489f:t<.75f?.87f:1.041f,t<.4f?.47f:t<.75f?.855f:1.038f,12,brass);
+        lathe(h.d,p.p,5.454f,1,12,brass,{{.186f,.486f},{.216f,.464f},
+            {.232f,.451f}},3,pi/12,false);
+        lathe(h.d,p.p,5.454f,1,12,bronze,{{.579f,.827f},{.604f,.858f},
+            {.641f,.872f}},3,pi/12,false);
+        lathe(h.d,p.p,5.454f,1,12,brass,{{.893f,1.006f},{.944f,1.028f},
+            {.961f,.96f}},3,pi/12,false);
         auto hedge=f.move(8.851f*side,-20.112f);
         stoneRail(h,hedge,5.437f,2.178f,.702f,true,true,ash);
         auto west=f.rotate(side*pi*.5f).move(-side*24.671f,4.762f);

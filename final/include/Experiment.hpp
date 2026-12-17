@@ -42,13 +42,18 @@ struct Metric {
     int mouseX=-1,mouseY=-1;
     float seasonProgress=1;
     bool pendingBloom=false;
+    int site=-1,sky=-1,hour=-1,aboard=0,sheltered=0;
+    float wet=0,snow=0,breeze=0,fetch=0,boatPosition=0,vesselSpeed=0,visibility=0,bell=0;
+    glm::vec4 cover{0},light{0};
+    unsigned leavesInAir=0,leavesOnLake=0,rings=0,siteSeed=0;
+    std::string station{};
 };
 double cpuMilliseconds();
 class Meter {
     struct Impl;
     std::unique_ptr<Impl> impl;
 public:
-    Meter(const Options&,const Renderer&,const Garden&,double bootSeconds,int samples);
+    Meter(const Options&,const Renderer&,const Garden&,double bootSeconds,int samples,const Frame&,int season);
     ~Meter();
     const unsigned* begin();
     void end();

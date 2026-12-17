@@ -11,7 +11,7 @@ struct LakeSound {
     float brightness=1,rain=0,snow=0,fog=0,wind=0,wet=0,boat=0,stroke=0;
     glm::vec3 chime{},bird{},splash{};
     unsigned bellSerial=0,tapSerial=0;
-    float bellAge=99;
+    float bellAge=99,obstruction=0;
 };
 struct SoundState {
     glm::vec3 eye{}, right{1,0,0}, shore{};

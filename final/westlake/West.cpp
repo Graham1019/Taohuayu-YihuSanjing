@@ -72,14 +72,21 @@ void Weather::set(int w,int h,bool snap){
 }
 void Weather::step(double seconds,vec4 season){
     double dt=std::clamp(seconds,0.,.1);
-    cover=mix(cover,axis(sky),follow(dt,.86));
-    light=mix(light,axis(hour),follow(dt,1.04));
+    auto blend=[&](vec4 value,int index,double span){
+        value=mix(value,axis(index),follow(dt,span));
+        for(int k=0;k<4;++k)if(value[k]<1.e-7f)value[k]=0;
+        return value/dot(value,vec4(1));
+    };
+    if(dt==0)return;
+    cover=blend(cover,sky,.86);
+    light=blend(light,hour,1.04);
     windSpeed=mix(windSpeed,dot(cover,vec4(1.28f,4.55f,.62f,2.55f)),follow(dt,1.25));
     fetch+=dt*windSpeed;
     // Analytical gain/loss on [0,1]. Rates are presentation seconds, not weather forecasts.
     auto store=[&](float& level,float gain,float loss){
         float rate=gain+loss;
         if(rate>0)level=mix(level,gain/rate,follow(dt,1./rate));
+        if(level<1.e-7f&&gain==0)level=0;
     };
     float warmth=(.14f+.4f*light.x+.16f*light.y+.12f*light.w+.21f*season.y)*(1-.72f*season.w);
     float thaw=(1-cover.w)*(.011f+.074f*warmth+.17f*cover.y);
@@ -117,7 +124,7 @@ void World::build(const std::filesystem::path& dir){
     for(const auto& v:model.views)views[v.id]=v;
     cruise.build(model);
     assemble();
-    flora(model);lamplight(model);leaves=leafAtlas();noise=paperTexture();stats("garden");
+    flora(model);prepareDrift();lamplight(model);leaves=leafAtlas();noise=paperTexture();stats("garden");
     for(const auto& v:model.views)views[v.id]=v;
     for(auto id:sites)if(!views.count(id))throw std::runtime_error(std::string("Missing landscape viewpoint ")+id);
     for(unsigned i=0;i<model.walls.size();++i){
@@ -126,11 +133,21 @@ void World::build(const std::filesystem::path& dir){
         for(int j=cell(lo.y);j<=cell(hi.y);++j)
             for(int k=cell(lo.x);k<=cell(hi.x);++k)solidGrid[hashCell(k,j)].push_back(i);
     }
+    for(unsigned i=0;i<model.decks.size();++i){
+        const auto& d=model.decks[i];
+        vec2 extent=abs(d.u)*d.halfSize.x+abs(vec2(-d.u.y,d.u.x))*d.halfSize.y+vec2(.02f);
+        vec2 lo=d.center-extent,hi=d.center+extent;
+        for(int z=cell(lo.y);z<=cell(hi.y);++z)
+            for(int x=cell(lo.x);x<=cell(hi.x);++x)deckGrid[hashCell(x,z)].push_back(i);
+    }
     animate(0);
 }
 float World::surface(vec2 p,float limit)const{
     float y=ground(p);
-    for(const auto& b:model.decks){
+    auto tile=deckGrid.find(hashCell(cell(p.x),cell(p.y)));
+    if(tile==deckGrid.end())return y;
+    for(unsigned mark:tile->second){
+        const auto& b=model.decks[mark];
         vec2 d=local(p-b.center,b.u);
         if(abs(d.x)>b.halfSize.x+.009f||abs(d.y)>b.halfSize.y+.009f)continue;
         float h=b.y+d.x*b.slope;
@@ -141,6 +158,39 @@ float World::surface(vec2 p,float limit)const{
 bool World::shelter(vec3 p)const{
     for(const auto& b:model.roofs)if(p.y<b.height&&all(lessThan(abs(local(xz(p)-b.center,b.u)),b.halfSize)))return true;
     return false;
+}
+float World::obstruction(vec3 source,vec3 listener)const{
+    // The direct path is evaluated on the viewer thread. Only a scalar reaches
+    // the mixer. Crossing a roof, a solid wall or the terrain absorbs treble.
+    vec3 step=listener-source;float reach=length(step);
+    if(reach<1.2f)return 0;
+    if(reach>215.f)return .84f;
+    float opacity=0;
+    if(std::abs(step.y)>.001f)for(const auto& b:model.roofs){
+        float t=(b.height-source.y)/step.y;
+        if(t<=0||t>=1)continue;
+        vec2 q=local(xz(source+step*t)-b.center,b.u);
+        if(all(lessThan(abs(q),b.halfSize)))opacity+=.91f;
+    }
+    int steps=std::max(2,int(std::ceil(reach/.236f)));
+    for(int i=2;i<steps-1&&opacity<3.5f;++i){
+        vec3 r=source+step*(float(i)/steps);vec2 p=xz(r);
+        if(i%4==0&&ground(p)>r.y){opacity+=2.2f;continue;}
+        auto tile=solidGrid.find(hashCell(cell(p.x),cell(p.y)));
+        if(tile==solidGrid.end())continue;
+        for(unsigned j:tile->second){
+            const auto& w=model.walls[j];
+            if(r.y<w.bottom||r.y>w.top)continue;
+            vec2 a=p-w.a,d=w.b-w.a;
+            float r2=sq(a-d*clamp(dot(a,d)/std::max(.000001f,sq(d)),0.f,1.f));
+            float reachWall=w.radius+.102f;
+            if(r2<reachWall*reachWall){
+                opacity+=(sq(d)<.001f?.19f:.73f)*(1.f-r2/(reachWall*reachWall));
+                break;
+            }
+        }
+    }
+    return 1.f-std::exp(-opacity);
 }
 bool World::clear(vec2 p,float floor)const{
     if(!(floor>.045f)||abs(p.x)>6800||abs(p.y)>5360)return false;
@@ -192,8 +242,8 @@ int World::district(vec2 p)const{
     int region=-1;float best=360*360;
     for(int i=0;i<10;i++){
         auto it=views.find(std::string(sites[i])+"-walk");
-        if(it==views.end())it=views.find(sites[i]);
-        float d=sq(p-xz(it->second.eye));
+        float d=sq(p-xz(views.at(sites[i]).eye));
+        if(it!=views.end())d=std::min(d,sq(p-xz(it->second.eye)));
         if(d<best){region=i;best=d;}
     }
     if(region<0)for(const auto& b:spans)if(distance(p,b.center)<170)return &b-&spans[0]<6?0:3;
@@ -206,13 +256,21 @@ void World::setView(const std::string& id,Controls& c,bool walkMode){
     current=id;
     for(int i=0;i<10;i++)if(id.rfind(sites[i],0)==0)site=i;
     if(id=="tea"||id=="teacup")site=2;
-    if(id=="boat"||id=="canal")site=9;
-    if(id=="xiling")site=3;
+    if(id=="boat"||id=="canal"||id=="landing")site=9;
+    if(id=="landing-su")site=0;
+    if(id=="xiling"||id=="skiff")site=3;
+    if(id=="yudai")site=1;
     c.cancelAll();c.closeUp=false;
     c.mode=Controls::Mode::Flight;cruise.aboard=cruise.automatic=false;
     c.camera.look(v.eye,v.target,v.fov);
     if(walkMode)land(c,xz(v.eye));
+    cruise.speed=0;
+    if(id=="landing"||id=="landing-su"||id=="canal"){
+        cruise.distance=id=="landing-su"?cruise.metres.back():0;
+        cruise.sample();
+    }
     if(id=="boat")cruise.board(c);
+    animate(poseTime);
 }
 void World::effect(int i,Seasons& season,bool snap){
     static const int intent[10][3]={{0,0,3},{1,0,0},{2,0,2},{3,3,0},{0,0,0},

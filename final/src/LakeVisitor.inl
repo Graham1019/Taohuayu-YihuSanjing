@@ -59,7 +59,7 @@
         case Detail:travel(stops[w.site]);break;
         case Poem:w.effect(w.site,seasons);notify(Text(titles[w.site])+U"    ·    "+intent[w.site]);break;
         case Fly:
-            boundary();boat.aboard=boat.automatic=false;boat.speed=0;
+            boundary();boat.aboard=boat.automatic=false;boat.speed=0;w.animate(float(clock.time));
             controls.mode=Controls::Mode::Flight;notify(U"自由飞行    ·    E 升   Q 降   G 落地");
             break;
         case Map:travel("map");notify(U"上北下南    ·    湖山十景");break;
@@ -69,16 +69,14 @@
             boundary();invalidate();focusOn=false;
             if(boat.aboard){w.disembark(controls);notify(U"已上岸    ·    W 前行");}
             else{
-                boat.board(controls);w.current="boat";w.panel=false;
+                boat.board(controls);w.current="boat";w.site=9;w.panel=false;w.animate(float(clock.time));
                 notify(U"小瀛洲    ·    三潭    ·    苏堤      F 停舟    W S 接管    G 上岸",4.7);
             }
             break;
         case BoatPlay:
             if(!boat.aboard){travel("landing",true);notify(U"小瀛洲南埠    ·    F 上船");}
             else{
-                boat.automatic=!boat.automatic;
-                if(!boat.automatic)boat.speed=0;
-                else boat.direction=boat.distance>=boat.metres.back()-.25f?-1.f:boat.distance<=.25f?1.f:boat.direction;
+                boat.toggle();w.animate(float(clock.time));
                 notify(boat.automatic?U"继续行舟":U"已停舟    ·    W S 接管    F 续航");
             }
             break;

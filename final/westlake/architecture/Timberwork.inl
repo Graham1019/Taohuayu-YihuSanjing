@@ -599,7 +599,7 @@ void monument(Model& model,Frame a,int id,float y){
         int sides;
         bool stone;
     } shapes[]={
-        {3.49f,4.8f,1.05f,2.56f,4,false},{3.69f,5,1.12f,2.33f,0,true},
+        {3.49f,4.8f,1.05f,2.56f,4,false},{3.69f,5,1.12f,2.33f,0,false},
         {3.9f,5.6f,1,2.55f,4,false},{2.94f,4.6f,.96f,2.34f,6,false},
         {3.59f,5.2f,1.07f,2.58f,0,false},{3.72f,5.01f,1.01f,2.6f,0,true},
         {5.07f,7.1f,1.11f,2.78f,8,false},{3.22f,4.2f,.9f,2.83f,6,true},

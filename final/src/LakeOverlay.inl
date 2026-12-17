@@ -45,7 +45,8 @@
             }else if(!ui.notice.empty())chip(edge,y,ui.notice);
             else if(lake.cruise.aboard){
                 Text state=lake.cruise.automatic?U"行舟":U"掌舵";
-                chip(edge,y,state+U"    "+number(lake.cruise.distance,0)+U" m    ·    F 停续   W S 接管   G 上岸");
+                if(lake.cruise.docked())chip(edge,y,Text(lake.cruise.distance<1?U"小瀛洲南埠":U"苏堤")+U"    ·    F 返航    G 上岸");
+                else chip(edge,y,state+U"    "+number(lake.cruise.distance,0)+U" m    ·    F 停续   W S 接管   G 上岸");
             }else if(!lake.panel){
                 bool changing=sky.cover[sky.sky]<.992f||sky.light[sky.hour]<.992f||f.season[ui.season]<.992f;
                 Text info=here+U"    /    "+lakeUI::plant[ui.season]+U"    "+lakeUI::weather[sky.sky]+U"    "+lakeUI::timeName[sky.hour];

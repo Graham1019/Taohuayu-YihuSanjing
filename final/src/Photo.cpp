@@ -110,7 +110,7 @@ fs::path postcard(const fs::path& album,const Frame& f,const Renderer& renderer,
         for(int i=0;i<p.length();++i){if(i)os<<", ";os<<p[i];}
         os<<']';
     };
-    os<<std::setprecision(9)<<std::boolalpha<<"{\n  \"place\": \""<<placeName(f.place)<<"\",\n  \"size\": ["<<f.width<<", "<<f.height<<"],\n  \"eye_m\": ";
+    os<<std::setprecision(9)<<std::boolalpha<<"{\n  \"revision\": \""<<WESTLAKE_SOURCE_ID<<"\",\n  \"place\": \""<<placeName(f.place)<<"\",\n  \"size\": ["<<f.width<<", "<<f.height<<"],\n  \"eye_m\": ";
     tuple(f.camera.eye);os<<",\n  \"forward\": ";tuple(f.camera.forward());
     os<<",\n  \"vertical_fov_degrees\": "<<f.camera.fov<<",\n  \"focus_m\": "<<f.focus<<",\n  \"aperture\": "<<f.aperture
       <<",\n  \"season_weights\": ";tuple(f.season);os<<",\n  \"sun\": ";tuple(f.sun);os<<",\n  \"wind_m_s\": ";tuple(f.hand);
@@ -119,7 +119,7 @@ fs::path postcard(const fs::path& album,const Frame& f,const Renderer& renderer,
       <<",\n  \"exposure\": "<<f.exposure*(f.west?1.f:daylight(f.season).exposure);
     if(f.west){
         auto& w=*f.west;auto& a=w.weather;
-        os<<",\n  \"profile_version\": 2,\n  \"walking\": "<<(controls.mode==Controls::Mode::Walk)
+        os<<",\n  \"profile_version\": 3,\n  \"walking\": "<<(controls.mode==Controls::Mode::Walk)
           <<",\n  \"foot_height\": "<<controls.approach<<",\n  \"grey\": "<<w.grey
           <<",\n  \"season_target\": "<<seasons.destination<<",\n  \"season_progress\": "<<seasons.transition
           <<",\n  \"season_from\": ";tuple(seasons.before);
@@ -135,6 +135,7 @@ fs::path postcard(const fs::path& album,const Frame& f,const Renderer& renderer,
           <<",\n  \"aboard\": "<<w.cruise.aboard<<",\n  \"bell_age_s\": "<<w.bellAge
           <<",\n  \"lens_radians\": ";tuple(glm::vec2(f.camera.yaw,f.camera.pitch));
         os<<",\n  \"voyage\": ";tuple(glm::vec4(w.cruise.yawOffset,w.cruise.elapsed,w.cruise.direction,w.cruise.automatic?1:0));
+        os<<",\n  \"seat\": ";tuple(glm::vec3(w.cruise.facing,w.cruise.turn,w.cruise.previousDrive));
         os<<",\n  \"ripples_x_z_age_strength\": [";
         for(size_t j=0;j<w.rings.size();++j){if(j)os<<", ";tuple(w.rings[j]);}
         os<<"],\n  \"shoal_x_z_vx_vz_length_depth_phase\": [";

@@ -121,9 +121,9 @@ struct WestLight {
         grey*=1.f+.49f*w.w+.138f*w.z;
         zenith=mix(time({.013f,.183f,.306f},{.023f,.039f,.131f},{.001f,.0035f,.016f},{.067f,.176f,.306f}),grey*.598f,obscured);
         horizon=mix(time({.421f,.669f,.712f},{1.14f,.378f,.097f},{.044f,.084f,.154f},{.783f,.545f,.397f}),grey*1.39f,obscured);
-        solar=time({1.76f,1.509f,1.177f},{2.927f,1.048f,.34f},{.138f,.222f,.372f},{2.08f,1.267f,.775f})*
+        solar=time({1.76f,1.509f,1.177f},{2.687f,1.112f,.457f},{.138f,.222f,.372f},{2.08f,1.267f,.775f})*
             (1.f-obscured*.925f);
-        sky=time({.248f,.346f,.391f},{.253f,.213f,.256f},{.051f,.083f,.135f},{.344f,.36f,.371f});
+        sky=time({.248f,.346f,.391f},{.171f,.204f,.284f},{.051f,.083f,.135f},{.344f,.36f,.371f});
         sky+=grey*(.87f*obscured+.27f*weather.snow);
         sky*=1.f-obscured*night*.41f;
         scattering=mix(time({.242f,.385f,.438f},{.557f,.25f,.14f},{.032f,.063f,.105f},{.55f,.517f,.493f}),
@@ -415,6 +415,7 @@ struct WestGPU {
             float age=std::fmod(f.seconds+a.phase,2.34f);
             if(a.depth<.18f&&age<1.73f&&count<12)koi[count++]=vec4(a.p-a.v*age,age,1.-(a.depth-.12f)*9.f);
         }
+        for(auto r:room.contacts)if(count<12)koi[count++]=r;
         array("shoal[0]","koiCount",count,koi.data());
         glEnable(GL_STENCIL_TEST);glStencilFunc(GL_ALWAYS,1,0xff);glStencilOp(GL_KEEP,GL_KEEP,GL_REPLACE);
         glBindVertexArray(empty);glDrawArrays(GL_TRIANGLES,0,6);
@@ -433,12 +434,15 @@ struct WestGPU {
             int drops=d.climate.x>.001f?(eco?12400:22500):0;
             int flakes=d.climate.z>.001f?(eco?18600:30900):0;
             rain->setInt("drops",drops);
+            int drips=(d.climate.x>.016f||d.climate.w>.38f)&&d.climate.z<.71f?4096:0;
+            rain->setInt("drips",drips);
             rain->setInt("precipitation",drops+flakes);
-            glDrawArrays(GL_TRIANGLES,0,(drops+flakes+steam)*6);
+            rain->setFloat("lens",1.f/tangent);
+            glDrawArrays(GL_TRIANGLES,0,(drops+flakes+steam+drips)*6);
             glDisable(GL_BLEND);glDepthMask(GL_TRUE);
             const GLenum slots[]={GL_COLOR_ATTACHMENT0,GL_COLOR_ATTACHMENT1};
             glDrawBuffers(2,slots);
-            w.flakes=drops+flakes;w.drift=unsigned(steam);w.triangles+=(w.flakes+w.drift)*2;w.draws++;
+            w.flakes=drops+flakes;w.triangles+=(w.flakes+unsigned(steam+drips))*2;w.drift+=unsigned(steam);w.draws++;
         }
     }
     template<class Mark>
@@ -447,6 +451,8 @@ struct WestGPU {
         const WestLight day(frame);
         eco=cheap;
         cameras(frame,size,day);
+        frame.west->flutter(eye,frame.seconds,frame.season,frame.hand);
+        work.drift=frame.west->aloft;work.fallen=frame.west->down+frame.west->afloat;
         chooseLevels(frame);
         glEnable(GL_DEPTH_TEST);glDepthMask(GL_TRUE);glDisable(GL_BLEND);
         bindMap(0,ink);for(int i=1;i<=3;++i)bindMap(i,textures[i]);

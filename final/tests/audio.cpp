@@ -228,6 +228,44 @@ void activeBell(){
     st.passageTime=.15f;audio.update(6.55,st,wind);
     check(audio.active()==1&&audio.events()==2,"old bell leaked into the passage");
 }
+void lakeVisit(){
+    // Same listener, changing bearing, roof occlusion, rainfall and event serials.
+    auto bronze=[](float x,float wall){
+        SampleFile f;Wind wind;Audio audio(false,f.path);
+        SoundState st;st.island=false;st.lake.live=true;
+        st.lake.chime=V(x,0,0);st.lake.obstruction=wall;st.lake.brightness=0;
+        for(int i=0;i<180;i++){
+            if(i>=12){st.lake.bellSerial=1;st.lake.bellAge=(i-12)/60.f;}
+            audio.update(i/60.,st,wind);
+        }
+        check(audio.events()==1,"bell retriggered or missed");
+        audio.finish(3.);
+        Recording r(f.path,3*rate);
+        return glm::dvec3(r.rms(.25,1.1,0),r.rms(.25,1.1,1),r.rms(2.3,2.85,1));
+    };
+    auto right=bronze(4.f,0),left=bronze(-4.f,0),far=bronze(85.f,0),roof=bronze(4.f,1);
+    check(right.y>right.x*2&&left.x>left.y*2,"bronze bearing not audible");
+    check(far.y<right.y*.41&&roof.y<right.y*.62,"bronze distance or roof gain");
+    check(right.z>right.y*.15&&right.z<right.y*.82,"missing or stuck bell decay");
+    SampleFile f;Wind wind;Audio audio(false,f.path);
+    SoundState st;st.island=false;auto& l=st.lake;l.live=true;l.brightness=0;
+    for(int i=0;i<600;++i){
+        l.rain=i>=120&&i<360?1.f:0.f;l.sheltered=i>=240&&i<360;
+        if(i==360)check(audio.events()>2,"no separate eaves drops");
+        l.boat=i>=360&&i<480?2.f:0.f;l.stroke=i>=360?(i-360)*.094f:0.f;
+        if(i==425)++l.tapSerial;
+        if(i==480)st.paused=true;
+        audio.update(i/60.,st,wind);
+    }
+    audio.finish(10.);Recording r(f.path,10*rate);
+    double dry=r.rms(.4,1.85),rain=r.rms(2.4,3.85),eaves=r.rms(4.4,5.85);
+    check(rain>dry*1.5&&std::abs(rain-eaves)>.0004,"shelter or rain inaudible");
+    check(r.rms(8.55,9.9)==0,"lake continues playing while paused");
+    int peak=0;for(auto s:r.pcm)peak=std::max(peak,std::abs(int(s)));
+    check(peak<32000&&peak>200,"lake PCM distortion");
+    std::cout<<"bell_right="<<right.y<<" bell_left="<<right.x<<" far="<<far.y<<" roof="<<roof.y
+             <<" dry="<<dry<<" rain="<<rain<<" eaves="<<eaves<<" peak="<<peak<<'\n';
+}
 void roundTrips(const fs::path& preview){
     SampleFile file;
     Audio audio(false,file.path);
@@ -276,6 +314,7 @@ int main(int argc,char** argv) try {
     ownership(field);
     pausedPassage();
     activeBell();
+    lakeVisit();
     roundTrips(argc==3&&std::string(argv[1])=="--preview"?fs::u8path(argv[2]):fs::path{});
     std::cout<<"Audio checks passed\n";
     return 0;

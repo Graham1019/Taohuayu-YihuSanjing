@@ -72,7 +72,7 @@ void main(){
         for(int i=0;i<rippleCount;++i){
             vec4 r=ripples[i];slope+=.137*ring(p-r.xy,r.z,1.12)*close;
         }
-        if(pond>.1)for(int i=0;i<koiCount;i++){
+        for(int i=0;i<koiCount;i++){
             vec4 r=shoal[i];
             slope+=.051*ring(p-r.xy,r.z,.37)*r.w;
         }
@@ -99,8 +99,10 @@ void main(){
     float facing=1.-nv;
     float f0=.028+.946*pow(facing,4.33);
     float fresnel=mix(f0,.46+.48*f0,(.216+.068*climate.x)*smoothstep(.17,1.,facing));
+    fresnel=mix(fresnel,max(fresnel,.112+.142*flurry),pond);
     vec2 distort=vec2(dot(axisX,n-vec3(0,1,0)),dot(axisY,n-vec3(0,1,0)));
     float fade=1.-smoothstep(25.,710.,distanceToEye);
+    fade+=pond*.418;
     vec2 ripple=vec2(distort.x*.36,distort.y*.35+slope.x*.65+slope.y*.39);
     vec2 mirrorUv=uv+ripple*(.112+.381*fade)*(.57+.43*edge);
     vec3 reflected=texture(mirror,mirrorUv).rgb;
@@ -115,20 +117,26 @@ void main(){
     float breakup=sat(.072+.138*flurry+climate.x*.24+.216*density+.026*windSpeed);
     breakup*=mix(.98,.54,inlets);
     reflected*=mix(vec3(.694,.827,.90),vec3(.407,.762,.81),day);
-    reflected*=mix(vec3(1.),vec3(1.16,.978,.87),dusk);
+    float sunsetHue=smoothstep(.623,.995,sat(dot(-v,sun)));
+    vec3 twilight=mix(vec3(.77,.92,1.087),vec3(1.096,.964,.883),sunsetHue);
+    reflected*=mix(vec3(1.),twilight,dusk);
     reflected=mix(reflected,mix(horizonColor(-v)*vec3(.42,.69,.702),vec3(.028,.148,.139),.643*day),breakup);
     float shade=sunprint(world,sun.y);
-    vec2 refraction=uv-distort*(.155*edge);
+    vec2 refraction=uv-distort*(.155*edge+pond*.267);
     float zend=depthOf(refraction);
     if(zend<=surface){refraction=uv;zend=depthOf(uv);}
     float through=max(0.,(zend-surface)*distFactor);
-    vec3 extinction=mix(vec3(1.778,1.234,.94),vec3(1.41,1.132,1.63),pond);
+    vec3 extinction=mix(vec3(1.778,1.234,.94),vec3(3.47,2.33,2.01),pond);
     vec3 transfer=exp(-extinction*min(through,9.));
     vec3 deep=mix(vec3(.016,.142,.139),vec3(.058,.126,.064),pond);
     deep=mix(deep,vec3(.026,.142,.128),season.z*.47);
     deep=mix(deep,vec3(.009,.072,.114),season.w*.33);
     deep*=diffuseSky*1.13+solar*(.251*shade*sun.y)+vec3(.018);
     vec3 immersed=texture(behind,refraction).rgb;
+    if(pond>.01){
+        float dazzle=.5+.5*sin(flow.x*5.7+seconds*.97+ink(p*.36)*3.14);
+        immersed*=1.+pond*(.126*dazzle-.044);
+    }
     vec3 body=mix(aerial(deep,world),immersed,transfer);
     vec3 result=mix(body,reflected,fresnel);
     float glint=pow(sat(dot(r,sun)),mix(1233.,427.,sat(.15*windSpeed)));

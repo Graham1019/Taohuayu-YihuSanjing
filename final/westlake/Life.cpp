@@ -162,7 +162,7 @@ Mesh ferry(){
             }
             b.plank(profile(a,s,1),profile(beta,s,1),.023f,.044f,dark);
             b.plank(profile(a,s,1)+up*.026f,profile(beta,s,1)+up*.026f,.01f,.039f,amber);
-            if(i%3==0)b.rod(profile(a,s*.935f,.01f),profile(a,s*.95f,1),.036f,.037f,amber,8);
+            if(i%3==0)b.rod(profile(a,s*.831f,.06f),profile(a,s*.866f,1),.027f,.03f,amber,8);
         }
         b.rod(profile(s,1,0),profile(s,1,1.08f),.058f,.061f,cedar);
         b.face(profile(s,1,0),profile(s,-1,0),profile(s,-1,1),profile(s,1,1),cedar);
@@ -197,9 +197,10 @@ Mesh ferry(){
     return std::move(b.m);
 }
 
+#include "Scull.inl"
 Mesh punt(){
     Tool b; b.kind=Hull;
-    constexpr vec3 inside(.542f,.331f,.227f),rim(.205f,.128f,.109f);
+    constexpr vec3 inside(.317f,.228f,.191f),rim(.135f,.103f,.09f);
     auto hull=[](float f,float s){
         return vec3(2.88f*f,.307f+.137f*(f*f*f*f),s*(.567f-.474f*f*f));
     };
@@ -414,18 +415,33 @@ void Cruise::board(Controls& c,bool resume){
     if(!resume){
         float a=glm::distance(xz(c.camera.eye),xz(dock[0])),b=glm::distance(xz(c.camera.eye),xz(dock[1]));
         if(std::min(a,b)<10)distance=a<b?0.f:metres.back();
-        direction=distance>metres.back()-.5f?-1.f:1.f;
-        yawOffset=direction<0?tau*.5f:0.f;
+        facing=direction=distance>metres.back()-.5f?-1.f:1.f;
+        previousDrive=yawOffset=0;turn=facing<0?tau*.5f:0.f;
         speed=0;automatic=true;sample();
         c.camera.pitch=-.089f;c.camera.fov=61;
     }
     pilot(c,0);
 }
+void Cruise::toggle(){
+    automatic=!automatic;
+    if(!automatic)speed=0;
+    else if(distance>=metres.back()-.25f)direction=-1;
+    else if(distance<=.25f)direction=1;
+}
 void Cruise::pilot(Controls& c,float dt){
     const float drive=float(c.forward)-float(c.back);
-    if(drive!=0){automatic=false;direction=drive;}
+    if(dt>0){
+        // Turn around for the return trip. Holding W must not send the
+        // passenger sailing back as soon as the bow touches the landing.
+        if((automatic||(docked()&&drive>0&&previousDrive<=0))&&direction!=facing){
+            facing=direction;yawOffset=0;
+        }
+        previousDrive=drive;
+        if(drive!=0){automatic=false;direction=drive*facing;}
+        turn=mix(turn,facing<0?tau*.5f:0.f,1.f-exp(-dt*3.25f));
+    }
     if(c.east||c.west)yawOffset+=dt*1.18f*(int(c.east)-int(c.west));
-    float run=automatic?direction:drive;
+    float run=automatic?direction:drive*facing;
     float ahead=run>0?metres.back()-distance:distance;
     float desired=run*std::min(c.shift?5.85f:3.71f,.54f+sqrt(3.55f*ahead));
     speed=mix(speed,desired,1.f-exp(-dt*2.78f));
@@ -436,8 +452,8 @@ void Cruise::pilot(Controls& c,float dt){
     sample();
     paddle+=abs(speed)*dt*1.211f;
     elapsed+=dt;
-    c.camera.eye=at(position-heading*.516f,1.35f+.013f*sin(elapsed*2.33f));
-    c.camera.yaw=atan(heading.x,-heading.y)+yawOffset;
+    c.camera.eye=at(position-heading*(.516f*cos(turn)),1.35f+.013f*sin(elapsed*2.33f));
+    c.camera.yaw=atan(heading.x,-heading.y)+turn+yawOffset;
 }
 void World::disembark(Controls& c){
     bool nearer=cruise.distance<cruise.metres.back()*.5f;
@@ -445,11 +461,13 @@ void World::disembark(Controls& c){
     auto p=cruise.dock[i];
     setView(i?"landing-su":"landing",c,true);
     cruise.speed=0;
+    c.camera.yaw+=tau*.5f;c.camera.pitch=-.072f;
     if(c.mode!=Controls::Mode::Walk)land(c,xz(p));
 }
 
 void World::assemble(){
     teaPlace(model,tea);
+    mooredBoat(model);
     bell=at(anchor("bell"),12.98f);
     shoal={-877.7f,1356.8f};
     std::mt19937 gen(seed);
@@ -464,7 +482,7 @@ void World::assemble(){
             if(k==255)throw std::runtime_error("Hua Gang shoal has no water");
         }
         float h=rand();
-        fish.push_back({p,.241f*radial(rand()*tau),.264f+.35f*rand(),.113f+.205f*h,rand()*tau});
+        fish.push_back({p,.241f*radial(rand()*tau),.264f+.35f*rand(),.127f+.316f*h*h,rand()*tau});
     }
     boatGroup=unsigned(model.groups.size());
     model.groups.push_back(object(ferry(),{},3.75f,720));
@@ -473,11 +491,11 @@ void World::assemble(){
     // Half fan of tied craft at Twin Peaks, aligned to the optical station,
     // not to the surveyed mountains or either shore.
     auto v=views.at("shuangfeng");
-    vec2 line=normalize(xz(v.target-v.eye)),pivot=xz(v.eye)+line*13.93f;
+    vec2 line=normalize(xz(v.target-v.eye)),pivot=xz(v.eye)+line*15.858f;
     Group flotilla=object(punt(),{},3.16f,435);
     for(int j=-4;j<=4;j++){
-        vec2 heading=radial(directionAngle(-line)+j*.51f);
-        vec2 center=pivot+heading*3.47f;
+        vec2 heading=radial(directionAngle(-line)+j*.511f+.049f*sin(j*6.79f+.44f));
+        vec2 center=pivot+heading*(3.67f+.11f*sin(j*4.67f));
         if(ground(center)<-.49f)flotilla.instances.push_back({vec4(at(center,0),1),faceAlong(heading),{0,0,float(j),0}});
     }
     model.groups.push_back(std::move(flotilla));
@@ -521,12 +539,13 @@ void World::stepFish(float dt,float time){
     }
 }
 void World::animate(float t){
+    poseTime=t;
     auto& fishBatch=model.groups.at(fishGroup).instances;
     fishBatch.clear();
     for(unsigned i=0;i<fish.size();++i){
         const auto& f=fish[i];
-        float rise=(i%7==1?.067f:.034f)*sin(f.phase+t*1.263f);
-        float depth=max(f.depth+rise,f.length*.128f);
+        float rise=(i%7==1?.063f:.042f)*sin(f.phase+t*1.263f);
+        float depth=clamp(f.depth+rise,f.length*.141f,min(.472f,-ground(f.p)-.086f));
         fishBatch.push_back({vec4(at(f.p,-depth),f.length),faceAlong(f.v),{f.phase,length(f.v),float(i%9),depth}});
     }
     auto& boat=model.groups.at(boatGroup).instances;

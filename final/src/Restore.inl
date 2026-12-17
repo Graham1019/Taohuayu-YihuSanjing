@@ -13,7 +13,7 @@ struct Negative {
         source.resize(std::size_t(count));
         if(!file.seekg(0).read(source.data(),count))bad("read");
         if(field("place")!="\"westlake\""||field("west_lake_seed")!=std::to_string(wl::seed)
-           ||(field("profile_version")!="1"&&field("profile_version")!="2"))bad("scene or version");
+           ||(field("profile_version")!="1"&&field("profile_version")!="2"&&field("profile_version")!="3"))bad("scene or version");
     }
     // Our writer uses one property per line, including for nested arrays.
     std::string field(const std::string& key) const {
@@ -34,9 +34,11 @@ struct Negative {
         for(;;){
             stream>>std::ws;
             if(stream.eof())break;
-            float x=0;
+            // Float extraction may report ERANGE and set failbit for a
+            // perfectly valid subnormal left by a long weather transition.
+            double x=0;
             if(!(stream>>x)||!std::isfinite(x)||std::abs(x)>1000000||result.size()>=1024)bad(key);
-            result.push_back(x);
+            result.push_back(static_cast<float>(x));
         }
         if(count>=0&&int(result.size())!=count)bad(key);
         return result;
@@ -70,6 +72,7 @@ struct Negative {
 void photoWindow(Options& o){
     Negative p(o.restore);
     auto s=p.values("size",2);
+    for(float v:s)if(v<1||v>8192||v!=std::floor(v))p.bad("size");
     o.width=int(s[0]);o.height=int(s[1]);o.msaa=int(p.number("samples",0,4));o.eco=p.flag("eco");
 }
 void recoverLake(const fs::path& file,Frame& frame,Controls& controls,Clock& clock,Seasons& seasons,Wind& wind){
@@ -98,7 +101,7 @@ void recoverLake(const fs::path& file,Frame& frame,Controls& controls,Clock& clo
     a.cover=p.weights("weather_weights");a.light=p.weights("light_weights");
     a.wet=p.number("wetness",0,1.001f);a.snow=p.number("snowpack",0,1.001f);
     a.windSpeed=p.number("mean_wind_m_s",0,50);a.visibility=p.number("extinction_scale",.01f,20);
-    if(p.field("profile_version")=="2"){
+    if(p.field("profile_version")!="1"){
         auto travel=p.triple("advection_m");a.gust=glm::dvec2(travel);a.fetch=travel.z;
     }else a.fetch=a.windSpeed*clock.time;
     wind.restoreGust(p.triple("wind_m_s"));
@@ -108,6 +111,14 @@ void recoverLake(const fs::path& file,Frame& frame,Controls& controls,Clock& clo
     auto route=p.values("voyage",4);
     b.yawOffset=route[0];b.elapsed=route[1];b.direction=route[2];b.automatic=route[3]>0;
     if(std::abs(b.direction)!=1.f||b.elapsed<0)p.bad("voyage");
+    if(p.field("profile_version")=="3"){
+        auto seat=p.triple("seat");
+        b.facing=seat.x;b.turn=seat.y;b.previousDrive=seat.z;
+        if(std::abs(b.facing)!=1.f||b.turn<0||b.turn>3.142f||std::abs(b.previousDrive)>1)p.bad("seat");
+    }else{
+        b.facing=std::cos(b.yawOffset)<0?-1.f:1.f;
+        b.turn=b.facing<0?3.14159265f:0;b.yawOffset-=b.turn;
+    }
     b.sample();
     w.bellAge=p.number("bell_age_s",0,1000000);
     auto taps=p.values("ripples_x_z_age_strength",-1);

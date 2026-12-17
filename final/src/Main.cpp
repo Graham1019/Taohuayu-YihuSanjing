@@ -567,7 +567,7 @@ struct Session : Visit {
         startWindowTest(!opt.record.empty());
 #endif
         int samples=renderer.samples();
-        Meter meter(opt,renderer,world(),std::chrono::duration<double>(Timer::now()-init).count(),samples);
+        Meter meter(opt,renderer,world(),std::chrono::duration<double>(Timer::now()-init).count(),samples,frame,seasons.destination);
         std::ofstream cameras;
         if(!opt.snapshots.empty()){
             fs::create_directories(opt.snapshots);
@@ -684,6 +684,7 @@ struct Session : Visit {
                     a.rain=w.cover.y;a.snow=w.cover.w;a.fog=w.cover.z;a.wet=w.wet;
                     a.brightness=1.f-w.light.z;
                     a.bird=west->bird;a.chime=west->bell;a.bellAge=west->bellAge;a.bellSerial=west->bellSerial;
+                    if(a.bellAge<15.f)a.obstruction=west->obstruction(a.chime,c.eye);
                     a.tapSerial=west->tapSerial;
                     if(!west->rings.empty())a.splash=wl::at(vec2(west->rings.back()),0);
                     vec2 p=wl::xz(c.eye);
@@ -760,12 +761,26 @@ struct Session : Visit {
             if(count==0)std::cout<<"First swap "<<std::chrono::duration<double,std::milli>(Timer::now()-init).count()<<" ms after launch"<<std::endl;
             average=.96*average+.04*(end-start);
             peak=std::max<std::uint64_t>(peak,wind.stats().flying);
-            meter.add({elapsed,(end-last)*1000,(swap-start)*1000,(end-swap)*1000,clock.time,clock.bloom,
+            if(!opt.log.empty()){
+                Metric sample{elapsed,(end-last)*1000,(swap-start)*1000,(end-swap)*1000,clock.time,clock.bloom,
                        -1,frame.width,frame.height,int(world().layout.trees.size()),r,frame.hand,frame.camera.eye,wind.stats(),
                        frame.season,int(controls.mode),audio.active(),audio.events(),cpu,frame.camera.forward(),
                        frame.camera.fov,frame.focus,frame.aperture,controls.paused,frame.transmission,frame.pigment,display.lighting,
                        place,epoch,crossing.busy()?crossing.serial:0,frame.passage.x,renderer.meshArrays(),renderer.residentBlocks(),
-                       frame.pointer.x,frame.pointer.y,seasons.transition,bloomPending});
+                       frame.pointer.x,frame.pointer.y,seasons.transition,bloomPending};
+                sample.siteSeed=forestSeed;
+                if(frame.west){
+                    auto& model=*frame.west;auto& a=model.weather;
+                    sample.station=model.current;sample.siteSeed=wl::seed;sample.site=model.site;
+                    sample.sky=a.sky;sample.hour=a.hour;sample.aboard=model.cruise.aboard;
+                    sample.sheltered=model.shelter(controls.camera.eye);sample.wet=a.wet;sample.snow=a.snow;
+                    sample.breeze=a.windSpeed;sample.fetch=float(a.fetch);
+                    sample.boatPosition=model.cruise.distance;sample.vesselSpeed=model.cruise.speed;
+                    sample.visibility=a.visibility;sample.bell=model.bellAge;sample.cover=a.cover;sample.light=a.light;
+                    sample.leavesInAir=model.aloft;sample.leavesOnLake=model.afloat;sample.rings=unsigned(model.rings.size());
+                }
+                meter.add(sample);
+            }
             if(responsePending){
                 event("passage "+std::to_string(crossing.serial)+" first response swap");
                 responsePending=false;
@@ -820,7 +835,7 @@ int run(int argc,char** argv){
     if(!options.hidden)glfwShowWindow(w);
     glfwPollEvents();glfwGetFramebufferSize(w,&fw,&fh);
     glfwGetWindowSize(w,&width,&height);
-    std::cout<<glGetString(GL_VENDOR)<<" | "<<glGetString(GL_RENDERER)<<" | "<<glGetString(GL_VERSION)
+    std::cout<<"West Lake "<<WESTLAKE_SOURCE_ID<<" | "<<glGetString(GL_VENDOR)<<" | "<<glGetString(GL_RENDERER)<<" | "<<glGetString(GL_VERSION)
              <<" | logical "<<width<<"x"<<height<<" -> framebuffer "<<fw<<"x"<<fh<<std::endl;
     Session app(options,w,root,makeStone(root));
 #ifdef CG_PORTAL_TEST

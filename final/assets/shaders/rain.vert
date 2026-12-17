@@ -5,7 +5,8 @@ uniform vec4 climate;
 uniform vec4 roofBounds;
 uniform sampler2D rooftops;
 uniform float seconds,night;
-uniform int drops,precipitation;
+uniform int drops,precipitation,drips;
+uniform float lens;
 uniform vec3 drift,teaCentre;
 uniform vec4 season,hours;
 out vec2 q;
@@ -23,7 +24,39 @@ void main(){
     int id=gl_VertexID/6;
     int i=gl_VertexID-6*id;
     q=vec2(i==1||i==2||i==4?1.:-1.,i==2||i==4||i==5?1.:-1.);
-    if(id>=precipitation){
+    if(id>=precipitation&&id<precipitation+drips){
+        // Find the exposed side of a local fall in the roof-height field.
+        // Integer cells in world space retain their phase as the camera moves.
+        int k=id-precipitation;
+        vec2 c=vec2(k%64,k/64)-32.+floor(eye.xz/.332);
+        vec3 a=randoms(dot(mod(c,vec2(89.,97.)),vec2(1.,89.)));
+        vec2 plane=(c+.146+.706*a.yz)*.332;
+        float y=top(plane);
+        float north=top(plane+vec2(0.,.233)),south=top(plane-vec2(0.,.233));
+        float east=top(plane+vec2(.233,0.)),west=top(plane-vec2(.233,0.));
+        float high=max(max(north,south),max(east,west))-.093;
+        float dy=high-y;
+        float z=length(plane-eye.xz);
+        gl_Position=vec4(2.,2.,2.,1.);tint=vec4(0.);
+        if(dy<1.2||dy>17.||z>10.1)return;
+        float period=.38+sqrt(2.*dy/9.81)+a.y*.613;
+        float t=mod(seconds+2.674*a.x,period);
+        float h=high-4.905*t*t;
+        float speed=9.81*t;
+        float size=min(z*.0013/lens+.0007,.0042);
+        vec3 p=vec3(plane.x,max(h,y+.026),plane.y)-eye;
+        p.xz+=wind.xz*.039*t*t;
+        float impact=1.-smoothstep(.0,.43,abs(y-h));
+        p.y+=impact*.054;
+        p+=across*q.x*size*(1.+impact*6.);
+        p.y+=q.y*min(z*.045/lens,.006+.0056*speed)*(1.-impact*.84);
+        float opacity=(.497*climate.x+.116*climate.w)*(1.-smoothstep(7.,10.,z));
+        tint=vec4(vec3(.882,1.,1.12)*(1.-.61*night),opacity);
+        if(h>y-.476)gl_Position=vp*vec4(p,1.);
+        return;
+    }
+    if(id>=precipitation+drips){
+        id-=drips;
         // Three slender plumes, rooted in the actual spout and both teacups.
         int j=(id-precipitation)/48;
         vec3 x=vec3(-.707107,0.,.707107),front=vec3(.707107,0.,.707107);
@@ -63,15 +96,16 @@ void main(){
     if(at.y<height)fade=0.;
     vec3 side=across,vertical=above;
     if(water){
-        float w=.0026+.00036*z;
-        float tail=.0064+.009*b.y;
+        float w=min(.00186+.000313*z,z*.00183/lens);
+        float tail=min(.0053+.0077*b.y,.063*z/(lens*-velocity.y));
+        alpha*=.817+.169*b.z;
         if(at.y-height<.084){
             tail*=.236;
             w*=1.65;
         }
         p+=side*q.x*w+q.y*velocity*tail;
     }else{
-        float w=.0067+.014*b.z+.00053*z;
+        float w=min(.0067+.014*b.z+.00053*z,z*.0125/lens);
         float angle=1.4*turn;
         p+=w*(side*(q.x*cos(angle)-q.y*sin(angle))+vertical*(q.y*cos(angle)+q.x*sin(angle))*(.72+.27*sin(turn)));
     }

@@ -43,7 +43,7 @@ endif()
 add_subdirectory("${glfw_folder}" glfw-build EXCLUDE_FROM_ALL)
 add_library(glad STATIC third_party/glad/src/glad.c)
 target_include_directories(glad PUBLIC third_party/glad/include)
-add_library(orchard STATIC final/westlake/West.cpp final/westlake/Life.cpp final/westlake/Light.cpp final/westlake/geo/Geo.cpp
+add_library(orchard STATIC final/westlake/West.cpp final/westlake/Life.cpp final/westlake/Light.cpp final/westlake/Drift.cpp final/westlake/geo/Geo.cpp
     final/westlake/architecture/Architecture.cpp final/westlake/flora/Flora.cpp
     src/HeightField.cpp src/TerrainMesh.cpp src/ExecutableDirectory.cpp
     final/src/Botany.cpp final/src/Stone.cpp final/src/Wind.cpp final/src/World.cpp final/src/Meadow.cpp final/src/Controls.cpp final/src/Scene.cpp final/src/Pavilion.cpp final/src/Arbor.cpp final/src/Lake.cpp final/src/Audio.cpp final/src/PetalJourney.cpp final/src/Egret.cpp)
@@ -57,7 +57,11 @@ target_include_directories(orchard SYSTEM PUBLIC "${glm_folder}")
 add_executable(CGFinalProject final/src/Main.cpp final/src/Renderer.cpp final/src/Overlay.cpp
     final/src/Experiment.cpp final/src/Tour.cpp final/src/Photo.cpp src/stb_image_impl.cpp src/Shader.cpp)
 target_include_directories(CGFinalProject SYSTEM PRIVATE third_party/stb)
-target_compile_definitions(CGFinalProject PRIVATE GLFW_INCLUDE_NONE GL_SILENCE_DEPRECATION)
+set(WESTLAKE_SOURCE_ID "development" CACHE STRING "Source revision recorded in release proofs")
+if(NOT WESTLAKE_SOURCE_ID MATCHES "^[a-zA-Z0-9._-]+$")
+    message(FATAL_ERROR "Invalid source revision")
+endif()
+target_compile_definitions(CGFinalProject PRIVATE GLFW_INCLUDE_NONE GL_SILENCE_DEPRECATION WESTLAKE_SOURCE_ID="${WESTLAKE_SOURCE_ID}")
 target_link_libraries(CGFinalProject PRIVATE orchard glfw glad OpenGL::GL Threads::Threads)
 if(CG_PORTAL_TEST)
     target_compile_definitions(CGFinalProject PRIVATE CG_PORTAL_TEST)
@@ -102,7 +106,7 @@ add_custom_target(copy_grove
 add_dependencies(CGFinalProject copy_grove)
 include(CTest)
 if(BUILD_TESTING)
-    foreach(test botany wind stone world scene lake pavilion arbor audio egret portal)
+    foreach(test botany wind stone world scene lake pavilion arbor audio egret portal west)
         add_executable(${test}_check final/tests/${test}.cpp)
         target_link_libraries(${test}_check PRIVATE orchard)
         add_test(NAME ${test} COMMAND ${test}_check final/assets WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")

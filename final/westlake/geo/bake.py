@@ -26,8 +26,17 @@ def inside(shape,xy):
 def source_water():
     source=[g for k,g in G.items() if T[k]['role']=='water']
     return join(source)
+# The fixed-precision closing in our frozen GEOS version drops three
+# peripheral basins. One is intermittent and the other two are outside
+# the lake's local grade. Keep their source outlines and list them in
+# the review. Never silently lose an additional pond on a new GEOS build.
+OMITTED=(583655257,1576461513,975717949)
+def check_water(before,after):
+    removed=[g for g in sh.get_parts(before) if g.distance(after)>.01]
+    assert len(removed)==len(OMITTED)
+    assert all(any(g.covers(way(i).representative_point()) for g in removed) for i in OMITTED)
 def engineered_water():
-    water=source_water()
+    water=before=source_water()
     # An over-water building pad in the database. Its platform and interior
     # water court are represented in architecture/, not as a lump of terrain.
     water=water.union(clean(way(1470146570).buffer(.12)))
@@ -53,6 +62,7 @@ def engineered_water():
     # relief comes from graded bank contours, not from changing the lake plan.
     water=clean(water.buffer(.15,quad_segs=1).buffer(-.15,quad_segs=1).simplify(.12))
     assert water.is_valid
+    check_water(before,water)
     return water
 def hero_region(x,z):
     return ((-1820<x<-1300 and -1000<z<-550) or

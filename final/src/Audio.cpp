@@ -65,7 +65,7 @@ struct Cue {
 struct Target {
     float level=0,feedback=0,wind=0;
     Pair leaf{0},water{0},bell{0};
-    float shower=0,eaves=0;
+    float shower=0,eaves=0,obstruction=0;
 };
 struct Message {
     Target target;
@@ -78,7 +78,7 @@ struct Message {
 // messages drive the output callback and the wall-synchronous PCM recorder.
 struct Director {
     Random rng;
-    bool initialized=false,travelling=false,wasIsland=true,wasQuiet=false;
+    bool initialized=false,travelling=false,wasIsland=true,wasQuiet=false,wasMuted=false;
     V previous{};
     bool foot=false;
     float distance=0;
@@ -95,6 +95,8 @@ struct Director {
         const bool crossing=state.passage!=0;
         const bool accepted=crossing&&lastPassage!=state.passage;
         const bool quiet=state.paused||crossing;
+        const bool resumeLake=state.lake.live&&!quiet&&(wasQuiet||(wasMuted&&level>0));
+        wasMuted=level<=0;
         // A restored wind pool may still expose the impacts it reported on
         // its last frame. Consume their serials without replaying them.
         const auto& impacts=flow.frameSplashes();
@@ -106,7 +108,7 @@ struct Director {
             distance=0;foot=travelling=false;nextStep=t+.18;
             nextBird=t+3.14;nextBell=t+6.3;bellRest=t+1.15;nextDrop=t+.25;
         }
-        msg.releaseWorld=changed||wake||accepted;
+        msg.releaseWorld=changed||wake||accepted||(state.lake.live&&quiet&&!wasQuiet);
         epoch=state.sceneEpoch;wasIsland=state.island;wasQuiet=quiet;previousTime=t;
         auto emit=[&](Kind kind,V p,float range,float gain,float variation){
             if(level<=0||msg.count>=msg.cues.size()) return;
@@ -145,7 +147,8 @@ struct Director {
             target.water=Pair(.11f+.55f*brush+.068f*lake.boat)*(1-.41f*shelter-.27f*lake.snow);
             target.shower=lake.rain*(1-.78f*shelter);
             target.eaves=lake.rain*shelter;
-            target.bell=spatial(lake.chime,state,18.f)*(1-.08f*lake.rain);
+            target.obstruction=lake.obstruction;
+            target.bell=spatial(lake.chime,state,18.f)*(1-.08f*lake.rain)*(1-.534f*lake.obstruction);
         }
         if(crossing) {
             if(accepted){
@@ -187,7 +190,7 @@ struct Director {
         if(lake.live){
             if(changed||wake){tapSerial=lake.tapSerial;lastStroke=int(lake.stroke/tau);eave=t+.15;}
             if(!quiet){
-                if(lake.bellAge<15.f&&(bellSerial!=lake.bellSerial||changed||wake)){
+                if(lake.bellAge<15.f&&(bellSerial!=lake.bellSerial||changed||wake||resumeLake)){
                     bellSerial=lake.bellSerial;
                     if(level>0&&msg.count<msg.cues.size()){
                         auto& note=msg.cues[msg.count++];
@@ -210,7 +213,7 @@ struct Director {
                 if(t>=nextBird&&glm::distance(lake.bird,ear)<109.f){
                     float warmth=(1.-.84f*winter)*(1.-.74f*lake.rain-.82f*lake.snow)*lake.brightness;
                     if(warmth>.06f)emit(Kind::Bird,lake.bird,26.f,.207f*warmth,.17f);
-                    nextBird=t+2.97+4.11*rng.number();
+                    nextBird=t+(2.56+3.78*rng.number())*(1.+.92*lake.rain+.76*winter+.43*lake.fog);
                 }
             }
             return msg;
@@ -444,6 +447,7 @@ struct Mixer {
             current.leaf+=.00032f*(target.leaf-current.leaf);
             current.water+=.00031f*(target.water-current.water);
             current.bell+=.00073f*(target.bell-current.bell);
+            low(current.obstruction,target.obstruction,.00059f);
             low(current.shower,target.shower,.00024f);low(current.eaves,target.eaves,.00024f);
             float common=rng.noise();
             Pair room;
@@ -458,7 +462,10 @@ struct Mixer {
                     x*=fade(float(--v.release)/float(Voice::releaseFrames));
                     if(!v.release)v.sounding=false;
                 }
-                if(v.cue.kind==Kind::Bronze)accents+=current.bell*v.cue.gain*x;
+                if(v.cue.kind==Kind::Bronze){
+                    float muffled=low(v.low2,x,.044f);
+                    accents+=current.bell*v.cue.gain*glm::mix(x,muffled,.923f*current.obstruction);
+                }
                 else (v.cue.kind==Kind::Seal?feedback:accents)+=v.cue.gain*x;
             }
             // Two quiet, asymmetric early reflections. Both gains below
