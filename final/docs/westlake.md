@@ -71,3 +71,14 @@ python3 -B final/tools/westlake/measurements.py build-meter
 ```
 
 性能采样的 ACCEPTED_EXE 为题石版 Release 的绝对路径。计时用实际绘制的隐藏窗口，关闭同步，不回读整幅画面。录屏、单帧和性能各有独立记录。拍片参数 `--record 片名.raw` 输出从底行开始的 BGRA 画面、PCM 声轨和时隙记录，按 30 Hz 采样。输出帧率不能作为实时帧率的证据。
+
+## macOS 窗口测试与双端打包
+
+在单独的目录配置 `-DCG_MAC_INPUT_TEST=ON` 后，GroveInputTest 的普通测试覆盖开花、拖动、缩放、失焦、最小化、题石往返与留影。在相同命令前设置环境变量 `CG_CHECK_TEA=1` 并给出至少 26 秒，另一组测试会向本应用的 Cocoa 视图发送茶壶、翻书、选景、压力场、失焦与回程事件。窗口会显示并改变大小。此工具仅在测试构建启用，不能把其事件回放当作真人输入。
+
+用同一提交号完成上述两个平台的 Release 构建后，在 Mac 上使用新的输出与中间目录。打包脚本检查资源成员与 SHA-256、Mac 应用签名、Mach-O 架构与系统库、Windows GUI 子系统与 DLL 导入。Windows 实际绘制验证另行进行。
+
+```sh
+python3 -B final/tools/westlake/packages.py --mac build-release/bin --windows build-windows/bin \
+  --revision "$REV" --out build-distribution --work build-packaging
+```

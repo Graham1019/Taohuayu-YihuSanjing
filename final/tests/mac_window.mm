@@ -2,6 +2,10 @@
 // content view. No system-wide event injection or accessibility privileges.
 #import <Cocoa/Cocoa.h>
 #import <Carbon/Carbon.h>
+#define GLFW_EXPOSE_NATIVE_COCOA
+#include <GLFW/glfw3.h>
+#include <GLFW/glfw3native.h>
+#include <cstdlib>
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
@@ -27,7 +31,7 @@ NSEvent* pointer(NSWindow* w,NSEventType kind,double x=250,double y=150) {
 }
 // Dispatch an ordered sequence of window-local events. The real desktop
 // cursor stays put. Coordinates are fractions from the top left.
-void stone(NSWindow* w,double u,double v) {
+void clickItem(NSWindow* w,double u,double v) {
     auto size=w.contentView.bounds.size;
     double x=u*size.width,y=(1.-v)*size.height;
     [w.contentView mouseMoved:pointer(w,NSEventTypeMouseMoved,x-1,y)];
@@ -131,9 +135,8 @@ void showcaseTick(NSWindow* w,Cues cue) {
     later(1./120.,^{showcaseTick(w,cue);});
 }
 }
-void startWindowTest(bool showcase) {
-    NSWindow* w=nil;
-    for(NSWindow* win in NSApp.windows)if([win.title containsString:@"Peach Blossom Spring"]){w=win;break;}
+void startWindowTest(GLFWwindow* viewer,bool showcase) {
+    NSWindow* w=glfwGetCocoaWindow(viewer);
     if(!w)throw std::runtime_error("No viewer window");
     if(showcase){
         // Have the tour ready on frame zero, then begin timing the rest of
@@ -142,6 +145,32 @@ void startWindowTest(bool showcase) {
         dispatch_async(dispatch_get_main_queue(),^{
             showcaseTick(w,{NSProcessInfo.processInfo.systemUptime});
         });
+        return;
+    }
+    if(std::getenv("CG_CHECK_TEA")){
+        // Real AppKit callbacks in a separate test build. Include a resize
+        // during the cover and restore the display before viewing the album.
+        later(.55,^{tap(w,kVK_ANSI_Y,@"y");});
+        later(1.33,^{clickItem(w,.56,.50);clickItem(w,.56,.50);});
+        later(1.72,^{[w setContentSize:NSMakeSize(880,495)];});
+        later(4.58,^{clickItem(w,.817,.694);});
+        later(5.50,^{tap(w,kVK_ANSI_U,@"u");});
+        later(5.98,^{tap(w,kVK_ANSI_4,@"4");});
+        later(6.30,^{tap(w,kVK_ANSI_I,@"i");});
+        later(7.41,^{tap(w,kVK_ANSI_Z,@"z");});
+        later(7.99,^{tap(w,kVK_ANSI_Z,@"z");});
+        later(8.48,^{tap(w,kVK_ANSI_X,@"x");});
+        later(9.30,^{functionKey(w,kVK_F3,NSF3FunctionKey);});
+        later(10.67,^{tap(w,kVK_ANSI_1,@"1");});
+        later(11.23,^{[w setContentSize:NSMakeSize(944,531)];});
+        later(11.83,^{tap(w,kVK_ANSI_Y,@"y");});
+        later(12.43,^{clickItem(w,.50,.50);});
+        later(12.97,^{[w orderOut:nil];});
+        later(13.61,^{[w makeKeyAndOrderFront:nil];});
+        later(16.49,^{clickItem(w,.56,.50);});
+        later(19.46,^{clickItem(w,.50,.50);});
+        later(22.54,^{tap(w,kVK_ANSI_X,@"x");});
+        later(23.47,^{[w performClose:nil];});
         return;
     }
     later(.11,^{tap(w,11,@"b");});
@@ -171,15 +200,15 @@ void startWindowTest(bool showcase) {
     later(9.56,^{tap(w,kVK_ANSI_K,@"k");});
     later(10.07,^{tap(w,kVK_ANSI_K,@"k");});
     later(10.39,^{tap(w,kVK_ANSI_1,@"1");tap(w,kVK_Space,@" ");});
-    later(10.86,^{stone(w,.375,.50);stone(w,.375,.50);});
+    later(10.86,^{clickItem(w,.375,.50);clickItem(w,.375,.50);});
     later(11.25,^{[w orderOut:nil];});
     later(12.07,^{[w makeKeyAndOrderFront:nil];});
     later(12.27,^{[w setContentSize:NSMakeSize(944,531)];});
-    later(14.40,^{stone(w,.281,.522);});
+    later(14.40,^{clickItem(w,.281,.522);});
     later(15.04,^{[w miniaturize:nil];});
     later(16.18,^{[w deminiaturize:nil];[w makeKeyAndOrderFront:nil];});
     later(18.56,^{tap(w,kVK_ANSI_X,@"x");});
-    later(19.0,^{stone(w,.375,.50);});
+    later(19.0,^{clickItem(w,.375,.50);});
     later(19.5,^{tap(w,kVK_Escape,@"\033");});
     later(20.5,^{[w performClose:nil];});
 }

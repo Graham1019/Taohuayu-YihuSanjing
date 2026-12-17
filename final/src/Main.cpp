@@ -30,7 +30,7 @@
 
 namespace grove {
 #ifdef CG_MAC_INPUT_TEST
-void startWindowTest(bool showcase);
+void startWindowTest(GLFWwindow* viewer,bool showcase);
 #endif
 namespace {
 using namespace glm;
@@ -607,7 +607,7 @@ struct Session : Visit {
     void loop(Timer::time_point init) {
         if(!opt.survey.empty()){survey();return;}
 #ifdef CG_MAC_INPUT_TEST
-        startWindowTest(!opt.record.empty());
+        startWindowTest(window,!opt.record.empty());
 #endif
         int samples=renderer.samples();
         Meter meter(opt,renderer,world(),std::chrono::duration<double>(Timer::now()-init).count(),samples,frame,seasons.destination);
@@ -910,7 +910,7 @@ int main(int argc,char**argv) try {
 #endif
     return grove::run(argc,argv);
 } catch(const std::exception& e){
-    std::cerr<<"Peach Blossom Spring: "<<e.what()<<std::endl;
+    std::cerr<<"West Lake in a Teapot: "<<e.what()<<std::endl;
 #ifdef _WIN32
     if(argc==1){
         int count=MultiByteToWideChar(CP_UTF8,0,e.what(),-1,nullptr,0);
