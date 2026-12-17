@@ -7,7 +7,7 @@ uniform vec3 eye, sun, wind, drift, teaCentre;
 vec2 pressurePath(){return vec2(.91,.42)*drift.z;}
 uniform float seconds, snow, haze, air, night, obscured;
 uniform vec3 zenith, horizon, solar, diffuseSky, hazeColor;
-uniform bool study;
+uniform bool study,chart;
 uniform sampler2D paper;
 float sat(float x){return clamp(x,0.,1.);}
 float ink(vec2 q){return texture(paper,q).r;}

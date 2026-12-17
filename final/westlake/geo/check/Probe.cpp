@@ -73,9 +73,28 @@ void inspect(const World& w,const fs::path& target){
             <<bottom<<' '<<r[0]<<' '<<r[1]<<' '<<r[2]<<'\n';
     }
     auto dock=output(target/"docks.tsv");
+    // Locate each pier by its actual deck at the landing, independently of
+    // ground and without re-implementing the construction slope in Python.
+    auto piers=output(target/"piers.tsv");
     for(int i=0;i<2;i++){
         auto p=xz(cr.dock[i]),d=i?vec2(-1,0):vec2(0,-1);
         float y=w.surface(p);
+        int found=0;
+        for(const auto& deck:w.model.decks){
+            if(glm::dot(d,deck.u)<.9999f)continue;
+            vec2 v(-deck.u.y,deck.u.x),delta=p-deck.center;
+            float station=glm::dot(delta,deck.u);
+            if(std::abs(station)>deck.halfSize.x||std::abs(glm::dot(delta,v))>deck.halfSize.y||
+               std::abs(y-deck.y-station*deck.slope)>.01f)continue;
+            ++found;
+            for(int a=0;a<=160;a++)for(int b=-8;b<=8;b++){
+                float u=deck.halfSize.x*(a/80.f-1.f), z=deck.halfSize.y*(b/8.f);
+                vec2 q=deck.center+u*deck.u+z*v;
+                piers<<i<<' '<<a<<' '<<b<<' '<<q.x<<' '<<q.y<<' '<<ground(q)<<' '
+                     <<deck.y+deck.slope*u<<'\n';
+            }
+        }
+        if(found!=1)throw std::runtime_error("Missing or ambiguous landing deck");
         for(int j=0;j<=40;j++){
             dock<<i<<' '<<j<<' '<<p.x<<' '<<p.y<<' '<<ground(p)<<' '<<y<<' '<<w.clear(p,y)<<'\n';
             p=w.walk(p,d*.2f,y);

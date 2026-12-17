@@ -43,7 +43,7 @@
     }
 
     void beach(vec2 p,vec2 land,float rate) {
-        if(mooring(p)||occupied(p,.375f)||bridgeEnd(p))return;
+        if(accessLane(p)||occupied(p,.375f)||bridgeEnd(p))return;
         if(p.x>78&&p.x<189&&p.y<-1852)return;
         if(p.x> -938.f&&p.x< -922.f&&p.y>1355&&p.y<1373) {
             float angle=yaw(perp(land));

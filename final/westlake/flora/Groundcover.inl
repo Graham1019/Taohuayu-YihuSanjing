@@ -113,17 +113,18 @@ struct Border : Nelumbo {
         }
     }
     void grass() {
-        bool reed=form==Rush;
+        bool plume=form==Plume;
+        bool reed=form==Rush||plume;
         float h=reed?.844f:.224f;
         vec3 green=reed?vec3(.351f,.467f,.188f):vec3(.217f,.395f,.211f);
-        if(lod==0)for(int j=0;j<(reed?36:28);++j) {
+        if(lod==0||(plume&&lod==1))for(int j=0;j<(reed?36:28);++j) {
             float a=j*phyllo+rng(-.18f,.18f);
             float t=float(j)/(reed?36.f:28.f);
             vec3 d=direction(a),side=cross(d,Y);
             vec3 origin=d*rng(.0f,reed?.158f:.203f)-Y*.069f;
             float span=(reed?.013f:.0094f)*rng(.57f,1.256f);
             float rise=h*rng(.741f,1.234f),lean=(.616f-.511f*t);
-            float run=lean*(reed?1.f:.39f);
+            float run=lean*(plume?1.32f:reed?1.f:.39f);
             vec3 tint=green*rng(.708f,1.257f);
             float flex=rng(-.087f,.087f);
             uint32_t prev=0;
@@ -150,11 +151,29 @@ struct Border : Nelumbo {
             }
         }
         if(reed && lod<=2) {
-            for(int j=0;j<5;++j) {
+            for(int j=0;j<(plume?3:5);++j) {
                 vec3 d=direction(phyllo*j);
                 vec3 tip=d*(.155f+.092f*j)+Y*(1.26f-.074f*j);
                 vec3 p=tip-Y*.239f-d*.088f;
                 stem(-.12f*Y,p,.006f,.0031f,green,Sedge,0,lod==0?2:1);
+                if(plume) {
+                    vec3 honey(.788f,.698f,.483f);
+                    auto axis=unit(tip-p);
+                    stem(p,tip,.0059f,.0018f,honey,Sedge,0,2);
+                    int n=lod==0?26:lod==1?14:6;
+                    for(int j=0;j<n;++j) {
+                        float t=j/float(n);
+                        vec3 out=direction(phyllo*j),a=mix(p,tip,t);
+                        vec3 ray=unit(axis+out*(.276f+.193f*t));
+                        vec3 b=a+ray*rng(.089f,.18f)*(1.f-.594f*t);
+                        blade(a,b,cross(out,Y)*.0063f,Y+.51f*out,honey*rng(.65f,1.13f),Sedge,0);
+                        if(lod==0) {
+                            vec3 q=mix(a,b,.43f);
+                            blade(q,b-.027f*out,cross(out,Y)*.004f,Y+.51f*out,honey,Sedge,0);
+                        }
+                    }
+                    continue;
+                }
                 vec3 golden(.856f,.738f,.496f);
                 stem(p,tip,lod==0?.012f:.024f,.008f,golden,Sedge,0,lod==0?2:1);
                 if(lod==0)for(int i=0;i<21;++i) {
@@ -175,7 +194,7 @@ struct Border : Nelumbo {
                 vec3 d=direction(phyllo*i);
                 vec3 a=d*.117f-Y*.039f,b=d*.241f+Y*rng(.089f,.147f);
                 spray(a,b,cross(d,Y)*.481f,Y*.031f,unit(.64f*d+Y),
-                      vec3(.614f),Meadow,11,rng(),1,1);
+                      vec3(.836f),Meadow,11,rng(),1,1);
             }
             return;
         }
@@ -264,7 +283,7 @@ struct Border : Nelumbo {
         switch(form) {
         case Hedge:hedge();break;
         case Rosebush:roses();break;
-        case Tussock:case Rush:grass();break;
+        case Tussock:case Rush:case Plume:grass();break;
         case Sward:sward();break;
         case ClippedBush:clippedBush();break;
         case TemplePine:trainedPine();break;

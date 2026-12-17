@@ -352,6 +352,18 @@ void stoneBridge(Site& h,const Span& span,int id,float height,float extend=0){
     Paint stone=xi?Paint(0x9a8b78):su?Paint(0xaba194):Paint(0x928d81);
     Paint rail=su?Paint(0xb8b9af):xi?Paint(0xb7ada0):Paint(0xa4a49e);
     barrel(h,b,stone,s);
+    auto deckUV=[&](Mesh& mesh,std::size_t first){
+        // Reserve the paving coordinates for snow wear rather than
+        // restarting the imprint at the joints of the individual blocks.
+        for(auto i=first;i<mesh.vertices.size();i++){
+            auto& v=mesh.vertices[i];
+            if(v.kind!=Paving&&v.kind!=Stone)continue;
+            vec2 d=xz(v.p)-b.f.p;
+            v.uv={glm::dot(d,b.f.u),glm::dot(d,b.f.v)};
+            v.part=64+b.w;
+        }
+    };
+    auto baseFirst=h.s.vertices.size(),tilesFirst=h.d.vertices.size();
     int n=std::max(7,int(ceilf(b.half/(2.3f*s))));
     for(float k:{-1.f,1.f})for(int j=0;j<=n;j++){
         float start=j==0?0:b.flat+(b.half-b.flat)*float(j-1)/n;
@@ -381,6 +393,7 @@ void stoneBridge(Site& h,const Span& span,int id,float height,float extend=0){
             }
         }
     }
+    deckUV(h.s,baseFirst);deckUV(h.d,tilesFirst);
     float limit=su?span.length*.5f:bai?25.f:xi?23.72f:b.half;
     if(xi){
         for(float k:{-1.f,1.f}){

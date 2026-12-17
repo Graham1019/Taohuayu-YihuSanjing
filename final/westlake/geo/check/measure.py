@@ -18,17 +18,22 @@ GEOD=Geod(ellps='WGS84')
 SITES=['sudi','quyuan','pinghu','duanqiao','liulang','huagang','leifeng','shuangfeng','jingci','santan']
 LABELS=['苏堤春晓','曲院风荷','平湖秋月','断桥残雪','柳浪闻莺','花港观鱼','雷峰夕照','双峰插云','南屏晚钟','三潭印月']
 TARGETS=['sudi','quyuan_marker','pinghu','duan','orioles','fishpond','leifeng','hongchun','bell','xiaoying']
+# OSM w975869949, recorded in lake_n.osm. This extra candidate footprint was
+# identified after terrain lock. Do not insert a new vertex into the terrain.
+YINGXUN=Polygon(project([[120.1274420,30.2531896],[120.1274298,30.2531290],
+                         [120.1275334,30.2531238],[120.1275456,30.2531843]]))
 OTHER={
-    'sudi':'向北看压堤桥','sudi-walk':'堤上近看桥面',
-    'quyuan':'荷塘与迎薰阁方向','quyuan-walk':'临荷栈桥','quyuan-lotus':'低看荷叶','yudai':'玉带桥',
-    'pinghu':'临水御书楼','pinghu-walk':'平台望湖','pinghu-windows':'窗内借景',
+    'sudi':'向北看压堤桥','sudi-walk':'堤上近看桥面','sudi-arch':'西侧看压堤桥孔',
+    'quyuan':'荷塘与迎薰阁候选','quyuan-fir':'杉林中的双檐阁','quyuan-walk':'临荷栈桥','quyuan-lotus':'低看荷叶','yudai':'玉带桥',
+    'pinghu':'临水御书楼','pinghu-walk':'沿平台向东北望','pinghu-windows':'窗内借景','pinghu-maple':'窗边秋枫',
+    'pinghu-cat':'窗旁狸花猫','pinghu-portrait':'狸花猫肖像',
     'duanqiao':'北岸望断桥','duanqiao-walk':'断桥向西南回望','duanqiao-arch':'单孔桥洞',
-    'xiling':'西泠桥与保俶塔','liulang':'柳巷与小桥','liulang-walk':'清波门方向','liulang-bird':'林下听鸟',
+    'xiling':'西泠桥与保俶塔','skiff':'西泠桥外摇橹舟','liulang':'柳巷与小桥','liulang-walk':'清波门方向','liulang-bird':'林下听鸟',
     'huagang':'红鱼池水岸','huagang-walk':'池畔步道','huagang-fish':'观鱼平台','huagang-maple':'西池枫影',
-    'leifeng':'双投桥方向远眺','leifeng-walk':'南台基仰望','leifeng-balcony':'塔上眺湖','leifeng-overview':'俯看雷峰塔','leifeng-gallery':'檐下望层塔',
-    'shuangfeng':'南北两峰合景','shuangfeng-walk':'洪春桥题景处',
+    'leifeng':'双投桥方向远眺','leifeng-walk':'南台基仰望','leifeng-balcony':'塔上眺湖','leifeng-overview':'俯看雷峰塔','leifeng-gallery':'檐下望层塔','leifeng-roof':'塔身与檐角',
+    'shuangfeng':'南北两峰合景','shuangfeng-walk':'洪春桥题景处','shuangfeng-ridge':'湖面远眺群峰',
     'jingci':'山门与南屏山','jingci-walk':'钟楼外廊','jingci-bell':'楼上听钟','jingci-hall':'净慈寺中轴','jingci-aerial':'寺前俯看南屏山',
-    'santan':'外湖西石塔','santan-walk':'我心相印亭','santan-west':'西石塔透孔','santan-pond':'岛园内湖',
+    'santan':'外湖西石塔','santan-walk':'我心相印亭','santan-west':'西石塔透孔','santan-pond':'岛园内湖','santan-circle':'圆门框三塔',
     'boat':'行舟初始视角','landing':'岛侧上船点','landing-su':'苏堤侧上船点',
     'tea':'湖畔茶席','teacup':'回程茶壶','map':'俯瞰全湖','lake':'北侧空中观景','canal':'侧望游船'}
 DAYS=['O01/T01/D04/P01','O02/T02/D02/_K1A1566/_K1A1575','O03/T03/D10/P10','O04/T04/D01/P05','O05/T05/P02',
@@ -36,12 +41,27 @@ DAYS=['O01/T01/D04/P01','O02/T02/D02/_K1A1566/_K1A1575','O03/T03/D10/P10','O04/T
 def zone(view):
     for i,s in enumerate(SITES):
         if view.startswith(s):return i
-    return {'xiling':3,'tea':2,'teacup':2,'boat':9,'landing':9,'landing-su':0,'canal':9,'yudai':1}.get(view,-1)
+    return {'xiling':3,'skiff':3,'tea':2,'teacup':2,'boat':9,'landing':9,'landing-su':0,'canal':9,'yudai':1}.get(view,-1)
+def view_source(view):
+    if view=='huagang-maple':return 'flora/Flora.cpp'
+    if view=='skiff':return 'Scull.inl'
+    if view in ('pinghu-cat','pinghu-portrait'):return 'Tabby.inl'
+    if view in ('boat','landing','landing-su','tea','teacup','map','canal','lake','liulang-bird'):return 'Life.cpp'
+    return 'architecture/ArchitectureViews.inl'
 def refs(view):
     index=zone(view)
+    if view=='sudi-arch':return 'P01/P09/D04'
+    if view=='shuangfeng-ridge':return 'T08/O08/S04'
+    if view=='quyuan-fir':return '_K1A1558/_K1A1566/_K1A1575'
+    if view=='leifeng-roof':return 'D03/O07/T07'
+    if view=='santan-circle':return 'T10/P07'
+    if view=='pinghu-cat':return '_K1A1438/_K1A1443'
+    if view=='pinghu-portrait':return '_K1A1443/_K1A1438'
+    if view in ('pinghu-maple','pinghu-windows'):return '_K1A1473/D10'
     if view=='huagang-maple':return '_K1A1365/_K1A1398/_K1A1404'
     if view=='yudai':return '_K1A1595/_K1A1603'
     if view=='xiling':return '_K1A1526'
+    if view=='skiff':return '_K1A1526/_K1A1459'
     if view in ('tea','teacup'):return 'D10/_K1A1473'
     return DAYS[index] if index>=0 else 'D03/D04'
 def write(name,rows):
@@ -147,10 +167,16 @@ class Inspector:
               '东北曲桥头，另保留数据库名点 pinghu_marker')
         model('yuebo_model','月波亭模型','building',frame(center,u,[-9,-7]),'n13686504506','7-15','D10/T03',
               '对侧桥头，另保留数据库名点 yuebo')
-        model('yingxun','迎薰阁模型','building',[-1685.56,-904.17],'w975710351','10-25','D02/_K1A1566/_K1A1575',
-              '在公园内依岸线与实拍推定，照片身份仍有不确定性')
+        model_center=np.array([-1685.56,-904.17])
+        err=np.linalg.norm(model_center-pt(YINGXUN))
+        assert err<.01 and way(975710351).covers(YINGXUN)
+        self.info['yingxun_candidate']={'ref':'w975869949','building_tag':'yes',
+               'mapped_center':loc(pt(YINGXUN)),'model_center_delta_m':tofloat(err,5),
+               'guide':'https://apiv4.cst123.cn/cst/news/shareDetail?id=395214228333527040'}
+        model('yingxun','迎薰阁模型（候选）','building',model_center,'w975869949','10-25','_K1A1566/_K1A1575',
+              '1575 匾额右起字形近似“迎薰閣”，结合导览和未具名建筑轮廓推定，背面待核')
         model('lotus_bridge','荷塘短拱桥模型','bridge',[-1689.7,-881.3],'w975710351','10-25','_K1A1566/_K1A1575',
-              '以两岸路径和亭桥照片推定中跨')
+              'w975710351 仅为园区范围，桥心及水院接线依两岸路径和亭桥实拍推定')
         model('willow_gate','柳浪闻莺门楼','building',[810.5,354.8],'r13132005','15-40','O05/T05',
               '东入口方向，区别于闻莺碑亭')
         model('willow_bridge','柳浪小桥','bridge',[541.51,339.19],'w1391161158','6-16','T05',
@@ -211,7 +237,7 @@ class Inspector:
                      FOV_horizontal_16x9_deg=tofloat(np.degrees(2*np.arctan(np.tan(np.radians(p[6]*.5))*16/9)),2),
                      aim_x=tofloat(p[3]),aim_y=tofloat(p[4]),aim_z=tofloat(p[5]),
                      terrain_y=tofloat(p[7]),support_y=tofloat(p[8]),refs=refs(id),
-                     source='flora/Flora.cpp' if id=='huagang-maple' else 'ArchitectureViews.inl' if id not in ('boat','landing','landing-su','tea','teacup','map','canal','lake','liulang-bird') else 'Life.cpp',
+                     source=view_source(id),
                      uncertainty='创作机位，经纬度由局部坐标反算，非摄影者定位',observed=DATE,version=VERSION)
             rows.append(row)
         write('Viewpoint',rows)
@@ -268,18 +294,31 @@ class Inspector:
             stream.write(b's_m,x_m,z_m,bed_m,highest_bed_m,west_m,east_m,third_m\n')
             np.savetxt(stream,q,delimiter=',',fmt='%.5f')
         dock=np.loadtxt(self.tmp/'docks.tsv')
+        piers=np.loadtxt(self.tmp/'piers.tsv')
+        pier_samples=[]
         info['docks']=[]
         for j,name in enumerate(('小瀛洲','苏堤')):
             pts=dock[dock[:,0]==j,2:]
             dist=float(np.linalg.norm(pts[-1,:2]-pts[0,:2]))
+            surface=piers[piers[:,0]==j,1:]
+            assert len(surface)==161*17 and np.isfinite(surface).all()
+            gap=surface[:,5]-surface[:,4]
+            end=surface[surface[:,0]==160]
             info['docks'].append(dict(name=name,land_walk_m=tofloat(dist),min_deck=tofloat(pts[:,3].min()),
-                                      end_terrain=tofloat(pts[-1,2])))
+                                      end_terrain=tofloat(pts[-1,2]),pier_count=len(surface),
+                                      pier_land_y=tofloat(end[0,5],5),min_top_gap_m=tofloat(gap.min(),5),
+                                      land_gap_min_m=tofloat((end[:,5]-end[:,4]).min(),5)))
+            for station,col,x,z,ground,deck in surface:
+                pier_samples.append(dict(pier=j,station=int(station),across=int(col),x_m=tofloat(x,5),z_m=tofloat(z,5),
+                                terrain_y=tofloat(ground,5),deck_y=tofloat(deck,5),above_terrain_m=tofloat(deck-ground,5)))
+            assert gap.min()>0, name+' pier intersects terrain'
             assert dist>7.9 and pts[-1,2]>.65 and pts[:,4].all()
             nav('landing-'+str(j),name+'栈桥上船处','pier',pts[0,[0,3,1]],'Cruise::build','P06' if j==0 else 'D04')
             nav('ashore-'+str(j),name+'栈桥接岸处','land',pts[-1,[0,3,1]],'World::walk','P06' if j==0 else 'D04')
             r=self.route[0 if j==0 else -1]
             nav('mooring-'+str(j),name+'泊船点','mooring',np.array([r[1],0,r[2]]),'Cruise::build','P06' if j==0 else 'D04')
         write('Navigation',navigation)
+        write('Piers',pier_samples)
         self.info['cruise']=info
     def line_of_sight(self):
         tops={r['id']:r['top_y'] for r in self.info['bridges']}
@@ -430,6 +469,8 @@ class Inspector:
                      ('huagang','w975340430'),('fishpond','r2134798'),('jingci','w445291616'),
                      ('xiaoying','w4335999'),('huxin','w4337963'),('ruan','w4337964'),('santan','w975360503')]:
             a=A[k];add(k,a['name'],a['type'],G[id],id,a['range_m'],a['refs'],'示意轮廓，面积重心不作为导航点')
+        add('yingxun_candidate','迎薰阁候选轮廓','building',YINGXUN,'w975869949','10-25','_K1A1566/_K1A1575',
+            '补录自北湖原始快照，仅标建筑，名称由导览和匾额推定，与园区及御碑区分')
         add('leifeng','雷峰夕照园区','region',way(975360504),'w975360504','15-40','D03/O07','南岸夕照山一带')
         add('inner','小瀛洲内湖','water',min(sh.get_parts(G['r2308774']),key=lambda x:x.area),'r2308774','4-15','P06','岛内独立外环，保留局部陆地孔')
         for i in OMITTED:

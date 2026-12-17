@@ -291,7 +291,16 @@ void screenWall(Site& h,Frame f,float y,float w,float ht,Paint wood,Paint field=
                 bool door=false,bool translucent=false,int density=1){
     float threshold=door?.209f:std::min(.725f,ht*.27f);
     float transom=std::min(.51f,ht*.22f),upper=ht-transom;
-    if(!translucent)box(h.s,f.move(0,-.006f),y+ht*.5f,w,ht,.028f,field,3);
+    if(!translucent){
+        // Separate screens belong to separate rooms. Keep the same radiance
+        // for the entire bay and both faces, also for its bounced light.
+        if(field.k==Window&&field.t<0){
+            float room=noise(int(std::floor(f.p.x*1.81f))+int(std::floor(f.p.y*3.29f))*929+
+                             int(std::floor(y*.61f))*1171);
+            field.t=.048f+.962f*glm::smoothstep(.092f,.752f,room);
+        }
+        box(h.s,f.move(0,-.006f),y+ht*.5f,w,ht,.028f,field,3);
+    }
     box(h.m,f,y+threshold*.5f,w,threshold,.154f,door?wood:ivory,31);
     h.wall(f(-w*.5f,0),f(w*.5f,0),.081f,y,y+ht);
     int n=std::max(2,int(w/(door?.7f:.732f)+.5f));

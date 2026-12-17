@@ -29,6 +29,18 @@
     "max_y": 1.093,
     "min_bank": 0.645
   },
+  "yingxun_candidate": {
+    "ref": "w975869949",
+    "building_tag": "yes",
+    "mapped_center": {
+      "longitude": 120.1274877,
+      "latitude": 30.2531567,
+      "x_m": -1685.56,
+      "z_m": -904.168
+    },
+    "model_center_delta_m": 0.0024,
+    "guide": "https://apiv4.cst123.cn/cst/news/shareDetail?id=395214228333527040"
+  },
   "anchors": 68,
   "wgs_roundtrip_m": 0.0071,
   "controls": {
@@ -72,7 +84,7 @@
     },
     "max_azimuth": 0.017289
   },
-  "viewpoints": 44,
+  "viewpoints": 53,
   "walks": [
     {
       "route": "bai_NS",
@@ -295,14 +307,22 @@
       {
         "name": "小瀛洲",
         "land_walk_m": 7.998,
-        "min_deck": 0.69,
-        "end_terrain": 0.99
+        "min_deck": 0.704,
+        "end_terrain": 0.99,
+        "pier_count": 2737,
+        "pier_land_y": 1.03586,
+        "min_top_gap_m": 0.03609,
+        "land_gap_min_m": 0.08407
       },
       {
         "name": "苏堤",
         "land_walk_m": 7.998,
-        "min_deck": 0.696,
-        "end_terrain": 1.059
+        "min_deck": 0.711,
+        "end_terrain": 1.059,
+        "pier_count": 2737,
+        "pier_land_y": 1.08574,
+        "min_top_gap_m": 0.04269,
+        "land_gap_min_m": 0.09933
       }
     ]
   },
@@ -492,7 +512,7 @@
     "jindai": 1.5,
     "duan": 4.339
   },
-  "regions": 28,
+  "regions": 29,
   "city": {
     "candidate": 805,
     "modelled": 804,

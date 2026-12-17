@@ -270,7 +270,7 @@ struct Renderer::Impl {
         lake.build(eco);
         water.use();water.setInt("behind",5);water.setInt("zBuffer",6);water.setInt("mirror",7);water.setInt("shadowMap",4);
         glow.use();glow.setInt("hdr",5);
-        finish.use();finish.setInt("hdr",5);finish.setInt("coverage",10);finish.setInt("zBuffer",6);finish.setInt("veil",7);finish.setInt("selection",9);
+        finish.use();finish.setInt("hdr",5);finish.setInt("coverage",10);finish.setInt("zBuffer",6);finish.setInt("veil",7);finish.setInt("selection",9);finish.setInt("shafts",12);
         for(int i=0;i<3;++i){
             for(unsigned j=0;j<prototypes;++j)wood[j][i].load(g.shapes[j].wood[i]);
             blossom[i].load(makeFlower(i));blade[i].load(makeLeaf(i));flush[i].load(makeFlush(i));
@@ -535,6 +535,9 @@ struct Renderer::Impl {
         glDisable(GL_DEPTH_TEST);
         glBindVertexArray(empty);
         bindMap(5,scene.image);bindMap(6,scene.depth);
+        const bool localAir=f.west&&!f.west->grey&&f.camera.eye.y<138.f;
+        if(localAir)west->shafts(f,w);
+        else bindMap(12,scene.image);
         bool selecting=f.pointer&&f.place!=Place::Stress&&!f.hideSelection&&f.passage.x<0;
         if(selecting){
             int next=1-cursorIndex;
@@ -564,11 +567,12 @@ struct Renderer::Impl {
         finish.setFloat("farD",f.west?wl::farClip:std::max(430.f,f.camera.eye.y*4.6f));
         set4(finish,"season",f.season);
         set4(finish,"passage",f.passage);
+        finish.setBool("hasAir",localAir);
         finish.setBool("allowHover",selecting);
         finish.setBool("showCinnabar",f.pigment);finish.setBool("tea",f.teaPassage);
         finish.setFloat("pixelScale",f.pixelScale);
         glDrawArrays(GL_TRIANGLES,0,3);++w.draws;++w.triangles;
-        bindMap(10,0);bindMap(9,0);bindMap(5,0);bindMap(6,0);bindMap(7,0);glActiveTexture(GL_TEXTURE0);
+        bindMap(12,0);bindMap(10,0);bindMap(9,0);bindMap(5,0);bindMap(6,0);bindMap(7,0);glActiveTexture(GL_TEXTURE0);
         glBindVertexArray(0);glEnable(GL_DEPTH_TEST);
     }
     Work render(const Frame& f,const Garden& g,const Wind& wind,const unsigned* queries) {

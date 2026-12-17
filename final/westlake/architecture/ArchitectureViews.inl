@@ -43,6 +43,12 @@ void cameras(Model& m){
     view(m,"leifeng-gallery",{14,68,1258},at(lf,70),52);
     view(m,"leifeng-balcony",at(lf-south*9.72f,84.45f),at({-430,-182},2),51);
     view(m,"shuangfeng",{-460,1.56f,-130},{-3222,56,1042},37);
+    view(m,"shuangfeng-ridge",{-485,1.95f,-131},{-3222,57,1042},34);
+    view(m,"sudi-arch",{-1190,2.45f,-144},{-1120.5f,3,-152.55f},15);
+    view(m,"leifeng-roof",{69,79,1284},at(lf,74.5f),54);
+    view(m,"quyuan-fir",{-1726.8f,2.8f,-778},{-1671,6.75f,-900},16.8f);
+    view(m,"santan-circle",{-460.77f,2.98f,544.43f},{-475.53f,3.75f,566.92f},52);
+    view(m,"pinghu-maple",{-337.2f,2.73f,-1039},{-328,3.1f,-1035},55);
     auto h=anchor("hongchun");
     view(m,"shuangfeng-walk",at(h+vec2(-1,8),baseHeight(h+vec2(-1,8))+1.6f),at(h,baseHeight(h)+1.93f),42);
     auto jc=courtyard(),bell=courttower();

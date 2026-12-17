@@ -20,12 +20,52 @@ flat out vec4 objectInfo;
 vec3 rotateBy(vec3 p){return p+2.*cross(rotate.xyz,cross(rotate.xyz,p)+rotate.w*p);}
 #ifdef GARDEN
 #include "plantVertex.glsl"
+#else
+out vec3 coat;
 #endif
 void main(){
     vec3 p=vertex,n=normal,col=albedo;
     int k=int(skin.x+.5);
 #ifndef GARDEN
-    if(k==17){
+    coat=vertex;
+    if(k==23){
+        float t=seconds;
+        float hello=smoothstep(.0,.176,info.x)*(1.-smoothstep(.66,1.51,info.x));
+        float part=skin.y;
+        if(part==2.){
+            p.z+=coord.x*coord.x*(.033*sin(1.97*t+2.*coord.x)+.018*hello);
+            p.y+=coord.x*coord.x*(.014*sin(2.45*t+coord.x)+.047*hello);
+        }
+        float breath=sin(t*2.73);
+        if(part==0.)p.z*=1.+.033*breath*smoothstep(.075,.207,p.y);
+        if(part>=3.){
+            vec3 h=vec3(.119,.303,0.);
+            p-=h;coat=p;
+            if(part==10.){
+                float open=smoothstep(.016,.222,info.x)*(1.-smoothstep(.398,.703,info.x));
+                p.y-=open*.016*smoothstep(.026,.069,p.x);
+                p.x-=open*.0017;
+            }
+            if(part==5.||part==6.){
+                float blink=max(1.-smoothstep(.024,.119,abs(mod(t+.64,4.3)-2.15)),
+                    1.-smoothstep(.018,.08,abs(mod(t+.64,8.6)-2.55)));
+                p.y=mix(p.y,.012+.003*coord.x,blink*.98);
+                p.x-=blink*.0061;
+                if(part==6.)p.x-=blink*.026;
+            }
+            if(part==4.){
+                float tip=smoothstep(.044,.101,p.y);
+                p.x+=tip*.011*sin(11.5*t)*pow(.5+.5*sin(2.92*t+sign(p.z)),8.);
+            }
+            float pitch=.117+.036*sin(t*1.193)+.116*hello;
+            float yaw=1.083+.139*sin(t*.775)+.062*cos(t*1.76)-.084*hello;
+            mat2 incline=mat2(cos(pitch),sin(pitch),-sin(pitch),cos(pitch));
+            mat2 turn=mat2(cos(yaw),sin(yaw),-sin(yaw),cos(yaw));
+            p.xy=incline*p.xy;n.xy=incline*n.xy;
+            p.xz=turn*p.xz;n.xz=turn*n.xz;
+            p+=h+vec3(-.003*hello,.0024*breath+.008*hello,0.);
+        }
+    }else if(k==17){
         float tail=clamp(.35-p.x,0.,1.);
         float phase=seconds*(5.3+4.2*info.x*.16)+info.x*3.012+3.8*p.x;
         float sweep=tail*tail*(.149+.093*min(info.y,1.));

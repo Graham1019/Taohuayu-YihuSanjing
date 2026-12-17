@@ -32,7 +32,7 @@ void lamplight(Model& model){
             float area=.5f*length(cross(p-a.p,q-a.p));
             auto c=(a.p+p+q)/3.f;
             std::array<int,3> cell{{int(floor(c.x*.37f)),int(floor(c.y*.47f)),int(floor(c.z*.37f))}};
-            cells[cell].add(c,area*a.color.r*(a.kind==Lantern?5.6f:.491f));
+            cells[cell].add(c,area*a.color.r*(a.kind==Lantern?5.6f:.491f*(a.part>0?a.part:1.f)));
         }
     }
     std::unordered_map<int,std::vector<vec4>> sources;

@@ -145,5 +145,10 @@ void main(){
     result+=shade*shine*glint*(2.26-1.32*night)*(1.-.985*obscured)*(.28+.72*fresnel);
     result+=vec3(.33,.53,.54)*foam*diffuseSky;
     if(study)result=mix(vec3(.187,.26,.28),reflected,.4);
+    if(chart){
+        float fleck=ink(p*.000312);
+        result=mix(vec3(.018,.121,.146),vec3(.042,.184,.191),fleck);
+        result+=vec3(.129,.126,.084)*(1.-smoothstep(.08,.86,depth));
+    }
     scene=vec4(result,1.);
 }

@@ -24,8 +24,8 @@
     "size": 247922
   },
   "shaders/atmosphere.glsl": {
-    "sha256": "b64086cba1855c39da08702229a95fc241bc6a9cfd2818a70c607197014fdf90",
-    "size": 3804
+    "sha256": "4ed7ba72ded2397dc263869a36cb9ef66b03fd1b2d465cb01de89f76ca85a9d3",
+    "size": 3810
   },
   "shaders/day.glsl": {
     "sha256": "0cacbf9764a4e7c0dac4f67b20ed4bb5e55119b615e4efee79ad986e4530db80",
@@ -36,8 +36,8 @@
     "size": 32
   },
   "shaders/finish.frag": {
-    "sha256": "10da08daeb9dc2a5c35e292cf85ebe830f59b27ab8a9121d36b3e31598b98a2b",
-    "size": 10046
+    "sha256": "f92c039d031dc7d37f3b80cf89fc0d508d39ea1d593be5995f5ff45a1df860e2",
+    "size": 10583
   },
   "shaders/garden.frag": {
     "sha256": "e8cc377ea991d21a3c7edf01d7499828e82b34c516b6a0e545df29b010d6feca",
@@ -131,21 +131,25 @@
     "sha256": "cc03eb538a4d0fa113f7ca652f430eb355e6f0dfb8c28bc43c7ceba317ffdf1a",
     "size": 44
   },
+  "shaders/westAir.frag": {
+    "sha256": "b4dabebdced3cda350120b1946942d61faaad7d31bd50f66c3e6ff043a0ddda6",
+    "size": 1975
+  },
   "shaders/westDepth.frag": {
     "sha256": "43e4fd8568bad40cb5ed5682b1fde24baaa288e07b5740c2bddbc6b3ebb7f0a7",
     "size": 32
   },
   "shaders/westLake.frag": {
-    "sha256": "4223473abd06a4293099a35673ff697726c1c169eb4fa0ac9270af2286dd1441",
-    "size": 6686
+    "sha256": "1a073a00870b86bfad95fc4ce83463554274b74509375569067e222f8571b9a3",
+    "size": 6881
   },
   "shaders/westLake.vert": {
     "sha256": "b80c2c0ebeaf4e5740044505e18f2990967c7eac153d2974bbcf2176b7dd728e",
     "size": 290
   },
   "shaders/westShape.glsl": {
-    "sha256": "2f83f264ce5191b54787a953542163a682ae34135101586b887db421c9980aed",
-    "size": 2971
+    "sha256": "e2efd2bb86d0d3b2826e4a6bb4005645cf1793c134227da2ad54645a724f1cd7",
+    "size": 4706
   },
   "shaders/westSky.frag": {
     "sha256": "b7b0d1cc911998a997ad0366b8ff84461e9afe97cb96427887111e6ba0cf244e",
@@ -156,8 +160,8 @@
     "size": 211
   },
   "shaders/westSurface.glsl": {
-    "sha256": "387fbb417f80027c8a520619dacdc4e0d5e0b4fe167738cbf9312a2d5cfdc2c6",
-    "size": 14439
+    "sha256": "a2c7f327929e8ef2e2a3f910c7e63cdc339685936dec3a8c94d9e115cfb77329",
+    "size": 19753
   },
   "shaders/wind.glsl": {
     "sha256": "7f5e0d6a2ab7e7d584d12d007e308a0784b3b30d2de990476351582d81d74f3b",
@@ -184,11 +188,11 @@
     "size": 15899272
   },
   "type.png": {
-    "sha256": "ca5149140749be78b70bb1d4238ae0ca3e0f3e35c74d9c32633f8a03726c72a6",
-    "size": 294515
+    "sha256": "2ce7ec31b8967c479b530cc7251b2d617585d5fdc3d0c4fb6b1660c65c54daf5",
+    "size": 308860
   },
   "type.txt": {
-    "sha256": "ae41fd284977314768b3fc3b2c2c9735cdd850d309b735ef7dd84fb8ad53ee18",
-    "size": 10686
+    "sha256": "3284b6726f667c907391e8e47ba23038713a42af44e446e45804a238daa7cb42",
+    "size": 11163
   }
 }

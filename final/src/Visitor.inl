@@ -104,6 +104,11 @@
                 auto hit=pressCandidate.finish(renderer.pick(at),epoch,now,x,y);
                 if(hit==Pick::Stone||hit==Pick::Teapot)requestPassage(at,hit);
                 else if(hit==Pick::Lake)touch(x,y);
+                else if(hit==Pick::Sky&&place==Place::WestLake&&distance(west->cat,controls.camera.eye)<4.2f){
+                    auto p=unproject(frame,at.x,at.y,renderer.readDepth(at.x,at.y));
+                    if(distance(p,west->cat)<.097f||(distance(wl::xz(p),wl::xz(west->cat))<.274f&&
+                        p.y>west->cat.y-.262f&&p.y<west->cat.y+.061f))greetCat();
+                }
                 else if(hit==Pick::Sky&&place==Place::WestLake&&distance(west->bell,controls.camera.eye)<34.f){
                     auto p=unproject(frame,at.x,at.y,renderer.readDepth(at.x,at.y));
                     if(distance(wl::xz(p),wl::xz(west->bell))<1.22f&&abs(p.y-west->bell.y)<1.82f)

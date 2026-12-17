@@ -27,7 +27,7 @@ def chart(eye,keys):
         return ''.join(svg(r) for r in getattr(g,'geoms',[]))
     out=['<svg viewBox="0 0 800 480" role="img" aria-label="主机位与地标俯视关系"><rect width="800" height="480" fill="#e9e4cd"/>']
     for k,color,stroke,w in [('ridge100','none','#a7b696',1),('ridge200','none','#91a47f',1.3),('ridge275','none','#819572',1.6),
-             ('shore','#a8d7cf','#68a79c',1),('paths','none','#cfb88f',.9),('su','none','#99774a',3),
+             ('shore','#a8d7cf','#68a79c',1),('yingxun_candidate','#d7caa3','#947a53',1.7),('paths','none','#cfb88f',.9),('su','none','#99774a',3),
              ('bai','none','#99774a',3),('cruise','none','#b14a32',3)]:
         g=regions[k].intersection(bound).simplify(.00065*scale)
         out.append(f'<path d="{svg(g)}" fill="{color}" fill-rule="evenodd" stroke="{stroke}" stroke-width="{w}"/>')
@@ -64,10 +64,10 @@ def section(i):
       '<div><h3>'+h(eye['name'])+'</h3><p>深绿色为相机，浅黄扇形覆盖水平视场。红点按下列顺序编号。</p><ol>'+
       ''.join(links)+'</ol><p>相机离湖面 '+eye['eye_y']+' m，朝向 '+eye['azimuth_deg']+'°</p><p>参考　'+h(eye['refs'])+'</p></div></div>'+
       tab([v for v in views.values() if v['scene']==LABELS[i]],[
-      ('id','机位'),('name','内容'),('x_m','东向 m'),('z_m','南向 m'),('eye_y','机位高 m'),('pitch_deg','仰角 °'),('FOV_vertical_deg','垂直视场 °')])+'</details>')
+      ('id','机位'),('name','内容'),('x_m','东向 m'),('z_m','南向 m'),('eye_y','机位高 m'),('pitch_deg','仰角 °'),('FOV_vertical_deg','垂直视场 °'),('refs','参考')])+'</details>')
 files={'README.md':'测量说明','sources.md':'来源与限制','NOTICE.md':'数据许可','GeoAnchor.csv':'锚点','SiteRegion.csv':'区域与线',
        'SiteRegion.geojson.gz':'原始与模型岸线','Viewpoint.csv':'全部机位','PhotoReference.csv':'照片索引','PhotoFit.csv':'构图校准',
-       'Navigation.csv':'导航节点','Bridges.csv':'堤桥','Traversal.csv':'双向步行','Cruise.csv.gz':'航线逐点',
+       'Navigation.csv':'导航节点','Bridges.csv':'堤桥','Traversal.csv':'双向步行','Piers.csv':'栈桥地面高差','Cruise.csv.gz':'航线逐点',
        'Pairs.csv':'距离与方位','Horizon.csv':'双峰角度','Sightlines.csv':'地表通视','Peripheral.csv':'省略池塘','City.csv':'城市体量','metrics.json':'全部测量'}
 header="""<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>湖山地理档案 · 桃花源 · 壶中西湖</title><style>
@@ -83,10 +83,20 @@ photo="""<h2 id="photo">实拍与模型的画面位置</h2>
 <a href="Sightlines.png"><img src="Sightlines.png" width="2850" height="1890" alt="双峰的仰角和西泠桥机位的塔桥投影"></a>
 <p>对照图按原照片宽度还原视场。表中列的是像素偏差，横向向右为正，纵向向下为正。1526 和 O10 参与机位拟合。T08 两峰比照片分得更开，实际方位与峰高保持固定。未读出或画外的坐标留空。</p>"""
 def write_page():
-    parts=[header,*(section(i) for i in range(10)),cross]
+    parts=[header,*(section(i) for i in range(10))]
+    extra=[v for v in views.values() if v['scene']=='全湖']
+    if extra:
+        parts.extend(['<details><summary>全湖俯瞰机位</summary>',tab(extra,[
+            ('id','机位'),('name','内容'),('x_m','东向 m'),('z_m','南向 m'),('eye_y','机位高 m'),('pitch_deg','仰角 °'),
+            ('FOV_vertical_deg','垂直视场 °'),('refs','参考')]),'</details>'])
+    parts.append(f'<p>共 {len(views)} 个机位。曲院风荷的双檐楼依据实拍 1575 的局部字形、导览与楼体轮廓登记为迎薰阁候选。照片中未确定的桥路和背面结构另见来源说明。</p>')
+    parts.append(cross)
     parts.append(tab(read('Bridges'),[('name','桥名'),('station_m','中轴里程'),('published_clear_m','文献净跨'),('terrain_gap_m','地形开口'),('top_y','桥面'),('bed_y','湖床')]))
     cr=metrics['cruise'];count=sum(x['count'] for x in metrics['walks'])
     parts.append(f'<p>苏堤、白堤、西泠桥沿中轴双向共测 {count:,} 点。行舟全长 {cr["length"]:.2f} m，按船体九点包络每 5 cm 采样一次，最浅处模型水深 {cr["shallowest_m"]:.3f} m。水深为视觉设计值。</p>')
+    parts.append(tab(cr['docks'],[('name','两端栈桥'),('pier_land_y','岸端板面标高 m'),('land_gap_min_m','岸端最小高差 m'),
+        ('min_top_gap_m','全板最小高差 m'),('pier_count','板面采样点'),('land_walk_m','登陆实走 m')]))
+    parts.append('<p>高差为可行走桥面减去同位置地形，正值表示板面高于地形。登陆实走段延伸至岸上。</p>')
     parts.append(photo)
     parts.append(tab(read('PhotoFit'),[('photo','照片'),('object','目标'),('width_px','图宽'),('read_u','目读横坐标'),('model_u','模型横坐标'),('dx_px','横向偏差'),('dy_px','纵向偏差')]))
     parts.append('<h2 id="data">测量、来源与文件</h2><nav>'+''.join(f'<a href="{file}">{title}</a>' for file,title in files.items())+'</nav>')

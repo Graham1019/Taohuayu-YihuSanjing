@@ -544,6 +544,11 @@ struct Session : Visit {
         frame.aperture=frame.focus>0?1.f:0.f;
         if(touring){frame.focus=route.focus;frame.aperture=route.aperture;}
         if(focusOn){frame.focus=focusPlane;frame.aperture=1.12f;}
+        if(frame.west&&west->chart){
+            west->visitor=controls.camera.eye;
+            frame.camera=lakeUI::chartCamera(aspect());
+            frame.focus=frame.aperture=0;frame.pointer={};
+        }
         if(frame.west&&west->guided){
             display.title=lakeUI::titles[west->site];display.caption=lakeUI::intent[west->site];
         }else if(frame.west){display.title.clear();display.caption.clear();}
@@ -673,7 +678,7 @@ struct Session : Visit {
             }
             composeFrame(dt,elapsed);
             if(opt.sound&&(audio.ready()||!opt.record.empty()||!opt.wave.empty())){
-                const auto& c=frame.camera;
+                const auto& c=frame.west&&west->chart?controls.camera:frame.camera;
                 vec3 shore=world().island?world().island->closestWater(c.eye):vec3(0);
                 SoundState sound{c.eye,c.right(),shore,frame.season,controls.paused,
                     controls.mode==Controls::Mode::Walk,bool(world().island),epoch,
@@ -686,6 +691,7 @@ struct Session : Visit {
                     a.bird=west->bird;a.chime=west->bell;a.bellAge=west->bellAge;a.bellSerial=west->bellSerial;
                     if(a.bellAge<15.f)a.obstruction=west->obstruction(a.chime,c.eye);
                     a.tapSerial=west->tapSerial;
+                    a.cat=west->cat;a.catSerial=west->catSerial;
                     if(!west->rings.empty())a.splash=wl::at(vec2(west->rings.back()),0);
                     vec2 p=wl::xz(c.eye);
                     a.stone=wl::pathDistance(p)<.2f||west->surface(p)>wl::ground(p)+.07f;

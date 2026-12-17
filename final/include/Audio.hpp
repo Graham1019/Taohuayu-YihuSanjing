@@ -9,8 +9,8 @@ class Wind;
 struct LakeSound {
     bool live=false,sheltered=false,stone=false;
     float brightness=1,rain=0,snow=0,fog=0,wind=0,wet=0,boat=0,stroke=0;
-    glm::vec3 chime{},bird{},splash{};
-    unsigned bellSerial=0,tapSerial=0;
+    glm::vec3 chime{},bird{},splash{},cat{};
+    unsigned bellSerial=0,tapSerial=0,catSerial=0;
     float bellAge=99,obstruction=0;
 };
 struct SoundState {

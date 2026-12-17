@@ -34,6 +34,10 @@ void survey(World& w){
             auto pixel=(vec2(ndc)/ndc.w+1.f)*vec2(960,540)-.5f;
             worst=std::max(worst,distance(pixel,vec2(x,y)));
         }
+        for(const auto& j:lakeUI::stops[i])if(j.id){
+            w.setView(j.id,c);
+            check(w.site==i&&lakeUI::nextStation(w).id!=w.current,"unreachable stop or cycling on same detail");
+        }
         w.setView(std::string(sites[i])+"-walk",c,true);
         check(c.mode==Controls::Mode::Walk&&w.clear(xz(c.camera.eye),c.approach),"blocked trailhead");
         vec3 p=c.camera.eye;c.forward=true;
@@ -45,6 +49,14 @@ void survey(World& w){
     w.panel=true;
     for(auto size:{vec2(1920,1080),vec2(880,720),vec2(1280,1600)}){
         auto canvas=lakeUI::canvas(int(size.x),int(size.y));
+        lakeUI::Chart chart(canvas);
+        for(int i=0;i<10;i++){
+            auto& p=chart.pins[i];vec2 label=vec2(p.label)+vec2(78,21);
+            for(auto q:{p.tip,label}){
+                check(chart.at(q)==lakeUI::FirstSite+i,"map hit or overlap");
+                check(all(greaterThan(q,vec2(0)))&&all(lessThan(q,canvas)),"map target off screen");
+            }
+        }
         lakeUI::Panel panel(w,0,false,false,false);
         for(const auto& i:panel.items){
             vec2 p=vec2(i.box)+vec2(i.box.z,i.box.w)*.5f;
@@ -133,6 +145,7 @@ void life(World& w){
     Controls c;
     auto where=[&](const char* id){return w.views.at(id).eye;};
     check(w.shelter(where("pinghu-windows"))&&!w.shelter(where("santan")),"roof or open water misclassified");
+    check(!w.greet(where("tea"))&&w.greet(where("pinghu-cat"))&&!w.greet(where("pinghu-cat")),"cat proximity or cooldown");
     auto origin=w.bell;
     check(!w.ring(where("pinghu"))&&w.ring(where("jingci-bell"))&&!w.ring(origin),"bell reach or cooldown");
     auto local=w.obstruction(origin,origin+vec3(.23f,0,.21f));

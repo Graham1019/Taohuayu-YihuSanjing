@@ -58,7 +58,13 @@ struct Garden {
         }
         return false;
     }
-    static bool mooring(vec2 p) {
+    static bool accessLane(vec2 p) {
+        // The sloping approaches continue past the recorded bridge deck.
+        // Keep both directions clear through the transition to the road.
+        if(p.x>-1108&&p.x<-1020&&p.y>-1046&&p.y<-959) {
+            vec2 delta=p-anchor("xiling"),axis(.6796f,.7336f);
+            if(std::abs(dot(delta,axis))<43.45f&&std::abs(dot(delta,perp(axis)))<4.81f)return true;
+        }
         return distance(p,vec2(-502,543))<7.12f||distance(p,vec2(-884,644))<7.12f;
     }
     bool sight(vec2 p,float y,float h)const {
@@ -107,7 +113,7 @@ struct Garden {
         return unit(vec3(ground(p-a)-ground(p+a),2*step,ground(p-b)-ground(p+b)));
     }
     void place(Form f,vec2 p,float y,float scale,float angle,float hue=-1,float paint=0,vec3 up=Y) {
-        int mat=f<=PoolMaple?treeShape[f].material:f==Rosebush||f==Hedge?Shrub:Meadow;
+        int mat=woody(f)?shapeOf(f).material:f==Rosebush||f==Hedge?Shrub:Meadow;
         // Retain the grove's appearance when adding individual specimens.
         unsigned variety=f>=PoolMaple?f-2:f==Forecourt?61:f==TeaMaple?62:int(f);
         Seed traits(salt(p,61137u+variety*319u));
@@ -119,15 +125,28 @@ struct Garden {
         quat q=angleAxis(-angle,Y);
         if(up.y<.999999f)q=normalize(quat(1+up.y,up.z,0.f,-up.x))*q;
         groups[f].instances.push_back({{p.x,y,p.y,scale},{q.x,q.y,q.z,q.w},{t,phase,paint,mat}});
-        if(f<=PoolMaple&&f!=TeaMaple) {
+        if(woody(f)&&f!=TeaMaple) {
             trees[key(cell(p.x),cell(p.y))].push_back(p);
-            float r=1.05f*treeShape[f].trunk*scale;
-            float h=treeShape[f].height*scale;
+            float r=1.05f*shapeOf(f).trunk*scale;
+            float h=shapeOf(f).height*scale;
             world.walls.push_back({p,p,r,y-.64f,y+h*.72f});
         }
     }
     bool tree(Form f,vec2 p,float scale,float angle,float hue=-1,float paint=0,float spacing=3.28f) {
-        if(mooring(p)||!room(p,spacing)||occupied(p))return false;
+        // Reserve the eight-sided footprint of the relics hall including
+        // allowance for branches at roof height. The octagonal distance
+        // lets us keep the same wooded outline by using the nearest facet.
+        if(std::abs(p.x)<52.f&&p.y>1180.f&&p.y<1283.f) {
+            vec2 tower=anchor("leifeng"),out=p-tower,d=abs(out);
+            float r=std::max({d.x,d.y,.70710678f*(d.x+d.y)});
+            float clearance=28.176f+shapeOf(f).radius*scale*1.447f;
+            if(r<27.f)return false;
+            if(r<clearance) {
+                p=tower+out*(clearance/r);
+                angle=yaw(out);
+            }
+        }
+        if(accessLane(p)||!room(p,spacing)||occupied(p))return false;
         // Preserve forecourts as well as the narrow optical ray through
         // them. A tree at the side of the ray can hide a whole roof.
         if(p.x>-1696.8f&&p.x< -1678.8f&&p.y> -901.5f&&p.y< -883.f)return false;
@@ -142,14 +161,14 @@ struct Garden {
         if(f==Cypress&&p.x> -1379.f&&p.x< -1319.f&&p.y> -607.f&&p.y< -552.f)
             f=Camphor;
         float y=ground(p);
-        if(y<.59f||pathDistance(p)<.27f||!sight(p,y,treeShape[f].height*scale*1.16f))return false;
+        if(y<.59f||pathDistance(p)<.27f||!sight(p,y,shapeOf(f).height*scale*1.16f))return false;
         if(y>5&&slope(p,.51f).y<.69f)return false;
         place(f,p,y-.035f,scale,angle,hue,paint);
         return true;
     }
     void under(Form f,vec2 p,float scale,float angle) {
         float y=ground(p);
-        if(y<.18f||occupied(p,.17f)||mooring(p))return;
+        if(y<.18f||occupied(p,.17f)||accessLane(p))return;
         float path=pathDistance(p);
         if(path<(f==Litter?-.81f:f==Tussock?.03f:f==Hedge?.67f*scale:.24f*scale))return;
         if(f==Hedge&&!sight(p,y,scale*1.16f))return;
@@ -167,11 +186,15 @@ struct Garden {
             auto& g=groups[i];
             std::array<float,5> ranges{};
             if(f==TeaMaple)ranges={2.83f,7.4f,22.f,79.f};
-            else if(f==Overhang||f==PoolMaple||f==Forecourt)ranges={18.f,41.f,102.f,210.f,880.f};
-            else if(f<=Terrace)ranges={5.9f,24.f,74.f,210.f,3980.f};
+            else if(f==Overhang||f==PoolMaple||f==Forecourt||f==ShoreAlder)ranges={18.f,41.f,102.f,210.f,880.f};
+            // Keep the three sparse terrace silhouettes legible through a
+            // telephoto lens, even across the lake. No solid winter crowns.
+            else if(f==Terrace)ranges={10.f,29.f,92.f,1480.f};
+            else if(f<Terrace)ranges={5.9f,24.f,74.f,210.f,3980.f};
             else if(f==Rosebush)ranges={7.f,23.f,115.f};
             else if(f==ClippedBush||f==TemplePine)ranges={7.8f,19.f,63.f,252.f};
             else if(f==Hedge)ranges={6.f,21.f,56.f,156.f};
+            else if(f==Plume)ranges={7.4f,19.3f,44.f,76.f};
             else if(f==Rush)ranges={5.f,16.f,39.f,92.f};
             else if(f==Tussock)ranges={3.8f,11.f,24.f,47.f};
             else if(f==MossRock||f==Cairn)ranges={6.f,25.f,98.f};
@@ -181,13 +204,13 @@ struct Garden {
             vec3 lo(1.e5f),hi(-1.e5f);
             for(int j=0;j<5&&ranges[j]>0;++j) {
                 Mesh mesh;
-                if(f<=PoolMaple)mesh=Sapling(f,j).grow();
+                if(woody(f))mesh=Sapling(f,j).grow();
                 else if(f>=Pads&&f<=Dry)mesh=Nelumbo(f,j).grow();
                 else mesh=Border(f,j).grow();
                 for(auto& v:mesh.vertices) {
                     lo=min(lo,v.p);hi=max(hi,v.p);
                 }
-                bool casts=((f<Litter||f==ClippedBush||f==TemplePine) && j<4 && !(f==Tussock&&j>=2));
+                bool casts=((f<Litter||f==ClippedBush||f==TemplePine||f==ShoreAlder||f==Plume) && j<4 && !(f==Tussock&&j>=2));
                 g.levels.push_back({std::move(mesh),j?ranges[j-1]:0.f,ranges[j],casts});
             }
             g.center=Y*((lo.y+hi.y)*.5f);
@@ -196,7 +219,7 @@ struct Garden {
                 vec3 delta=v.p-g.center;
                 r2=std::max(r2,dot(delta,delta));
             }
-            g.radius=std::sqrt(r2)+(f<=PoolMaple?.84f:.28f);
+            g.radius=std::sqrt(r2)+(woody(f)?.84f:.28f);
         }
     }
 
@@ -204,6 +227,7 @@ struct Garden {
 #include "Shore.inl"
 #include "Ponds.inl"
 #include "Woodland.inl"
+#include "Landings.inl"
 
     void sow() {
         specimens();
@@ -216,6 +240,7 @@ struct Garden {
         dice=Seed(51189);ponds();
         dice=Seed(907531);carpet();
         dice=Seed(217516);woodsAndGardens();
+        dice=Seed(7119842);landings();
         world.groups.reserve(begin+groups.size());
         for(auto& g:groups)if(!g.instances.empty())world.groups.push_back(std::move(g));
     }

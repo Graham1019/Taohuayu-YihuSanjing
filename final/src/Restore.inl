@@ -13,7 +13,7 @@ struct Negative {
         source.resize(std::size_t(count));
         if(!file.seekg(0).read(source.data(),count))bad("read");
         if(field("place")!="\"westlake\""||field("west_lake_seed")!=std::to_string(wl::seed)
-           ||(field("profile_version")!="1"&&field("profile_version")!="2"&&field("profile_version")!="3"))bad("scene or version");
+           ||(field("profile_version")!="1"&&field("profile_version")!="2"&&field("profile_version")!="3"&&field("profile_version")!="4"))bad("scene or version");
     }
     // Our writer uses one property per line, including for nested arrays.
     std::string field(const std::string& key) const {
@@ -111,7 +111,7 @@ void recoverLake(const fs::path& file,Frame& frame,Controls& controls,Clock& clo
     auto route=p.values("voyage",4);
     b.yawOffset=route[0];b.elapsed=route[1];b.direction=route[2];b.automatic=route[3]>0;
     if(std::abs(b.direction)!=1.f||b.elapsed<0)p.bad("voyage");
-    if(p.field("profile_version")=="3"){
+    if(p.field("profile_version")=="3"||p.field("profile_version")=="4"){
         auto seat=p.triple("seat");
         b.facing=seat.x;b.turn=seat.y;b.previousDrive=seat.z;
         if(std::abs(b.facing)!=1.f||b.turn<0||b.turn>3.142f||std::abs(b.previousDrive)>1)p.bad("seat");
@@ -120,6 +120,7 @@ void recoverLake(const fs::path& file,Frame& frame,Controls& controls,Clock& clo
         b.turn=b.facing<0?3.14159265f:0;b.yawOffset-=b.turn;
     }
     b.sample();
+    w.catAge=p.field("profile_version")=="4"?p.number("cat_age_s",0,13):12;
     w.bellAge=p.number("bell_age_s",0,1000000);
     auto taps=p.values("ripples_x_z_age_strength",-1);
     if(taps.size()>4*8||taps.size()%4)p.bad("rings");

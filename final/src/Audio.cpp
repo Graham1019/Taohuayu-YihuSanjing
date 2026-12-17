@@ -54,7 +54,7 @@ Pair spatial(V location,const SoundState& listener,float distanceScale){
     float projection=glm::dot(d,listener.right)/std::sqrt(.02f+glm::dot(d,d));
     return pan(projection)*attenuation(location,listener.eye,distanceScale);
 }
-enum class Kind { Chime, Bird, Touch, Petal, Turf, StoneStep, Snow, Seal, Bronze, Oar, Eave };
+enum class Kind { Chime, Bird, Touch, Petal, Turf, StoneStep, Snow, Seal, Bronze, Oar, Eave, Tabby };
 struct Cue {
     Kind kind=Kind::Bird;
     Pair gain{0};
@@ -82,7 +82,7 @@ struct Director {
     V previous{};
     bool foot=false;
     float distance=0;
-    unsigned bellSerial=0,tapSerial=0;
+    unsigned bellSerial=0,tapSerial=0,catSerial=0;
     int lastStroke=0;
     double eave=0;
     double nextBird=3.14,nextBell=6.3,bellRest=0,nextDrop=0,nextStep=0,previousTime=0;
@@ -188,7 +188,7 @@ struct Director {
             }
         }
         if(lake.live){
-            if(changed||wake){tapSerial=lake.tapSerial;lastStroke=int(lake.stroke/tau);eave=t+.15;}
+            if(changed||wake){catSerial=lake.catSerial;tapSerial=lake.tapSerial;lastStroke=int(lake.stroke/tau);eave=t+.15;}
             if(!quiet){
                 if(lake.bellAge<15.f&&(bellSerial!=lake.bellSerial||changed||wake||resumeLake)){
                     bellSerial=lake.bellSerial;
@@ -197,6 +197,9 @@ struct Director {
                         note.kind=Kind::Bronze;note.gain=Pair(.352f);note.resume=lake.bellAge;
                         ++total;
                     }
+                }
+                if(catSerial!=lake.catSerial){
+                    catSerial=lake.catSerial;emit(Kind::Tabby,lake.cat,2.45f,.133f,.14f);
                 }
                 if(lake.tapSerial!=tapSerial){
                     tapSerial=lake.tapSerial;emit(Kind::Touch,lake.splash,9.f,.227f,.18f);
@@ -345,6 +348,15 @@ struct Voice {
             float swing=fade(t*19)*std::exp(-4.76f*t);
             float turn=fade((t-.354f)*38.f)*std::exp(-13.f*(t-.354f));
             return (swing+turn)*grain*.87f+.064f*tone(0,132.f+103.f*t)*turn;
+        }
+        case Kind::Tabby:{
+            if(t>.81f){sounding=false;return 0;}
+            float open=fade((t-.038f)*8.2f)*fade((.745f-t)*3.6f);
+            float syllable=fade((t-.093f)*5.1f)*fade((.64f-t)*3.4f);
+            float hz=531.f+219.f*syllable-109.f*t+7.f*std::sin(35*t);
+            float y=.62f*tone(0,hz)+(.38f+.18f*syllable)*tone(1,hz*2.003f)
+                +.187f*tone(2,hz*3)+.108f*syllable*tone(3,hz*4)+.048f*noise;
+            return y*open*(.83f+.17f*syllable);
         }
         case Kind::Eave:{
             if(t>.24f){sounding=false;return 0;}

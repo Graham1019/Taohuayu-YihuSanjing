@@ -41,7 +41,7 @@ struct WestUnit {
             for(const auto& v:m.vertices){
                 lo=min(lo,v.p);hi=max(hi,v.p);
                 plants=plants||v.kind>=32.f;
-                kinetic=kinetic||v.kind==wl::Bird||v.kind==wl::Hull||v.kind==wl::Fish;
+                kinetic=kinetic||v.kind==wl::Tabby||v.kind==wl::Bird||v.kind==wl::Hull||v.kind==wl::Fish;
             }
             center=(lo+hi)*.5f;halfBox=(hi-lo)*.5f+vec3(.24f);
             nearD=b.near;farD=b.far;casts=b.casts;count=GLsizei(m.indices.size());
@@ -135,7 +135,8 @@ struct WestLight {
 };
 struct WestGPU {
     Path assets;
-    std::unique_ptr<Shader> solid,foliage,depth,leafDepth,sky,water,rain;
+    std::unique_ptr<Shader> solid,foliage,depth,leafDepth,sky,water,rain,aerosol;
+    Target atmosphere;
     std::vector<std::unique_ptr<WestUnit>> units;
     struct GroupInfo {
         size_t first=0;
@@ -229,6 +230,7 @@ struct WestGPU {
                 for(auto& b:g.levels)registerUnit(b);
             }
             break;
+        case 10:programs(aerosol,"screen.vert","westAir.frag");break;
         default:
             const size_t initial=budget;
             while(budget&&next<units.size()&&units[next]->upload(*sources[next],budget))++next;
@@ -288,7 +290,7 @@ struct WestGPU {
         s.setFloat("seconds",f.seconds);s.setFloat("snow",d.weather.snow);
         s.setFloat("night",d.hours.z);s.setFloat("obscured",d.obscured);
         s.setFloat("air",d.air);s.setFloat("haze",d.weather.visibility);
-        s.setBool("study",f.west->grey);s.setBool("economy",eco);
+        s.setBool("chart",f.west->chart);s.setBool("study",f.west->grey);s.setBool("economy",eco);
         s.setVec3("shadowOrigin",sunOrigin);s.setMat4("sunlight",sunlight);
         s.setMat4("distantLight",distantLight);s.setVec3("distantOrigin",distantOrigin);
         s.setFloat("biasNear",biasNear);s.setFloat("biasFar",biasFar);
@@ -423,7 +425,7 @@ struct WestGPU {
         w.waterFaces=2;w.triangles+=2;w.draws++;
         bindMap(5,0);bindMap(6,0);bindMap(7,0);
         const int steam=distance(eye,room.tea)<6.f?144:0;
-        if((d.climate.x>.001f||d.climate.z>.001f||steam)&&!room.grey){
+        if((d.climate.x>.001f||d.climate.z>.001f||steam)&&!room.grey&&!room.chart){
             // Transparent precipitation is explicitly excluded from ID,
             // stencil and depth. A drop crossing the spout cannot select it.
             glDrawBuffer(GL_COLOR_ATTACHMENT0);
@@ -444,6 +446,19 @@ struct WestGPU {
             glDrawBuffers(2,slots);
             w.flakes=drops+flakes;w.triangles+=(w.flakes+unsigned(steam+drips))*2;w.drift+=unsigned(steam);w.draws++;
         }
+    }
+    void shafts(const Frame& f,Work& w){
+        // The resolved depth includes the lake. Do not integrate a second
+        // optical path underneath a reflective water surface.
+        bindMap(12,0);
+        int ratio=eco?4:3;
+        atmosphere.init(std::max(1,(f.width+ratio-1)/ratio),std::max(1,(f.height+ratio-1)/ratio),0,true,false);
+        atmosphere.bind();
+        set(*aerosol,f,WestLight(f),eye,false);
+        aerosol->setFloat("nearClip",wl::nearClip(eye.y));
+        aerosol->setFloat("farClip",wl::farClip);
+        glDrawArrays(GL_TRIANGLES,0,3);++w.draws;++w.triangles;
+        bindMap(12,atmosphere.image);
     }
     template<class Mark>
     void draw(const Frame& frame,Work& work,Mark mark,Target& hdr,Target& opaque,Target& mirror,

@@ -334,6 +334,11 @@ bool World::water(vec2 p){
     if(distance(p,shoal)<34){disturbance=p;scare=1.8f;}
     return true;
 }
+bool World::greet(vec3 listener){
+    if(catAge<2.5f||distance(listener,cat)>4.2f)return false;
+    ++catSerial;catAge=0;
+    return true;
+}
 bool World::ring(vec3 p){
     if(bellAge<9||distance(p,bell)>34)return false;
     ++bellSerial;bellAge=0;
@@ -342,6 +347,7 @@ bool World::ring(vec3 p){
 void World::update(Controls&,float dt,float time,vec4 season){
     weather.step(dt,season);
     bellAge+=dt;
+    catAge=std::min(12.f,catAge+dt);
     for(auto& r:rings)r.z+=dt;
     rings.erase(std::remove_if(rings.begin(),rings.end(),[](vec4 r){return r.z>3.6f;}),rings.end());
     int n=std::max(1,int(ceil(dt*45)));

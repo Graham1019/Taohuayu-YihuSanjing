@@ -64,7 +64,7 @@ struct World {
     std::vector<unsigned char> leaves, noise;
     std::vector<Animal> fish;
     std::vector<vec4> rings;
-    vec3 tea{}, bell{}, bird{};
+    vec3 tea{}, bell{}, bird{}, cat{};
     vec4 boatWake{};
     vec2 shoal{}, disturbance{};
     std::unordered_map<std::string,View> views;
@@ -73,11 +73,12 @@ struct World {
     std::vector<std::vector<vec3>> shoots;
     unsigned driftBase=0,aloft=0,down=0,afloat=0;
     std::vector<vec4> contacts;
-    unsigned boatGroup=0,fishGroup=0,birdGroup=0;
-    float scare=0, bellAge=60, tourTime=0, poseTime=0;
-    unsigned bellSerial=0,tapSerial=0;
+    unsigned boatGroup=0,fishGroup=0,birdGroup=0,catGroup=0;
+    float scare=0, catAge=12, bellAge=60, tourTime=0, poseTime=0;
+    unsigned bellSerial=0,tapSerial=0,catSerial=0;
     int site=2;
-    bool panel=false,guided=false,grey=false;
+    bool panel=false,guided=false,grey=false,chart=false;
+    vec3 visitor{};
     std::string current="tea";
     void build(const std::filesystem::path& dir);
     void setView(const std::string&,Controls&,bool walk=false);
@@ -88,6 +89,7 @@ struct World {
     void update(Controls&,float dt,float time,vec4 season);
     bool water(vec2 p);
     bool ring(vec3 p);
+    bool greet(vec3 listener);
     bool shelter(vec3 p)const;
     float obstruction(vec3 source,vec3 listener)const;
     float surface(vec2 p,float maxHeight=10000)const;

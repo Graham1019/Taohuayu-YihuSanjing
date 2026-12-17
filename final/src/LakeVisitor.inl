@@ -4,6 +4,7 @@
     int menuHit(double x,double y)const{
         if(place!=Place::WestLake||!west||display.clean||display.help||crossing.busy())return lakeUI::Outside;
         glm::vec2 p=glm::vec2(x/controls.width,y/controls.height)*lakeUI::canvas(frame.width,frame.height);
+        if(west->chart)return lakeUI::Chart(lakeUI::canvas(frame.width,frame.height)).at(p);
         if(!west->panel&&(p.x>248||p.y>88))return lakeUI::Outside;
         return lakeUI::Panel(*west,seasons.destination,controls.paused,opt.eco,audio.muted()).at(p);
     }
@@ -14,6 +15,7 @@
     }
     void travel(const std::string& id,bool walkMode=false){
         endLakeTour();boundary();invalidate();focusOn=false;
+        west->chart=false;
         west->setView(id,controls,walkMode);
         event("travel "+id);
     }
@@ -24,6 +26,14 @@
         auto& w=*west;
         auto& sky=w.weather;
         auto& boat=w.cruise;
+        if(id==Map){
+            endLakeTour();boundary();invalidate();
+            w.chart=!w.chart;w.panel=false;
+            display.clean=false;display.statistics=false;
+            event(w.chart?"chart open":"chart close");
+            return;
+        }
+        if(w.chart){w.chart=false;boundary();invalidate();}
         if(id==Toggle){
             w.panel=!w.panel;display.clean=false;
             controls.clearPointer();pressCandidate.cancel();
@@ -56,13 +66,17 @@
             travel(std::string(wl::sites[w.site])+"-walk",true);
             notify(controls.mode==Controls::Mode::Walk?U"左拖环顾   ·   W 前行   V 飞行":U"此处尚无安全落点");
             break;
-        case Detail:travel(stops[w.site]);break;
+        case Detail:{
+            auto next=nextStation(w);
+            travel(next.id,std::string(next.id).rfind("landing",0)==0);
+            notify(Text(next.name)+U"    ·    N 看"+nextStation(w).name,1.86);
+            break;
+        }
         case Poem:w.effect(w.site,seasons);notify(Text(titles[w.site])+U"    ·    "+intent[w.site]);break;
         case Fly:
             boundary();boat.aboard=boat.automatic=false;boat.speed=0;w.animate(float(clock.time));
             controls.mode=Controls::Mode::Flight;notify(U"自由飞行    ·    E 升   Q 降   G 落地");
             break;
-        case Map:travel("map");notify(U"上北下南    ·    湖山十景");break;
         case Teapot:travel("tea");w.panel=false;notify(U"轻点茶壶    ·    归桃花屿");break;
         case Return:requestPassage({frame.width/2,frame.height/2},Pick::Teapot);break;
         case Boat:
@@ -74,7 +88,11 @@
             }
             break;
         case BoatPlay:
-            if(!boat.aboard){travel("landing",true);notify(U"小瀛洲南埠    ·    F 上船");}
+            if(!boat.aboard){
+                bool su=w.current=="landing";
+                travel(su?"landing-su":"landing",true);
+                notify(su?U"苏堤埠    ·    F 上船":U"小瀛洲南埠    ·    F 上船");
+            }
             else{
                 boat.toggle();w.animate(float(clock.time));
                 notify(boat.automatic?U"继续行舟":U"已停舟    ·    W S 接管    F 续航");
@@ -97,10 +115,16 @@
         default:break;
         }
     }
+    void greetCat(){
+        if(controls.paused)notify(U"时光暂停中   ·   空格继续");
+        else if(west->greet(controls.camera.eye))event("greet cat "+std::to_string(west->catSerial));
+    }
     bool lakeKey(int code){
         using namespace lakeUI;
         if(place!=Place::WestLake)return false;
         auto& w=*west;
+        if(code==GLFW_KEY_U||(w.chart&&code==GLFW_KEY_BACKSPACE)){lakeAction(Map);return true;}
+        if(w.chart&&code!=GLFW_KEY_SPACE&&code!=GLFW_KEY_K&&code!=GLFW_KEY_F3){w.chart=false;boundary();invalidate();}
         if(code==GLFW_KEY_Z){lakeAction(Toggle);return true;}
         if(code==GLFW_KEY_F4||code==GLFW_KEY_F9){lakeAction(lakeUI::Tour);return true;}
         if(code==GLFW_KEY_H||code==GLFW_KEY_X||code==GLFW_KEY_K||code==GLFW_KEY_F2||code==GLFW_KEY_SPACE)return false;
@@ -123,6 +147,7 @@
             if(w.cruise.aboard)return stop(BoatPlay);
             if(distance(controls.camera.eye,w.bell)<34.f)return stop(Bell);
             if(distance(controls.camera.eye,w.cruise.dock[0])<10||distance(controls.camera.eye,w.cruise.dock[1])<10)return stop(Boat);
+            if(distance(controls.camera.eye,w.cat)<4.2f){greetCat();return true;}
             if(distance(controls.camera.eye,w.tea)<4)return stop(Teapot);
             return stop(Detail);
         }

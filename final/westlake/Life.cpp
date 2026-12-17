@@ -198,6 +198,7 @@ Mesh ferry(){
 }
 
 #include "Scull.inl"
+#include "Tabby.inl"
 Mesh punt(){
     Tool b; b.kind=Hull;
     constexpr vec3 inside(.317f,.228f,.191f),rim(.135f,.103f,.09f);
@@ -354,7 +355,16 @@ void pier(Model& model,vec3& dock,vec2 boat,vec2 axis){
     vec2 start=boat+axis*3.65f;
     vec2 end=boat+axis*9.4f;
     float length=5.75f;
-    const float y0=.65f,y1=clamp(ground(end),.76f,1.36f);
+    const float y0=.65f;
+    // Keep a small reveal on the landward plank. Check the deck edges as
+    // well as the centre because this shore is oblique to its approach.
+    float y1=ground(end)+.09f;
+    for(int i=1;i<=25;++i)for(float v:{-1.15f,-.55f,0.f,.55f,1.15f}){
+        float t=i/25.f;
+        float y=ground(mix(start,end,t)+v*perpendicular(axis));
+        y1=std::max(y1,y0+(y+.043f-y0)/t);
+    }
+    y1=clamp(y1,.84f,1.42f);
     const vec3 along=at(axis,0),across=cross(up,along);
     auto on=[&](float u){return at(start+axis*u,mix(y0,y1,u/length));};
     vec3 rise=up*((y1-y0)/length);
@@ -468,6 +478,7 @@ void World::disembark(Controls& c){
 void World::assemble(){
     teaPlace(model,tea);
     mooredBoat(model);
+    byTheWindow(*this);
     bell=at(anchor("bell"),12.98f);
     shoal={-877.7f,1356.8f};
     std::mt19937 gen(seed);
@@ -540,6 +551,7 @@ void World::stepFish(float dt,float time){
 }
 void World::animate(float t){
     poseTime=t;
+    model.groups.at(catGroup).instances.front().info.x=catAge;
     auto& fishBatch=model.groups.at(fishGroup).instances;
     fishBatch.clear();
     for(unsigned i=0;i<fish.size();++i){

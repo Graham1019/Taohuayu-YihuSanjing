@@ -5,7 +5,7 @@
 enum Form {
     Camphor, Elder, Yellow, Avenue, Maple, LowMaple, Willow, Streamer, Peach,
     Cypress, Terrace, Overhang, Forecourt, TeaMaple, PoolMaple, Hedge, Rosebush, Rush, Tussock, MossRock, Cairn,
-    Pads, Folded, PadRise, Blossom, Bud, Pod, Shredded, ReedStem, Dry, Litter, Flotsam, Sward, ClippedBush, TemplePine, FormCount
+    Pads, Folded, PadRise, Blossom, Bud, Pod, Shredded, ReedStem, Dry, Litter, Flotsam, Sward, ClippedBush, TemplePine, ShoreAlder, Plume, FormCount
 };
 struct TreeShape {
     int material;
@@ -31,6 +31,12 @@ constexpr TreeShape treeShape[]={
     {FireLeaf,4.69f,3.82f,.187f,.148f,1.146f,8,197611}
 };
 
+// Keep newly authored trees at the end of the catalogue so they do not
+// reseed existing perennials, pond leaves or the sampled wind emitters.
+constexpr TreeShape shoreAlder{GoldLeaf,8.23f,3.84f,.413f,.257f,.653f,7,21621};
+constexpr bool woody(Form f){return f<=PoolMaple||f==ShoreAlder;}
+constexpr const TreeShape& shapeOf(Form f){return f==ShoreAlder?shoreAlder:treeShape[f];}
+
 struct Sapling : Pen {
     Form form;
     TreeShape s;
@@ -38,7 +44,7 @@ struct Sapling : Pen {
     Seed rng;
     vec3 bark;
     std::array<vec3,9> main{};
-    Sapling(Form f,int quality):form(f),s(treeShape[f]),lod(quality),rng(s.seed),
+    Sapling(Form f,int quality):form(f),s(shapeOf(f)),lod(quality),rng(s.seed),
         bark(f==Overhang?vec3(.236f,.214f,.197f):f==Avenue?vec3(.413f,.382f,.343f):f==Cypress?vec3(.376f,.256f,.19f):
              f==Peach?vec3(.333f,.22f,.185f):vec3(.306f,.269f,.222f)) {}
     int cell(Seed& r,bool large=false) const {
@@ -65,7 +71,6 @@ struct Sapling : Pen {
                 p.z+=rng(-.135f,.13f)*t;
             }
             if(form==Cypress)p*=vec3(.33f,1,.38f);
-            if(form==Terrace&&i>2)p.x+=.326f*std::sin(i*1.74f);
             main[i]=p;
         }
         if(form==Forecourt) {
@@ -171,7 +176,7 @@ struct Sapling : Pen {
     }
     void shoots(Seed& r,vec3 a,vec3 radial,vec3 end,float l,float light) {
         vec3 side=cross(radial,Y);
-        int n=form==Terrace?3:form==Peach?4:5;
+        int n=form==Peach?4:5;
         for(int i=0;i<n;++i) {
             float ang=i*phyllo+r(-.52f,.52f);
             vec3 d=unit((.45f+.44f*std::sin(ang))*radial+std::cos(ang)*side+
@@ -195,7 +200,7 @@ struct Sapling : Pen {
     }
     void minor(Seed& r,const std::array<vec3,6>& points,vec3 radial,float order,float light) {
         vec3 side=cross(radial,Y);
-        int count=(form==Terrace?3:(s.material==Live||form==Yellow?5:4));
+        int count=(s.material==Live||form==Yellow)?5:4;
         for(int j=0;j<count;++j) {
             vec3 start=points[j==0?2:(j==1?3:(j==2?4:5))];
             float a=j*phyllo+r(-.21f,.24f);
@@ -276,7 +281,6 @@ struct Sapling : Pen {
                 run*=1.08f;
             }
             if(s.material==WillowLeaf){run*=.90f;rise*=1.1f;}
-            if(form==Terrace){run*=1.221f;rise*=.783f;}
             float elbow=rng(-.25f,.22f);
             vec3 tip=start+d*run+rise*Y;
             std::array<vec3,6> pts{{start,{},{},{},{},tip}};
@@ -294,7 +298,7 @@ struct Sapling : Pen {
                 if(lod==0) {
                     auto curved=smoothPath(pts);
                     branch(curved,r,.029f,7,bark);
-                    if(form==Overhang||form==Terrace)snowRidge(curved,r,.029f);
+                    if(form==Overhang)snowRidge(curved,r,.029f);
                 }else if(lod==1)branch(pts,r,.029f,4,bark);
                 else for(int j=0;j<5;++j)stem(pts[j],pts[j+1],r*(1.f-.152f*j),r*(.855f-.152f*j),bark);
                 minor(r2,pts,d,t,light);
@@ -387,8 +391,14 @@ struct Sapling : Pen {
 #include "Plane.inl"
 #include "Maple.inl"
 #include "TeaMaple.inl"
+#include "Terrace.inl"
+#include "BoatTree.inl"
 #include "Courtyard.inl"
     Mesh grow() {
+        if(form==Terrace) {
+            terraceMaple();
+            return std::move(mesh);
+        }
         if(form==TeaMaple) {
             teaMaple();
             return std::move(mesh);
@@ -401,6 +411,7 @@ struct Sapling : Pen {
         if(lod>=4)horizon();
         else if(form==Cypress)pinnate();
         else spreading();
+        if(form==ShoreAlder)landingLimb();
         if(form==Overhang)overhanging();
         if(form==Forecourt)courtyardTree();
         return std::move(mesh);

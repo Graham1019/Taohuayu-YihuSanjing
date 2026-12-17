@@ -3,7 +3,8 @@ in vec2 st;
 out vec4 color;
 uniform sampler2D hdr,zBuffer,veil;
 uniform float exposure,nearD,farD,focus,aperture;
-uniform bool economical;
+uniform bool economical,hasAir;
+uniform sampler2D shafts;
 uniform float tangentY;
 uniform vec4 season;
 uniform sampler2D selection,coverage;
@@ -186,6 +187,19 @@ void main(){
             halo+=texture(veil,st+vec2(sin(a),cos(a))*px*(7.+float(j)*2.22)).rgb;
         }
         c+=halo*.0252;
+    }
+    if(hasAir){
+        // Depth-aware reconstruction protects fine silhouettes and eaves.
+        vec2 pixel=1./vec2(textureSize(shafts,0));
+        float limit=min(depth,72.);
+        vec4 air=vec4(0.);
+        for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+            vec4 f=texture(shafts,st+pixel*vec2(i,j)*.86);
+            float d=(f.a-limit)/(1.+.25*limit);
+            float w=1./(1.+d*d);
+            air+=vec4(f.rgb,1.)*w;
+        }
+        c+=air.rgb/max(.002,air.a)*min(1.,limit*1.6);
     }
     vec2 q=st*2.-1.;
     c*=1.0-.043*dot(q,q)-.036*q.x*q.x*q.y*q.y;

@@ -119,7 +119,7 @@ fs::path postcard(const fs::path& album,const Frame& f,const Renderer& renderer,
       <<",\n  \"exposure\": "<<f.exposure*(f.west?1.f:daylight(f.season).exposure);
     if(f.west){
         auto& w=*f.west;auto& a=w.weather;
-        os<<",\n  \"profile_version\": 3,\n  \"walking\": "<<(controls.mode==Controls::Mode::Walk)
+        os<<",\n  \"profile_version\": 4,\n  \"walking\": "<<(controls.mode==Controls::Mode::Walk)
           <<",\n  \"foot_height\": "<<controls.approach<<",\n  \"grey\": "<<w.grey
           <<",\n  \"season_target\": "<<seasons.destination<<",\n  \"season_progress\": "<<seasons.transition
           <<",\n  \"season_from\": ";tuple(seasons.before);
@@ -132,7 +132,7 @@ fs::path postcard(const fs::path& album,const Frame& f,const Renderer& renderer,
         os<<",\n  \"advection_m\": ";tuple(glm::dvec3(a.gust,a.fetch));
         os<<",\n  \"mean_wind_m_s\": "<<a.windSpeed<<",\n  \"vessel_m\": "<<w.cruise.distance
           <<",\n  \"paddle_phase\": "<<w.cruise.paddle<<",\n  \"vessel_speed\": "<<w.cruise.speed
-          <<",\n  \"aboard\": "<<w.cruise.aboard<<",\n  \"bell_age_s\": "<<w.bellAge
+          <<",\n  \"aboard\": "<<w.cruise.aboard<<",\n  \"bell_age_s\": "<<w.bellAge<<",\n  \"cat_age_s\": "<<w.catAge
           <<",\n  \"lens_radians\": ";tuple(glm::vec2(f.camera.yaw,f.camera.pitch));
         os<<",\n  \"voyage\": ";tuple(glm::vec4(w.cruise.yawOffset,w.cruise.elapsed,w.cruise.direction,w.cruise.automatic?1:0));
         os<<",\n  \"seat\": ";tuple(glm::vec3(w.cruise.facing,w.cruise.turn,w.cruise.previousDrive));

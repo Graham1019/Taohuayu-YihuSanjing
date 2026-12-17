@@ -11,6 +11,58 @@ uniform sampler2D foliageMap,epigraphy,meadow,dust,moss;
 uniform float bellTime;
 #ifdef GARDEN
 #include "plantFragment.glsl"
+#else
+in vec3 coat;
+// Markings are in bind coordinates. They stay on the cat in the shadow,
+// colour and mirror passes as the muzzle turns or a paw moves.
+vec3 tabby(vec3 c,vec3 p,float part,vec2 uv){
+    if(part==5.){
+        float r=length(uv),a=atan(uv.y,uv.x);
+        c*=.81+.18*ink(vec2(a*.386,r*.015))+.105*sin(a*51.+2.*r);
+        float pupil=length(uv*vec2(mix(2.91,1.59,night),1.42));
+        c=mix(vec3(.028,.087,.093),c,smoothstep(.85,1.01,pupil));
+        return mix(c,vec3(.047,.032,.037),smoothstep(.763,.962,r));
+    }
+    if(part>=6.&&part!=7.)return c;
+    vec3 m=p*1000.;
+    float x=m.x,y=m.y,z=abs(m.z);
+    vec2 q=vec2(x+.38*y,z-.17*y);
+    float grain=ink(q*.087);
+    float fuzz=ink(vec2(z+.69*x,y+.19*x)*vec2(.023,.0086));
+    float grain2=ink(vec2(z-.49*y,y+.63*x)*vec2(.073,.103));
+    float ruffle=2.5*(grain-.5)+3.71*(fuzz-.5)+1.93*(grain2-.5);
+    float line=0.;
+    if(part==0.){
+        float ring=.244*(y-.007*z*z+5.*ruffle+3.*sin(z*.067))+.73*sin(y*.076);
+        float band=x*.181-.049*y+sin(.069*y)*1.51+ruffle+.861*cos(z*.184+.64*sin(.23*x));
+        float throat=smoothstep(24.,112.,x)*smoothstep(82.,162.,y);
+        line=mix(smoothstep(.084,.957,sin(band)),smoothstep(.18,.912,sin(ring)),throat);
+        c*=.813+.30*smoothstep(19.,84.,x);
+    }else if(part==1.){
+        line=smoothstep(.066,.851,sin(y*.245+.044*x+1.68*ruffle))*.82;
+    }else if(part==2.){
+        line=max(smoothstep(.19,.7,sin(uv.x*61.+ruffle)),smoothstep(.86,.924,uv.x));
+    }else if(part==3.){
+        float u=z+ruffle*1.75;
+        float forehead=smoothstep(-.073,.881,cos(.384*u+.027*y+sin(.126*u)*1.52+.036*x+1.077*sin(.077*y+u*.19)));
+        float v=y+.018*(z-28.)*(z-28.)-9.+2.51*ruffle;
+        float cheeks=smoothstep(.157,.84,sin(v*.34))*smoothstep(23.,47.,u);
+        line=mix(cheeks,forehead,smoothstep(14.,31.,y));
+        float corner=1.-smoothstep(1.2,4.,abs(y-14.+.673*(z-40.)+ruffle));
+        line=max(line,corner*smoothstep(35.,45.,z)*smoothstep(13.,39.,x));
+        float blink=1.-smoothstep(.009,.113,abs(mod(seconds+.64,4.3)-2.15));
+        blink=max(blink,1.-smoothstep(.002,.081,abs(mod(seconds+.64,8.6)-2.55)));
+        float mask=length((vec2(z,y)-vec2(28.,12.))/vec2(16.5,mix(12.2,1.7,blink)));
+        c=mix(c,vec3(.74,.678,.57),.65*(1.-smoothstep(1.,1.73,mask))*smoothstep(26.,55.,x));
+        line=max(line,(1.-smoothstep(.9,1.09,mask))*smoothstep(19.,52.,x));
+        c*=.832+.221*smoothstep(-29.,49.,x);
+        if(y<0.)c*=1.-.181*smoothstep(22.,60.,z);
+    }else if(part==7.){
+        line=.771*smoothstep(.17,.927,sin(y*.92+z*.071+ruffle))*smoothstep(10.,25.,z);
+    }
+    c=mix(c,vec3(.116,.093,.089),.69*line);
+    return c*clamp(.041+.712*grain+.669*fuzz+.531*grain2,.43,1.678);
+}
 #endif
 // Each 128 px square has one glyph, file rows read from the top.
 // Horizontal plaques run from reader's right to left.
@@ -143,6 +195,11 @@ void main(){
         if(name>16&&name!=24&&name!=26&&name<=28){radiance=mark*.091;gloss=.26*mark;}
     }else if(k==22){
         gloss=.075;c*=.82+.18*smoothstep(0.,.13,world.y);
+    }else if(k==23){
+        c=tabby(c,coat,id.y,tex);
+        if(id.y==5.){gloss=.623;reflection=.163;radiance=.282;}
+        if(id.y==6.)radiance=1.467;
+        if(id.y==9.)gloss=.169;
     }else if(k==17){
         c=carp(c,tex,objectInfo.z);gloss=.247;
     }else if(k==19&&id.y==1.){
@@ -168,7 +225,7 @@ void main(){
             c=mix(c,vec3(.327,.357,.236)*(.51+texture(moss,q*.546).y),
                   .36*age*(1.-smoothstep(.14,2.56,world.y)));
         }
-        if(k==3&&textureNear>.01){
+        if(k==3&&id.y<64.&&textureNear>.01){
             vec2 m=q*vec2(1.19,2.42);
             m.x+=floor(m.y)*.5;
             vec2 w=abs(fract(m)-.5);
@@ -219,7 +276,12 @@ void main(){
         }
         emissive=light*(night*1.716+hours.y*.246+hours.w*.162+.009);
         emissive*=.829+.154*sin(0.83*world.x+0.341*world.z)+.166*ink(world.xy*.241);
-        if(k==11)reflection=.24;
+        if(k==11){
+            reflection=.24;
+            float occupied=id.y>0.?.113+1.036*sqrt(id.y):1.;
+            float lamp=.76+.245*sin(world.y*1.517+1.71)+.183*ink(q*.035);
+            emissive*=occupied*lamp;
+        }
     }else if(k==13||k==16||k==20){
         reflection=k==20?.284:.084;
         gloss=k==20?.62:.43;
@@ -231,7 +293,7 @@ void main(){
     }
 #endif
     float exposed=1.;
-    if((moisture>.003||snow>.003)&&k!=17&&k!=18){
+    if((moisture>.003||snow>.003)&&k!=17&&k!=18&&k!=23){
         exposed=1.-rainCover(world);
         moisture*=exposed;
         float wet=moisture*(.271+.729*top);
@@ -254,6 +316,28 @@ void main(){
             if(k==22&&objectInfo.w>0.)cap=0.;
             if(k==7)cap=sqrt(top);
             if(k==3)cap*=.52+.421*smoothstep(.35,.67,ink(q*.052));
+            if((k==3||k==4)&&id.y>64.&&top>.8){
+                // Local coordinates of each actual span. Slush follows
+                // foot traffic over the crown. Keep snow by the parapets.
+                float radius=id.y-64.;
+                float track=tex.y+.286*sin(.422*tex.x)+.91*(ink(tex*.069)-.5);
+                float width=1.-smoothstep(.19,.81,abs(track)/radius);
+                float slush=ink(tex*vec2(.049,.216));
+                float edge=ink(tex*vec2(.422,.529));
+                cap=top*top*(1.-width*(.635+1.19*(slush-.5)+.529*(edge-.5)));
+                pattern=.55*edge+.45*slush;
+                // Broken pairs of impressions, following meandering tracks.
+                if(distanceToEye<26.){
+                    float lane=floor(track/.857+.5);
+                    float stepN=tex.x*(1.43+.161*rand2d(vec2(lane,4.)))+3.1*lane;
+                    float i=floor(stepN+.5);
+                    float chance=rand2d(vec2(i,lane));
+                    float across=track-lane*.857+.093*(mod(i,2.)*2.-1.)+.093*sin(lane+tex.x*.35);
+                    vec2 mark=vec2((stepN-i)*.636,across+.072*(chance-.5));
+                    float imprint=1.-smoothstep(.7,1.29,length(mark*vec2(7.86,15.8)));
+                    cap-=width*smoothstep(.27,.74,chance)*.153*imprint*(1.-smoothstep(14.,26.,distanceToEye));
+                }
+            }
             // Spring-facing stone loses snow first. Lower treads are wet and patchy.
             float thaw=.142*max(0.,dot(normalW,vec3(-.3,.7,.65)))+.06*max(0.,.4-world.y);
             cover=smoothstep(.18,.481,snow*cap+(.51*pattern-.246)-thaw)*exposed;
@@ -327,9 +411,27 @@ void main(){
     }
     if(emissive>0.)result+=emissive*vec3(1.568,.662,.195)*pow(max(c,vec3(.012)),vec3(1.14));
     if(radiance>0.)result+=radiance*c;
+    if(k==23){
+        float velvet=pow(1.-ndv,3.);
+        result+=(.143*rgb+vec3(.106,.087,.061)*velvet)*(.71+direct*.44)*(1.-night*.87);
+    }
     if(k==17)result=rgb*(.428+solar*(.16+.36*direct)*(.67+.33*occlusion))*mix(vec3(1.),vec3(.08,.23,.44),night);
     if(world.y<.14&&world.y>-.97&&k!=17)result*=.64+.36*smoothstep(-.033,.142,abs(world.y));
     if(study)result=vec3(.211+.302*direct*occlusion+.066*n.y);
     scene=vec4(aerial(result,world),1.);
+    if(chart){
+        // Contours use the displayed mesh. Distinguish recent buildings
+        // from wooded slopes while keeping the chart legible at night.
+        float h=max(0.,world.y);
+        float wooded=smoothstep(7.,218.,h);
+        vec3 land=mix(vec3(.245,.311,.164),vec3(.031,.149,.099),sqrt(wooded));
+        float slope=max(0.,dot(normalize(vec3(-.56,.69,-.64)),n));
+        land*=.562+.72*slope;
+        float line=abs(fract(h/35.+.5)-.5);
+        land+=vec3(.059,.071,.046)*(1.-smoothstep(.008,.08,line))*wooded;
+        if(k==8&&id.y< -1.)land*=vec3(1.24,1.07,.88);
+        if(k==3||k==4)land=vec3(.49,.413,.227);
+        scene=vec4(land,1.);
+    }
     identity=vec2(0.,k==16?1.:0.);
 }
