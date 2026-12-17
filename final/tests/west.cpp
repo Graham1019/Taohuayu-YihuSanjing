@@ -8,6 +8,34 @@ namespace {
 using namespace glm;
 using namespace wl;
 void check(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
+void pendulum(World& w){
+    const vec2 axis=normalize(templeEast);
+    float face=20, lip=0;
+    int tops=0,ends=0;
+    for(auto& b:w.model.batches)for(const auto& v:b.mesh.vertices){
+        vec2 d=xz(v.p-w.bell);
+        float x=dot(d,axis),z=d.x*axis.y-d.y*axis.x;
+        if(v.part==beamPart)face=std::min(face,x);
+        if(v.part==ropePart)(v.p.y>13.5?tops:ends)++;
+        if(v.kind==wl::Bronze&&x>.97f&&x<1.14f&&std::abs(z)<.018f&&std::abs(v.p.y-strikerHeight)<.0918f)
+            lip=std::max(lip,x);
+    }
+    check(tops>0&&tops==ends&&face-lip>.035f,"unattached ropes or no rest gap");
+    const auto impact=-strike(0).sinceContact;
+    float clearance=100,at=0,draw=0,error=0;
+    for(int i=0;i<=11000;++i){
+        auto offset=strike(float(i)*.001f).offset;
+        float gap=face+dot(axis,xz(offset))-lip;
+        if(gap<clearance){at=i*.001f;clearance=gap;}
+        float length=suspension-strikerHeight;
+        error=std::max(error,std::abs(glm::length(offset-vec3(0,length,0))-length));
+        draw=std::max(draw,dot(axis,xz(offset)));
+        if(i>1800)check(gap>.005f,"unintended new strike");
+    }
+    std::cout<<"bell_contact_age="<<at<<" bell_gap_m="<<clearance<<" rope_error_m="<<error<<'\n';
+    check(std::abs(at-impact)<.002f&&std::abs(clearance)<.0015f,"bell early, late or missed");
+    check(error<.00001f&&draw>.35f&&draw<.5f,"rope stretched or log overtravel");
+}
 void survey(World& w){
     vec2 prior=anchor("yingbo");
     for(int i=0;i<6;i++){
@@ -165,7 +193,7 @@ void life(World& w){
 }
 int main(int argc,char** argv)try{
     auto w=wl::create(argc>1?std::filesystem::u8path(argv[1]):"final/assets");
-    survey(*w);boats(*w);variations(*w);life(*w);
+    pendulum(*w);survey(*w);boats(*w);variations(*w);life(*w);
     std::cout<<"West Lake checks passed\n";
     return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

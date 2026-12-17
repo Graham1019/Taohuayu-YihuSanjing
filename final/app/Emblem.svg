@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 1024 1024">
+<title>壶中西湖</title>
+<defs>
+ <linearGradient id="lacquer" x2=".42" y2="1">
+  <stop stop-color="#457877"/><stop offset=".44" stop-color="#18494b"/><stop offset="1" stop-color="#0c252d"/>
+ </linearGradient>
+ <linearGradient id="ceramic" x2=".28" y2="1">
+  <stop stop-color="#fff2ce"/><stop offset=".7" stop-color="#f5c490"/><stop offset="1" stop-color="#b8835a"/>
+ </linearGradient>
+ <linearGradient id="shine" x2=".25" y2="1"><stop stop-color="#b6e1d9"/><stop offset="1" stop-color="#326467" stop-opacity="0"/></linearGradient>
+ <linearGradient id="pond" x2=".05" y2=".97"><stop stop-color="#6fa7a1"/><stop offset="1" stop-color="#204d56"/></linearGradient>
+ <path id="body" d="M379 393Q513 377 659 393C695 422 790 515 767 627C745 732 638 777 529 779C403 781 286 720 271 611C260 528 313 446 379 393Z"/>
+ <clipPath id="jar"><use xlink:href="#body"/></clipPath>
+ <g id="eave"><path d="M-56 1Q-19-7 0-28Q27-4 56 1L64-5Q61 10 42 12Q0 17-42 12Q-59 8-64-5Z"/><path d="M-38 7H38V32H-38Z"/></g>
+</defs>
+<rect x="59" y="59" width="906" height="906" rx="215" fill="url(#lacquer)" stroke="#123c40" stroke-width="7"/>
+<rect x="67" y="67" width="890" height="890" rx="207" fill="none" stroke="url(#shine)" stroke-width="9"/>
+<g fill="#fbdbac">
+ <path d="M500 278C411 214 619 209 523 132C663 211 455 226 500 278Z"/>
+ <path d="M544 282C517 241 604 238 597 205C628 248 540 254 544 282Z" opacity=".62"/>
+</g>
+<g fill="url(#ceramic)">
+ <path fill-rule="evenodd" d="M659 454C826 282 970 436 873 566C829 626 768 644 700 624L712 570C786 598 837 532 837 493C837 429 773 425 709 498Z"/>
+ <path d="M357 511Q253 530 193 379Q148 393 102 384C182 460 158 621 321 656Z"/>
+ <path d="M353 367Q386 321 478 315C475 301 494 290 515 290C542 290 557 301 554 315Q644 324 687 367Q518 353 353 367Z"/>
+ <path d="M397 743H636V797Q526 818 397 797Z"/>
+ <use xlink:href="#body"/>
+</g>
+<g clip-path="url(#jar)">
+ <circle cx="612" cy="489" r="74" fill="#e55a3b"/>
+ <path d="M212 588Q365 492 416 548C490 562 487 503 561 529S675 559 784 478L829 796H213Z" fill="#83aaa1"/>
+ <path d="M205 580Q312 512 391 538T568 602Q609 587 683 568L806 589V789H227Z" fill="#477876"/>
+ <path d="M220 553Q383 613 503 613Q604 562 693 603L801 578V796H204Z" fill="#19494c"/>
+ <g transform="translate(431 480)" fill="#17383d">
+  <path d="M-4-48L0-89 4-48L6-39H-6Z"/>
+  <use xlink:href="#eave" transform="translate(0 -21) scale(.7)"/>
+  <use xlink:href="#eave" transform="translate(0 9) scale(.79)"/>
+  <use xlink:href="#eave" transform="translate(0 40) scale(.85)"/>
+  <use xlink:href="#eave" transform="translate(0 72) scale(.93)"/>
+  <use xlink:href="#eave" transform="translate(0 105)"/>
+  <path fill="#ffd598" d="M-19-8H19V-3H-19Z M-23 22H23V27H-23Z M-25 54H25V59H-25Z M-28 87H28V92H-28Z"/>
+ </g>
+ <path d="M246 628H812V821H240Z" fill="url(#pond)"/>
+ <path fill="#ffdb9e" d="M274 628H747L649 634L637 646L683 650L584 657L640 663L653 672L550 680L620 685L645 691L594 695L555 713L632 719L594 729L605 745L567 728L581 716L536 704L573 690L530 673L574 666L510 652L574 646L512 638H271Z"/>
+ <path fill="#1c454c" d="M314 631H491L469 646L507 652L466 656L431 669L473 683L419 698L450 726L388 708L404 689L361 680L409 674L340 645Z"/>
+</g>
+<use xlink:href="#body" fill="none" stroke="#fbd59b" stroke-width="13"/>
+<g fill="#f7cf9d"><path d="M247 827Q580 811 794 827Q477 838 247 827Z"/><path d="M330 849Q513 853 653 843Q540 865 330 849Z" opacity=".62"/></g>
+</svg>

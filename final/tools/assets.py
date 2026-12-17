@@ -72,18 +72,20 @@ def negative(exe):
             if (result.returncode==0)!=good:
                 raise RuntimeError(f"unexpected asset probe exit {result.returncode} expected success={good}")
         trial(True)
-        for name in ("type.png","type.txt","shaders/garden.vert","shaders/selection.frag","shaders/finish.frag",
-                     "textures/grass/grass_01.jpg","stone/spring.stone"):
+        names=sorted(json.loads(manifest.read_text(encoding="utf-8")))
+        for name in names:
             p=art/name
             data=p.read_bytes()
-            p.rename(p.with_suffix(".absent"))
+            saved=Path(temp)/"absent"
+            p.rename(saved)
             trial(False)
-            p.with_suffix(".absent").rename(p)
+            saved.rename(p)
             p.write_bytes(data[:-1]+bytes([data[-1]^1]))
             trial(False)
             p.write_bytes(data)
+            print("omission and single-byte fault rejected:",name)
         trial(True)
-        print("Unicode path, unrelated CWD, 7 omissions and 7 single-byte changes verified")
+        print(f"Unicode path, unrelated CWD, {len(names)} omissions and {len(names)} single-byte changes verified")
 if __name__=="__main__":
     p=argparse.ArgumentParser()
     group=p.add_mutually_exclusive_group()

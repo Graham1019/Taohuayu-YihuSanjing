@@ -20,8 +20,8 @@
     "size": 10723044
   },
   "plaques.png": {
-    "sha256": "264de5c57c0917999e20b1dba9a294f8bc9e48f4f09a467bd7fb0b60ffcaaf16",
-    "size": 247922
+    "sha256": "b00d0b8c16208c6eb69702cca95573973ee63c8bb372d86045c7689c2c15608c",
+    "size": 313070
   },
   "shaders/atmosphere.glsl": {
     "sha256": "4168fb17cc2d9d72a8ff1b9ab528920c5445e7c1e2da68222b3a6aa003ffa07a",
@@ -84,8 +84,8 @@
     "size": 4095
   },
   "shaders/plantVertex.glsl": {
-    "sha256": "c76694091db15bf03806eb3dc7370105c41671a5a67a994f069e2d2a56fa978d",
-    "size": 9038
+    "sha256": "14ed4c61948b307b21e1591a1a2dfa29adf75e2c04f89474d508ad1d5287189a",
+    "size": 9340
   },
   "shaders/rain.frag": {
     "sha256": "f8a4f1e43bb1916055cf8813bf78c2ad5184f640666d453b8c610a7875beab95",
@@ -152,8 +152,8 @@
     "size": 3132
   },
   "shaders/westShape.glsl": {
-    "sha256": "db4632be6bec72fda3e2b2c4fdd630cc4e71498d4a713a7b2f649b5e13f44c1c",
-    "size": 6043
+    "sha256": "e400c5b2b05b8d8bbf6334252e1b74902cb8f4d5438e2c9ef98c9c500d00855b",
+    "size": 6196
   },
   "shaders/westSky.frag": {
     "sha256": "b7b0d1cc911998a997ad0366b8ff84461e9afe97cb96427887111e6ba0cf244e",
@@ -164,8 +164,8 @@
     "size": 211
   },
   "shaders/westSurface.glsl": {
-    "sha256": "10f3756a98047d01eac9575ada19ab717cdf967fd6bc765695cb3ef4692ddbe9",
-    "size": 20157
+    "sha256": "7a063eb3fc13a893669be4e867a174a6f4fdaa9a1c4038dd131d34fa2e9ab05e",
+    "size": 23035
   },
   "shaders/wind.glsl": {
     "sha256": "7f5e0d6a2ab7e7d584d12d007e308a0784b3b30d2de990476351582d81d74f3b",
@@ -192,11 +192,11 @@
     "size": 15899272
   },
   "type.png": {
-    "sha256": "decad413050416eded1b9cde08c1c99d2849543c1aa61c053fe7eb35f5c662b1",
-    "size": 309994
+    "sha256": "7bc249c93e850db03e8294189f768bc9fcb05fbeadfcfd865a94dcc89b8ce807",
+    "size": 311758
   },
   "type.txt": {
-    "sha256": "34600d9bd22246e4048728a6efe122378cf0c54435ee2ba8cd987fef03445c21",
-    "size": 11203
+    "sha256": "1e6ae240f393a5b3b4140905c39255471cb82be0c34cbc0a4598439a4c417e9c",
+    "size": 11283
   }
 }

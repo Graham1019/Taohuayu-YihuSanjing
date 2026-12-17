@@ -13,9 +13,11 @@
         vec2 room(-342.56f,-1039.71f),u=unit(vec2(1,-1)),v=perp(u);
         vec2 tray(-334.782f,-1031.932f);
         place(TeaMaple,tray-1.221f*u+.517f*v,1.737f,1.f,yaw(u),.553f);
-        place(Terrace,room-8.3f*u+8.5f*v,1.139f,.929f,-1.638f,.315f);
+        place(Terrace,room-8.3f*u+8.5f*v,1.139f,.929f,-1.378f,.315f);
         place(Terrace,room-8.3f*u+11.84f*v,1.139f,1.071f,.829f,.74f);
-        place(Terrace,room+8.3f*u+14.7f*v,1.139f,1.135f,1.843f,.646f);
+        place(Terrace,room+8.3f*u+14.7f*v,1.139f,1.135f,1.713f,.646f);
+        place(WindowMaple,room-5.39f*u-9.946f*v,1.341f,1.f,yaw(u),.664f);
+        place(PoolMaple,room-2.61f*u-9.812f*v,1.341f,.647f,yaw(u)+.254f,.991f,-1); // unpainted amber crown
         // Huagang T06. First three branches reach over the western coping.
         // The south pots remain below the eyeline of a walking visitor.
         const vec2 pots[]={{-876,1349.6f},{-875.7f,1351.2f},{-875.1f,1353.2f},

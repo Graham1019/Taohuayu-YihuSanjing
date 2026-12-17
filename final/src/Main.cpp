@@ -700,7 +700,7 @@ struct Session : Visit {
                     a.live=true;a.wind=w.windSpeed;a.sheltered=west->shelter(c.eye);
                     a.rain=w.cover.y;a.snow=w.cover.w;a.fog=w.cover.z;a.wet=w.wet;
                     a.brightness=1.f-w.light.z;
-                    a.bird=west->bird;a.chime=west->bell;a.bellAge=west->bellAge;a.bellSerial=west->bellSerial;
+                    a.bird=west->bird;a.chime=west->bell;a.bellAge=wl::strike(west->bellAge).sinceContact;a.bellSerial=west->bellSerial;
                     if(a.bellAge<15.f)a.obstruction=west->obstruction(a.chime,c.eye);
                     a.tapSerial=west->tapSerial;
                     a.cat=west->cat;a.catSerial=west->catSerial;

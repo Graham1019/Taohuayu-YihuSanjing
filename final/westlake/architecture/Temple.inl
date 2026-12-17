@@ -49,6 +49,8 @@ void bronzeBell(Site& h,Frame a){
     };
     auto band=[&](float lo,float hi,float radius0,float radius1,float wave0,float wave1,Paint color){
         auto first=std::uint32_t(h.d.vertices.size());
+        // A continuous unwrap in metres for the cast exterior skin.
+        if(hi>lo && lo>=.252f && lo<2.67f && hi-lo>.06f)color.t=2.f;
         for(int j=0;j<=sides;j++){
             float u=float(j)/sides,t=u*tau;
             auto p=pt(t,radius0,lo,wave0),q=pt(t,radius1,hi,wave1);
@@ -111,21 +113,7 @@ void bronzeBell(Site& h,Frame a){
         box(h.d,bay,y+2.062f,.369f,.382f,.046f,lip);
         inscription(h,bay,y+2.062f,.321f,.337f,29+i,shell,false,.031f);
     }
-    // Irregular engraved strokes stand in for the much denser full historic sutra inscription.
-    for(int j=0;j<128;j++){
-        float angle=j*tau/128;
-        for(int k=0;k<34;k++){
-            float z=.403f+k*.0563f;
-            if(z>1.836f&&fabsf(sinf(2*angle))<.45f)continue;
-            if(fabsf(z-.78f)<.033f||fabsf(z-1.31f)<.034f||fabsf(z-1.85f)<.036f)continue;
-            float r=radius(z)+.0036f;
-            float delta=.006f+.008f*noise(k+154*j);
-            float rise=.012f+.027f*noise(85*k+j);
-            face(h.f,pt(angle-delta,r,z),pt(angle+.0005f,r,z),
-                pt(angle+.0005f,r-.0004f,z+rise),pt(angle-delta,r-.0004f,z+rise),
-                shell.shade(1.15f+.134f*noise(129*j+k)));
-        }
-    }
+    // The fine inscription now travels with the cast skin even at oblique views.
     // Dragon-shaped suspension loops and the striking beam suspended on two ropes.
     for(float side:{-1.f,1.f}){
         auto p=[&](float t){
@@ -138,16 +126,20 @@ void bronzeBell(Site& h,Frame a){
     drum(h.m,a.p,y+2.981f,y+3.664f,.122f,.143f,10,stripe,2);
     box(h.m,a,y+3.62f,.346f,.341f,8.087f,beams);
     box(h.m,a,y+3.731f,7.961f,.384f,.367f,rouge);
-    constexpr float impact=11.92f;
-    tube(h.d,a(1.155f,impact,0),a(3.225f,impact,0),.138f,.142f,14,rouge,3);
+    constexpr float impact=strikerHeight;
+    auto swinging=[](Paint c,bool rope=false){c.t=rope?ropePart:beamPart;return c;};
+    tube(h.d,a(1.155f,impact,0),a(1.237f,impact,0),.091f,.138f,18,swinging(oak),1);
+    tube(h.d,a(1.237f,impact,0),a(3.225f,impact,0),.138f,.142f,18,swinging(rouge),2);
+    for(float x:{1.349f,1.383f,3.118f,3.15f})
+        tube(h.d,a(x-.009f,impact,0),a(x+.009f,impact,0),.144f,.144f,18,swinging(ink));
     for(float x:{1.481f,2.976f}){
-        tube(h.d,a(x-.052f,impact,0),a(x+.052f,impact,0),.15f,.15f,14,brass);
+        tube(h.d,a(x-.052f,impact,0),a(x+.052f,impact,0),.15f,.15f,18,swinging(brass));
         for(float side:{-.146f,.146f})
-            cord(h.d,a(x,impact,side),a(x-.096f,15.043f,side*.56f),.018f,brass,7);
+            cord(h.d,a(x,impact,side),a(x,suspension,side*.56f),.018f,swinging(brass,true),7);
     }
-    cord(h.d,a(3.123f,impact,.027f),a(3.54f,11.711f,.227f),.024f,scarlet);
+    cord(h.d,a(3.123f,impact,.027f),a(3.54f,11.711f,.227f),.024f,swinging(scarlet));
     h.wall(a.p,a.p,1.14f,floor,y+3.34f);
-    h.wall(a(1.1f,0),a(3.24f,0),.156f,impact-.17f,impact+.17f);
+    h.wall(a(1.1f,0),a(3.657f,0),.156f,impact-.17f,impact+.17f);
 }
 
 void bellHall(Model& model){

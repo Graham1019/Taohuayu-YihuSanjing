@@ -9,6 +9,7 @@ layout(location=0) out vec4 scene;
 layout(location=1) out vec2 identity;
 uniform sampler2D foliageMap,epigraphy,meadow,dust,moss;
 uniform float bellTime;
+uniform vec3 bellCentre;
 #ifdef GARDEN
 #include "plantFragment.glsl"
 #else
@@ -179,6 +180,7 @@ void main(){
     float moisture=climate.w;
     float top=sat(n.y);
     float reflection=0.,radiance=0.,gloss=.025;
+    vec3 metalLight=vec3(0);
     float cover=0.;
     float emissive=0.;
     float textureNear=1.-smoothstep(39.,116.,distanceToEye);
@@ -265,7 +267,54 @@ void main(){
         gloss=k==9?.274:.523;
         c*=.858+.284*ink(q*.319);
         reflection=k==9?.115:.212;
-        if(k==9)radiance=.168*exp(-bellTime*.7);
+        if(k==9&&distance(world,bellCentre)<2.04){
+            float h=world.y-bellCentre.y+1.5;
+            float band=0.;
+            vec2 uv=q;
+            if(id.y==2.){
+                // Five registers wrap the real shell. Columns run right to
+                // left and maintain filtering across the angular seam.
+                vec2 row=h<.78?vec2(.388,.754):h<1.31?vec2(.801,1.289):
+                    h<1.85?vec2(1.333,1.828):h<2.293?vec2(1.881,2.273):vec2(2.342,2.675);
+                float y=(row.y-tex.y)/(row.y-row.x);
+                float u=tex.x*9.+.317*floor(row.y*2.);
+                vec2 dims=vec2(textureSize(epigraphy,0));
+                vec2 sampleAt=(vec2(8,2304)+vec2(1008,648)*vec2(fract(u),sat(y)))/dims;
+                vec2 dx=vec2(dFdx(u)*1008.,-dFdx(tex.y)*648./(row.y-row.x))/dims;
+                vec2 dy=vec2(dFdy(u)*1008.,-dFdy(tex.y)*648./(row.y-row.x))/dims;
+                float stamp=textureGrad(epigraphy,sampleAt,dx,dy).r;
+                band=smoothstep(.0,.02,y)*(1.-smoothstep(.961,1.,y))*stamp;
+                uv=vec2(tex.x*6.214,tex.y);
+                float mask=1.-smoothstep(.19,.246,abs(h-2.062));
+                band*=1.-mask*(1.-smoothstep(.18,.24,abs(sin(tex.x*12.56637))*.5));
+            }
+            float aged=ink(uv*.37);
+            float oxide=ink(uv*vec2(.956,.316))*.72+ink(uv*.068)*.28;
+            float patina=smoothstep(.47,.831,oxide);
+            vec3 grain=texture(dust,uv*2.819).rgb;
+            c*=.788+.213*grain+.221*aged;
+            c=mix(c,c*vec3(.632,1.066,1.043),patina*.772);
+            c+=vec3(.328,.31,.213)*band*(.842+.29*aged);
+            float corona=pow(sat(dot(n,normalize(vec3(-.512,-.06,.855)))),4.)+
+                         .82*pow(sat(dot(n,normalize(vec3(.763,.05,-.617)))),6.);
+            float sky=.061+.856*smoothstep(.61,2.747,h);
+            vec3 bounce=diffuseSky*vec3(.711,.613,.559)*sky+vec3(.093,.043,.012)*night;
+            metalLight=bounce*(.146+corona*.459)*(1.413-.79*oxide+.531*band);
+            vec3 view=reflect(-v,n);
+            float windowLight=smoothstep(.36,.74,abs(view.y))*(.271+.72*abs(view.x));
+            float rim=1.-smoothstep(.202,.761,h);
+            metalLight+=(vec3(.031,.019,.004)*(.37+.89*aged)+vec3(.36,.333,.197)*windowLight*windowLight*.52)
+                *rim*(1.-night*.78)*(.33+.66*sat(n.y+.86));
+            reflection=.203+.132*band;
+            if(bellTime>=0.&&bellTime<8.){
+                float ring=exp(-1.77*bellTime)*(.41+.18*cos(h*5.71-11.*bellTime));
+                metalLight+=vec3(.147,.074,.016)*ring*(.491+.4*aged+band*.293);
+            }
+        }
+        if(id.y== -19.){
+            float fiber=.5+.5*cos(44.*tex.x+world.y*321.);
+            c*=vec3(.91,.873,.664)*(.496+.494*fiber);
+        }
     }else if(k==11||k==12){
         float light=k==11?.86:1.46;
         if(k==12&&dot(nearTea,nearTea)<.77){
@@ -377,7 +426,7 @@ void main(){
     float shade=mix(.68,1.,smoothstep(.28,.543,ink(world.xz*.00134-pressurePath()*.000148)));
     shade=mix(shade,1.,night);
     vec3 light=skyTerm+solar*(direct*occlusion)*shade;
-    vec3 result=rgb*light;
+    vec3 result=rgb*light+metalLight;
     if(spill>0.){
         float lampPower=night+.327*hours.y+.227*hours.w;
         vec3 energy=vec3(1.58,.719,.207)*lampPower*spill;
@@ -440,5 +489,6 @@ void main(){
         if(k==3||k==4)land=vec3(.49,.413,.227);
         scene=vec4(land,1.);
     }
-    identity=vec2(0.,k==16?1.:0.);
+    bool book=(k==21&&(id.y==33.||id.y==34.))||((k==8||k==14||k==5||k==10)&&id.y==201.);
+    identity=vec2(book?1.:0.,k==16?1.:0.);
 }

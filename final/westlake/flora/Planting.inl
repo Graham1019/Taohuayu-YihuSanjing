@@ -119,6 +119,7 @@ struct Garden {
         Seed traits(salt(p,61137u+variety*319u));
         if(f==Terrace)mat=56;
         if(f==TeaMaple)mat=57;
+        if(f==WindowMaple)mat=58;
         if(f==ClippedBush||f==TemplePine)mat=Live;
         float t=hue>=0?hue:traits();
         float phase=traits();
@@ -186,9 +187,11 @@ struct Garden {
             auto& g=groups[i];
             std::array<float,5> ranges{};
             if(f==TeaMaple)ranges={2.83f,7.4f,22.f,79.f};
-            else if(f==Overhang||f==PoolMaple||f==Forecourt||f==ShoreAlder)ranges={18.f,41.f,102.f,210.f,880.f};
+            else if(f==PoolMaple)ranges={18.f,41.f,880.f}; // retain true fork extents against the pavilion
+            else if(f==Overhang||f==Forecourt||f==ShoreAlder)ranges={18.f,41.f,102.f,210.f,880.f};
             // Keep the three sparse terrace silhouettes legible through a
             // telephoto lens, even across the lake. No solid winter crowns.
+            else if(f==WindowMaple)ranges={10.f,23.f,70.f,282.f};
             else if(f==Terrace)ranges={10.f,29.f,92.f,1480.f};
             else if(f<Terrace)ranges={5.9f,24.f,74.f,210.f,3980.f};
             else if(f==Rosebush)ranges={7.f,23.f,115.f};
@@ -210,7 +213,7 @@ struct Garden {
                 for(auto& v:mesh.vertices) {
                     lo=min(lo,v.p);hi=max(hi,v.p);
                 }
-                bool casts=((f<Litter||f==ClippedBush||f==TemplePine||f==ShoreAlder||f==Plume) && j<4 && !(f==Tussock&&j>=2));
+                bool casts=((f<Litter||f==ClippedBush||f==TemplePine||f==ShoreAlder||f==Plume||f==WindowMaple) && j<4 && !(f==Tussock&&j>=2));
                 g.levels.push_back({std::move(mesh),j?ranges[j-1]:0.f,ranges[j],casts});
             }
             g.center=Y*((lo.y+hi.y)*.5f);

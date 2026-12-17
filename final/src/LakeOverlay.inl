@@ -62,7 +62,7 @@
             }else if(!lake.panel){
                 Text info=here+U"    /    "+lakeUI::plant[ui.season]+U"    "+lakeUI::weather[sky.sky]+U"    "+lakeUI::timeName[sky.hour];
                 if(changing)info+=U"    ·    渐变中";
-                if(length(f.camera.eye-lake.tea)<2.8f)info+=U"      轻点茶壶归屿";
+                if(length(f.camera.eye-lake.tea)<2.8f)info+=U"      点书游湖    ·    点壶归屿";
                 else if(length(f.camera.eye-lake.cat)<4.2f)info+=U"      F 唤猫";
                 else if(length(f.camera.eye-lake.bell)<34.f)info+=U"      F 听晚钟";
                 else if(length(f.camera.eye-lake.cruise.dock[0])<10||length(f.camera.eye-lake.cruise.dock[1])<10)info+=U"      F 登舟";

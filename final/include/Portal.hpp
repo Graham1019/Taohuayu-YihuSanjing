@@ -22,7 +22,9 @@ inline Pixel mapCursor(double x,double y,int w,int h,int fw,int fh) {
     return {std::min(fw-1,int(std::floor(x*fw/w))),fh-1-std::min(fh-1,int(std::floor(y*fh/h)))};
 }
 
-enum class Pick { None, Stone, Lake, Sky, Teapot };
+// The red coverage plane belongs to the scene-local object (stone or
+// travel book), the green one is always the teapot. Book never routes.
+enum class Pick { None, Stone, Lake, Sky, Teapot, Book };
 struct ShortPress {
     static constexpr double radius=4.,limit=.28;
     Pick target=Pick::None;

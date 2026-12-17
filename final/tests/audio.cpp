@@ -235,8 +235,9 @@ void lakeVisit(){
         SoundState st;st.island=false;st.lake.live=true;
         st.lake.chime=V(x,0,0);st.lake.obstruction=wall;st.lake.brightness=0;
         for(int i=0;i<180;i++){
-            if(i>=12){st.lake.bellSerial=1;st.lake.bellAge=(i-12)/60.f;}
+            if(i>=1){st.lake.bellSerial=1;st.lake.bellAge=(i-12)/60.f;}
             audio.update(i/60.,st,wind);
+            if(i<12)check(audio.events()==0,"bell cue issued before impact");
         }
         check(audio.events()==1,"bell retriggered or missed");
         audio.finish(3.);

@@ -252,9 +252,7 @@ struct Overlay::Impl {
                 point(c+p,vec2(-1),vec4(.974f,.787f,.503f,1.f));
             text(at.x+36,at.y+35,23,destination,vec4(1.f,.942f,.803f,1.f));
         }
-        const auto startTea=stream.size();
-        if(ui.selection&&!ui.help&&(f.place==Place::WestLake||f.place==Place::Islet)){
-            const Text label=f.place==Place::WestLake?U"归桃花屿":U"壶中西湖";
+        auto nearCursor=[&](const Text& label){
             const float span=width(22,label)+51;
             vec2 p=vec2(f.pointer.uv(f.width,f.height))*screen;
             p.y=screen.y-p.y;
@@ -262,7 +260,11 @@ struct Overlay::Impl {
             p.y=clamp(p.y-57,22.f,screen.y-75);
             rect(p.x,p.y,span,46,ink);rect(p.x,p.y,3,46,jade);
             text(p.x+25,p.y+31,22,label,vec4(1,.953,.819,1));
-        }
+        };
+        if(ui.selection&&!ui.help&&f.place==Place::WestLake)nearCursor(U"展开游湖图");
+        const auto startTea=stream.size();
+        if(ui.selection&&!ui.help&&(f.place==Place::WestLake||f.place==Place::Islet))
+            nearCursor(f.place==Place::WestLake?U"归桃花屿":U"壶中西湖");
         if(stream.empty())return 0;
         glDisable(GL_DEPTH_TEST);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
         glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,atlas);

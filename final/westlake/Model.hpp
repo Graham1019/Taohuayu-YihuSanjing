@@ -8,6 +8,9 @@ using grove::Vertex;
 using glm::vec2;
 using glm::vec3;
 using glm::vec4;
+constexpr vec2 templeEast{.992f,-.126f};
+constexpr float strikerHeight=11.92f, suspension=15.043f;
+constexpr float beamPart=-18.f, ropePart=-19.f;
 enum Kind { Earth=0, Grass, Cliff, Paving, Stone, Timber, Lacquer, Tile, Wall, Bronze, Gold, Window, Lantern, Ceramic, Wood, Moss, Pot, Fish, Bird, Hull, Glass, Inscription, Drifter, Tabby, Heron, Foliage=32 };
 // p,n,uv,color (sRGB albedo),kind,part. Two sided geometry; per vertex ambient occlusion can tint color.
 // Static batches are authored directly in world space. All LODs share a pivot and footprint.

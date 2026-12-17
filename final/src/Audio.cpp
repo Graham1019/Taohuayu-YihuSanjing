@@ -190,7 +190,7 @@ struct Director {
         if(lake.live){
             if(changed||wake){catSerial=lake.catSerial;tapSerial=lake.tapSerial;lastStroke=int(lake.stroke/tau);eave=t+.15;}
             if(!quiet){
-                if(lake.bellAge<15.f&&(bellSerial!=lake.bellSerial||changed||wake||resumeLake)){
+                if(lake.bellAge>=0&&lake.bellAge<15.f&&(bellSerial!=lake.bellSerial||changed||wake||resumeLake)){
                     bellSerial=lake.bellSerial;
                     if(level>0&&msg.count<msg.cues.size()){
                         auto& note=msg.cues[msg.count++];

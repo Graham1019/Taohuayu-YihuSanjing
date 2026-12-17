@@ -142,10 +142,10 @@ void autumnMoon(Model& model){
         stoneRail(h,f.face(k*10.96f,5.712f,-1),y,1.06f,.826f);
         gardenWall(h,f.move(k*9.16f,-12.68f),1,13.39f,2.85f);
         bench(h,f.face(5.15f*k,6.04f),y,2.53f);
-        // Three existing plane trees have their own low square curbs around the trunks.
+        // Match the three planted axes in flora/Landmarks.inl, including the roots.
         for(float z:{8.5f,14.3f}){
             if(z<9&&k>0)continue;
-            auto planting=f.move(8.3f*k,z);
+            auto planting=f.move(8.3f*k,z<9?z:k<0?11.84f:14.7f);
             for(float side:{-1.f,1.f}){
                 box(h.m,planting.move(0,.62f*side),y+.093f,1.37f,.183f,.126f,ash);
                 box(h.m,planting.move(.62f*side,0),y+.093f,.126f,.183f,1.37f,ash);
@@ -154,6 +154,20 @@ void autumnMoon(Model& model){
         }
     }
     stoneRail(h,f.move(0,16.52f),y,23.09f,.854f,true,true,marble,true);
+    // Underside light strips are fixed to the outward coping, as in O03.
+    // Segment the sources so radiance follows the full length of the pier.
+    auto toeLight=[&](Frame rail,int bays,float length){
+        float gap=length/bays;
+        for(int i=0;i<bays;++i){
+            auto led=rail.move((i+.5f)*gap-length*.5f,0);
+            box(h.m,led,y+.017f,gap-.07f,.062f,.046f,Paint(0xd9aa66,Lantern));
+            box(h.m,led,y+.072f,gap,.049f,.061f,bronze);
+            box(h.d,led.move(0,-.057f),y+.051f,gap,.051f,.102f,bronze);
+        }
+    };
+    toeLight(f.move(0,16.652f),18,23.27f);
+    for(float k:{-1.f,1.f})
+        toeLight(Frame(f(k*11.647f,11.074f),-k*f.v),8,11.103f);
     auto arch=f.move(0,-12.68f);
     for(float k:{-1.f,1.f})box(h.s,arch.move(2.21f*k,0),2.54f,.593f,3.23f,.69f,ivory);
     box(h.m,arch,3.93f,4.65f,.42f,.59f,beams);
@@ -181,9 +195,50 @@ void autumnMoon(Model& model){
     }
     // Moon-wave open hall to the west, stele pavilion to the east.
     auto booth=f.move(-9,-7).rotate(-pi*.5f);
-    openHall(h,booth,y,3.72f,3.62f,3.08f,3,1,beams,.92f);
+    openHall(h,booth,y,3.72f,3.62f,3.08f,1,1,beams,.92f);
     xieshan(h,booth,y+3.04f,5.304f,5.167f,1.62f,{tile,ridge,beams,.715f,.88f,true});
     woodGuard(h,booth.move(0,-1.81f),y,3.71f,.92f,beams,true);
+    // Retain an open bay. A continuous squared-spiral sill and a finer
+    // transom frame a planted branch across the pool (photograph 1473).
+    // This joinery is interpreted, and does not locate the photographer.
+    Frame opening=booth.move(0,1.81f);
+    box(h.m,opening,y+.193f,3.72f,.114f,.16f,dark);
+    box(h.m,opening,y+.887f,3.71f,.092f,.128f,dark);
+    box(h.d,opening,y+.831f,3.71f,.039f,.104f,oak);
+    h.wall(opening(-1.859f,0),opening(1.859f,0),.074f,y,y+.961f);
+    auto key=[&](int n,float low,float height,float w,bool flipped){
+        constexpr float span=3.478f;
+        float dx=span/n;
+        for(int i=0;i<n;++i){
+            auto atKnot=[&](float u,float v){
+                return opening(dx*(i+u)-span*.5f,y+low+height*(flipped?1.f-v:v),0);
+            };
+            auto bar=[&](float u,float v,float s,float t){
+                auto p=atKnot(u,v),q=atKnot(s,t);
+                Frame member(xz(.5f*(p+q)),opening.u);
+                box(h.d,member,(p.y+q.y)*.5f,std::abs(s-u)*dx+w,
+                    std::abs(v-t)*height+w,u==s?.076f:.081f,dark);
+            };
+            bar(0,0,0,.731f); bar(0,.731f,.57f,.731f);
+            bar(.57f,.731f,.57f,.261f); bar(.57f,.261f,.29f,.261f);
+            bar(.29f,.261f,.29f,0);bar(.793f,.525f,.793f,1);
+            bar(.793f,.525f,1,.525f);bar(.305f,.998f,.305f,.495f);
+        }
+        box(h.m,opening,y+low+height,span+.06f,.044f,.086f,dark);
+        box(h.m,opening,y+low,span+.06f,.044f,.086f,dark);
+    };
+    key(8,.259f,.539f,.039f,false);
+    key(10,2.152f,.408f,.029f,true);
+    box(h.m,opening,y+2.696f,3.741f,.196f,.137f,beams);
+    for(auto bed:{f.move(-5.39f,-9.946f),f.move(-2.61f,-9.812f)}){
+        box(h.m,bed,y+.092f,1.339f,.18f,1.037f,ash);
+        box(h.d,bed,y+.179f,1.188f,.039f,.912f,Paint(0x483226,Earth));
+        for(int i:{-1,1}){
+            box(h.d,bed.move(.637f*i,0),y+.194f,.096f,.124f,1.061f,granite);
+            box(h.d,bed.move(0,.475f*i),y+.194f,1.311f,.119f,.098f,granite);
+        }
+        h.wall(bed(-.512f,0),bed(.512f,0),.509f,y,y+.25f);
+    }
     h.finish(2440,465,114,33);
     monument(model,f.move(9,-7),2,y);
 }

@@ -5,7 +5,7 @@
 enum Form {
     Camphor, Elder, Yellow, Avenue, Maple, LowMaple, Willow, Streamer, Peach,
     Cypress, Terrace, Overhang, Forecourt, TeaMaple, PoolMaple, Hedge, Rosebush, Rush, Tussock, MossRock, Cairn,
-    Pads, Folded, PadRise, Blossom, Bud, Pod, Shredded, ReedStem, Dry, Litter, Flotsam, Sward, ClippedBush, TemplePine, ShoreAlder, Plume, FormCount
+    Pads, Folded, PadRise, Blossom, Bud, Pod, Shredded, ReedStem, Dry, Litter, Flotsam, Sward, ClippedBush, TemplePine, ShoreAlder, Plume, WindowMaple, FormCount
 };
 struct TreeShape {
     int material;
@@ -34,8 +34,9 @@ constexpr TreeShape treeShape[]={
 // Keep newly authored trees at the end of the catalogue so they do not
 // reseed existing perennials, pond leaves or the sampled wind emitters.
 constexpr TreeShape shoreAlder{GoldLeaf,8.23f,3.84f,.413f,.257f,.653f,7,21621};
-constexpr bool woody(Form f){return f<=PoolMaple||f==ShoreAlder;}
-constexpr const TreeShape& shapeOf(Form f){return f==ShoreAlder?shoreAlder:treeShape[f];}
+constexpr TreeShape windowMaple{FireLeaf,3.48f,4.8f,.117f,.133f,.85f,7,71173};
+constexpr bool woody(Form f){return f<=PoolMaple||f==ShoreAlder||f==WindowMaple;}
+constexpr const TreeShape& shapeOf(Form f){return f==ShoreAlder?shoreAlder:f==WindowMaple?windowMaple:treeShape[f];}
 
 struct Sapling : Pen {
     Form form;
@@ -392,9 +393,14 @@ struct Sapling : Pen {
 #include "Maple.inl"
 #include "TeaMaple.inl"
 #include "Terrace.inl"
+#include "WindowMaple.inl"
 #include "BoatTree.inl"
 #include "Courtyard.inl"
     Mesh grow() {
+        if(form==WindowMaple) {
+            latticeMaple();
+            return std::move(mesh);
+        }
         if(form==Terrace) {
             terraceMaple();
             return std::move(mesh);

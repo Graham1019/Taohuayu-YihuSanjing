@@ -60,7 +60,7 @@ struct Survey {
     bool run(){
         for(auto id:{"sudi-walk","quyuan-walk","pinghu-walk","duanqiao-walk","liulang-walk",
                      "huagang-walk","leifeng-walk","shuangfeng-walk","jingci-walk","santan-walk",
-                     "jingci-bell","leifeng-balcony","pinghu-windows","huagang-fish","santan-pond"})
+                     "jingci-bell","jingci-strike","leifeng-balcony","pinghu-windows","pinghu-fret","huagang-fish","santan-pond"})
             station(id);
 
         // At the two measured quarter-width lanes and on the centreline, in both directions.
@@ -77,6 +77,9 @@ struct Survey {
         Frame x(wl::anchor("xiling"),{.6796f,.7336f});
         walk("Xiling",x(-36,0),x(36,0));
         Frame ph({-342.56f,-1039.71f},{1,-1});
+        walk("behind maples",ph(0,-11),ph(-9,-11));
+        walk("moon hall",ph(-9,-10.6f),ph(-9,-7));
+        walk("moon sill",ph(-9,-7),ph(-7.68f,-7));
         walk("tea in",ph(0,-16),ph(0,9.4f));
         walk("tea out",ph(0,9.4f),ph(0,-16));
         walk("moon terrace",ph(0,9.4f),ph(6.54f,9.4f));
@@ -89,7 +92,7 @@ struct Survey {
         Frame lf(wl::anchor("leifeng"));
         walk("south stair",lf(3.63f,94),lf(3.63f,28.31f),6.49f);
         walk("tower gate",lf(.69f,34),lf(.69f,14.6f),40.22f);
-        walk("gallery",lf(0,-9.72f),lf(3.04f,-9.72f),82.88f);
+        walk("gallery",lf(0,-9.22f),lf(3.04f,-9.22f),82.88f);
         walk("side stair",lf(29.785f,10.47f),lf(29.785f,-7.04f),40.22f);
         Frame jc({-70.55f,1484.96f},{.992f,-.126f}),tower(wl::anchor("bell"),jc.u);
         walk("temple gate",jc(0,-31),jc(0,27),4.55f);
@@ -111,7 +114,7 @@ struct Survey {
         walk("north zigzag 3",{-372.79f,349.42f},{-370.19f,343.55f});
         std::printf("West Lake walk samples %d/%d, %.1f m, clear stations %d/%d\n",
                     walked,routes,distance,stood,waypoints);
-        return routes==74&&walked==routes&&waypoints==15&&waypoints==stood;
+        return routes==77&&walked==routes&&waypoints==17&&waypoints==stood;
     }
 };
 }

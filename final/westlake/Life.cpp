@@ -273,6 +273,9 @@ void teaPlace(Model& m,vec3& tea){
     stand(0,.372f,-.811f,.967f,.411f);
     box(0,h+.0009f,.026f,1.361f,.0018f,.343f,vec3(.364f,.477f,.434f),Timber);
     for(float i:{-1.f,1.f})box(0,h+.002f,.026f+i*.148f,1.36f,.0012f,.0035f,brass,Gold);
+    // Mark only the physical folio. The label and seal retain their own
+    // plaque addresses, and the table, the tray and brush stay inert.
+    const auto binding=table.m.vertices.size();
     box(.411f,h+.022f,.027f,.219f,.039f,.298f,vec3(.923f,.846f,.687f),Wall);
     box(.411f,h+.043f,.027f,.225f,.006f,.305f,vec3(.167f,.254f,.277f));
     table.kind=Inscription;table.part=33;
@@ -294,6 +297,10 @@ void teaPlace(Model& m,vec3& tea){
     for(int j=0;j<8;++j){
         float z=-.11f+.039f*j;
         table.rod(atTable(.5236f,h+.0476f,z),atTable(.5236f,h+.001f,z),.0012f,.0012f,brass);
+    }
+    for(auto k=binding;k<table.m.vertices.size();++k){
+        auto& v=table.m.vertices[k];
+        if(v.kind!=Inscription)v.part=201.f;
     }
     // A brush and a small porcelain rest.
     table.kind=Ceramic;

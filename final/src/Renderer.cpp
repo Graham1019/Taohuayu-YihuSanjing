@@ -569,7 +569,7 @@ struct Renderer::Impl {
         set4(finish,"passage",f.passage);
         finish.setBool("hasAir",localAir);
         finish.setBool("allowHover",selecting);
-        finish.setBool("showCinnabar",f.pigment);finish.setBool("tea",f.teaPassage);
+        finish.setBool("showCinnabar",f.pigment&&f.place!=Place::WestLake);finish.setBool("tea",f.teaPassage);
         finish.setFloat("pixelScale",f.pixelScale);
         glDrawArrays(GL_TRIANGLES,0,3);++w.draws;++w.triangles;
         bindMap(12,0);bindMap(10,0);bindMap(9,0);bindMap(5,0);bindMap(6,0);bindMap(7,0);glActiveTexture(GL_TEXTURE0);
@@ -758,7 +758,7 @@ Pick Renderer::pick(Pixel p)const{
         glReadPixels(p.x,p.y,1,1,GL_STENCIL_INDEX,GL_UNSIGNED_BYTE,&water);
     glBindFramebuffer(GL_READ_FRAMEBUFFER,0);
     if(impl->active!=Place::Stress){
-        if(v.r>=.5f&&v.r>v.g)return Pick::Stone;
+        if(v.r>=.5f&&v.r>v.g)return impl->active==Place::WestLake?Pick::Book:Pick::Stone;
         if(v.g>=.5f&&v.g>v.r)return Pick::Teapot;
     }
     return water==1?Pick::Lake:Pick::Sky;

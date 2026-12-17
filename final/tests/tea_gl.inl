@@ -108,7 +108,15 @@
             at=inspect("tea-landing",west->tea,true);
             record("PASS T03 cold hold, preserved global pause and volume, landed with colour and depth");
             auto teaLens=controls.camera;
-            tapKey(GLFW_KEY_U);snap("lake-chart");
+            // Aim at the centre of the rendered binding independent of aspect ratio.
+            auto book=project(vec3(-334.782f,1.938f,-1031.932f)+
+                .411f*normalize(vec3(-1,0,1))+.027f*normalize(vec3(1,0,1)));
+            line(book.x,book.y);snap();snap("atlas-hover");
+            require(surface(book.x,book.y)==Pick::Book&&renderer.selectionSample().a==1,"book hover");
+            auto beforeBook=crossing.serial;
+            click(book.x,book.y);snap("lake-chart");
+            require(!crossing.busy()&&crossing.serial==beforeBook,"book routed as stone");
+            record("PASS T03b physical book selected and unfolded with no passage");
             require(west->chart&&!renderer.selectionMap(),"chart did not take portal focus");
             tapKey(GLFW_KEY_U);snap();
             require(!west->chart&&equivalent(controls.camera,teaLens),"chart altered camera");

@@ -344,6 +344,26 @@ bool World::greet(vec3 listener){
     ++catSerial;catAge=0;
     return true;
 }
+Strike strike(float age){
+    // Two equal pendulums keep the log level. The pole is drawn 412 mm
+    // before release. The low bronze ring is 51 mm from the striking face.
+    constexpr float pull=.34f,draw=.412f,travel=.051f,len=suspension-strikerHeight;
+    static const float omega=std::sqrt(9.80665f/len);
+    static const float hit=pull+std::acos(-travel/draw)/omega;
+    float phase=age-hit;
+    if(phase>9)return {{0,0,0},phase};
+    float shift=0;
+    if(age<pull)shift=draw*smoothstep(0.f,pull,age);
+    else if(phase<0)shift=draw*std::cos((age-pull)*omega);
+    else{
+        constexpr float damping=.765f, bounce=.46f;
+        static const float free=std::sqrt(omega*omega-damping*damping);
+        static const float speed=omega*std::sqrt(draw*draw-travel*travel)*bounce;
+        shift=std::exp(-phase*damping)*(-travel*std::cos(phase*free)+
+            ((speed-damping*travel)/free)*std::sin(phase*free));
+    }
+    return {at(normalize(templeEast)*shift,len-std::sqrt(len*len-shift*shift)),phase};
+}
 bool World::ring(vec3 p){
     if(bellAge<9||distance(p,bell)>34)return false;
     ++bellSerial;bellAge=0;

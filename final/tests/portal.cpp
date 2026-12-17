@@ -45,16 +45,17 @@ void presses(){
     auto begin=[&](Pick target){p.begin(target,epoch,0,10,20);};
     require(!p.pending()&&!p.eligible(epoch,0,10,20),"release without press");
     // A rejected stone click cannot fall through to the lake, even at an edge.
-    for(auto down:{Pick::None,Pick::Sky,Pick::Lake,Pick::Stone,Pick::Teapot})
-        for(auto up:{Pick::None,Pick::Sky,Pick::Lake,Pick::Stone,Pick::Teapot}){
+    for(auto down:{Pick::None,Pick::Sky,Pick::Lake,Pick::Stone,Pick::Teapot,Pick::Book})
+        for(auto up:{Pick::None,Pick::Sky,Pick::Lake,Pick::Stone,Pick::Teapot,Pick::Book}){
             begin(down);
             auto result=p.finish(up,epoch,.12,10.25,20.5);
             require((result==Pick::Stone)==(down==Pick::Stone&&up==down),"stone ownership");
+            require((result==Pick::Book)==(down==Pick::Book&&up==down),"book ownership");
             require((result==Pick::Teapot)==(down==Pick::Teapot&&up==down),"teapot ownership");
             require((result==Pick::Lake)==(down==Pick::Lake&&up==down),"lake ownership");
             require(!p.pending()&&p.finish(up,epoch,.13,10,20)==Pick::None,"release consumed twice");
         }
-    for(auto target:{Pick::Stone,Pick::Lake,Pick::Teapot}){
+    for(auto target:{Pick::Stone,Pick::Lake,Pick::Teapot,Pick::Book}){
         begin(target);
         require(p.within(6,20)&&p.within(14,20)&&p.finish(target,epoch,.28,14,20)==target,
                 "logical radius and time limits must be inclusive");
@@ -130,7 +131,7 @@ void passages(){
         require(!p.busy()&&p.time==0&&p.visual().x<0&&!p.advance(.1),"stale presentation after cancel");
     }
     for(auto from:{Place::Islet,Place::Grove,Place::WestLake,Place::Stress})
-        for(auto by:{Pick::None,Pick::Lake,Pick::Sky,Pick::Stone,Pick::Teapot}){
+        for(auto by:{Pick::None,Pick::Lake,Pick::Sky,Pick::Stone,Pick::Teapot,Pick::Book}){
             bool valid=(by==Pick::Stone&&(from==Place::Islet||from==Place::Grove))||
                        (by==Pick::Teapot&&(from==Place::Islet||from==Place::WestLake));
             require(p.accepted(from,{.5f,.5f},by)==valid,"unexpected object route");

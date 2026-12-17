@@ -17,7 +17,7 @@
 
 - [GeoAnchor.csv](GeoAnchor.csv) 含 55 个地理控制点和 13 个建模补充点。原始对象链接在 map_link，需区分面重心、道路里程中点、名点与按文献偏移的估计位置。range_m 为根据对象范围、取整和定位歧义给出的工作估计，不是统计置信区间。7 位经纬度仅用于往返转换，最大往返差 0.0071 m。
 - [SiteRegion.csv](SiteRegion.csv) 和 [SiteRegion.geojson.gz](SiteRegion.geojson.gz) 含 29 组面线、等高线及路径，含补录的迎薰阁候选建筑轮廓。CSV 取各几何重心，WGS84 GeoJSON 留存完整形状，水域按 lake、source、shore 区分主关系、合并水体和建模岸线。
-- [Viewpoint.csv](Viewpoint.csv) 是本次构建的 55 个实际机位。经纬度由眼位反算，不是照片 EXIF。位置、高度、视向、水平和垂直视场与瞄准点分列。[Navigation.csv](Navigation.csv) 是码头、桥面和沿堤节点，不能用建筑重心替代。
+- [Viewpoint.csv](Viewpoint.csv) 是本次构建的 57 个实际机位。经纬度由眼位反算，不是照片 EXIF。位置、高度、视向、水平和垂直视场与瞄准点分列。[Navigation.csv](Navigation.csv) 是码头、桥面和沿堤节点，不能用建筑重心替代。
 - 各实体间距离与方位在 [Pairs.csv](Pairs.csv)。另组粗定位见 [雷峰塔](https://zh.wikipedia.org/wiki/雷峰塔)、[断桥](https://zh.wikipedia.org/wiki/断桥)、[保俶塔](https://zh.wikipedia.org/wiki/保俶塔)，具体对照坐标在 metrics.json 的 controls。OSM 两组桥面轮廓的重心与桥线中点分别相差 1.50 m（锦带桥）、4.34 m（断桥）。
 
 ## 水域、岛屿与地形
@@ -47,6 +47,8 @@
 ## 楼阁识别与机位来源
 
 对照用户实拍 1566 和 1575，后者原片匾额右起字形近似“迎薰閣”。结合曲院导览和 [w975869949](https://www.openstreetmap.org/way/975869949) 未具名楼体登记为候选。锚点 yingxun 采用模型坐标，区域 yingxun_candidate 保留楼体轮廓，quyuan 才是园区范围。详见[曲院风荷的楼阁与园界](sources.md#曲院风荷的楼阁与园界)。
+
+月波亭向内院的花窗以 1473 的明暗和斜枝为构图依据，不能据此推断原片拍摄地。钟楼中另有展示悬木行程的侧向机位，两者都沿用现有的建筑坐标。
 
 猫的两个书签使用用户实拍 1438 与 1443 核对姿态和外形，窗边安放点为场景创作。摇橹舟机位 skiff 依据实拍 1526 的近景船只和 1459 的尾流，归入断桥残雪组的西泠桥方向。
 

@@ -6,21 +6,21 @@ using Text=std::u32string;
 constexpr const char32_t* titles[]={U"苏堤春晓",U"曲院风荷",U"平湖秋月",U"断桥残雪",U"柳浪闻莺",
     U"花港观鱼",U"雷峰夕照",U"双峰插云",U"南屏晚钟",U"三潭印月"};
 struct Station {const char* id;const char32_t* name;};
-constexpr Station stops[][6]={
+constexpr Station stops[][8]={
     {{"sudi-walk",U"压堤桥"},{"sudi-arch",U"拱影"},{"landing-su",U"苏堤埠"},{"sudi",U"林荫"}},
     {{"quyuan-lotus",U"荷间"},{"quyuan-fir",U"杉岸"},{"yudai",U"玉带桥"},{"quyuan",U"迎薰阁"}},
-    {{"pinghu-windows",U"倚窗"},{"pinghu-cat",U"狸花猫"},{"pinghu-maple",U"秋枝"},{"tea",U"茶席"},{"pinghu-rain",U"灯影"},{"pinghu",U"临湖"}},
+    {{"pinghu-windows",U"倚窗"},{"pinghu-cat",U"狸花猫"},{"pinghu-maple",U"秋枝"},{"tea",U"茶席"},{"pinghu-rain",U"灯影"},{"pinghu-fret",U"花窗"},{"pinghu-portrait",U"狸花猫特写"},{"pinghu",U"临湖"}},
     {{"duanqiao-arch",U"桥下"},{"xiling",U"西泠桥"},{"skiff",U"摇橹"},{"duanqiao",U"断桥"}},
     {{"liulang-bird",U"听莺"},{"liulang-walk",U"园门"},{"liulang",U"柳径"}},
     {{"huagang-fish",U"观鱼"},{"huagang-maple",U"枫池"},{"huagang",U"花港"}},
     {{"leifeng-balcony",U"登塔"},{"leifeng-roof",U"飞檐"},{"leifeng-overview",U"塔顶"},{"leifeng-gallery",U"塔身"},{"leifeng",U"长桥"}},
     {{"shuangfeng-ridge",U"云峰"},{"shuangfeng-walk",U"碑亭"},{"shuangfeng",U"舟阵"}},
-    {{"jingci-bell",U"钟楼"},{"jingci-hall",U"深院"},{"jingci-aerial",U"南屏山"},{"jingci-rain",U"山门听雨"},{"jingci",U"山门"}},
+    {{"jingci-bell",U"钟楼"},{"jingci-strike",U"悬木"},{"jingci-hall",U"深院"},{"jingci-aerial",U"南屏山"},{"jingci-rain",U"山门听雨"},{"jingci",U"山门"}},
     {{"santan-pond",U"岛中池"},{"santan-circle",U"三潭"},{"santan-west",U"石塔"},{"canal",U"系舟"},{"santan",U"湖月"}}
 };
 inline Station nextStation(const wl::World& w){
     const auto& places=stops[w.site];
-    for(unsigned i=0;i+1<6&&places[i].id;i++)
+    for(unsigned i=0;i+1<std::size(places)&&places[i].id;i++)
         if(w.current==places[i].id&&places[i+1].id)return places[i+1];
     return places[0];
 }

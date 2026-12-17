@@ -58,6 +58,12 @@ struct Cruise {
 struct Crown {
     unsigned group,index;
 };
+// The first contact is shared by the wooden striker, metal glint and sound.
+struct Strike {
+    vec3 offset;
+    float sinceContact;
+};
+Strike strike(float age);
 struct World {
     Model model;
     Weather weather;

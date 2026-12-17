@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(PeachBlossomSpring VERSION 1.0 LANGUAGES C CXX)
+project(PeachBlossomSpring VERSION 1.2 LANGUAGES C CXX)
 option(CG_BUILD_HW2 "Build historical homework 2 instead of the final" OFF)
 if(CG_BUILD_HW2)
     include(cmake/LegacyHW2.cmake)
@@ -74,6 +74,9 @@ if(APPLE AND CG_MAC_INPUT_TEST)
     set_target_properties(CGFinalProject PROPERTIES OBJCXX_STANDARD 17 OUTPUT_NAME GroveInputTest)
 endif()
 if(WIN32)
+    enable_language(RC)
+    target_sources(CGFinalProject PRIVATE final/app/Windows.rc)
+    target_include_directories(CGFinalProject PRIVATE final/app)
     target_link_libraries(CGFinalProject PRIVATE psapi)
     if(MINGW)
         target_link_options(CGFinalProject PRIVATE -static -mwindows -municode)
@@ -106,6 +109,11 @@ add_custom_target(copy_grove
 # Do not allow a local UI layout flag to hide a GL object name.
 if(NOT MSVC)
     set_source_files_properties(final/src/Overlay.cpp PROPERTIES COMPILE_OPTIONS "-Wshadow;-Werror=shadow")
+endif()
+if(MINGW)
+    add_custom_command(TARGET copy_grove POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/final/vendor/llvm-mingw" "${notices}/llvm-mingw"
+        VERBATIM)
 endif()
 add_dependencies(CGFinalProject copy_grove)
 include(CTest)

@@ -45,13 +45,13 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
     if(form<32)return;
     vec3 local=(p-base.xyz)/base.w;
     int species=int(info.w+.5);
-    int family=form==43?(species==56?34:species==57?35:species):form;
+    int family=form==43?(species==56?34:(species==57||species==58)?35:species):form;
     float phase=info.y*6.2831853;
     float chosen=fract(part+.779*info.y);
     float keep=1.;
     if(form==32) {
         float lime=1.-smoothstep(.803,.831,local.y+.017*sin(8.*p.x));
-        color=mix(color,vec3(.88,.864,.823),info.z*lime*step(-.04,local.y));
+        color=mix(color,vec3(.88,.864,.823),max(0.,info.z)*lime*step(-.04,local.y));
         float moss=.29*smoothstep(.36,.9,n.y+.17*sin(.66*p.z))*
                    smoothstep(.125,.271,part)*smoothstep(.57,.93,info.x);
         color=mix(color,vec3(.299,.404,.106),moss);
@@ -62,6 +62,12 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
         color*=botanicalTint(family,hue,info.x);
         if(species==57) {
             color*=mix(vec3(1.),mix(vec3(.936,.602,.771),vec3(1.48,1.678,1.491),fract(part)),season.z);
+        }
+        if(species==35&&info.z<0.)
+            color*=mix(vec3(1.),vec3(1.112,1.79,1.42),season.z);
+        if(species==58) {
+            float honey=fract(part*3.927);
+            color*=mix(vec3(1.),mix(vec3(1.273,.757,.897),vec3(1.658,1.738,1.394),honey),season.z);
         }
         float upland=smoothstep(3.,26.,base.y);
         if(family==33)color*=mix(vec3(1.),vec3(.819,.916,.988),upland);

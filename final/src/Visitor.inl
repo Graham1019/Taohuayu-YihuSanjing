@@ -103,6 +103,7 @@
                 event("release probe");
                 auto hit=pressCandidate.finish(renderer.pick(at),epoch,now,x,y);
                 if(hit==Pick::Stone||hit==Pick::Teapot)requestPassage(at,hit);
+                else if(hit==Pick::Book&&place==Place::WestLake){event("book opened");lakeAction(lakeUI::Map);}
                 else if(hit==Pick::Lake)touch(x,y);
                 else if(hit==Pick::Sky&&place==Place::WestLake&&distance(west->cat,controls.camera.eye)<4.2f){
                     auto p=unproject(frame,at.x,at.y,renderer.readDepth(at.x,at.y));

@@ -1,6 +1,6 @@
 // Surveyed centres are immutable. These optical stations vary the framing instead.
 Frame readingRoom(){return Frame({-342.56f,-1039.71f},{1,-1});}
-Frame courtyard(){return Frame({-70.55f,1484.96f},{.992f,-.126f});}
+Frame courtyard(){return Frame({-70.55f,1484.96f},templeEast);}
 Frame courttower(){return Frame(anchor("bell"),courtyard().u);}
 Frame imprint(){return Frame(anchor("woxin"),{.836f,.5487f});}
 Frame willowGate(){return Frame({810.5f,354.8f},{.135f,.991f});}
@@ -22,6 +22,7 @@ void cameras(Model& m){
     view(m,"pinghu",ph(46,2.18f,11.5f),ph(0,4.93f,6.4f),26.5f);
     view(m,"pinghu-walk",ph(0,2.72f,9.4f),ph(7,2.20f,9.4f),52);
     view(m,"pinghu-windows",ph(.35f,2.79f,1.65f),ph(0,2,11),63);
+    view(m,"pinghu-fret",ph(-9.108f,2.554f,-7),ph(7,2.91f,-7),57.6f);
     auto dq=broken();
     view(m,"duanqiao",{99,2.52f,-1864.62f},{207,2.64f,-1794.47f},47);
     view(m,"duanqiao-walk",dq(15,4.986f,1),dq(-38,2.94f,0),41);
@@ -41,7 +42,7 @@ void cameras(Model& m){
     view(m,"leifeng-walk",at(lf+south*34.f+east*1.39f,41.77f),at(lf+south*27.52f,44.236f),65);
     view(m,"leifeng-overview",{84,131,1292},at(lf,70),48);
     view(m,"leifeng-gallery",{14,68,1258},at(lf,70),52);
-    view(m,"leifeng-balcony",at(lf-south*9.72f,84.45f),at({-430,-182},2),51);
+    view(m,"leifeng-balcony",at(lf-south*9.22f,84.45f),at({-430,-182},2),51);
     view(m,"shuangfeng",{-460,1.56f,-130},{-3222,56,1042},37);
     view(m,"shuangfeng-ridge",{-485,1.95f,-131},{-3222,57,1042},34);
     view(m,"sudi-arch",{-1190,2.45f,-144},{-1120.5f,3,-152.55f},15);
@@ -59,6 +60,7 @@ void cameras(Model& m){
     view(m,"jingci-hall",jc(1.13f,6.812f,23.446f),jc(2.79f,16.646f,58),44);
     view(m,"jingci-aerial",{-167,108,1356},{-71,25,1560},43);
     view(m,"jingci-bell",bell(1.4f,11.93f,-3.15f),bell(0,12.88f,0),60);
+    view(m,"jingci-strike",bell(2.41f,11.87f,-3.35f),bell(1.05f,12.529f,0),53);
     // O10, T10. A waterline view, a framed aperture and a second island path.
     auto wx=imprint();
     auto west=anchor("west");

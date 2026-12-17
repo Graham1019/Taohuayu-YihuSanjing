@@ -308,7 +308,10 @@ struct WestGPU {
         s.setMat4("distantLight",distantLight);s.setVec3("distantOrigin",distantOrigin);
         s.setFloat("biasNear",biasNear);s.setFloat("biasFar",biasFar);
         s.setFloat("stepShadow",1.f/float(shadowSize));set4(s,"roofBounds",roofBounds);
-        s.setFloat("bellTime",f.west->bellAge);
+        auto strike=wl::strike(f.west->bellAge);
+        s.setFloat("bellTime",strike.sinceContact);
+        s.setVec3("bellCentre",f.west->bell);
+        s.setVec3("hammer",strike.offset);
         s.setVec3("teaCentre",f.west->tea);
         s.setVec3("drift",vec3(vec2(d.weather.gust),float(d.weather.fetch)));
         vec3 warp{1,mirror?-1.f:1.f,1};

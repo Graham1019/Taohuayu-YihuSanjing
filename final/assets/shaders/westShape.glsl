@@ -9,7 +9,7 @@ layout(location=7) in vec4 info;
 layout(location=8) in float lamp;
 out float spill;
 uniform mat4 vp;
-uniform vec3 origin,wind;
+uniform vec3 origin,wind,hammer;
 uniform vec4 season,climate;
 uniform float seconds,snow;
 uniform bool instanced;
@@ -28,6 +28,9 @@ void main(){
     int k=int(skin.x+.5);
 #ifndef GARDEN
     coat=vertex;
+    // The top pair of rope ends is fixed to the transverse beam.
+    if(skin.y == -18.)p+=hammer;
+    if(skin.y == -19. && p.y < 13.5)p+=hammer;
     if(k==23){
         float t=seconds;
         float hello=smoothstep(.0,.176,info.x)*(1.-smoothstep(.66,1.51,info.x));

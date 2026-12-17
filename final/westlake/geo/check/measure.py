@@ -26,8 +26,8 @@ OTHER={
     'sudi':'向北看压堤桥','sudi-walk':'堤上近看桥面','sudi-arch':'西侧看压堤桥孔',
     'quyuan':'荷塘与迎薰阁候选','quyuan-fir':'杉林中的双檐阁','quyuan-walk':'临荷栈桥','quyuan-lotus':'低看荷叶','yudai':'玉带桥',
     'pinghu':'临水御书楼','pinghu-walk':'沿平台向东北望','pinghu-windows':'窗内借景','pinghu-maple':'窗边秋枫',
-    'pinghu-rain':'灯影与湿石','jingci-rain':'净慈山门听雨',
-    'pinghu-cat':'窗旁狸花猫','pinghu-portrait':'狸花猫肖像',
+    'pinghu-rain':'灯影与湿石','jingci-rain':'净慈山门听雨','jingci-strike':'悬木与铜钟',
+    'pinghu-fret':'月波亭花窗','pinghu-cat':'窗旁狸花猫','pinghu-portrait':'狸花猫肖像',
     'duanqiao':'北岸望断桥','duanqiao-walk':'断桥向西南回望','duanqiao-arch':'单孔桥洞',
     'xiling':'西泠桥与保俶塔','skiff':'西泠桥外摇橹舟','liulang':'柳巷与小桥','liulang-walk':'清波门方向','liulang-bird':'林下听鸟',
     'huagang':'红鱼池水岸','huagang-walk':'池畔步道','huagang-fish':'观鱼平台','huagang-maple':'西池枫影',
@@ -58,7 +58,7 @@ def refs(view):
     if view=='santan-circle':return 'T10/P07'
     if view=='pinghu-cat':return '_K1A1438/_K1A1443'
     if view=='pinghu-portrait':return '_K1A1443/_K1A1438'
-    if view in ('pinghu-maple','pinghu-windows'):return '_K1A1473/D10'
+    if view in ('pinghu-maple','pinghu-windows','pinghu-fret'):return '_K1A1473/D10'
     if view=='huagang-maple':return '_K1A1365/_K1A1398/_K1A1404'
     if view=='yudai':return '_K1A1595/_K1A1603'
     if view=='xiling':return '_K1A1526'
