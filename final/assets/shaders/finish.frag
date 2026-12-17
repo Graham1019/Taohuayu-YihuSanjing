@@ -8,10 +8,17 @@ uniform sampler2D shafts;
 uniform float tangentY;
 uniform vec4 season;
 uniform sampler2D selection,coverage;
-uniform bool tea;
+uniform bool tea,stoneOnly;
 uniform bool allowHover,showCinnabar;
 uniform float pixelScale;
 float member(vec2 uv,bool porcelain){
+    if(stoneOnly){
+        // Match the GL_NEAREST mask sampler even though the HDR image
+        // uses linear filtering for colour.
+        ivec2 sz=textureSize(coverage,0);
+        ivec2 p=clamp(ivec2(uv*vec2(sz)),ivec2(0),sz-1);
+        return porcelain?0.:1.-texelFetch(coverage,p,0).a;
+    }
     vec2 c=texture(coverage,uv).rg;
     return porcelain?c.g:c.r;
 }
@@ -213,7 +220,7 @@ void main(){
         bool porcelain=allowHover?hover.g>1.5:tea;
         float amount=allowHover?smoothstep(0.,1.,hover.r):
             1.-smoothstep(.25,.75,passage.x);
-        float coverageHere=member(st,porcelain);
+        float coverageHere=amount>.001?member(st,porcelain):0.;
         if(amount>.001&&coverageHere>.001){
             vec2 d=px*clamp((porcelain?.96:1.42)*pixelScale,1.25,3.1);
             float edge=1.-min(min(member(st+vec2(d.x,0),porcelain),member(st-vec2(d.x,0),porcelain)),

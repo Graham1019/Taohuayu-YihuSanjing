@@ -49,6 +49,9 @@ public:
     void activate(const Garden&,Place);
 #ifdef CG_PORTAL_TEST
     void failNextGroveStage();
+    void forceDualTest(bool);
+    bool dualCoverage() const;
+    bool pendingCoverage() const;
     std::vector<glm::u8vec2> identities() const;
 #endif
     Pick pick(Pixel)const;

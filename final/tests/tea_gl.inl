@@ -25,6 +25,47 @@
             // modifying either mesh. Simultaneous visibility is not a pick.
             bool paired=false;
             vec3 along=normalize(pot-p),right=normalize(cross(along,up));
+            // The same stone-only image must survive re-entry from paired
+            // coverage. This view points away from the actual pavilion.
+            auto single=[&](){
+                auto left=local({-2.55f,1.92f,-.48f}),rightSide=local({2.55f,1.92f,-.48f});
+                aimed(distance(left,pot)<distance(rightSide,pot)?left:rightSide,p,39);
+                line(.5,.5);snap();snap("solo-identity");
+                record("solo test dual "+std::to_string(renderer.dualCoverage())+" hit "+std::to_string(int(surface(.5,.5)))+" hover "+std::to_string(renderer.selectionSample().a));
+                require(!renderer.dualCoverage()&&surface(.5,.5)==Pick::Stone&&renderer.selectionSample().a==1,
+                        "solo stone coverage");
+                auto mask=renderer.identities();
+                require(std::none_of(mask.begin(),mask.end(),[](auto v){return v.g!=0;}),"stale porcelain in solo coverage");
+                return mask;
+            };
+            auto compareEdges=[&](){
+                renderer.forceDualTest(false);
+                snap();
+                const auto cpu=surface(.5,.5);
+                bool alreadyDual=renderer.dualCoverage();
+                auto candidate=renderer.identities();
+                renderer.forceDualTest(true);
+                snap();
+                auto reference=renderer.identities();
+                size_t different=0,wrong=0,potVisible=0;
+                int error=0;
+                for(size_t i=0;i<reference.size();++i){
+                    const auto a=candidate[i],b=reference[i];
+                    different+=a!=b;
+                    error=std::max(error,std::abs(int(a.r)-int(b.r)));
+                    wrong+=(a.r>=128)!=(b.r>=128)||a.g!=b.g;
+                    potVisible+=b.g>0;
+                }
+                record("same view dual="+std::to_string(alreadyDual)+" centre="+std::to_string(int(cpu))+
+                    " reference="+std::to_string(int(surface(.5,.5)))+" porcelain="+std::to_string(potVisible)+
+                    " coverage delta="+std::to_string(different)+" max="+std::to_string(error)+
+                    " differing hits="+std::to_string(wrong));
+                require(surface(.5,.5)==cpu&&error<=1&&wrong==0,"solo versus dual raster coverage");
+                renderer.forceDualTest(false);
+            };
+            aimed(p+along*2.7f,p,39);line(.5,.5);snap("axial");compareEdges();
+            auto initialMask=single();
+            compareEdges();
             int sampleNumber=0;
             for(float offset:{.38f,-.38f,.76f,-.76f,.2f,-.2f,1.36f,-1.36f,2.117f,-2.117f,2.87f,-2.87f})
               for(float rise:{.46f,.96f,1.35f,1.94f})for(float reach:{.84f,1.28f,2.35f}){
@@ -49,7 +90,15 @@
                 };
                 auto a=opaque(1),b=opaque(0);
                 if(a.x<0||b.x<0)continue;
+                require(renderer.dualCoverage(),"porcelain bounds rejected in-frustum triangles");
                 require(surface(a.x,a.y)==Pick::Teapot&&surface(b.x,b.y)==Pick::Stone,"mixed pixel identity");
+                // No hover probe in the last rendered frame. The next
+                // discrete input must see that frame, even at a new pixel.
+                composeFrame(.0,20);frame.pointer={};
+                renderer.draw(frame,world(),wind);
+                require(renderer.pendingCoverage(),"eager coverage with no pointer");
+                require(surface(a.x,a.y)==Pick::Teapot&&!renderer.pendingCoverage()&&
+                        surface(b.x,b.y)==Pick::Stone,"deferred identity resolve");
                 record("paired offset "+std::to_string(offset)+" rise "+std::to_string(rise)+" reach "+std::to_string(reach));
                 line(a.x,a.y);snap();snap("both-pot");
                 require(renderer.selectionSample().g==2&&renderer.selectionSample().a==2,"paired tea hover");
@@ -60,6 +109,8 @@
                 paired=true;
             }
             require(paired,"no common viewing angle found");
+            require(single()==initialMask,"identity mask changed on returning to solo view");
+            record("PASS T08 solo stone, paired IDs, late press and identical solo mask after switching");
             tapKey(GLFW_KEY_Y);
             inspect("handle-gap",pot+east*.087f,false);
             inspect("cup-near",teaCenter()-east*.132f-out*.045f+up*.052f,false);

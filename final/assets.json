@@ -40,8 +40,8 @@
     "size": 32
   },
   "shaders/finish.frag": {
-    "sha256": "190b29f0106f6007ab8ff0df15950c8941dbb93b9b0c54b00f4f596b7843dce5",
-    "size": 10669
+    "sha256": "2935b6bcf028fc7e65be2647fae88877f012f587291f7b2db700cb8f041d441e",
+    "size": 10993
   },
   "shaders/garden.frag": {
     "sha256": "e8cc377ea991d21a3c7edf01d7499828e82b34c516b6a0e545df29b010d6feca",
@@ -112,8 +112,8 @@
     "size": 140
   },
   "shaders/selection.frag": {
-    "sha256": "35d31418ccbb462e1aba5c8c7ad4fc976d0e712d28f53bf9e168179025ccc017",
-    "size": 594
+    "sha256": "92f0092e5af29046fbc9387b5ab116baa46459060e32f5228f33012da065f316",
+    "size": 664
   },
   "shaders/sky.frag": {
     "sha256": "9c6c32742434b37d120f7aebe686b9f8399bee3581ee3c4f9fd1908c450a42d8",

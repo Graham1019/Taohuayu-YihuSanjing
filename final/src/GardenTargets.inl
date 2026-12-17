@@ -2,7 +2,7 @@
 struct Target {
     GLuint fbo=0,image=0,depth=0,coverage=0;
     int w=0,h=0;
-    bool texture=false;
+    bool texture=false,pairEnabled=false;
     Target()=default;
     Target(const Target&)=delete;
     void release(){
@@ -10,7 +10,7 @@ struct Target {
         else{glDeleteRenderbuffers(1,&image);glDeleteRenderbuffers(1,&depth);}
         if(texture)glDeleteTextures(1,&coverage);
         else glDeleteRenderbuffers(1,&coverage);
-        coverage=0;glDeleteFramebuffers(1,&fbo);
+        pairEnabled=false;coverage=0;glDeleteFramebuffers(1,&fbo);
         fbo=image=depth=0;w=h=0;
     }
     ~Target(){release();}
@@ -54,6 +54,7 @@ struct Target {
             }
             const GLenum slots[]={GL_COLOR_ATTACHMENT0,GL_COLOR_ATTACHMENT1};
             glDrawBuffers(2,slots);
+            pairEnabled=true;
         }
         if(glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE)
             throw std::runtime_error("Incomplete HDR, reflection or resolve framebuffer");
@@ -62,15 +63,25 @@ struct Target {
     void bind()const{
         glBindFramebuffer(GL_FRAMEBUFFER,fbo);glViewport(0,0,w,h);
     }
-    void resolveTo(const Target& dest,bool includeIds=false)const {
+    // The draw-buffer choice lives on the multisample FBO, including
+    // across resizes, a lake colour resolve and reflection passes.
+    void pairOutput(bool requested){
+        if(pairEnabled==requested)return;
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER,fbo);
+        const GLenum slots[]={GL_COLOR_ATTACHMENT0,GL_COLOR_ATTACHMENT1};
+        glDrawBuffers(requested?2:1,slots);pairEnabled=requested;
+    }
+    void resolveTo(const Target& dest)const {
         glBindFramebuffer(GL_READ_FRAMEBUFFER,fbo);glBindFramebuffer(GL_DRAW_FRAMEBUFFER,dest.fbo);
         glDrawBuffer(GL_COLOR_ATTACHMENT0);
         glBlitFramebuffer(0,0,w,h,0,0,w,h,GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT|GL_STENCIL_BUFFER_BIT,GL_NEAREST);
-        if(includeIds&&coverage){
-            glReadBuffer(GL_COLOR_ATTACHMENT1);glDrawBuffer(GL_COLOR_ATTACHMENT1);
-            glBlitFramebuffer(0,0,w,h,0,0,w,h,GL_COLOR_BUFFER_BIT,GL_NEAREST);
-            glReadBuffer(GL_COLOR_ATTACHMENT0);glDrawBuffer(GL_COLOR_ATTACHMENT0);
-        }
+    }
+    void resolveIds(const Target& dest)const {
+        glBindFramebuffer(GL_READ_FRAMEBUFFER,fbo);glBindFramebuffer(GL_DRAW_FRAMEBUFFER,dest.fbo);
+        glReadBuffer(GL_COLOR_ATTACHMENT1);glDrawBuffer(GL_COLOR_ATTACHMENT1);
+        glBlitFramebuffer(0,0,w,h,0,0,w,h,GL_COLOR_BUFFER_BIT,GL_NEAREST);
+        glReadBuffer(GL_COLOR_ATTACHMENT0);glDrawBuffer(GL_COLOR_ATTACHMENT0);
+        glBindFramebuffer(GL_FRAMEBUFFER,0);
     }
 };
 void bindMap(unsigned unit,GLuint id){

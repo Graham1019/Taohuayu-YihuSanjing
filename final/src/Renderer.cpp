@@ -5,6 +5,7 @@
 #include "Egret.hpp"
 #include "Environment.hpp"
 #include "Lake.hpp"
+#include "Pavilion.hpp"
 #include <chrono>
 #include <stb_image.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -204,13 +205,29 @@ struct Renderer::Impl {
     std::unique_ptr<WestGPU> west;
     Shader surface,depth,sky,water,glow,finish,pickShader;
     Target hdr,scene,mirror,veil,selection[2];
+    // When porcelain cannot be in frame there is a single binary set:
+    // the same per-sample stone coverage as the previously accepted build.
+    // Never use an averaged ordinal for a multiple-object frame.
+    float potSpan=0;
+    bool pendingIds=false;
+    void loadPot(const Mesh& m){
+        teapot.load(m);
+        const auto centre=potCenter();potSpan=0;
+        for(const auto& v:m.vertices)potSpan=std::max(potSpan,length(v.p-centre));
+        potSpan+=.01f;
+    }
+    void ensureIds(){
+        if(!pendingIds)return;
+        hdr.resolveIds(scene);
+        pendingIds=false;
+    }
     int cursorIndex=0;
     bool hasSelection=false,groveReady=false,isletReady=false;
     std::uint64_t selectedEpoch=0;
     Place active=Place::Islet;
     Batch groveSoil;
 #ifdef CG_PORTAL_TEST
-    bool failStage=false;
+    bool failStage=false,forceDual=false;
 #endif
     LakeGrid lake;
     int msaa;
@@ -283,7 +300,7 @@ struct Renderer::Impl {
         (g.island?islandSoil:soil).load(g.soil);stone.load(stele);
         for(int i=0;i<plantKinds;i++)arbor[i].load(makeArbor(i));
         for(int i=0;i<plantKinds;++i)distant[i].load(makeArbor(i,true));
-        if(g.island){architecture.load(g.island->pavilion);teapot.load(g.island->pot);cliffs.load(g.island->granite);}
+        if(g.island){architecture.load(g.island->pavilion);loadPot(g.island->pot);cliffs.load(g.island->granite);}
         setupBlocks(g);
         glGenVertexArrays(1,&empty);
         glActiveTexture(GL_TEXTURE0);
@@ -530,18 +547,23 @@ struct Renderer::Impl {
         bindMap(5,0);bindMap(6,0);bindMap(7,0);
     }
     void display(const Frame& f,const Daylight& day,Work& w){
-        hdr.resolveTo(scene,true);
-        bindMap(10,scene.coverage);
+        const bool selecting=f.pointer&&f.place!=Place::Stress&&!f.hideSelection&&f.passage.x<0;
+        hdr.resolveTo(scene);
+        // A click can arrive before the next mouse motion. Keep the exact
+        // just-drawn attachment available for a lazy probe on that frame.
+        pendingIds=hdr.pairEnabled;
+        if(selecting||(f.passage.x>=0.f&&f.passage.x<.76f))ensureIds();
+        bindMap(10,hdr.pairEnabled?scene.coverage:scene.image);
         glDisable(GL_DEPTH_TEST);
         glBindVertexArray(empty);
         bindMap(5,scene.image);bindMap(6,scene.depth);
         const bool localAir=f.west&&!f.west->grey&&f.camera.eye.y<138.f;
         if(localAir)west->shafts(f,w);
         else bindMap(12,scene.image);
-        bool selecting=f.pointer&&f.place!=Place::Stress&&!f.hideSelection&&f.passage.x<0;
         if(selecting){
             int next=1-cursorIndex;
             selection[next].bind();pickShader.use();
+            pickShader.setBool("stoneOnly",!hdr.pairEnabled);
             bindMap(9,selection[cursorIndex].image);
             bool carry=hasSelection&&!f.resetSelection&&selectedEpoch==f.sceneEpoch;
             set4(pickShader,"probe",{float(f.pointer.x),float(f.pointer.y),f.uiSeconds,carry?1.f:0.f});
@@ -572,6 +594,7 @@ struct Renderer::Impl {
         finish.setBool("lakeBloom",f.west!=nullptr);
         finish.setBool("hasAir",localAir);
         finish.setBool("allowHover",selecting);
+        finish.setBool("stoneOnly",!hdr.pairEnabled);
         finish.setBool("showCinnabar",f.pigment&&f.place!=Place::WestLake);finish.setBool("tea",f.teaPassage);
         finish.setFloat("pixelScale",f.pixelScale);
         glDrawArrays(GL_TRIANGLES,0,3);++w.draws;++w.triangles;
@@ -590,6 +613,14 @@ struct Renderer::Impl {
             auto now=timer::now();w.stages[i]=std::chrono::duration<double,std::milli>(now-begin).count();begin=now;
         };
         prepareTargets(f,bool(g.island)||f.west);
+        // A conservative sphere enclosing every vertex of the static pot.
+        // Mirror visibility never contributes to the interaction target.
+        const bool dual=f.west||(g.island&&Frustum(f.camera.matrix(float(f.width)/f.height)).intersects(potCenter(),potSpan));
+#ifdef CG_PORTAL_TEST
+        hdr.pairOutput(dual||forceDual);
+#else
+        hdr.pairOutput(dual);
+#endif
         auto day=daylight(f.season);
         if(f.west){
             if(!west||!west->ready)throw std::runtime_error("West Lake not staged");
@@ -693,7 +724,7 @@ void Renderer::prepareWorld(const Garden& g,Place place){
     }else if(!r.isletReady){
         glActiveTexture(GL_TEXTURE0);bakeShelter(r.shelter,g.island.get());
         r.islandSoil.load(g.soil);
-        r.architecture.load(g.island->pavilion);r.teapot.load(g.island->pot);r.cliffs.load(g.island->granite);
+        r.architecture.load(g.island->pavilion);r.loadPot(g.island->pot);r.cliffs.load(g.island->granite);
     }
     if(glGetError()!=GL_NO_ERROR){
         while(glGetError()!=GL_NO_ERROR){}
@@ -735,27 +766,44 @@ glm::vec4 Renderer::selectionSample()const{
 }
 #ifdef CG_PORTAL_TEST
 std::vector<glm::u8vec2> Renderer::identities() const{
+    impl->ensureIds();
     auto& t=impl->scene;
     std::vector<glm::u8vec2> ids(size_t(t.w)*t.h);
     glBindFramebuffer(GL_READ_FRAMEBUFFER,t.fbo);
-    glReadBuffer(GL_COLOR_ATTACHMENT1);
     glPixelStorei(GL_PACK_ALIGNMENT,1);
-    glReadPixels(0,0,t.w,t.h,GL_RG,GL_UNSIGNED_BYTE,ids.data());
-    glReadBuffer(GL_COLOR_ATTACHMENT0);
+    if(impl->hdr.pairEnabled){
+        glReadBuffer(GL_COLOR_ATTACHMENT1);
+        glReadPixels(0,0,t.w,t.h,GL_RG,GL_UNSIGNED_BYTE,ids.data());
+        glReadBuffer(GL_COLOR_ATTACHMENT0);
+    }else{
+        std::vector<glm::vec4> colors(ids.size());
+        glReadPixels(0,0,t.w,t.h,GL_RGBA,GL_FLOAT,colors.data());
+        for(size_t i=0;i<ids.size();++i)ids[i]={std::uint8_t((1.f-colors[i].a)*255.f+.5f),0};
+    }
     glBindFramebuffer(GL_READ_FRAMEBUFFER,0);
     return ids;
 }
+void Renderer::forceDualTest(bool force){impl->forceDual=force;}
+bool Renderer::dualCoverage() const{return impl->hdr.pairEnabled;}
+bool Renderer::pendingCoverage() const{return impl->pendingIds;}
 #endif
 Pick Renderer::pick(Pixel p)const{
     const auto& t=impl->scene;
     if(!p||p.x>=t.w||p.y>=t.h||!t.fbo)return Pick::None;
+    impl->ensureIds();
     glBindFramebuffer(GL_READ_FRAMEBUFFER,t.fbo);
     // Only a discrete press/release requests a CPU result. Use the exact
     // pixel and the same half-coverage rule as the GPU hover probe.
     vec2 v(0);
-    glReadBuffer(GL_COLOR_ATTACHMENT1);
-    glReadPixels(p.x,p.y,1,1,GL_RG,GL_FLOAT,&v.x);
-    glReadBuffer(GL_COLOR_ATTACHMENT0);
+    if(impl->hdr.pairEnabled){
+        glReadBuffer(GL_COLOR_ATTACHMENT1);
+        glReadPixels(p.x,p.y,1,1,GL_RG,GL_FLOAT,&v.x);
+        glReadBuffer(GL_COLOR_ATTACHMENT0);
+    }else{
+        vec4 rgba(0);
+        glReadPixels(p.x,p.y,1,1,GL_RGBA,GL_FLOAT,&rgba.x);
+        v.r=1.f-rgba.a;
+    }
     GLubyte water=0;
     if(impl->active==Place::Islet||impl->active==Place::WestLake)
         glReadPixels(p.x,p.y,1,1,GL_STENCIL_INDEX,GL_UNSIGNED_BYTE,&water);
