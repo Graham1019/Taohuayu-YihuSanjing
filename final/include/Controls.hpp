@@ -12,6 +12,7 @@ struct CameraPose {
     void confine(const HeightField&);
 };
 CameraPose viewFor(int id,const Garden&,float time,glm::vec3 hand);
+CameraPose groveEntrance(const Garden&,float aspect=16.f/9.f);
 glm::vec3 keyLight(int id,const Garden&);
 struct Controls {
     enum class Mode { Flight, Orbit, Walk, Rest };
@@ -21,6 +22,7 @@ struct Controls {
     float orbitRadius=74, approach=0, orbitPitch=0, clearance=-20;
     void stepOn(const Scene&);
     void arrive(const Scene&,bool stair);
+    void arriveGrove(const Garden&);
     void stand();
     void rest(const Scene&);
     void setOrbit();
@@ -34,7 +36,8 @@ struct Controls {
     void cancelAll();
     void button(bool wind,bool down,double x,double y);
     void motion(double x,double y);
-    WindInput step(double dt,const HeightField& field,double gestureSeconds=0,const Scene* scene=nullptr);
+    WindInput step(double dt,const HeightField& field,double gestureSeconds=0,const Scene* scene=nullptr,
+                   const Garden* valley=nullptr);
 };
 struct Clock {
     double time=0,bloom=-1;

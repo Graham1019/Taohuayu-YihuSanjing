@@ -6,6 +6,92 @@
 using namespace grove;
 namespace {
 void require(bool b,const char* msg){if(!b)throw std::runtime_error(msg);}
+void checkGroveWalk(const Garden& g,const char* assets){
+    using namespace glm;
+    const auto& stone=g.layout.stone;
+    const vec3 base(stone.posScale);
+    const quat rot=rotationOf(stone);
+    if(assets){
+        auto mesh=makeStone(assets);
+        for(const auto& v:mesh.vertices)
+            require(v.p.x>=-.82f&&v.p.x<=.83f&&v.p.z>=-.49f&&v.p.z<=.41f,"stone exits walking bounds");
+        for(float aspect:{16.f/9,4.f/3,1.f,9.f/16,.4f,.24f}){
+            auto vp=groveEntrance(g,aspect).matrix(aspect);
+            for(auto& v:mesh.vertices){
+                vec4 clip=vp*vec4(base+rot*(v.p*stone.posScale.w),1);
+                require(clip.w>0&&std::abs(clip.x)<clip.w&&std::abs(clip.y)<clip.w,"entrance crops stone");
+            }
+        }
+    }
+    Controls c;
+    c.width=960;c.height=540;
+    auto tick=[&](){c.step(1./60.,g.field,0,nullptr,&g);};
+    c.camera=viewFor(7,g,0,{});c.arriveGrove(g);
+    auto origin=groveEntrance(g);
+    require(c.mode==Controls::Mode::Walk&&c.camera.eye==origin.eye,"aerial landing");
+    c.forward=true;
+    for(int i=0;i<540;++i){
+        tick();
+        auto p=c.camera.eye;
+        float clearance=p.y-g.field.heightAt(p.x,p.z).value();
+        require(std::abs(clearance-1.57f)<.01f,"lost trail footing");
+    }
+    require(c.camera.eye.z< -5.f,"entrance route blocked");
+    // Approach both sides with saturated wheel input. Keep the camera
+    // in front of the actual visible face, then slide sideways along it.
+    auto local=[&]{return conjugate(rot)*(c.camera.eye-base);};
+    for(float sign:{1.f,-1.f}){
+        c.camera.look(base+rot*vec3(0,1.57f,sign*1.56f),base+vec3(0,1.57f,0));
+        c.arriveGrove(g);
+        c.scroll=10;tick();
+        require(sign*local().z>.60f&&sign*local().z<.71f,"wheel tunneled through stone");
+        c.forward=c.east=true;
+        for(int i=0;i<22;++i)tick();
+        require(sign*local().z>.60f&&std::abs(local().x)>.38f,"stone slide");
+    }
+    c.camera.eye=base;c.arriveGrove(g);
+    require(std::abs(local().z)>.60f&&!c.forward&&!c.east,"landing inside stone");
+    c.camera=origin;c.forward=true;c.shift=true;
+    for(int i=0;i<140;++i)c.step(.1,g.field,0,nullptr,&g);
+    auto pos=[&](){return vec2(c.camera.eye.x,c.camera.eye.z);};
+    const auto edge=pos();
+    require(std::abs(length(edge)-(g.field.config().innerRadius-1.6f))<.01f,"walk outside meadow");
+    c.forward=false;c.back=true;
+    for(int i=0;i<30;++i)tick();
+    require(length(pos())<length(edge)-1.6f,"stuck on meadow edge");
+    for(auto& tr:g.layout.trees){
+        const vec3 root(tr.pose.posScale);
+        // Include the leaning ends of the trunks. Sample the alternate
+        // near mesh, independently of the walker's coarse proxy.
+        auto& v=g.shapes[tr.model].wood[0].vertices;
+        vec3 p{};
+        std::size_t j=0;
+        for(;j<v.size()&&(!j||v[j].uv.x>=v[j-1].uv.x);++j)
+            p=v[j].p;
+        require(j>1&&j<v.size()&&p.y>.5f,"tree trunk missing from first sweep");
+        const vec2 axis{p.x,p.z};
+        for(std::size_t k=0;k<j;++k){
+            const vec2 q{v[k].p.x,v[k].p.z};
+            const vec2 foot=axis*clamp(dot(q,axis)/std::max(dot(axis,axis),1.e-8f),0.f,1.f);
+            require(distance(q,foot)<=.5f,"trunk exits walking capsule");
+        }
+        vec3 tip=root+rotationOf(tr.pose)*(p*tr.pose.posScale.w);
+        for(auto point:{root,tip}){
+            c.camera.eye=point;c.arriveGrove(g);
+            vec3 delta=c.camera.eye-point;
+            require(length(vec2(delta.x,delta.z))>.58f,"walk inside leaning trunk");
+        }
+        c.camera.look(root+vec3(0,1.57f,1.68f),root+vec3(0,1.57f,0));
+        c.arriveGrove(g);
+        c.scroll=5;tick();
+        vec3 delta=c.camera.eye-root;
+        require(length(vec2(delta.x,delta.z))>.58f,"wheel crossed a trunk");
+    }
+    c.step(.01,g.field);
+    require(c.mode==Controls::Mode::Flight,"stress mode inherited artistic walk");
+    std::cout<<"valley walk: both stone faces, 24 leaning trunks and 9 s through the grove passed\n";
+}
+
 void checkLayout(const Garden& garden,unsigned count){
     const auto& l=garden.layout;
     require(l.trees.size()==count,"tree count");
@@ -35,8 +121,9 @@ void checkLayout(const Garden& garden,unsigned count){
              <<" heightSpan="<<high-low<<" slopeDeg="<<glm::degrees(slope)<<" gateMin="<<nearest<<" separation="<<minDist<<'\n';
 }
 }
-int main()try{
+int main(int argc,char** argv)try{
     Garden g;checkLayout(g,defaultCount);
+    checkGroveWalk(g,argc>1?argv[1]:nullptr);
     Controls c;Clock clock;
     c.width=960;c.height=540;c.camera=viewFor(1,g,0,{});
     c.button(true,true,819,438);auto a=c.step(.016,g.field);

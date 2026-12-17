@@ -10,6 +10,9 @@ struct SoundState {
     glm::vec3 eye{}, right{1,0,0}, shore{};
     glm::vec4 season{1,0,0,0}; // spring, summer, autumn, winter weights
     bool paused=false, walking=false, island=true;
+    std::uint64_t sceneEpoch=0; // changes on ownership transfer, including stress mode
+    std::uint64_t passage=0;    // unique nonzero request during the whole transition
+    float passageTime=0;         // effect clock in seconds, independent of the simulation
 };
 
 // All times are wall seconds relative to the start of the same run.
