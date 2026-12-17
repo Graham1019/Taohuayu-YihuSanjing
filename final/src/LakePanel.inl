@@ -9,13 +9,13 @@ struct Station {const char* id;const char32_t* name;};
 constexpr Station stops[][6]={
     {{"sudi-walk",U"压堤桥"},{"sudi-arch",U"拱影"},{"landing-su",U"苏堤埠"},{"sudi",U"林荫"}},
     {{"quyuan-lotus",U"荷间"},{"quyuan-fir",U"杉岸"},{"yudai",U"玉带桥"},{"quyuan",U"迎薰阁"}},
-    {{"pinghu-windows",U"倚窗"},{"pinghu-cat",U"狸花猫"},{"pinghu-maple",U"秋枝"},{"tea",U"茶席"},{"pinghu",U"临湖"}},
+    {{"pinghu-windows",U"倚窗"},{"pinghu-cat",U"狸花猫"},{"pinghu-maple",U"秋枝"},{"tea",U"茶席"},{"pinghu-rain",U"灯影"},{"pinghu",U"临湖"}},
     {{"duanqiao-arch",U"桥下"},{"xiling",U"西泠桥"},{"skiff",U"摇橹"},{"duanqiao",U"断桥"}},
     {{"liulang-bird",U"听莺"},{"liulang-walk",U"园门"},{"liulang",U"柳径"}},
     {{"huagang-fish",U"观鱼"},{"huagang-maple",U"枫池"},{"huagang",U"花港"}},
     {{"leifeng-balcony",U"登塔"},{"leifeng-roof",U"飞檐"},{"leifeng-overview",U"塔顶"},{"leifeng-gallery",U"塔身"},{"leifeng",U"长桥"}},
     {{"shuangfeng-ridge",U"云峰"},{"shuangfeng-walk",U"碑亭"},{"shuangfeng",U"舟阵"}},
-    {{"jingci-bell",U"钟楼"},{"jingci-hall",U"深院"},{"jingci-aerial",U"南屏山"},{"jingci",U"山门"}},
+    {{"jingci-bell",U"钟楼"},{"jingci-hall",U"深院"},{"jingci-aerial",U"南屏山"},{"jingci-rain",U"山门听雨"},{"jingci",U"山门"}},
     {{"santan-pond",U"岛中池"},{"santan-circle",U"三潭"},{"santan-west",U"石塔"},{"canal",U"系舟"},{"santan",U"湖月"}}
 };
 inline Station nextStation(const wl::World& w){
@@ -31,7 +31,7 @@ constexpr const char32_t* intent[]={U"春  晴  晨曦",U"夏  晴  正午",U"�
     U"秋  晴  正午",U"秋  晴  晚霞",U"春  雾  晨曦",U"秋  晴  晚霞",U"秋  晴  星夜"};
 enum Code {
     Outside=-1,Background,Toggle,Walk,Detail,Poem,Fly,Boat,BoatPlay,Bell,Return,Teapot,Photo,Tour,Pause,
-    DistanceUp,DistanceDown,Pitch,Quality,Map,Sound,Glide,
+    DistanceUp,DistanceDown,Pitch,Quality,Map,Sound,Glide,EgretRide,
     FirstSite=30,Sky=40,Hour=50,Season=60,Extra=70
 };
 struct Item {
@@ -62,10 +62,11 @@ struct Panel {
         add(x+355,y+14,66,35,Toggle,U"收起");
         for(int j=0;j<10;++j)
             add(x+20+(j%2)*202,y+68+(j/2)*39,194,35,FirstSite+j,titles[j],i==j);
-        add(x+20,y+273,92,37,Walk,U"步行");
-        add(x+120,y+273,92,37,Detail,nextStation(w).name);
-        add(x+220,y+273,92,37,Fly,U"飞行");
-        add(x+320,y+273,96,37,Map,U"游湖图");
+        add(x+20,y+273,62,37,Walk,U"步行");
+        add(x+88,y+273,98,37,Detail,nextStation(w).name);
+        add(x+192,y+273,62,37,Fly,U"飞行");
+        add(x+260,y+273,64,37,EgretRide,w.wing<0?U"随鹭":U"接管",w.wing>=0);
+        add(x+330,y+273,86,37,Map,U"游湖图");
         add(x+20,y+318,396,38,Poem,Text(U"应用意境      ")+intent[i]);
         for(int j=0;j<4;++j){
             float l=x+97+j*81;

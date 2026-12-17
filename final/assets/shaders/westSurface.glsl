@@ -171,7 +171,7 @@ void main(){
     float distanceToEye=max(.001,length(v));
     v/=distanceToEye;
     bool spray=k>=33&&k<=42;
-    bool thin=k==22||(k>=33&&k!=44&&k!=46&&k!=50&&k!=53);
+    bool thin=k==24||k==22||(k>=33&&k!=44&&k!=46&&k!=50&&k!=53);
     float back=dot(v,n);
     if(back<0.&&!spray)n=-n;
     vec3 nearTea=world-teaCentre;
@@ -292,8 +292,8 @@ void main(){
         }
     }
 #endif
-    float exposed=1.;
-    if((moisture>.003||snow>.003)&&k!=17&&k!=18&&k!=23){
+    float exposed=1.,film=0.;
+    if((moisture>.003||snow>.003)&&k!=17&&k!=18&&k!=23&&k!=24){
         exposed=1.-rainCover(world);
         moisture*=exposed;
         float wet=moisture*(.271+.729*top);
@@ -303,6 +303,12 @@ void main(){
         if(k==3||k==4){
             float pool=ink(world.xz*.135);
             puddle=wet*smoothstep(.462,.653,pool)*smoothstep(.912,.994,top);
+        }
+        if((k==3||k==4)&&top>.90&&!study&&!chart){
+            // Unused radiance alpha stores the local film fraction in the
+            // opaque resolve only. Selection has its own RG attachment.
+            float smoothStone=ink(world.xz*.537);
+            film=(wet*.267+puddle*.733)*smoothstep(.90,.99,top)*(.57+.63*smoothStone);
         }
         reflection+=wet*(.062+.314*puddle);
         gloss+=wet*.251;
@@ -418,7 +424,8 @@ void main(){
     if(k==17)result=rgb*(.428+solar*(.16+.36*direct)*(.67+.33*occlusion))*mix(vec3(1.),vec3(.08,.23,.44),night);
     if(world.y<.14&&world.y>-.97&&k!=17)result*=.64+.36*smoothstep(-.033,.142,abs(world.y));
     if(study)result=vec3(.211+.302*direct*occlusion+.066*n.y);
-    scene=vec4(aerial(result,world),1.);
+    film*=1.-cover;
+    scene=vec4(aerial(result,world),film>.004?-film:1.);
     if(chart){
         // Contours use the displayed mesh. Distinguish recent buildings
         // from wooded slopes while keeping the chart legible at night.

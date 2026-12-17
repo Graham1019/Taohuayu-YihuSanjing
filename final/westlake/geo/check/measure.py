@@ -26,6 +26,7 @@ OTHER={
     'sudi':'向北看压堤桥','sudi-walk':'堤上近看桥面','sudi-arch':'西侧看压堤桥孔',
     'quyuan':'荷塘与迎薰阁候选','quyuan-fir':'杉林中的双檐阁','quyuan-walk':'临荷栈桥','quyuan-lotus':'低看荷叶','yudai':'玉带桥',
     'pinghu':'临水御书楼','pinghu-walk':'沿平台向东北望','pinghu-windows':'窗内借景','pinghu-maple':'窗边秋枫',
+    'pinghu-rain':'灯影与湿石','jingci-rain':'净慈山门听雨',
     'pinghu-cat':'窗旁狸花猫','pinghu-portrait':'狸花猫肖像',
     'duanqiao':'北岸望断桥','duanqiao-walk':'断桥向西南回望','duanqiao-arch':'单孔桥洞',
     'xiling':'西泠桥与保俶塔','skiff':'西泠桥外摇橹舟','liulang':'柳巷与小桥','liulang-walk':'清波门方向','liulang-bird':'林下听鸟',

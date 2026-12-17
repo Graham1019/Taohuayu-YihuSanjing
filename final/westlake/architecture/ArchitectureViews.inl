@@ -48,6 +48,8 @@ void cameras(Model& m){
     view(m,"leifeng-roof",{69,79,1284},at(lf,74.5f),54);
     view(m,"quyuan-fir",{-1726.8f,2.8f,-778},{-1671,6.75f,-900},16.8f);
     view(m,"santan-circle",{-460.77f,2.98f,544.43f},{-475.53f,3.75f,566.92f},52);
+    view(m,"pinghu-rain",{-330.01f,1.50f,-1031.68f},{-336.4f,1.88f,-1037.51f},58);
+    view(m,"jingci-rain",{-73.85f,6.424f,1457.04f},{-72,8.96f,1477.02f},57);
     view(m,"pinghu-maple",{-337.2f,2.73f,-1039},{-328,3.1f,-1035},55);
     auto h=anchor("hongchun");
     view(m,"shuangfeng-walk",at(h+vec2(-1,8),baseHeight(h+vec2(-1,8))+1.6f),at(h,baseHeight(h)+1.93f),42);

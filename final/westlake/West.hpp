@@ -74,10 +74,10 @@ struct World {
     std::vector<std::vector<vec3>> shoots;
     unsigned driftBase=0,aloft=0,down=0,afloat=0;
     std::vector<vec4> contacts;
-    unsigned boatGroup=0,fishGroup=0,birdGroup=0,catGroup=0;
+    unsigned boatGroup=0,fishGroup=0,birdGroup=0,catGroup=0,scullGroup=0,heronGroup=0;
     float scare=0, catAge=12, bellAge=60, tourTime=0, poseTime=0;
     unsigned bellSerial=0,tapSerial=0,catSerial=0;
-    int site=2;
+    int site=2,wing=-1;
     bool panel=false,guided=false,oneShot=false,grey=false,chart=false;
     vec3 visitor{};
     std::string current="tea";
@@ -85,6 +85,7 @@ struct World {
     void setView(const std::string&,Controls&,bool walk=false);
     void effect(int index,Seasons&,bool snap=false);
     void tour(Controls&,Seasons&,float seconds);
+    CameraPose followBird(float time,float elapsed)const;
     void animate(float seconds);
     WindInput control(Controls&,float dt,double gestureSeconds);
     void update(Controls&,float dt,float time,vec4 season);

@@ -10,7 +10,7 @@
     }
     void endLakeTour(){
         if(place!=Place::WestLake||!west->guided)return;
-        west->guided=west->oneShot=false;display.title.clear();display.caption.clear();
+        west->guided=west->oneShot=false;west->wing=-1;display.title.clear();display.caption.clear();
         controls.clearPointer();event("westlake tour takeover");
     }
     void travel(const std::string& id,bool walkMode=false){
@@ -39,6 +39,16 @@
             controls.clearPointer();pressCandidate.cancel();
             return;
         }
+        if(id==EgretRide){
+            if(w.wing>=0){endLakeTour();return;}
+            int flock=(w.site==0||w.site==1||w.site==7)?1:(w.site==9||w.site==5||w.site==6||w.site==8)?2:0;
+            travel(flock==0?"pinghu":flock==1?"shuangfeng":"santan");
+            w.wing=flock;w.guided=true;w.oneShot=false;w.tourTime=0;w.panel=false;
+            controls.paused=false;display.statistics=false;
+            controls.camera=w.followBird(float(clock.time),0);
+            event("egret track "+std::to_string(flock));
+            return;
+        }
         if(id==lakeUI::Tour||id==Glide){
             if(w.guided)endLakeTour();
             else{
@@ -48,7 +58,7 @@
                     if(!w.views.count(target)||target=="boat")target=wl::sites[w.site];
                     travel(target);
                 }
-                w.oneShot=id==Glide;
+                w.wing=-1;w.oneShot=id==Glide;
                 w.guided=true;w.tourTime=0;w.panel=false;display.statistics=false;
                 controls.paused=false;focusOn=false;boundary();invalidate();
                 event(w.oneShot?"lens track "+w.current:"westlake tour start");
@@ -132,6 +142,7 @@
         auto& w=*west;
         if(code==GLFW_KEY_U||(w.chart&&code==GLFW_KEY_BACKSPACE)){lakeAction(Map);return true;}
         if(w.chart&&code!=GLFW_KEY_SPACE&&code!=GLFW_KEY_K&&code!=GLFW_KEY_F3){w.chart=false;boundary();invalidate();}
+        if(code==GLFW_KEY_F10){lakeAction(EgretRide);return true;}
         if(code==GLFW_KEY_Z){lakeAction(Toggle);return true;}
         if(code==GLFW_KEY_F4||code==GLFW_KEY_F9){lakeAction(code==GLFW_KEY_F9?Glide:lakeUI::Tour);return true;}
         if(code==GLFW_KEY_H||code==GLFW_KEY_X||code==GLFW_KEY_K||code==GLFW_KEY_F2||code==GLFW_KEY_SPACE)return false;

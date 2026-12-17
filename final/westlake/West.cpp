@@ -279,6 +279,7 @@ void World::effect(int i,Seasons& season,bool snap){
 }
 #include "CameraRails.inl"
 void World::tour(Controls& c,Seasons& season,float seconds){
+    if(wing>=0){tourTime+=seconds;return;}
     if(oneShot){
         tourTime+=seconds;
         c.camera=glide(views.at(current),tourTime/12.f);
@@ -348,7 +349,7 @@ bool World::ring(vec3 p){
     ++bellSerial;bellAge=0;
     return true;
 }
-void World::update(Controls&,float dt,float time,vec4 season){
+void World::update(Controls& c,float dt,float time,vec4 season){
     weather.step(dt,season);
     bellAge+=dt;
     catAge=std::min(12.f,catAge+dt);
@@ -357,5 +358,6 @@ void World::update(Controls&,float dt,float time,vec4 season){
     int n=std::max(1,int(ceil(dt*45)));
     for(int i=0;dt>0&&i<n;++i)stepFish(dt/n,time-dt+dt*(i+1)/n);
     animate(time);
+    if(guided&&wing>=0)c.camera=followBird(time,tourTime);
 }
 }

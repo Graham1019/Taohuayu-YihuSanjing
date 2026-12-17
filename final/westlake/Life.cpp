@@ -1,5 +1,6 @@
 #include "West.hpp"
 #include "Pavilion.hpp"
+#include "Egret.hpp"
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include <algorithm>
@@ -198,6 +199,7 @@ Mesh ferry(){
 }
 
 #include "Scull.inl"
+#include "LakeTraffic.inl"
 #include "Tabby.inl"
 Mesh punt(){
     Tool b; b.kind=Hull;
@@ -475,9 +477,24 @@ void World::disembark(Controls& c){
     if(c.mode!=Controls::Mode::Walk)land(c,xz(p));
 }
 
+CameraPose World::followBird(float time,float elapsed)const{
+    // Take a parallel course just outside the flock. Smooth altitude follows
+    // the orbit rather than the individual beats of the leading bird.
+    auto f=orbit(wing==0?0:wing==1?2:4,0,time);
+    float open=.5f-.5f*cos(elapsed*.238f);
+    float yaw=.15f+1.46f*open;
+    vec2 offset=(cos(yaw)*perpendicular(f.dir)-sin(yaw)*f.dir)*(3.58f+2.45f*open);
+    auto aim=f.point+f.dir*(.203f+.517f*open);
+    CameraPose lens;
+    lens.look(at(f.point+offset,f.height+.23f+.78f*open),at(aim,f.height+.083f),
+              19.7f+14.5f*open);
+    return lens;
+}
 void World::assemble(){
     teaPlace(model,tea);
+    scullGroup=unsigned(model.groups.size());
     mooredBoat(model);
+    model.groups.back().levels.back().far=1190;
     byTheWindow(*this);
     bell=at(anchor("bell"),12.98f);
     shoal={-877.7f,1356.8f};
@@ -512,6 +529,7 @@ void World::assemble(){
         if(ground(center)<-.49f)flotilla.instances.push_back({vec4(at(center,0),1),faceAlong(heading),{0,0,float(j),0}});
     }
     model.groups.push_back(std::move(flotilla));
+    aviary(*this);
     model.views.push_back({"canal",at(cruise.position+vec2(4.4f,12.f),1.85f),at(cruise.position,.99f),26});
     model.views.push_back({"lake",{-252,409,-1360},{-233,0,11},55});
     model.views.push_back({"liulang-bird",{529.2f,2.56f,369.2f},{522.1f,4.12f,366.3f},37});
@@ -640,6 +658,7 @@ void World::stepFish(float dt,float time){
 }
 void World::animate(float t){
     poseTime=t;
+    traffic(*this,t);
     model.groups.at(catGroup).instances.front().info.x=catAge;
     auto& fishBatch=model.groups.at(fishGroup).instances;
     fishBatch.clear();

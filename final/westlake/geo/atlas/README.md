@@ -17,7 +17,7 @@
 
 - [GeoAnchor.csv](GeoAnchor.csv) 含 55 个地理控制点和 13 个建模补充点。原始对象链接在 map_link，需区分面重心、道路里程中点、名点与按文献偏移的估计位置。range_m 为根据对象范围、取整和定位歧义给出的工作估计，不是统计置信区间。7 位经纬度仅用于往返转换，最大往返差 0.0071 m。
 - [SiteRegion.csv](SiteRegion.csv) 和 [SiteRegion.geojson.gz](SiteRegion.geojson.gz) 含 29 组面线、等高线及路径，含补录的迎薰阁候选建筑轮廓。CSV 取各几何重心，WGS84 GeoJSON 留存完整形状，水域按 lake、source、shore 区分主关系、合并水体和建模岸线。
-- [Viewpoint.csv](Viewpoint.csv) 是本次构建的 53 个实际机位。经纬度由眼位反算，不是照片 EXIF。位置、高度、视向、水平和垂直视场与瞄准点分列。[Navigation.csv](Navigation.csv) 是码头、桥面和沿堤节点，不能用建筑重心替代。
+- [Viewpoint.csv](Viewpoint.csv) 是本次构建的 55 个实际机位。经纬度由眼位反算，不是照片 EXIF。位置、高度、视向、水平和垂直视场与瞄准点分列。[Navigation.csv](Navigation.csv) 是码头、桥面和沿堤节点，不能用建筑重心替代。
 - 各实体间距离与方位在 [Pairs.csv](Pairs.csv)。另组粗定位见 [雷峰塔](https://zh.wikipedia.org/wiki/雷峰塔)、[断桥](https://zh.wikipedia.org/wiki/断桥)、[保俶塔](https://zh.wikipedia.org/wiki/保俶塔)，具体对照坐标在 metrics.json 的 controls。OSM 两组桥面轮廓的重心与桥线中点分别相差 1.50 m（锦带桥）、4.34 m（断桥）。
 
 ## 水域、岛屿与地形

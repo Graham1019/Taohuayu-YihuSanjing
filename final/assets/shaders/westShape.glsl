@@ -81,19 +81,45 @@ void main(){
         float beat=sin(phase)*.95*max(0.,cos(.24*phase)+.51);
         p.y+=wing*sin(beat);
         p.z=sign(p.z)*(min(abs(p.z),.029)+wing*cos(beat));
+    }else if(k==24&&skin.y>0.){
+        // Transform in a plane normal to the body axis. Decompose the
+        // resting feather into upper arm, forearm and hand contributions.
+        float side=sign(p.z),l=abs(p.z);
+        float beat=info.x,fold=1.-info.y;
+        vec2 A=vec2(.027,.047);
+        vec2 B=A+.195*vec2(cos(.192),sin(.192));
+        vec2 C=B+.235*vec2(cos(.019),sin(.019));
+        float a=.628*beat+.19*fold,b=.903*beat-.186*fold,c=.945*beat-.943*fold;
+        mat2 u=mat2(cos(a),sin(a),-sin(a),cos(a));
+        mat2 v=mat2(cos(b),sin(b),-sin(b),cos(b));
+        mat2 w=mat2(cos(c),sin(c),-sin(c),cos(c));
+        vec2 elbow=A+u*(B-A);
+        vec2 wrist=elbow+(v*(C-B))*(1.-.111*fold);
+        vec2 t=vec2(l,p.y);
+        float lower=smoothstep(B.x-.046,B.x+.046,l);
+        float hand=smoothstep(C.x-.038,C.x+.038,l);
+        vec2 f=mix(mix(A+u*(t-A),elbow+v*(t-B),lower),wrist+w*(t-C),hand);
+        p.zy=vec2(side*f.x,f.y);
+        p.x-=fold*(.058*lower-.04*hand+.082*smoothstep(C.x,C.x+.18,l));
+        vec2 face=vec2(n.z*side,n.y);
+        vec2 m=mix(mix(u*face,v*face,lower),w*face,hand);
+        n.zy=vec2(side*m.x,m.y);
     }else if(k==19){
+        float strokeTime=seconds*1.124+.864+info.y*(info.w<0.?1.:0.);
+        if(info.w<0.&&col.r>col.b*2.&&col.g>col.b*1.8)
+            col*=vec3(.91+.09*sin(info.z*5.),1.+.082*cos(info.z*4.),1.+.18*cos(info.z));
         if(skin.y==4.){
-            float a=sin(seconds*1.124+.864)*.098;
+            float a=sin(strokeTime)*.098;
             mat2 turn=mat2(cos(a),sin(a),-sin(a),cos(a));
             vec2 hip=vec2(-2.343,.746);
             p.xy=hip+turn*(p.xy-hip);n.xy=turn*n.xy;
         }
         if(skin.y==5.){
             vec3 anchor=vec3(-2.689,.576,.597);
-            float a=sin(seconds*1.124+.864)*(-.193);
+            float a=sin(strokeTime)*(-.193);
             mat2 pivot=mat2(cos(a),sin(a),-sin(a),cos(a));
             p.xz=anchor.xz+pivot*(p.xz-anchor.xz);
-            p.y+=.083*(p.z-anchor.z)*cos(seconds*1.124+.864);
+            p.y+=.083*(p.z-anchor.z)*cos(strokeTime);
             n.xz=pivot*n.xz;
         }
         if(skin.y==2.){

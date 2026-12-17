@@ -136,7 +136,7 @@ struct WestLight {
 };
 struct WestGPU {
     Path assets;
-    std::unique_ptr<Shader> solid,foliage,depth,leafDepth,sky,water,rain,aerosol;
+    std::unique_ptr<Shader> solid,foliage,depth,leafDepth,sky,water,rain,aerosol,puddles;
     Target atmosphere;
     std::vector<std::unique_ptr<WestUnit>> units;
     struct GroupInfo {
@@ -237,12 +237,13 @@ struct WestGPU {
             for(auto& g:w.model.groups){
                 unsigned j=unsigned(prototypes.size());
                 bool dynamic=j>=w.driftBase||j==w.boatGroup||j==w.fishGroup||
-                             j==w.catGroup||j==w.birdGroup;
+                             j==w.catGroup||j==w.birdGroup||j==w.scullGroup||j==w.heronGroup;
                 prototypes.push_back({sources.size(),{},{},dynamic});
                 for(auto& b:g.levels)registerUnit(b);
             }
             break;
         case 10:programs(aerosol,"screen.vert","westAir.frag");break;
+        case 11:programs(puddles,"screen.vert","westPuddles.frag");break;
         default:
             const size_t initial=budget;
             while(budget&&next<units.size()&&units[next]->upload(*sources[next],budget))++next;
@@ -431,6 +432,17 @@ struct WestGPU {
     void waterPass(const Frame& f,const WestLight& d,Work& w,GLuint empty,Target& hdr,Target& opaque,Target& mirror){
         hdr.resolveTo(opaque);hdr.bind();
         bindMap(5,opaque.image);bindMap(6,opaque.depth);bindMap(7,mirror.image);
+        if(d.weather.wet>.027f&&!f.west->grey&&!f.west->chart&&!eco&&eye.y<145.f){
+            set(*puddles,f,d,eye,false);
+            puddles->setFloat("nearClip",wl::nearClip(eye.y));puddles->setFloat("farClip",wl::farClip);
+            glBindVertexArray(empty);
+            glDrawBuffer(GL_COLOR_ATTACHMENT0);glDisable(GL_DEPTH_TEST);
+            glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+            glDrawArrays(GL_TRIANGLES,0,3);
+            glDisable(GL_BLEND);glEnable(GL_DEPTH_TEST);
+            const GLenum attachments[]={GL_COLOR_ATTACHMENT0,GL_COLOR_ATTACHMENT1};
+            glDrawBuffers(2,attachments);++w.draws;++w.triangles;
+        }
         set(*water,f,d,eye,false);
         auto& room=*f.west;
         water->setMat4("vp",view);
@@ -442,6 +454,23 @@ struct WestGPU {
             water->setInt(counter,count);
             if(count)glUniform4fv(glGetUniformLocation(water->handle(),name),count,&data->x);
         };
+        if(!priming){
+            // One moored workboat, five background skiffs. Send only their
+            // transforms, never displaced camera-space silhouettes.
+            const auto& craft=room.model.groups[room.scullGroup].instances;
+            std::array<vec4,6> nearby{};
+            std::array<vec4,6> stroke{};
+            int n=0;
+            for(const auto& b:craft){
+                vec2 p=wl::xz(vec3(b.posScale));
+                if(n>=6||length(p-wl::xz(eye))>645.f)continue;
+                float s=b.rotation.y,c=b.rotation.w;
+                nearby[n]=vec4(p,1-2*s*s,-2*s*c);
+                stroke[n++]=b.info;
+            }
+            array("passing[0]","boats",n,nearby.data());
+            array("stroke[0]","boats",n,stroke.data());
+        }
         array("ripples[0]","rippleCount",int(room.rings.size()),room.rings.data());
         std::array<vec4,16> koi{};
         int count=0;
@@ -498,6 +527,15 @@ struct WestGPU {
         cameras(frame,size,day);
         frame.west->flutter(eye,frame.seconds,frame.season,frame.hand);
         work.drift=frame.west->aloft;work.fallen=frame.west->down+frame.west->afloat;
+        if(frame.hideSelection){
+            // A photograph may be opened in a fresh process. Start its
+            // hysteresis bands from the lens rather than the prior visitor
+            // path, and place the exposure tile at the same origin on replay.
+            lastBias=-1;
+            for(auto& meta:prototypes)meta.previous.clear();
+            for(auto& unit:units)unit->used=false;
+            roofBounds.x=roofBounds.y=1e6f;
+        }
         chooseLevels(frame);
         glEnable(GL_DEPTH_TEST);glDepthMask(GL_TRUE);glDisable(GL_BLEND);
         bindMap(0,ink);for(int i=1;i<=3;++i)bindMap(i,textures[i]);

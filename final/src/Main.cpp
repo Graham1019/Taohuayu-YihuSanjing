@@ -121,7 +121,7 @@ struct Session : Visit {
     Tour route;
     bool qualityToggle=false,shoreline=false,touring=false,discontinuity=true;
     int requested=-1;
-    bool savePhoto=false,drawn=false;
+    bool savePhoto=false,drawn=false,initialNegative=false;
     double notifyUntil=0;
     std::u32string note;
     void notify(std::u32string message,double seconds=2.6){
@@ -202,6 +202,7 @@ struct Session : Visit {
             composeFrame(0,0);
             if(!opt.restore.empty()){
                 recoverLake(opt.restore,frame,controls,clock,seasons,wind);
+                initialNegative=true;
                 focusOn=frame.aperture>0;focusPlane=frame.focus;
                 composeFrame(0,0);
                 notify(U"复拍已就绪   ·   空格继续游览");
@@ -543,7 +544,7 @@ struct Session : Visit {
         frame.west=place==Place::WestLake?west.get():nullptr;
         frame.place=place;frame.sceneEpoch=epoch;frame.teaPassage=crossing.busy()&&crossing.object==Pick::Teapot;frame.passage=crossing.visual();
         frame.uiSeconds=float(dt);frame.pixelScale=float(frame.height)/controls.height;
-        frame.hideSelection=savePhoto;frame.resetSelection=!drawn;
+        frame.hideSelection=savePhoto||initialNegative;frame.resetSelection=!drawn;
         bool hover=visitorMode()&&inside&&controls.focused&&!pointerLocked&&!controls.right&&!display.help&&
             (!controls.left||pressCandidate.pending())&&!crossing.busy()&&place!=Place::Stress;
         display.panelHover=hover?menuHit(pointerX,pointerY):-1;
@@ -716,6 +717,7 @@ struct Session : Visit {
             display.frameMs=float(average*1000);
             const unsigned* queries=meter.begin();
             Work r=renderer.draw(frame,world(),wind,queries);
+            initialNegative=false;
             resolveOrigin();
             display.selection=renderer.selectionMap();
             if(savePhoto){

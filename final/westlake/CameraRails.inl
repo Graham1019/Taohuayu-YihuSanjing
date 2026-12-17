@@ -15,6 +15,8 @@ constexpr RailShot tracks[]={
     {"quyuan-fir",3.24f,.55f,2.21f,.94f,-.036f},
     {"pinghu",4.31f,-.62f,2.45f,.935f,-.027f},
     {"pinghu-windows",.19f,-.02f,.37f,.897f,.027f},
+    {"pinghu-rain",.71f,.146f,.49f,1.025f,.012f},
+    {"jingci-rain",-1.88f,.64f,1.83f,.962f,.023f},
     {"pinghu-cat",.106f,-.093f,.026f,1.046f,-.012f},
     {"pinghu-portrait",-.061f,.041f,-.082f,1.01f,-.005f},
     {"pinghu-maple",.41f,.117f,.21f,.917f,-.036f},

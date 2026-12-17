@@ -7,7 +7,8 @@ uniform vec3 axisX,axisY;
 uniform vec4 hull;
 uniform float speed;
 uniform vec4 ripples[8], shoal[16];
-uniform int rippleCount,koiCount;
+uniform int rippleCount,koiCount,boats;
+uniform vec4 passing[6],stroke[6];
 in vec3 world;
 layout(location=0) out vec4 scene;
 layout(location=1) out vec2 identity;
@@ -92,6 +93,31 @@ void main(){
         foam=wake*exp(-abs(kelvin)*2.7)*(.3+crest*.16);
         float contour=length(vec2(forward*.235,side))-.703;
         slope+=.079*normalize(d+vec2(.0001))*cos(contour*42.-seconds*3.57)*exp(-10.*abs(contour));
+    }
+    for(int i=0;i<boats;i++){
+        vec4 craft=passing[i];
+        vec2 delta=p-craft.xy;
+        float d2=dot(delta,delta);
+        if(d2>676.)continue;
+        vec2 course=craft.zw,port=vec2(-course.y,course.x);
+        float along=dot(delta,course),beam=dot(delta,port);
+        float falloff=1.-smoothstep(9.,26.,sqrt(d2));
+        float drive=smoothstep(.05,2.2,stroke[i].x);
+        float bend=abs(beam)-.36*max(0.,2.86-along);
+        float scale=falloff*(1.-smoothstep(2.4,3.42,along))*drive;
+        float crest=sin(bend*11.7-1.92*seconds);
+        slope+=port*sign(beam)*(.105*scale*crest*exp(-1.6*abs(bend)));
+        foam+=.23*scale*exp(-1.92*abs(bend))*(1.+.41*crest);
+        // The scull blade leaves a second, shorter train of rings.
+        if(d2<42.){
+            float strokeTime=seconds*1.124+.864+stroke[i].y;
+            float phase=mod(strokeTime,3.14159)/1.124;
+            float sway=sin(strokeTime);
+            vec2 offset=vec2(along+3.27+phase*stroke[i].x,beam-1.38-.1*sway);
+            slope+=.196*ring(offset,phase,.638)*(1.-smoothstep(1.26,2.66,phase));
+            float edge=length(vec2(along*.235,beam))-.655;
+            slope+=.045*normalize(delta+vec2(.0001))*cos(edge*37.-seconds*3.1)*exp(-10.*abs(edge));
+        }
     }
     vec3 n=normalize(vec3(slope.x,1.,slope.y));
     float nv=sat(dot(n,v));

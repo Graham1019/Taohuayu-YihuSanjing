@@ -144,7 +144,7 @@
         auto& next=rooms[unsigned(crossing.destination)];
         if(crossing.destination==Place::WestLake)requestLake();
         else if(!next||!next->live){cannotEnter();return;}
-        if(place==Place::WestLake){west->guided=false;west->panel=false;}
+        if(place==Place::WestLake){west->guided=false;west->oneShot=false;west->wing=-1;west->panel=false;}
         if(touring)endTour();
         anchor={(crossing.origin.x-.5f)*aspect(),crossing.origin.y};hasAnchor=true;
         // No camera interpolation. Freeze the last presented simulation and

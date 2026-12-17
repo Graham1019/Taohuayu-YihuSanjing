@@ -50,8 +50,10 @@
             }
             float edge=lake.panel?left+r.z+19:x;
             if(lake.guided){
-                if(lake.oneShot)chip(edge,y,here+U"    ·    拖动接管");
-                else chip(edge,y,Text(lakeUI::titles[lake.site])+U"    ·    "+lakeUI::intent[lake.site]);
+                if(lake.wing>=0)chip(edge,y,U"随鹭    ·    拖动接管");
+                else if(lake.oneShot)chip(edge,y,here+U"    ·    拖动接管");
+                else chip(edge,y,Text(lakeUI::titles[lake.site])+U"    ·    "+lakeUI::intent[lake.site]+
+                    (changing?U"    /    渐变中":U""));
             }else if(!ui.notice.empty())chip(edge,y,ui.notice);
             else if(lake.cruise.aboard){
                 Text state=lake.cruise.automatic?U"行舟":U"掌舵";

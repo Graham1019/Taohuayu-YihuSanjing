@@ -59,6 +59,7 @@ void Renderer::primePipelines(const Frame& first,const Garden& garden,const Wind
         cache->water=std::move(sample.water);
         cache->rain=std::move(sample.rain);
         cache->aerosol=std::move(sample.aerosol);
+        cache->puddles=std::move(sample.puddles);
         r.west=std::move(cache);
     }catch(...){
         r.west.reset();
