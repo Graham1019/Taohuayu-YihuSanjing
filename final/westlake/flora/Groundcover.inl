@@ -166,17 +166,53 @@ struct Border : Nelumbo {
             }
         }
     }
+    void sward() {
+        // A basal clump of low Ophiopogon. The instance follows the slope,
+        // the tips bend outwards to shelter the dry leaves below.
+        if(lod) {
+            int count=lod==1?5:3;
+            for(int i=0;i<count;++i) {
+                vec3 d=direction(phyllo*i);
+                vec3 a=d*.117f-Y*.039f,b=d*.241f+Y*rng(.089f,.147f);
+                spray(a,b,cross(d,Y)*.481f,Y*.031f,unit(.64f*d+Y),
+                      vec3(.614f),Meadow,11,rng(),1,1);
+            }
+            return;
+        }
+        for(int i=0;i<55;++i) {
+            vec3 center=direction(i*phyllo)*rng(.01f,.229f);
+            vec3 d=direction(i*phyllo+rng(-1.8f,1.91f));
+            vec3 side=cross(d,Y)*rng(.0034f,.0095f);
+            vec3 b=center-Y*.027f;
+            float run=rng(.019f,.173f),h=rng(.083f,.187f);
+            vec3 m=center+.34f*d*run+h*.729f*Y;
+            vec3 e=center+run*d+Y*(h-.433f*run);
+            vec3 c=mix(vec3(.221f,.331f,.135f),vec3(.405f,.526f,.208f),rng());
+            auto a=v(b-side,Y-d,c*.41f,Sedge,{0,0},0);
+            v(b+side,Y-d,c*.41f,Sedge,{0,1},0);
+            v(m-.763f*side,Y-.671f*d,c*.79f,Sedge,{.55f,0},0);
+            v(m+.763f*side,Y-.671f*d,c*.79f,Sedge,{.55f,1},0);
+            v(e,Y+.19f*d,c*1.13f,Sedge,{1,.5f},0);
+            quad(a,a+1,a+3,a+2);
+            tri(a+2,a+3,a+4);
+        }
+    }
     void boulder() {
         bool tall=form==Cairn;
         int rings=lod==0?8:lod==1?5:3;
         int sides=lod==0?14:lod==1?9:6;
-        vec3 dims=tall?vec3(.751f,.722f,.596f):vec3(.484f,.312f,.386f);
+        vec3 dims=tall?vec3(.798f,.594f,.615f):vec3(.484f,.312f,.386f);
         vec3 cool=tall?vec3(.458f,.403f,.327f):vec3(.431f,.423f,.389f);
         auto shape=[&](float t,float a) {
             float h=std::sin(t*pi),y=-std::cos(t*pi);
-            float taper=std::pow(std::max(.0f,h),.677f);
+            float taper=std::pow(std::max(.0f,h),tall?.512f:.677f);
             float k=1+.113f*std::sin(3*a+.77f*t)+.046f*std::sin(7*a-2.77f*t);
             vec3 offset=direction(a)*taper*k;
+            if(tall) {
+                offset.x=std::copysign(std::pow(std::abs(offset.x),.822f),offset.x);
+                offset.z=std::copysign(std::pow(std::abs(offset.z),.791f),offset.z);
+                offset*=.927f+.135f*std::cos(t*26.3f+a*2);
+            }
             float strata=.063f*std::sin(18.f*t+3*a)+.052f*std::sin(4*a-.81f);
             float q=y+h*(strata+.144f*std::cos(a+.53f));
             return dims*(offset+vec3(.161f*y,q+.032f,.133f*std::sin(4.f*t)));
@@ -190,8 +226,12 @@ struct Border : Nelumbo {
                 vec3 n=unit(cross(shape(t+.019f,a)-shape(t-.019f,a),shape(t,a+.062f)-shape(t,a-.062f)));
                 if(!i)n=-Y;else if(i==rings)n=Y;
                 vec3 c=cool*(.51f+.555f*t+.109f*std::sin(3*a+.8f));
-                float m=clamp((n.y-.236f)*.732f+.183f*std::sin(5*a+11*t),0.f,.61f);
-                c=mix(c,vec3(.286f,.359f,.094f),m);
+                // Local +Z faces the lake in shoreline placements. Lichen
+                // follows that damp aspect and the flatter upper shelves.
+                float toward=smoothstep(-.37f,.36f,p.z/dims.z);
+                c*=1.f-.128f*toward*(1.f-.726f*t);
+                float m=clamp((n.y-.462f)*.627f+.341f*toward+.275f*std::sin(5*a+11*t),0.f,.671f);
+                c=mix(c,vec3(.249f,.326f,.107f),m);
                 auto k=v(p,n,c,Moss,{a*dims.x,t*dims.y},-1);
                 if(i&&j)quad(row+j-sides-2,row+j-sides-1,k,k-1);
             }
@@ -219,11 +259,15 @@ struct Border : Nelumbo {
             }
         }
     }
+#include "Topiary.inl"
     Mesh grow() {
         switch(form) {
         case Hedge:hedge();break;
         case Rosebush:roses();break;
         case Tussock:case Rush:grass();break;
+        case Sward:sward();break;
+        case ClippedBush:clippedBush();break;
+        case TemplePine:trainedPine();break;
         case MossRock:case Cairn:boulder();break;
         case Litter:case Flotsam:confetti();break;
         default:break;

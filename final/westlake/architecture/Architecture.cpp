@@ -93,6 +93,12 @@ void tri(Mesh& mesh,vec3 a,vec3 b,vec3 c,Paint mat){
     mesh.indices.insert(mesh.indices.end(),{i,i+1,i+2});
 }
 void face(Mesh& mesh,vec3 a,vec3 b,vec3 c,vec3 d,Paint mat,float ao0=1,float ao1=1){
+    // At a circular opening cut by a sill, one of the trapezoid ends can collapse.
+    if(a==b||b==c||a==c||c==d||a==d){
+        tri(mesh,a,b,c,mat);
+        tri(mesh,a,c,d,mat);
+        return;
+    }
     auto n=glm::cross(c-a,d-b);
     if(glm::dot(n,n)<1.e-16f)return;
     n=glm::normalize(n);
@@ -208,11 +214,17 @@ void stairs(Site& h,vec2 from,vec2 to,float low,float high,float width,Paint mat
 #include "Causeways.inl"
 #include "Timberwork.inl"
 #include "Gardens.inl"
+#include "Towers.inl"
+#include "Temple.inl"
+#include "Islands.inl"
 } // namespace
 
 void architecture(Model& model){
     cameras(model);
     causeways(model);
     gardens(model);
+    towers(model);
+    monastery(model);
+    islands(model);
 }
 } // namespace wl

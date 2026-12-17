@@ -1,4 +1,4 @@
-// Sixteen little ink drawings of shoots. The trunk, large boughs and forked
+// Fifteen ink drawings of shoots and a tile of bark. The trunk, large boughs and forked
 // branches stay in 3D. Only the outermost fans of leaves use these drawings.
 // Channels: red = value, green = leaf rather than twig, blue = hue variation,
 // alpha = covered area. The empty corners have zero weight in all channels.
@@ -126,9 +126,9 @@ struct Illustrator {
     }
     // One level coarser than a single shoot. A curved branch divides
     // recursively into many forks; uneven spacing breaks up its silhouette.
-    void cloud(bool acer=false,bool sparse=false,bool longStem=false) {
+    void cloud(bool acer=false,bool sparse=false) {
         vec2 axis{.5f,.004f};
-        int n=longStem?18:15;
+        int n=15;
         float lean=rng(-.06f,.06f);
         for(int j=0;j<n;++j) {
             float t=float(j)/(n-.5f);
@@ -137,8 +137,7 @@ struct Illustrator {
             axis=b;
             float amp=std::sqrt(std::max(0.f,1.f-(t-.508f)*(t-.508f)*3.5f));
             float x=(j%2?1.f:-1.f)*rng(.232f,.393f)*amp;
-            if(longStem)x*=1.08f-1.02f*t;
-            vec2 d{x,(longStem?.056f:.103f)+.061f*jitter()};
+            vec2 d{x,.103f+.061f*jitter()};
             vec2 a=b;
             for(int k=0;k<6;++k) {
                 float u=(k+1)/6.f;
@@ -242,6 +241,42 @@ struct Illustrator {
             line(c,a+vec2(w,h),r*.82f,.001f,pigment(shade*1.06f,1,hue));
         }
     }
+    // Tile 15 stores fissure relief, lichen and knot variation. The streams
+    // are periodic to either side of the atlas seam. A small warp gives the
+    // striations vertical continuity without a repeating striped appearance.
+    void bark() {
+        auto noise=[](vec2 q,int nx,int ny,uint32_t salt) {
+            auto tap=[&](int x,int y) {
+                uint32_t a=(x%nx+nx)%nx,b=(y%ny+ny)%ny;
+                uint32_t h=salt^(a*0x9e3779b9u)^(b*0x655e9fu);
+                h=(h^(h>>16))*0x7feb352du;
+                h=(h^(h>>15))*0x846ca68bu;
+                h=h^(h>>16);
+                return float(h>>8)*(1.f/16777216.f);
+            };
+            vec2 p=q*vec2(nx,ny),uv=fract(p);
+            int x=int(std::floor(p.x)),y=int(std::floor(p.y));
+            uv=uv*uv*(3.f-2.f*uv);
+            return mix(mix(tap(x,y),tap(x+1,y),uv.x),
+                       mix(tap(x,y+1),tap(x+1,y+1),uv.x),uv.y);
+        };
+        for(int j=0;j<size;++j)for(int i=0;i<size;++i) {
+            vec2 p((i+.5f)/size,(j+.5f)/size);
+            float island=noise(p,8,6,15651);
+            float grain=noise(p,98,122,6174);
+            vec2 u=p;
+            u.x+=.048f*island+.017f*noise(p,24,19,88051)+.007f*grain;
+            float knot=noise(u,28,9,1688);
+            float rib=noise(u,47,12,8281);
+            float small=noise(u,108,36,1956);
+            float split=1.f-smoothstep(.019f,.153f,std::abs(rib+.148f*(small-.5f)-.449f));
+            float value=.086f+.287f*knot+.293f*rib+.181f*small+.203f*grain-.278f*split;
+            float lichen=.44f*island+.341f*noise(p,31,19,19411)+.219f*grain;
+            auto ink=pigment(value,lichen,island*.676f+knot*.324f);
+            for(int v=0;v<oversample;++v)for(int u=0;u<oversample;++u)
+                tile[(j*oversample+v)*res+i*oversample+u]=ink;
+        }
+    }
     void draw(int cell) {
         switch(cell) {
         case 0: broad(Simple);break;
@@ -259,7 +294,7 @@ struct Illustrator {
         case 12: cloud(true,true);break;
         case 13: winter();break;
         case 14: broad(Fine);break;
-        default: cloud(false,false,true);
+        default: bark();
         }
     }
     std::vector<unsigned char> generate() {

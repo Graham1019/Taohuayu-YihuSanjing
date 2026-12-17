@@ -291,7 +291,7 @@ void screenWall(Site& h,Frame f,float y,float w,float ht,Paint wood,Paint field=
                 bool door=false,bool translucent=false,int density=1){
     float threshold=door?.209f:std::min(.725f,ht*.27f);
     float transom=std::min(.51f,ht*.22f),upper=ht-transom;
-    if(!translucent)box(h.s,f.move(0,-.047f),y+ht*.5f,w,ht,.058f,field,3);
+    if(!translucent)box(h.s,f.move(0,-.006f),y+ht*.5f,w,ht,.028f,field,3);
     box(h.m,f,y+threshold*.5f,w,threshold,.154f,door?wood:ivory,31);
     h.wall(f(-w*.5f,0),f(w*.5f,0),.081f,y,y+ht);
     int n=std::max(2,int(w/(door?.7f:.732f)+.5f));
@@ -513,6 +513,50 @@ void walkway(Site& h,std::initializer_list<vec2> points,float width,float y,
     auto end=points.end()-1;
     for(auto p=points.begin();p!=end;++p)
         trestle(h,*p,p[1],width,y,y,rail,lights,p!=points.begin(),p+1!=end);
+    if(rail==Rail::None)return;
+    float W=.5f*width,side=W-.071f;
+    float ht=rail==Rail::Wood?.818f:rail==Rail::Low?.503f:.705f;
+    auto mat=rail==Rail::Wood?beams:granite;
+    for(auto p=points.begin()+1;p!=end;++p){
+        auto before=*p-p[-1],after=p[1]-*p;
+        float a=glm::length(before),b=glm::length(after);
+        if(a<.09f||b<.09f)continue;
+        auto u=before/a,v=after/b;
+        if(glm::dot(u,v)<-.92f)continue;
+        auto bisector=glm::normalize(u+v);
+        float curve=glm::dot(turn(u),v);
+        float radius=side/std::max(.7071f,glm::dot(bisector,u));
+        for(float k:{-1.f,1.f}){
+            // On the inside of a sharp corner the two existing end posts meet directly.
+            // A junction onto another path keeps its opening, including the Kaiwang spur.
+            bool inner=curve*k>0;
+            if((inner&&glm::dot(u,v)<.28f)||
+                (k<0&&glm::distance(*p,vec2(-390.48f,329.06f))<.09f))continue;
+            auto left=*p+turn(u)*(k*side)-u*std::min(W,a*.377f);
+            auto right=*p+turn(v)*(k*side)+v*std::min(W,b*.377f);
+            auto bend=*p+turn(bisector)*(k*radius);
+            if(inner&&glm::dot(right-left,bisector)<.11f)continue;
+            float size=rail==Rail::Wood?.116f:.2f;
+            auto vertex=Frame(bend,bisector);
+            box(h.m,vertex,y+ht*.545f,size,ht*1.09f,size,mat,31);
+            box(h.d,vertex,y+ht*1.113f,size+.024f,.056f,size+.024f,mat);
+            for(auto q:{left,right}){
+                float len=glm::length(q-bend);
+                if(len<.084f)continue;
+                h.wall(q,bend,.5f*size,y,y+ht);
+                plank(h.m,at(q,y+.074f),at(bend,y+.074f),.172f,.135f,mat);
+                plank(h.m,at(q,y+ht),at(bend,y+ht),.134f,.132f,mat);
+                if(lights)plank(h.d,at(q,y+.012f),at(bend,y+.012f),.037f,.033f,lamp);
+                int count=std::max(1,int(len/(rail==Rail::Wood?.29f:1.88f)+.5f));
+                for(int j=0;j<count;j++){
+                    auto s=Frame(glm::mix(bend,q,(j+.5f)/count),q-bend);
+                    box(h.d,s,y+ht*.56f,size*.67f,ht-.121f,.92f*size,mat,15);
+                    if(rail!=Rail::Wood)
+                        box(h.d,s,y+ht-.139f,std::min(.361f,len*.69f),.121f,.139f,mat,15);
+                }
+            }
+        }
+    }
 }
 
 void stele(Site& h,Frame a,float y,float width,float ht,float deep,int id){

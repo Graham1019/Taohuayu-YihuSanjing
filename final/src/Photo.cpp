@@ -86,7 +86,8 @@ fs::path pictures(){
     return fs::path(home)/"Pictures"/fs::u8path(u8"壶中西湖");
 }
 }
-fs::path postcard(const fs::path& album,const Frame& f,const Renderer& renderer,bool eco){
+#include "Restore.inl"
+fs::path postcard(const fs::path& album,const Frame& f,const Renderer& renderer,bool eco,const Controls& controls,const Seasons& seasons){
     auto dir=album.empty()?pictures():album;
     fs::create_directories(dir);
     std::time_t stamp=std::time(nullptr);
@@ -118,15 +119,30 @@ fs::path postcard(const fs::path& album,const Frame& f,const Renderer& renderer,
       <<",\n  \"exposure\": "<<f.exposure*(f.west?1.f:daylight(f.season).exposure);
     if(f.west){
         auto& w=*f.west;auto& a=w.weather;
+        os<<",\n  \"profile_version\": 2,\n  \"walking\": "<<(controls.mode==Controls::Mode::Walk)
+          <<",\n  \"foot_height\": "<<controls.approach<<",\n  \"grey\": "<<w.grey
+          <<",\n  \"season_target\": "<<seasons.destination<<",\n  \"season_progress\": "<<seasons.transition
+          <<",\n  \"season_from\": ";tuple(seasons.before);
         os<<",\n  \"west_lake_seed\": "<<wl::seed<<",\n  \"last_bookmark\": \""<<w.current<<"\""
           <<",\n  \"WGS84_lon_lat\": ";tuple(wl::toWGS(wl::xz(f.camera.eye)));
         os<<",\n  \"sky_id\": "<<a.sky<<",\n  \"time_of_day_id\": "<<a.hour;
         os<<",\n  \"weather_weights\": ";tuple(a.cover);
         os<<",\n  \"light_weights\": ";tuple(a.light);
         os<<",\n  \"wetness\": "<<a.wet<<",\n  \"snowpack\": "<<a.snow<<",\n  \"extinction_scale\": "<<a.visibility;
+        os<<",\n  \"advection_m\": ";tuple(glm::dvec3(a.gust,a.fetch));
         os<<",\n  \"mean_wind_m_s\": "<<a.windSpeed<<",\n  \"vessel_m\": "<<w.cruise.distance
           <<",\n  \"paddle_phase\": "<<w.cruise.paddle<<",\n  \"vessel_speed\": "<<w.cruise.speed
-          <<",\n  \"aboard\": "<<w.cruise.aboard<<",\n  \"bell_age_s\": "<<w.bellAge;
+          <<",\n  \"aboard\": "<<w.cruise.aboard<<",\n  \"bell_age_s\": "<<w.bellAge
+          <<",\n  \"lens_radians\": ";tuple(glm::vec2(f.camera.yaw,f.camera.pitch));
+        os<<",\n  \"voyage\": ";tuple(glm::vec4(w.cruise.yawOffset,w.cruise.elapsed,w.cruise.direction,w.cruise.automatic?1:0));
+        os<<",\n  \"ripples_x_z_age_strength\": [";
+        for(size_t j=0;j<w.rings.size();++j){if(j)os<<", ";tuple(w.rings[j]);}
+        os<<"],\n  \"shoal_x_z_vx_vz_length_depth_phase\": [";
+        for(size_t j=0;j<w.fish.size();++j){
+            const auto& a=w.fish[j];if(j)os<<", ";
+            os<<'['<<a.p.x<<','<<a.p.y<<','<<a.v.x<<','<<a.v.y<<','<<a.length<<','<<a.depth<<','<<a.phase<<']';
+        }
+        os<<"],\n  \"startle\": ";tuple(glm::vec3(w.disturbance,w.scare));
     }
     os<<"\n}\n";
     os.close();

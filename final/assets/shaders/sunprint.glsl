@@ -1,4 +1,7 @@
-uniform mat4 sunlight;
+uniform mat4 sunlight,distantLight;
+uniform vec3 distantOrigin;
+uniform sampler2DShadow distantShadow;
+uniform float biasNear,biasFar;
 uniform vec3 shadowOrigin;
 uniform sampler2DShadow shadowMap;
 uniform sampler2D rooftops;
@@ -17,9 +20,21 @@ float rainCover(vec3 p){
 float sunprint(vec3 p,float nDotL){
     vec3 q=(sunlight*vec4(p-shadowOrigin,1.)).xyz;
     float edge=max(abs(q.x),abs(q.y));
-    if(edge>=1.||abs(q.z)>=1.)return 1.;
+    float farVisibility=1.;
+    float slope=.764+1.79*(1.-abs(nDotL))/max(.237,abs(nDotL));
+    if(edge>.808||abs(q.z)>=1.){
+        vec3 f=(distantLight*vec4(p-distantOrigin,1.)).xyz;
+        float e=max(abs(f.x),abs(f.y));
+        if(e<1.&&abs(f.z)<1.){
+            f=f*.5+.5;
+            f.z-=biasFar*(slope+.17);
+            float penumbra=texture(distantShadow,f);
+            farVisibility=mix(penumbra,1.,smoothstep(.824,1.,e));
+        }
+        if(edge>=1.||abs(q.z)>=1.)return farVisibility;
+    }
     q=q*.5+.5;
-    q.z-=stepShadow*(.30+.82*(1.-abs(nDotL)));
+    q.z-=biasNear*(slope+.137);
     float sun=0.;
     if(economy)sun=texture(shadowMap,q);
     else{
@@ -27,5 +42,5 @@ float sunprint(vec3 p,float nDotL){
         sun=.25*(texture(shadowMap,q+vec3(t,0.))+texture(shadowMap,q-vec3(t,0.))+
             texture(shadowMap,q+vec3(-t.y,t.x,0.))+texture(shadowMap,q+vec3(t.y,-t.x,0.)));
     }
-    return mix(sun,1.,smoothstep(.81,1.,edge));
+    return mix(sun,farVisibility,smoothstep(.81,1.,edge));
 }

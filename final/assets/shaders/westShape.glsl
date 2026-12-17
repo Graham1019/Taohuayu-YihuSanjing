@@ -6,6 +6,8 @@ layout(location=4) in vec2 skin;
 layout(location=5) in vec4 base;
 layout(location=6) in vec4 rotate;
 layout(location=7) in vec4 info;
+layout(location=8) in float lamp;
+out float spill;
 uniform mat4 vp;
 uniform vec3 origin,wind;
 uniform vec4 season,climate;
@@ -64,5 +66,6 @@ void main(){
 #endif
     gl_Position=vp*vec4(p-origin,1.);
     gl_ClipDistance[0]=p.y-.002;
+    spill=instanced?0.:lamp;
     world=p;normalW=n;pigment=col;tex=coord;id=skin;objectInfo=info;
 }

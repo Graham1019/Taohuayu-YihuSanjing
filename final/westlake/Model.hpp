@@ -16,6 +16,7 @@ struct Batch {
     Mesh mesh;
     float near=0, far=1e6f;
     bool casts=true; // shadow map
+    std::vector<unsigned char> lamplight{};
 };
 struct Instance {
     vec4 posScale{0,0,0,1};
@@ -59,5 +60,6 @@ struct Model {
 };
 void geography(Model&,const std::filesystem::path& assetDir);
 void architecture(Model&);
+void lamplight(Model&);
 void flora(Model&);
 }

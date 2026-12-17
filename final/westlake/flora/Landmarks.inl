@@ -2,12 +2,20 @@
     void terraces() {
         // Winter overhang, T04, along the north-bank plane-tree avenue.
         place(Overhang,{108,-1865.4f},1.053f,.925f,1.393f,.181f,0.f);
+        // These unsurveyed individual trees borrow the edge light and
+        // branching from _K1A1365 / 1398 / 1404, not their camera location.
+        vec2 maple(-931.4f,1368.2f),ginkgo(-972.4f,1354.6f),gold(-977.6f,1345.6f);
+        place(PoolMaple,maple,ground(maple)-.023f,1.f,yaw(vec2(-.968f,-.25f)),.332f,1);
+        place(Yellow,ginkgo,ground(ginkgo)-.047f,.914f,-1.153f,.948f);
+        place(Avenue,gold,ground(gold)-.057f,.893f,.628f,.894f);
         // Pinghu, O03 / D10. Slots are in the constructed terrace rather
         // than in the submerged terrain underneath the floor.
         vec2 room(-342.56f,-1039.71f),u=unit(vec2(1,-1)),v=perp(u);
+        vec2 tray(-334.782f,-1031.932f);
+        place(TeaMaple,tray-1.221f*u+.517f*v,1.737f,1.f,yaw(u),.553f);
         place(Terrace,room-8.3f*u+8.5f*v,1.139f,.929f,-1.638f,.315f);
-        place(Terrace,room-8.3f*u+14.3f*v,1.139f,1.071f,.829f,.74f);
-        place(Terrace,room+8.3f*u+14.3f*v,1.139f,1.135f,1.843f,.646f);
+        place(Terrace,room-8.3f*u+11.84f*v,1.139f,1.071f,.829f,.74f);
+        place(Terrace,room+8.3f*u+14.7f*v,1.139f,1.135f,1.843f,.646f);
         // Huagang T06. First three branches reach over the western coping.
         // The south pots remain below the eyeline of a walking visitor.
         const vec2 pots[]={{-876,1349.6f},{-875.7f,1351.2f},{-875.1f,1353.2f},
@@ -20,7 +28,11 @@
         }
         // Giant evergreen reaching over the gate at Jingci, O09.
         vec2 court(-70.55f,1484.96f),east=unit(vec2(.992f,-.126f)),north=-perp(east);
-        tree(Elder,court-5.4f*east+26.5f*north,1.273f,-.158f,.39f,1);
+        // The paving leaves 0.78 m to the trunk, enough for the buttress
+        // to flare without crossing the edge of the shallow landing.
+        auto elder=court-5.6f*east+25.9f*north;
+        if(!occupied(elder,.672f))place(Forecourt,elder,ground(elder)-.031f,1.f,-.126f,.39f,1);
+        tree(Camphor,{-91.22f,1495.62f},1.144f,-1.163f,.528f,0);
         tree(Camphor,court+11.f*east+18.3f*north,1.109f,3.357f,.693f,1);
     }
 
@@ -139,15 +151,24 @@
     void groves() {
         // _K1A1566 and 1575. Copper spires above the evergreen belt, a
         // taller cluster on the eastern corner, opening beside the pavilion.
-        group(Cypress,{-1689,-926},{52,12},81,.981f,.616f);
-        group(Cypress,{-1667,-905},{9,16},26,1.17f,.528f);
+        tree(Willow,{-1675.6f,-892.8f},1.32f,1.742f,.688f);
+        for(int i=0;i<71;++i) {
+            float x=dice(-1720,-1658),z=dice(-895.77f,-892.31f);
+            vec2 p{x,z};
+            under(Hedge,p,dice(.734f,1.732f),i*phyllo);
+        }
+        group(Cypress,{-1689,-926},{52,12},64,.857f,.398f);
+        group(Cypress,{-1667,-905},{9,16},21,.969f,.411f);
         group(Cypress,{-1723,-905},{21,9},17,.729f,.809f);
-        group(Camphor,{-1703,-906},{19,11},28,.908f,.778f);
-        group(Camphor,{-1674,-894},{11,9},16,.927f,.827f);
-        group(Camphor,{-1684,-913},{19,7},18,.892f,.841f);
+        group(Camphor,{-1703,-906},{19,11},28,.902f,.556f);
+        group(Camphor,{-1674,-894},{11,9},16,.937f,.577f);
+        group(Camphor,{-1684,-913},{19,7},18,.838f,.621f);
         group(Yellow,{-1718,-910},{21,12},23,.932f,.674f);
         group(Maple,{-1669,-892},{8,4},6,.823f,.882f);
         // _K1A1595. Low, broad eastern bank and spires on the west side.
+        tree(Elder,{-1373,-577},.811f,.29f,.59f);
+        tree(Camphor,{-1368,-571},.967f,.78f,.704f);
+        tree(Elder,{-1328,-580},.957f,2.79f,.49f);
         group(Camphor,{-1315,-588},{20,11},28,1.032f,.594f);
         group(Avenue,{-1308,-591},{27,13},22,1.097f,.357f);
         group(Camphor,{-1377,-575},{18,7},15,.829f,.442f);
@@ -167,5 +188,6 @@
         group(Camphor,{12,1232},{74,43},107,1.089f,.486f);
         group(Elder,{-72,1527},{73,71},73,1.231f,.36f);
         group(Maple,{-2589,-545},{62,42},67,.889f,.442f);
+        tree(Willow,{-460.87f,537.81f},.83f,-1.52f,.67f);
         group(Willow,{-423,421},{135,132},149,.843f,.622f);
     }

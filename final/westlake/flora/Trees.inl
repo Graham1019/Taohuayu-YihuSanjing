@@ -4,8 +4,8 @@
 // palette, not a permanent autumn tint.
 enum Form {
     Camphor, Elder, Yellow, Avenue, Maple, LowMaple, Willow, Streamer, Peach,
-    Cypress, Terrace, Overhang, Hedge, Rosebush, Rush, Tussock, MossRock, Cairn,
-    Pads, Folded, PadRise, Blossom, Bud, Pod, Dry, Litter, Flotsam, FormCount
+    Cypress, Terrace, Overhang, Forecourt, TeaMaple, PoolMaple, Hedge, Rosebush, Rush, Tussock, MossRock, Cairn,
+    Pads, Folded, PadRise, Blossom, Bud, Pod, Shredded, ReedStem, Dry, Litter, Flotsam, Sward, ClippedBush, TemplePine, FormCount
 };
 struct TreeShape {
     int material;
@@ -25,7 +25,10 @@ constexpr TreeShape treeShape[]={
     {PeachLeaf,4.37f,2.62f,.219f,.157f,.62f,8,953367},
     {RedFir,17.7f,3.27f,.21f,.291f,.24f,48,68972},
     {GoldLeaf,6.2f,2.25f,.341f,.189f,.44f,7,598711},
-    {GoldLeaf,10.9f,5.2f,.286f,.377f,-.41f,8,125321}
+    {GoldLeaf,10.9f,5.2f,.286f,.377f,-.41f,8,125321},
+    {Live,11.24f,6.152f,.417f,.437f,.625f,9,505975},
+    {FireLeaf,1.277f,.714f,.267f,.031f,.373f,6,398231},
+    {FireLeaf,4.69f,3.82f,.187f,.148f,1.146f,8,197611}
 };
 
 struct Sapling : Pen {
@@ -62,7 +65,13 @@ struct Sapling : Pen {
                 p.z+=rng(-.135f,.13f)*t;
             }
             if(form==Cypress)p*=vec3(.33f,1,.38f);
+            if(form==Terrace&&i>2)p.x+=.326f*std::sin(i*1.74f);
             main[i]=p;
+        }
+        if(form==Forecourt) {
+            main={vec3(-.091f,-.472f,.021f),{0,.163f,0},{-.097f,.938f,.102f},{.106f,2.212f,-.061f},
+                 {.354f,3.212f,.071f},{.789f,4.559f,.104f},{1.291f,5.938f,-.122f},
+                 {1.013f,7.496f,-.345f},{1.694f,8.919f,-.169f}};
         }
         if(lod<3) {
             // Two short rings give the lime wash a crisp, irregular edge.
@@ -71,7 +80,9 @@ struct Sapling : Pen {
             shaft[2]=mix(main[1],main[2],.833f);
             shaft[3]=mix(main[1],main[2],.888f);
             for(int i=2;i<9;++i)shaft[i+2]=main[i];
-            branch(shaft,s.trunk,.044f,lod==0?13:lod==1?7:4,bark,Trunk,-1,true);
+            if(form==Forecourt&&lod==0)
+                branch(smoothPath(smoothPath(shaft)),s.trunk,.067f,22,bark,Trunk,-1,true);
+            else branch(shaft,s.trunk,.044f,lod==0?13:lod==1?7:4,bark,Trunk,-1,true);
         }
         else if(lod==3) {
             for(int i=0;i<8;++i)stem(main[i],main[i+1],s.trunk*(1.1f-.115f*i),s.trunk*(.994f-.115f*i),bark);
@@ -265,6 +276,7 @@ struct Sapling : Pen {
                 run*=1.08f;
             }
             if(s.material==WillowLeaf){run*=.90f;rise*=1.1f;}
+            if(form==Terrace){run*=1.221f;rise*=.783f;}
             float elbow=rng(-.25f,.22f);
             vec3 tip=start+d*run+rise*Y;
             std::array<vec3,6> pts{{start,{},{},{},{},tip}};
@@ -330,23 +342,38 @@ struct Sapling : Pen {
     }
     // Several tilted crowns meet over the parent. No camera-facing turns.
     void horizon() {
-        float radius=s.radius*1.29f;
+        float radius=s.radius*(s.material==Live?1.46f:1.291f);
         float height=s.height*1.158f;
         if(s.material==FireLeaf)height*=.95f;
-        float bottom=s.height*(form==Willow?.076f:form==Streamer?.334f:form==Cypress?.228f:.28f);
+        float bottom=s.height*(form==Willow?.076f:form==Streamer?.334f:form==Cypress?.228f:s.material==Live?.159f:.28f);
         if(form==Cypress)height*=.91f;
         stem(main[0],main[6],s.trunk*1.4f,s.trunk*.52f,bark,Trunk,-1,1);
+        if(form==Cypress) {
+            // Broken tiered silhouette at long focal lengths. The lower
+            // sprays spread, while only the final couple reach the tip.
+            for(int j=0;j<11;++j) {
+                float t=j*.1f;
+                vec3 d=direction(j*phyllo+.22f);
+                float w=radius*(1.14f-.49f*t);
+                vec3 p=main[1]+Y*(height*(.151f+.621f*t))+d*(.181f*w);
+                vec3 tip=p+d*(w*rng(.342f,.671f))+Y*(.286f*height);
+                spray(p,tip,cross(d,Y)*w*1.644f,vec3(0),unit(d+Y),vec3(rng(.724f,1.f)),
+                      RedFir,j%2?8:9,1.f+rng(),1,1);
+            }
+            for(int j=0;j<2;++j)spray(main[2],main[8],direction(j*1.57f)*radius*1.49f,
+                                        vec3(0),Y,bark,Twigs,13,rng(),1,1);
+            return;
+        }
         for(int j=0;j<4;++j) {
             vec3 d=direction(j*phyllo+.22f);
-            float r=radius*(form==Cypress?.16f:.52f);
+            float r=radius*.52f;
             vec3 p=.65f*main[5]+d*r;
             p.y=bottom;
             vec3 tip=p+d*(rng(-.64f,.09f)*r);
             tip.y=height*rng(.91f,1.08f);
             if(s.material==WillowLeaf)std::swap(p,tip);
-            if(form==Cypress)p-=d*r*.51f;
             vec3 w=cross(d,Y)*radius*1.71f;
-            int t=form==Cypress?15:(s.material==WillowLeaf?5:8+j%2);
+            int t=s.material==WillowLeaf?5:8+j%2;
             float val=rng(.82f,1.02f);
             spray(p,tip,w,vec3(0),unit(Y+d),vec3(val),s.material,t,1.f+rng(),1,1);
             if(form==Peach)spray(p,tip,w,vec3(0),unit(Y+d),vec3(.88f),PeachBloom,3,rng(),1,1);
@@ -358,12 +385,24 @@ struct Sapling : Pen {
         }
     }
 #include "Plane.inl"
+#include "Maple.inl"
+#include "TeaMaple.inl"
+#include "Courtyard.inl"
     Mesh grow() {
+        if(form==TeaMaple) {
+            teaMaple();
+            return std::move(mesh);
+        }
+        if(form==PoolMaple&&lod<=2) {
+            lakeMaple();
+            return std::move(mesh);
+        }
         root();
         if(lod>=4)horizon();
         else if(form==Cypress)pinnate();
         else spreading();
         if(form==Overhang)overhanging();
+        if(form==Forecourt)courtyardTree();
         return std::move(mesh);
     }
 };

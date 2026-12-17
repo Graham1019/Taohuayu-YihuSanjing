@@ -1,20 +1,20 @@
 // Included inside Renderer.cpp's anonymous namespace. All ownership and GL
 // submission stay on this context, even when the model is built on another thread.
 struct WestUnit {
-    GLuint vao=0,vbo=0,ebo=0,streams[3]{},views[3]{};
+    GLuint vao=0,vbo=0,ebo=0,lights=0,streams[4]{},views[4]{};
     GLsizei count=0;
     vec3 center{},halfBox{};
     float nearD=0,farD=0;
     bool casts=false,plants=false,kinetic=false,used=false;
     size_t cursor=0;
-    std::vector<wl::Instance> visible,previous[3];
+    std::vector<wl::Instance> visible,previous[4];
     WestUnit()=default;
     WestUnit(const WestUnit&)=delete;
     ~WestUnit(){
         if(vao)--meshArrays;
         for(GLuint name:views)if(name)--meshArrays;
-        glDeleteVertexArrays(1,&vao);glDeleteVertexArrays(3,views);
-        glDeleteBuffers(1,&vbo);glDeleteBuffers(1,&ebo);glDeleteBuffers(3,streams);
+        glDeleteVertexArrays(1,&vao);glDeleteVertexArrays(4,views);
+        glDeleteBuffers(1,&vbo);glDeleteBuffers(1,&ebo);glDeleteBuffers(1,&lights);glDeleteBuffers(4,streams);
     }
     void describe(GLuint name,GLuint stream){
         glBindVertexArray(name);
@@ -66,6 +66,12 @@ struct WestUnit {
             cursor+=n;budget-=n;
         }
         if(cursor<nv+ni)return false;
+        if(!b.lamplight.empty()){
+            glGenBuffers(1,&lights);glBindBuffer(GL_ARRAY_BUFFER,lights);
+            glBufferData(GL_ARRAY_BUFFER,GLsizeiptr(b.lamplight.size()),b.lamplight.data(),GL_STATIC_DRAW);
+            glEnableVertexAttribArray(8);glVertexAttribPointer(8,1,GL_UNSIGNED_BYTE,GL_TRUE,1,nullptr);
+            std::vector<unsigned char>().swap(b.lamplight);
+        }
         // Model metadata, colliders, CPU height queries and instances survive.
         // The context now owns the only copy of the immutable vertex arrays.
         Mesh{}.vertices.swap(m.vertices);Mesh{}.indices.swap(m.indices);
@@ -111,18 +117,20 @@ struct WestLight {
         obscured=dot(w,vec4(0,.994f,.816f,.961f));
         float night=hours.z;
         auto time=[&](vec3 a,vec3 b,vec3 c,vec3 d){return a*hours.x+b*hours.y+c*hours.z+d*hours.w;};
-        vec3 grey=time({.374f,.498f,.547f},{.246f,.181f,.213f},{.015f,.029f,.052f},{.438f,.37f,.374f});
-        grey*=1.f+.32f*w.w+.21f*w.z;
-        zenith=mix(time({.033f,.172f,.371f},{.053f,.062f,.184f},{.002f,.0065f,.023f},{.117f,.258f,.401f}),grey*.598f,obscured);
-        horizon=mix(time({.709f,.866f,.89f},{1.266f,.492f,.206f},{.074f,.123f,.18f},{1.024f,.652f,.456f}),grey*1.39f,obscured);
-        solar=time({2.38f,2.09f,1.72f},{2.986f,1.179f,.461f},{.17f,.257f,.451f},{2.286f,1.372f,.836f})*
+        vec3 grey=time({.27f,.348f,.38f},{.237f,.173f,.21f},{.013f,.027f,.051f},{.282f,.327f,.356f});
+        grey*=1.f+.49f*w.w+.138f*w.z;
+        zenith=mix(time({.013f,.183f,.306f},{.023f,.039f,.131f},{.001f,.0035f,.016f},{.067f,.176f,.306f}),grey*.598f,obscured);
+        horizon=mix(time({.421f,.669f,.712f},{1.14f,.378f,.097f},{.044f,.084f,.154f},{.783f,.545f,.397f}),grey*1.39f,obscured);
+        solar=time({1.76f,1.509f,1.177f},{2.927f,1.048f,.34f},{.138f,.222f,.372f},{2.08f,1.267f,.775f})*
             (1.f-obscured*.925f);
-        sky=time({.429f,.556f,.673f},{.394f,.309f,.379f},{.061f,.094f,.172f},{.483f,.478f,.52f});
-        sky+=grey*(.74f*obscured+.24f*weather.snow);
+        sky=time({.248f,.346f,.391f},{.253f,.213f,.256f},{.051f,.083f,.135f},{.344f,.36f,.371f});
+        sky+=grey*(.87f*obscured+.27f*weather.snow);
         sky*=1.f-obscured*night*.41f;
-        scattering=mix(time({.357f,.536f,.667f},{.663f,.351f,.291f},{.044f,.077f,.126f},{.702f,.676f,.673f}),
-            grey*1.348f,obscured);
-        air=dot(w,vec4(.000218f,.000768f,.000386f,.000941f))+.000046f*f.season.y;
+        scattering=mix(time({.242f,.385f,.438f},{.557f,.25f,.14f},{.032f,.063f,.105f},{.55f,.517f,.493f}),
+            grey*1.108f,obscured);
+        auto ridge=vec3(.17f,.245f,.314f);
+        scattering=mix(scattering,ridge,w.z*(1-night)*.578f);
+        air=dot(w,vec4(.000182f,.000581f,.000196f,.000681f))+.000046f*f.season.y;
     }
 };
 struct WestGPU {
@@ -137,14 +145,32 @@ struct WestGPU {
     std::vector<wl::Batch*> sources;
     size_t next=0,uploaded=0;
     GLuint leaves=0,ink=0,plaques=0,roof=0,roofFBO=0;
+    GLuint farShadow=0,farFBO=0;
+    static constexpr int farMapSize=2304;
     static constexpr int roofSize=1024;
     vec4 roofBounds{1e6,1e6,1.f/112.f,0};
     int stage=0;
     bool ready=false;
     explicit WestGPU(const Path& dir):assets(dir){}
     ~WestGPU(){
-        GLuint names[]={leaves,ink,plaques,roof};
-        glDeleteTextures(4,names);glDeleteFramebuffers(1,&roofFBO);
+        GLuint names[]={leaves,ink,plaques,roof,farShadow};
+        glDeleteTextures(5,names);glDeleteFramebuffers(1,&roofFBO);glDeleteFramebuffers(1,&farFBO);
+    }
+    void farMap(){
+        glGenTextures(1,&farShadow);glBindTexture(GL_TEXTURE_2D,farShadow);
+        glTexImage2D(GL_TEXTURE_2D,0,GL_DEPTH_COMPONENT24,farMapSize,farMapSize,0,GL_DEPTH_COMPONENT,GL_UNSIGNED_INT,nullptr);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_COMPARE_MODE,GL_COMPARE_REF_TO_TEXTURE);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_COMPARE_FUNC,GL_LEQUAL);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+        glGenFramebuffers(1,&farFBO);glBindFramebuffer(GL_FRAMEBUFFER,farFBO);
+        glFramebufferTexture2D(GL_FRAMEBUFFER,GL_DEPTH_ATTACHMENT,GL_TEXTURE_2D,farShadow,0);
+        glDrawBuffer(GL_NONE);glReadBuffer(GL_NONE);
+        if(glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE)
+            throw std::runtime_error("Unable to prepare secondary shadows");
+        glBindFramebuffer(GL_FRAMEBUFFER,0);
     }
     void roofMap(){
         glGenTextures(1,&roof);glBindTexture(GL_TEXTURE_2D,roof);
@@ -165,6 +191,7 @@ struct WestGPU {
         shader->use();
         const char* slots[]={"paper","meadow","moss","dust","shadowMap","behind","zBuffer","mirror","rooftops","foliageMap","epigraphy"};
         for(int i=0;i<11;++i)shader->setInt(slots[i],i);
+        shader->setInt("distantShadow",11);
     }
     static GLuint pixels(std::vector<unsigned char>& source,int size,int levels){
         if(source.size()!=unsigned(size*size*4))throw std::runtime_error("Invalid procedural foliage or noise map");
@@ -192,7 +219,7 @@ struct WestGPU {
         case 4:programs(sky,"westSky.vert","westSky.frag");break;
         case 5:programs(water,"westLake.vert","westLake.frag");break;
         case 6:programs(rain,"rain.vert","rain.frag");break;
-        case 7:plaques=texture(assets/"plaques.png");roofMap();break;
+        case 7:plaques=texture(assets/"plaques.png");roofMap();farMap();break;
         case 8:leaves=pixels(w.leaves,1024,5);break;
         case 9:
             ink=pixels(w.noise,512,9);
@@ -217,6 +244,8 @@ struct WestGPU {
         return ready;
     }
     mat4 projection{1},sunlight{1},view{1},reflection{1};
+    mat4 distantLight{1};vec3 distantOrigin{};
+    float biasNear=0,biasFar=0;
     vec3 sunOrigin{},direction{},right{},up{},eye{};
     float tangent=1,aspect=1;
     int shadowSize=0;
@@ -239,10 +268,17 @@ struct WestGPU {
             lookAt(d.sun*reach,vec3(0),vec3(0,1,0));
         auto point=sunlight*vec4(-sunOrigin,1);
         for(int i:{0,1})sunlight[3][i]+=std::round(point[i]*.5f*size)*2.f/size-point[i];
-        shadowSize=size;
-        lastSun=d.sun;
+        shadowSize=size;biasNear=width/(size*reach);
+        float radius=clamp(169.f+tangent*54+max(.0f,eye.y-30)*.43f,154.f,565.f);
+        float limit=radius*1.72f+42;
+        distantOrigin=eye+direction*(.676f*radius);
+        if(eye.y>84&&direction.y<-.29f)distantOrigin=eye-direction*(eye.y/direction.y);
+        distantLight=ortho(-radius,radius,-radius,radius,1.f,2*limit+1)*
+            lookAt(d.sun*limit,vec3(0),vec3(0,1,0));
+        auto p=distantLight*vec4(-distantOrigin,1);
+        for(int i:{0,1})distantLight[3][i]+=std::round(p[i]*.5f*farMapSize)*2.f/farMapSize-p[i];
+        biasFar=radius/(farMapSize*limit);
     }
-    vec3 lastSun{};
     void set(Shader& s,const Frame& f,const WestLight& d,vec3 from,bool mirror){
         s.use();
         s.setVec3("eye",from);s.setVec3("sun",d.sun);s.setVec3("wind",d.wind);
@@ -254,8 +290,12 @@ struct WestGPU {
         s.setFloat("air",d.air);s.setFloat("haze",d.weather.visibility);
         s.setBool("study",f.west->grey);s.setBool("economy",eco);
         s.setVec3("shadowOrigin",sunOrigin);s.setMat4("sunlight",sunlight);
+        s.setMat4("distantLight",distantLight);s.setVec3("distantOrigin",distantOrigin);
+        s.setFloat("biasNear",biasNear);s.setFloat("biasFar",biasFar);
         s.setFloat("stepShadow",1.f/float(shadowSize));set4(s,"roofBounds",roofBounds);
         s.setFloat("bellTime",f.west->bellAge);
+        s.setVec3("teaCentre",f.west->tea);
+        s.setVec3("drift",vec3(vec2(d.weather.gust),float(d.weather.fetch)));
         vec3 warp{1,mirror?-1.f:1.f,1};
         s.setVec3("along",direction*warp);s.setVec3("above",up*warp*tangent);
         s.setVec3("across",right*(aspect*tangent));
@@ -289,7 +329,7 @@ struct WestGPU {
         }
     }
     void submit(const Frame& frame,const WestLight& d,DrawStats& stats,int pass,const mat4& vp,vec3 origin,GLuint empty) {
-        const bool roofPass=pass==3,casting=pass==0||roofPass,flip=pass==1;
+        const bool roofPass=pass==4,casting=pass==0||pass==3||roofPass,flip=pass==1;
         const Frustum cut(vp);
         auto& model=frame.west->model;
         if(!casting)glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT|GL_STENCIL_BUFFER_BIT);
@@ -381,7 +421,8 @@ struct WestGPU {
         glDisable(GL_STENCIL_TEST);
         w.waterFaces=2;w.triangles+=2;w.draws++;
         bindMap(5,0);bindMap(6,0);bindMap(7,0);
-        if((d.climate.x>.001f||d.climate.z>.001f)&&!room.grey){
+        const int steam=distance(eye,room.tea)<6.f?144:0;
+        if((d.climate.x>.001f||d.climate.z>.001f||steam)&&!room.grey){
             // Transparent precipitation is explicitly excluded from ID,
             // stencil and depth. A drop crossing the spout cannot select it.
             glDrawBuffer(GL_COLOR_ATTACHMENT0);
@@ -392,11 +433,12 @@ struct WestGPU {
             int drops=d.climate.x>.001f?(eco?12400:22500):0;
             int flakes=d.climate.z>.001f?(eco?18600:30900):0;
             rain->setInt("drops",drops);
-            glDrawArrays(GL_TRIANGLES,0,(drops+flakes)*6);
+            rain->setInt("precipitation",drops+flakes);
+            glDrawArrays(GL_TRIANGLES,0,(drops+flakes+steam)*6);
             glDisable(GL_BLEND);glDepthMask(GL_TRUE);
             const GLenum slots[]={GL_COLOR_ATTACHMENT0,GL_COLOR_ATTACHMENT1};
             glDrawBuffers(2,slots);
-            w.flakes=drops+flakes;w.triangles+=w.flakes*2;w.draws++;
+            w.flakes=drops+flakes;w.drift=unsigned(steam);w.triangles+=(w.flakes+w.drift)*2;w.draws++;
         }
     }
     template<class Mark>
@@ -414,10 +456,14 @@ struct WestGPU {
             roofBounds.x=round(eye.x/12.f)*12.f;roofBounds.y=round(eye.z/12.f)*12.f;
             glBindFramebuffer(GL_FRAMEBUFFER,roofFBO);glViewport(0,0,roofSize,roofSize);
             mat4 plan=ortho(-56.f,56.f,-56.f,56.f,0.f,576.f)*lookAt(vec3(0),vec3(0,-1,0),vec3(0,0,-1));
-            submit(frame,day,work,3,plan,vec3(roofBounds.x,512,roofBounds.y),empty);
+            submit(frame,day,work,4,plan,vec3(roofBounds.x,512,roofBounds.y),empty);
         }
         glBindFramebuffer(GL_FRAMEBUFFER,shadowFBO);glViewport(0,0,size,size);
         submit(frame,day,work,0,sunlight,sunOrigin,empty);
+        bindMap(11,0);
+        glBindFramebuffer(GL_FRAMEBUFFER,farFBO);glViewport(0,0,farMapSize,farMapSize);
+        submit(frame,day,work,3,distantLight,distantOrigin,empty);
+        bindMap(11,farShadow);
         work.shadows=work.draws;work.shadowTriangles=work.triangles;mark(0);
         bindMap(4,shadow);bindMap(8,roof);
         mirror.bind();submit(frame,day,work.reflected,1,reflection,eye*vec3(1,-1,1),empty);

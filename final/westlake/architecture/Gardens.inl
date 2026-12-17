@@ -458,7 +458,7 @@ void carpGarden(Model& model){
 void willowGarden(Model& model){
     Site h(model);
     auto f=willowGate();
-    float y=baseHeight(f.p)+.08f;
+    float y=baseHeight(f.p)+.165f;
     Paint buff(0xd8bf93,Stone);
     ledge(h,f,y,23.244f,6.938f,slate,.704f);
     for(float k:{-1.f,1.f}){
@@ -477,11 +477,33 @@ void willowGarden(Model& model){
         box(h.s,row,y+4.094f,21.942f,.529f,.513f,buff);
         box(h.m,row,y+4.947f,22.266f,.222f,.541f,buff);
         inscription(h,row.move(0,.309f),y+4.423f,3.643f,.898f,23,ink);
-        for(int i=1;i<9;i++)for(float sign:{-1.f,1.f}){
-            auto p=f(sign*1.986f,i*2.677f);
-            float g=ground(p);
-            box(h.d,Frame(p),g+.056f,.117f,.111f,.117f,ink);
-            box(h.d,Frame(p),g+.138f,.112f,.063f,.112f,lamp);
+        // The outer approach slopes up to the street. The inner path joins
+        // the shaded avenue. Build each as continuous treads at local grade.
+        float length=k<0?21.f:24.f;
+        float start=3.39f;
+        float w=k<0?9.516f:6.7f;
+        for(int i=0;i<12;i++){
+            float z=start+(length-start)*i/12;
+            float z1=start+(length-start)*(i+1)/12;
+            auto atZ=[&](float t){
+                return t<=start?y:std::max(ground(f(-w*.51f,k*t)),ground(f(w*.51f,k*t)))+.082f;
+            };
+            float a=atZ(z),b=atZ(z1);
+            auto p=f(0,a,k*z),q=f(0,b,k*z1);
+            plank(h.m,p-.111f*up,q-.111f*up,w,.223f,slate.shade(.941f+.086f*noise(i+k)),31);
+            h.floor(Frame((xz(p)+xz(q))*.5f,k*f.v),z1-z+.026f,w,.5f*(a+b),(b-a)/(z1-z));
+            for(float sign:{-1.f,1.f}){
+                auto delta=at(f.u)*(w*.487f*sign);
+                plank(h.m,p+delta,q+delta,.27f,.109f,granite,31);
+                auto strip=at(f.u)*(w*.235f*sign);
+                plank(h.d,p+strip,q+strip,.155f,.03f,shadow,31);
+                if(i%2==0){
+                    auto light=Frame(xz(p+delta),f.u);
+                    box(h.d,light,a+.195f,.19f,.319f,.19f,ink);
+                    box(h.d,light,a+.415f,.171f,.157f,.17f,lamp);
+                    box(h.d,light,a+.506f,.206f,.041f,.211f,ink);
+                }
+            }
         }
     }
     box(h.s,f,y+5.329f,20.766f,.713f,4.725f,buff);

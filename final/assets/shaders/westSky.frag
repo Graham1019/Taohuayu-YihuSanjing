@@ -40,28 +40,40 @@ void main(){
     }
     float profile=.079*exp(-r*6.)+.257*exp(-r*21.)+.74*exp(-r*71.);
     result+=source*(disk+.44*profile)*(1.-.998*obscured);
-    // Two advected altitude bands, one broad and one finer with a warm rim.
-    vec2 flow=seconds*wind.xz*.000121;
-    vec2 sky=d.xz/max(.048,d.y+.068);
-    vec2 q=sky*vec2(.074,.042)-flow;
-    float lower=ink(q+vec2(.316,.531));
-    float upper=ink(q*2.43+vec2(.21,.066)-flow*.86);
-    float clouds=lower*.71+.29*upper;
-    float threshold=.571+.048*night-.084*sunSet-.18*obscured;
-    float over=smoothstep(threshold-.081,threshold+.069,clouds);
-    float rim=1.-smoothstep(threshold-.066,threshold+.114,clouds);
-    float streak=smoothstep(.43,.7,ink(sky*vec2(.037,.096)-flow*.52));
-    float density=over*.91+streak*.22;
-    density=sat(density*smoothstep(.004,.082,high)+obscured*.33);
-    vec3 vapor=mix(vec3(.698,.762,.824),vec3(1.52,1.49,1.43),rim);
-    float amber=sat(.26+cosine*1.3);
-    vec3 ember=mix(vec3(.208,.118,.168),vec3(1.06,.235,.087),rim*amber);
-    ember+=vec3(1.36,.674,.117)*pow(cosine,9.)*(.17+.73*rim);
+    // Two optical layers. Project onto drifting horizontal strata, warp
+    // the footprints with large eddies, erode the caps with finer ones and
+    // integrate a short path along the light direction to model silver lining.
+    vec2 flow=pressurePath()*.000171;
+    vec2 plane=d.xz/(max(0.,d.y)+.031);
+    vec2 q=plane*vec2(.046,.052)-flow;
+    float head=ink(q*.47+vec2(.365,.33));
+    vec2 rift=.054*vec2(head,ink(q+vec2(.475,.96)));
+    q=q*.729+rift;
+    float broad=ink(q+vec2(.32,.917));
+    float cells=ink(q*3.13+vec2(.054,.146)-flow*.41);
+    float fragments=ink(q*9.3+vec2(.19,.298)-flow*.347);
+    float granular=ink(q*18.67-flow*.21);
+    float n=.509*broad+.266*cells+.168*fragments+.057*granular;
+    float threshold=.585+.036*night-.078*sunSet-.191*obscured;
+    float edgeCloud=n-threshold;
+    float cap=smoothstep(-.043,.048,edgeCloud);
+    float shadow=ink(q+.016*sun.xz+vec2(.32,.917))*.7+
+        ink(q*3.13+vec2(.054,.146)+sun.xz*.054-flow*.41)*.3;
+    float rim=sat(.518+3.6*(n-shadow)-1.46*edgeCloud);
+    float cirrus=ink(plane*vec2(.033,.147)-flow*.31);
+    float highVeil=smoothstep(.42,.736,cirrus+fragments*.13-.07);
+    float density=sat(cap*.96+.349*highVeil+obscured*.693);
+    vec3 vapor=mix(vec3(.251,.391,.492),vec3(1.547,1.51,1.313),rim);
+    float toward=sat(.105+1.19*cosine);
+    vec3 ember=mix(vec3(.099,.062,.121),vec3(1.248,.208,.078),pow(rim,1.44)*toward);
+    ember+=vec3(1.33,.485,.093)*pow(cosine,7.)*(.146+.908*rim);
+    ember*=.86+.51*smoothstep(.057,.161,high);
     vapor=mix(vapor,ember,sunSet);
-    vapor=mix(vapor,vec3(.028,.046,.085)+vec3(.145,.158,.177)*rim*pow(cosine,7.),night);
-    vapor=mix(vapor,horizon*(.567+.528*rim),obscured*.92);
-    result=mix(result,vapor,density);
-    result=mix(horizonColor(d),result,smoothstep(-.021,.058,d.y));
+    vapor=mix(vapor,vec3(.016,.033,.065)+vec3(.108,.134,.154)*rim*pow(cosine,7.),night);
+    vapor=mix(vapor,horizon*(.369+.67*rim),obscured*.938);
+    density*=smoothstep(-.006,.054,high);
+    result=mix(result,vapor,density*(1.-.736*exp(-r*13.)*(1.-obscured)));
+    result=mix(horizonColor(d),result,smoothstep(-.011,.047,d.y));
     if(study)result=mix(vec3(.66),vec3(.33),high);
     scene=vec4(result,1);
 }

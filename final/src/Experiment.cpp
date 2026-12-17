@@ -54,6 +54,7 @@ Options::Options(int argc,char** argv){
         else if(key=="--season"){season=std::stoi(grab());seasonSet=true;}
         else if(key=="--lake")lake=grab();
         else if(key=="--survey")survey=fs::u8path(grab());
+        else if(key=="--restore")restore=fs::u8path(grab());
         else if(key=="--slate")slate=fs::u8path(grab());
         else if(key=="--weather")weather=std::stoi(grab());
         else if(key=="--hour")hour=std::stoi(grab());
@@ -86,6 +87,7 @@ Options::Options(int argc,char** argv){
         else if(key=="--no-pigment")pigment=false;
         else throw std::invalid_argument("Unknown option "+key);
     }
+    if(!restore.empty()){photoWindow(*this);lake="tea";}
     if(!survey.empty()&&lake.empty())lake="tea";
     if(!lake.empty()&&(trees||smoke||tour||!snapshots.empty()||(scenario!="live"&&scenario!="static")))
         throw std::invalid_argument("Use --lake in a live or static art visit");

@@ -805,6 +805,9 @@ float Wind::floatingAge(std::uint64_t id)const {
     return -1;
 }
 V Wind::userWind() const { return impl->hand; }
+void Wind::restoreGust(V velocity) {
+    if(glm::dot(velocity,velocity)<=100.f){impl->hand=velocity;impl->clearGesture(true);}
+}
 const std::vector<Inst>& Wind::particles() const { return impl->draw; }
 const WindStats& Wind::stats() const { return impl->counts; }
 std::uint64_t Wind::generation() const { return impl->epoch; }

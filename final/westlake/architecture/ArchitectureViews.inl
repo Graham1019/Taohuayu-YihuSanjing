@@ -2,7 +2,7 @@
 Frame readingRoom(){return Frame({-342.56f,-1039.71f},{1,-1});}
 Frame courtyard(){return Frame({-70.55f,1484.96f},{.992f,-.126f});}
 Frame courttower(){return Frame(anchor("bell"),courtyard().u);}
-Frame imprint(){return Frame(anchor("woxin"),{.858f,.514f});}
+Frame imprint(){return Frame(anchor("woxin"),{.836f,.5487f});}
 Frame willowGate(){return Frame({810.5f,354.8f},{.135f,.991f});}
 Frame broken(){return Frame(anchor("duan"),spans[7].axis);}
 float baseHeight(vec2 p){return std::max(1.05f,ground(p));}
@@ -24,7 +24,7 @@ void cameras(Model& m){
     view(m,"pinghu-windows",ph(.35f,2.79f,1.65f),ph(0,2,11),63);
     auto dq=broken();
     view(m,"duanqiao",{99,2.52f,-1864.62f},{207,2.64f,-1794.47f},47);
-    view(m,"duanqiao-walk",dq(15,5.4f,1),dq(-38,2.94f,0),41);
+    view(m,"duanqiao-walk",dq(15,4.986f,1),dq(-38,2.94f,0),41);
     view(m,"duanqiao-arch",dq(4.4f,1.31f,-18),dq(0,2.1f,0),33);
     // IMG 1526. 79 mm on APS-C. The upstream arch, Mucai and Baochu are collinear in projection.
     view(m,"xiling",{-1273,2.11f,-750},{-1060,10.52f,-988},9.1f);
@@ -37,21 +37,25 @@ void cameras(Model& m){
     view(m,"huagang-fish",{-874.4f,2.56f,1355.3f},{-877.7f,0,1356.8f},37);
     // O07. The two towers retain a height difference of nearly one hundred metres.
     auto lf=anchor("leifeng");
-    view(m,"leifeng",{533.1f,2.16f,1084.2f},{481,3.2f,1067.9f},54);
-    view(m,"leifeng-walk",at(lf+south*34.f,41.6f),at(lf,66),75);
+    view(m,"leifeng",{525.1f,2.723f,1103.5f},{488.93f,3.974f,1086.422f},62);
+    view(m,"leifeng-walk",at(lf+south*34.f+east*1.39f,41.77f),at(lf+south*27.52f,44.236f),65);
+    view(m,"leifeng-overview",{84,131,1292},at(lf,70),48);
+    view(m,"leifeng-gallery",{14,68,1258},at(lf,70),52);
     view(m,"leifeng-balcony",at(lf-south*9.72f,84.45f),at({-430,-182},2),51);
     view(m,"shuangfeng",{-460,1.56f,-130},{-3222,56,1042},37);
     auto h=anchor("hongchun");
     view(m,"shuangfeng-walk",at(h+vec2(-1,8),baseHeight(h+vec2(-1,8))+1.6f),at(h,baseHeight(h)+1.93f),42);
     auto jc=courtyard(),bell=courttower();
-    view(m,"jingci",jc(-1.5f,6.7f,-37),jc(0,10.24f,-8),38);
+    view(m,"jingci",jc(2,6.55f,-42),jc(0,10.24f,-8),39);
     view(m,"jingci-walk",bell(15,6.65f,-4.58f),bell(0,11.56f,0),50);
+    view(m,"jingci-hall",jc(1.13f,6.812f,23.446f),jc(2.79f,16.646f,58),44);
+    view(m,"jingci-aerial",{-167,108,1356},{-71,25,1560},43);
     view(m,"jingci-bell",bell(1.4f,11.93f,-3.15f),bell(0,12.88f,0),60);
     // O10, T10. A waterline view, a framed aperture and a second island path.
     auto wx=imprint();
     auto west=anchor("west");
-    view(m,"santan",at(west+vec2(-7.45f,-2.42f),1.15f),at(west+vec2(.38f,3.26f),1.51f),34);
-    view(m,"santan-walk",wx(0,2.73f,-4.55f),wx(0,2.61f,22),43);
+    view(m,"santan",at(west+vec2(-6.701f,-1.301f),1.032f),at(west+vec2(1.954f,3.543f),2.306f),40.135f);
+    view(m,"santan-walk",wx(0,2.597f,-4.91f),wx(0,3.718f,22),54);
     view(m,"santan-west",at(west+vec2(-3.6f,5.66f),.84f),at(west,1.27f),30);
-    view(m,"santan-pond",{-403.4f,2.68f,322.86f},{-378,2.57f,352},48);
+    view(m,"santan-pond",{-398.61f,2.65f,325.17f},{-379,2.613f,351},49);
 }

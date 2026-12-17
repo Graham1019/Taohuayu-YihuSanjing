@@ -64,6 +64,7 @@ public:
     const std::vector<Splash>& frameSplashes() const;
     float floatingAge(std::uint64_t id) const;
     glm::vec3 userWind() const;
+    void restoreGust(glm::vec3 velocity);
     const std::vector<Inst>& particles() const; // petal mesh, no further folding or sway
     const WindStats& stats() const;
     std::size_t capacity() const;

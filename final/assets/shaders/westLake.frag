@@ -51,14 +51,17 @@ void main(){
     float windSpeed=length(w);
     vec2 e=w/max(.16,windSpeed);
     vec2 f=vec2(-e.y,e.x);
-    float strength=((.012+.0065*windSpeed)*shelter+.0032)*(.47+.53*edge);
-    vec2 flow=vec2(dot(p,e),dot(p,f));
+    float strength=((.016+.0092*windSpeed)*shelter+.0044)*(.47+.53*edge);
+    // Fixed wave bases preserve phase when the local gust rotates the normals.
+    vec2 east=normalize(vec2(.91,.42)),eastSide=vec2(-east.y,east.x);
+    vec2 local=p-drift.xy*.294;
+    vec2 flow=vec2(dot(local,east),dot(local,eastSide));
     vec2 q=flow*vec2(.222,.111);
-    vec2 a=texture(paper,q*.0217-seconds*vec2(.0028,.00022)*windSpeed).ba*2.-1.;
-    vec2 b=texture(paper,q*.136-seconds*vec2(.0042,-.0026)*windSpeed).ab*2.-1.;
-    vec2 c=texture(paper,vec2(q.y,q.x)*.314+seconds*vec2(.0078,-.0069)*windSpeed).ab*2.-1.;
+    vec2 a=texture(paper,q*.0217-drift.z*vec2(.0028,.00022),-.86).ba*2.-1.;
+    vec2 b=texture(paper,q*.136-drift.z*vec2(.0042,-.0026),-.73).ab*2.-1.;
+    vec2 c=texture(paper,vec2(q.y,q.x)*.314+drift.z*vec2(.0078,-.0069)).ab*2.-1.;
     vec2 wave=a*.96+b*.724+c*.46;
-    float flurry=ink(p*.0133-w*seconds*.00062);
+    float flurry=ink(p*.0133-pressurePath()*.00062);
     vec2 slope=(e*wave.x+f*wave.y)*strength*(.64+1.036*flurry);
     slope+=.26*strength*cos(flow.x*2.133+3.6*a.y-seconds*1.85)*e;
     if(close>.001){
@@ -105,6 +108,15 @@ void main(){
         vec2 blur=ripple*.08;
         reflected=reflected*.58+.21*(texture(mirror,mirrorUv+blur).rgb+texture(mirror,mirrorUv-blur).rgb);
     }
+    float dusk=hours.y+.51*hours.w;
+    float day=hours.x*(1.-obscured);
+    float density=smoothstep(16.,364.,distanceToEye);
+    float calm=1.-smoothstep(0.,4.86,windSpeed);
+    float breakup=sat(.072+.138*flurry+climate.x*.24+.216*density+.026*windSpeed);
+    breakup*=mix(.98,.54,inlets);
+    reflected*=mix(vec3(.694,.827,.90),vec3(.407,.762,.81),day);
+    reflected*=mix(vec3(1.),vec3(1.16,.978,.87),dusk);
+    reflected=mix(reflected,mix(horizonColor(-v)*vec3(.42,.69,.702),vec3(.028,.148,.139),.643*day),breakup);
     float shade=sunprint(world,sun.y);
     vec2 refraction=uv-distort*(.155*edge);
     float zend=depthOf(refraction);
@@ -112,8 +124,8 @@ void main(){
     float through=max(0.,(zend-surface)*distFactor);
     vec3 extinction=mix(vec3(1.778,1.234,.94),vec3(1.41,1.132,1.63),pond);
     vec3 transfer=exp(-extinction*min(through,9.));
-    vec3 deep=mix(vec3(.013,.121,.132),vec3(.058,.126,.064),pond);
-    deep=mix(deep,vec3(.047,.104,.089),season.z*.47);
+    vec3 deep=mix(vec3(.016,.142,.139),vec3(.058,.126,.064),pond);
+    deep=mix(deep,vec3(.026,.142,.128),season.z*.47);
     deep=mix(deep,vec3(.009,.072,.114),season.w*.33);
     deep*=diffuseSky*1.13+solar*(.251*shade*sun.y)+vec3(.018);
     vec3 immersed=texture(behind,refraction).rgb;

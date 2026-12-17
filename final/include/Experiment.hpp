@@ -56,7 +56,9 @@ public:
     void save();
 };
 // Save the clean back buffer and the exact lens/environment used to draw it.
-fs::path postcard(const fs::path& album,const Frame&,const Renderer&,bool eco);
+void photoWindow(Options&);
+void recoverLake(const fs::path&,Frame&,Controls&,Clock&,Seasons&,Wind&);
+fs::path postcard(const fs::path& album,const Frame&,const Renderer&,bool eco,const Controls&,const Seasons&);
 glm::vec3 unproject(const Frame&,int x,int y,float depth);
 void saveFrame(const fs::path&,int width,int height);
 class Movie {

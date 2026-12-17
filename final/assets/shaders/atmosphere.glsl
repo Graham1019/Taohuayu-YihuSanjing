@@ -3,7 +3,8 @@
 uniform vec4 climate;   // precipitation, fog, snowing, accumulated wetness
 uniform vec4 hours;     // noon, sunset, lunar night, dawn
 uniform vec4 season;
-uniform vec3 eye, sun, wind;
+uniform vec3 eye, sun, wind, drift, teaCentre;
+vec2 pressurePath(){return vec2(.91,.42)*drift.z;}
 uniform float seconds, snow, haze, air, night, obscured;
 uniform vec3 zenith, horizon, solar, diffuseSky, hazeColor;
 uniform bool study;
@@ -26,7 +27,7 @@ vec3 baseSky(vec3 d){
     float h=sat(d.y);
     vec3 low=horizonColor(d);
     vec3 upper=mix(zenith,vec3(.16,.136,.172),hours.y*.24*(1.-obscured));
-    vec3 result=mix(upper,low,exp(-h*(3.7+hours.y*1.33)));
+    vec3 result=mix(upper,low,exp(-h*(4.9+hours.y*1.33)));
     float aureole=pow(sat(dot(d,sun)),18.)*(1.-obscured*.94);
     result+=vec3(.38,.26,.115)*aureole*(hours.w+.38*hours.x);
     result+=vec3(.38,.113,.049)*(hours.y+.48*hours.w)*(1.-.91*obscured)*
@@ -48,17 +49,27 @@ vec3 aerial(vec3 result,vec3 position){
     float lakeLength=exp(-.022*minimum)*(1.-exp(-.022*max(.1,delta)))/(.022*max(.1,delta));
     float layer=0.;
     if(climate.y>.002&&z>24.){
-        vec2 flow=wind.xz*seconds*.00052;
+        vec2 flow=pressurePath()*.00121;
         vec2 loc=mix(eye.xz,position.xz,.72);
         float fleck=ink(loc*.000161-flow);
-        float crest=48.+119.*fleck;
+        float crest=52.+114.*fleck;
         float mist=exp(-abs(h-crest)*.019);
-        layer=climate.y*(lakeLength*(.32+fleck)+mist*.47);
+        float foot=1.-smoothstep(42.,168.,h);
+        layer=climate.y*(lakeLength*(.36+fleck)*(.34+.66*foot)+mist*.24);
     }
-    float tau=max(0.,z-3.)*haze*(air*airLength+lakeLength*(.000066+.00072*climate.x+
-        .00114*climate.z)+layer*.00236);
+    float tau=max(0.,z-3.)*haze*(air*airLength+lakeLength*(.000052+.00067*climate.x+
+        .00073*climate.z)+layer*.00141);
     float vis=exp(-tau);
     float sunlit=pow(sat(dot(d,sun)),7.);
     vec3 scatter=mix(hazeColor,horizonColor(d),.41*sunlit+.4*(1.-vis));
+    if(climate.y>.008){
+        // Travelling banks of low cloud break into the tree line, with
+        // stronger in-scatter half-way up the hills than above the crest.
+        float relief=ink(position.xz*.000406-pressurePath()*.0012);
+        float ridge=exp(-abs(h-95.-(relief-.49)*96.)*.027);
+        float bank=smoothstep(.17,.64,relief)*ridge*climate.y*smoothstep(91.,551.,z);
+        vis*=1.-.88*bank;
+        scatter=mix(scatter,horizonColor(d),.36*bank);
+    }
     return mix(scatter,result,vis);
 }

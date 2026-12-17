@@ -45,15 +45,16 @@ void presses(){
     auto begin=[&](Pick target){p.begin(target,epoch,0,10,20);};
     require(!p.pending()&&!p.eligible(epoch,0,10,20),"release without press");
     // A rejected stone click cannot fall through to the lake, even at an edge.
-    for(auto down:{Pick::None,Pick::Sky,Pick::Lake,Pick::Stone})
-        for(auto up:{Pick::None,Pick::Sky,Pick::Lake,Pick::Stone}){
+    for(auto down:{Pick::None,Pick::Sky,Pick::Lake,Pick::Stone,Pick::Teapot})
+        for(auto up:{Pick::None,Pick::Sky,Pick::Lake,Pick::Stone,Pick::Teapot}){
             begin(down);
             auto result=p.finish(up,epoch,.12,10.25,20.5);
             require((result==Pick::Stone)==(down==Pick::Stone&&up==down),"stone ownership");
+            require((result==Pick::Teapot)==(down==Pick::Teapot&&up==down),"teapot ownership");
             require((result==Pick::Lake)==(down==Pick::Lake&&up==down),"lake ownership");
             require(!p.pending()&&p.finish(up,epoch,.13,10,20)==Pick::None,"release consumed twice");
         }
-    for(auto target:{Pick::Stone,Pick::Lake}){
+    for(auto target:{Pick::Stone,Pick::Lake,Pick::Teapot}){
         begin(target);
         require(p.within(6,20)&&p.within(14,20)&&p.finish(target,epoch,.28,14,20)==target,
                 "logical radius and time limits must be inclusive");
@@ -73,12 +74,12 @@ void presses(){
     }
 }
 
-void journey(Passage& p,Place from,double dt){
+void journey(Passage& p,Place from,double dt,Pick by=Pick::Stone){
     const bool inbound=from==Place::Islet;
-    const auto to=inbound?Place::Grove:Place::Islet;
+    const auto to=inbound?(by==Pick::Stone?Place::Grove:Place::WestLake):Place::Islet;
     const auto serial=p.serial+1;
     glm::vec2 origin(.25f,.625f);
-    require(p.accepted(from,origin)&&p.phase==Phase::Closing&&p.time==0,"request not started");
+    require(p.accepted(from,origin,by)&&p.object==by&&p.phase==Phase::Closing&&p.time==0,"request not started");
     int commits=0;
     bool revealed=false;
     for(int frame=0;p.busy()&&frame<1000;++frame){
@@ -128,7 +129,16 @@ void passages(){
         p.cancel();p.presented();
         require(!p.busy()&&p.time==0&&p.visual().x<0&&!p.advance(.1),"stale presentation after cancel");
     }
+    for(auto from:{Place::Islet,Place::Grove,Place::WestLake,Place::Stress})
+        for(auto by:{Pick::None,Pick::Lake,Pick::Sky,Pick::Stone,Pick::Teapot}){
+            bool valid=(by==Pick::Stone&&(from==Place::Islet||from==Place::Grove))||
+                       (by==Pick::Teapot&&(from==Place::Islet||from==Place::WestLake));
+            require(p.accepted(from,{.5f,.5f},by)==valid,"unexpected object route");
+            p.cancel();
+        }
     for(int i=0;i<20;++i){
+        journey(p,Place::Islet,i%2?1./91:1./63,Pick::Teapot);
+        journey(p,Place::WestLake,i%2?1./24:8.,Pick::Teapot);
         journey(p,Place::Islet,i%2?1./144:1./60);
         journey(p,Place::Grove,i%2?1./30:3.5);
     }
@@ -137,6 +147,6 @@ void passages(){
 
 int main()try{
     cursor();presses();passages();
-    std::cout<<"Portal cursor, click arbitration, cancellation and 20 round trips passed\n";
+    std::cout<<"Portal cursor, click arbitration, cancellation and 20 stone + 20 teapot round trips passed\n";
     return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

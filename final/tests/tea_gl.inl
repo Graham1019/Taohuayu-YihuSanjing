@@ -1,0 +1,163 @@
+        // Exercise the second portal with real rasterised geometry. In this
+        // block the simulation remains paused, including during a round trip.
+        {
+            auto project=[&](vec3 point){
+                auto vp=place==Place::WestLake?wl::lens(controls.camera,aspect()):controls.camera.matrix(aspect());
+                vec4 clip=vp*vec4(point,1);
+                require(clip.w>0,"sample behind lens");
+                auto uv=vec2(.5f)+vec2(.5f,-.5f)*vec2(clip)/clip.w;
+                require(uv.x>0&&uv.y>0&&uv.x<1&&uv.y<1,"outside tea lens");
+                return uv;
+            };
+            auto inspect=[&](std::string name,vec3 point,bool teapot){
+                vec2 at=project(point);
+                line(at.x,at.y);snap();snap(name);
+                Pick kind=surface(at.x,at.y);auto probe=renderer.selectionSample();
+                record(name+" uv="+std::to_string(at.x)+","+std::to_string(at.y)+" cpu="+
+                       std::to_string(int(kind))+" hover="+std::to_string(probe.a));
+                require((kind==Pick::Teapot)==teapot&&probe.a==(teapot?2:0),"tea probe "+name);
+                if(!teapot){click(at.x,at.y);require(!crossing.busy(),"unexpected tea passage: "+name);}
+                return at;
+            };
+            // The same exact lighted teapot is a separate set of triangles.
+            const vec3 pot=potCenter(),east(.8f,0,-.6f),out(.6f,0,.8f),up(0,1,0);
+            // Find a real unobstructed sight line through two bays, without
+            // modifying either mesh. Simultaneous visibility is not a pick.
+            bool paired=false;
+            vec3 along=normalize(pot-p),right=normalize(cross(along,up));
+            int sampleNumber=0;
+            for(float offset:{.38f,-.38f,.76f,-.76f,.2f,-.2f,1.36f,-1.36f,2.117f,-2.117f,2.87f,-2.87f})
+              for(float rise:{.46f,.96f,1.35f,1.94f})for(float reach:{.84f,1.28f,2.35f}){
+                if(paired)continue;
+                vec3 eye=pot+along*reach+right*offset+up*rise;
+                vec3 bearing=normalize(pot-eye)+normalize(p-eye);
+                aimed(eye,eye+bearing,64);
+                snap(sampleNumber++%28==0?"pair"+std::to_string(sampleNumber):"");
+                auto mask=renderer.identities();
+                auto opaque=[&](int channel){
+                    vec2 result(-1);
+                    int total=0;
+                    for(int j=2;j<frame.height-2;j++)for(int i=2;i<frame.width-2;i++){
+                        int k=j*frame.width+i;
+                        if(mask[k][channel]<254||mask[k+1][channel]<254||mask[k-1][channel]<254||
+                           mask[k+frame.width][channel]<254||mask[k-frame.width][channel]<254)continue;
+                        ++total;
+                        if(total==9||total==25||total==54)
+                            result=vec2((i+.5f)/frame.width,1.f-(j+.5f)/frame.height);
+                    }
+                    return result;
+                };
+                auto a=opaque(1),b=opaque(0);
+                if(a.x<0||b.x<0)continue;
+                require(surface(a.x,a.y)==Pick::Teapot&&surface(b.x,b.y)==Pick::Stone,"mixed pixel identity");
+                record("paired offset "+std::to_string(offset)+" rise "+std::to_string(rise)+" reach "+std::to_string(reach));
+                line(a.x,a.y);snap();snap("both-pot");
+                require(renderer.selectionSample().g==2&&renderer.selectionSample().a==2,"paired tea hover");
+                line(b.x,b.y);snap();snap("both-stone");
+                require(renderer.selectionSample().g==1&&renderer.selectionSample().a==1,"paired stone hover");
+                record("PASS T00 independent IDs on one image, separation "+
+                       std::to_string(distance(a,b))+" UV");
+                paired=true;
+            }
+            require(paired,"no common viewing angle found");
+            tapKey(GLFW_KEY_Y);
+            inspect("handle-gap",pot+east*.087f,false);
+            inspect("cup-near",teaCenter()-east*.132f-out*.045f+up*.052f,false);
+            inspect("cup-far",teaCenter()-east*.054f+out*.045f+up*.052f,false);
+            inspect("tea-tray",teaCenter()+east*.198f+out*.089f+up*.031f,false);
+            inspect("spout-gap",pot-east*.098f-up*.023f,false);
+            auto at=inspect("glaze",pot,true);
+            auto attempt=crossing.serial;
+            auto down=[&](){mouse(0,true,at.x,at.y);};
+            auto release=[&](){mouse(0,false,at.x,at.y);};
+            down();line(at.x+.053,at.y);line(at.x,at.y);release();
+            down();pressCandidate.started-=.32;release();
+            down();wheel(.73);release();boundary();snap();
+            down();focusChanged(false);focusChanged(true);release();snap();
+            down();mouse(1,true,at.x,at.y);release();mouse(1,false,at.x,at.y);snap();
+            down();tapKey(GLFW_KEY_F1);release();tapKey(GLFW_KEY_F1);snap();
+            down();tapKey(GLFW_KEY_5);release();
+            require(!crossing.busy()&&crossing.serial==attempt,"tea gestures escaped arbitration");
+            record("PASS T01 real pot, handle opening, cups, spout gap, drag, hold, wheel, focus, gust, help and stale release");
+            // Declare a missing asset directory only in the test driver.
+            tapKey(GLFW_KEY_Y);snap();
+            auto originalRoot=assetRoot;assetRoot/="deliberately-missing-directory";
+            click(at.x,at.y);
+            require(crossing.busy()&&incoming.valid(),"no cold preparation");
+            pumpLake(true);assetRoot=originalRoot;
+            require(lakeError&&!west&&!crossing.busy()&&place==Place::Islet,"failed destination published");
+            snap("tea-retry");require(surface(at.x,at.y)==Pick::Teapot,"source unusable");
+            record("PASS T02 absent destination asset rejected, source operable");
+            const auto saved=controls.camera;const auto islandSeason=seasons.weights;
+            const auto oldVolume=audio.volume();const bool paused=controls.paused;
+            click(at.x,at.y);
+            auto serial=crossing.serial;
+            click(at.x,at.y);tapKey(GLFW_KEY_F3);tapKey(GLFW_KEY_K);
+            require(crossing.serial==serial&&crossing.object==Pick::Teapot&&requested<0&&!qualityToggle,"double click guard");
+            // Keep a requested transition covered while the target has no
+            // buffers. Time must stop before any destination can be exposed.
+            for(int i=0;i<14;++i){advancePassage(.1);snap();}
+            require(!lakeReady&&place==Place::Islet&&crossing.phase==Passage::Phase::Covered,"premature lake commit");
+            auto held=crossing.time;advancePassage(.1);
+            require(crossing.time==held,"unready target advanced through cover");
+            while(!lakeReady&&!lakeError)pumpLake(true);
+            require(lakeReady&&west&&!lakeError,"unable to retry");
+            finish("teapot",true);
+            require(place==Place::WestLake&&west->current=="tea"&&seasons.destination==2&&
+                    controls.paused==paused&&audio.volume()==oldVolume,"first landing");
+            at=inspect("tea-landing",west->tea,true);
+            record("PASS T03 cold hold, preserved global pause and volume, landed with colour and depth");
+            auto teaLens=controls.camera;
+            // Direct press and release through a menu must use UI input only.
+            tapKey(GLFW_KEY_Z);snap("tea-panel");auto panelSerial=crossing.serial;
+            auto panelTap=[&](float a,float b){
+                vec2 p=vec2(a,b)/lakeUI::canvas(frame.width,frame.height);
+                line(p.x,p.y);snap();require(!renderer.selectionMap(),"menu hover fell through");
+                click(p.x,p.y);
+            };
+            panelTap(323,114);panelTap(231,427);panelTap(326,468);
+            require(west->site==1&&west->weather.sky==1&&west->weather.hour==2&&
+                    crossing.serial==panelSerial&&!crossing.busy(),"panel actions");
+            tapKey(GLFW_KEY_Z);snap("rain-target");
+            west->weather.step(.1,seasons.weights);west->weather.step(.1,seasons.weights);
+            tapKey(GLFW_KEY_O);west->cruise.pilot(controls,.08f);west->animate(.08f);
+            snap("boat-pause");auto boatLens=controls.camera;
+            auto boatDistance=west->cruise.distance;auto cover=west->weather.cover;
+            tapKey(GLFW_KEY_F3);resizeGrove();snap("from-boat-stress");
+            require(place==Place::Stress&&!frame.west&&rangeOrigin==Place::WestLake,"range ownership");
+            tapKey(GLFW_KEY_1);resizeGrove();snap("back-aboard");
+            require(place==Place::WestLake&&west->cruise.aboard&&west->cruise.distance==boatDistance&&
+                    equivalent(controls.camera,boatLens)&&west->weather.cover==cover&&west->weather.sky==1&&
+                    west->weather.hour==2&&controls.paused==paused,"F3 did not restore boat and weather");
+            tapKey(GLFW_KEY_Z);snap();panelTap(338,819);finish("menu-return");
+            require(place==Place::Islet&&equivalent(controls.camera,saved)&&seasons.weights==islandSeason&&bloomPending,
+                    "island state after menu return");
+            at=project(pot);click(at.x,at.y);finish("revisit");
+            require(equivalent(controls.camera,boatLens)&&west->weather.cover==cover&&west->cruise.aboard,"revisit lost position");
+            record("PASS T04 menu priority, two weather axes, F3 / 1 and portal return preserved boat and wet sky");
+            lakeAction(lakeUI::Teapot);snap();
+            require(equivalent(controls.camera,teaLens),"tea bookmark drift");
+            unsigned vaos=0,blocks=0;
+            for(int j=0;j<4;j++){
+                auto spot=project(west->tea);click(spot.x,spot.y);finish("tea-back");
+                require(place==Place::Islet&&equivalent(controls.camera,saved),"saved tea lens");
+                at=project(pot);click(at.x,at.y);finish("tea-forward");
+                require(place==Place::WestLake&&equivalent(controls.camera,teaLens),"repeat tea lens");
+                if(j==0){vaos=renderer.meshArrays();blocks=renderer.residentBlocks();}
+                require(renderer.meshArrays()==vaos&&renderer.residentBlocks()==blocks,"repeated trips grew GL inventory");
+            }
+            record("PASS T05 four more round trips, mesh arrays "+std::to_string(vaos)+", forest blocks "+std::to_string(blocks));
+            at=project(west->tea);click(at.x,at.y);finish("tea-back-final");
+            // From the actual seated mode, turn back toward the tray and
+            // enter without Y. The pose and the seating mode must both survive.
+            tapKey(GLFW_KEY_I);tapKey(GLFW_KEY_F);
+            require(controls.mode==Controls::Mode::Rest,"rest mode not reached");
+            controls.camera.look(controls.camera.eye,pot,41);
+            auto seated=controls.camera;
+            at=inspect("seated-tea",pot,true);
+            click(at.x,at.y);finish("seated-in");at=project(west->tea);
+            click(at.x,at.y);finish("seated-out");
+            require(controls.mode==Controls::Mode::Rest&&equivalent(controls.camera,seated),"seated look lost");
+            record("PASS T06 pavilion seating and exact turned-back lens restored");
+            choose(1);snap();
+        }

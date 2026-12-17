@@ -30,7 +30,7 @@
             resolveOrigin();
             display.selection=renderer.selectionMap();
             overlay.draw(frame,r,wind,world(),display);
-            require((r.reflectW>0&&r.reflectH>0&&r.waterFaces>0&&r.reflected.draws>0)==(place==Place::Islet),
+            require((r.reflectW>0&&r.reflectH>0&&r.waterFaces>0&&r.reflected.draws>0)==(place==Place::Islet||place==Place::WestLake),
                     "unexpected mirror or lake");
             if(!name.empty())saveFrame(opt.stills/(name+".ppm"),frame.width,frame.height);
             require(glGetError()==GL_NO_ERROR,"OpenGL error at "+name);
@@ -355,6 +355,7 @@
         glfwGetWindowSize(window,&controls.width,&controls.height);
         glfwGetFramebufferSize(window,&frame.width,&frame.height);
         invalidate();
+        #include "tea_gl.inl"
         tapKey(GLFW_KEY_F4);line(u,v);snap();snap();
         require(touring,"hover took over tour");
         click(u,v);require(!touring&&crossing.busy(),"click did not take over tour");

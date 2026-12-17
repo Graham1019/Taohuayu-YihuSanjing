@@ -247,26 +247,92 @@ void teaPlace(Model& m,vec3& tea){
             }
         }
     };
+    // The taper, copper collar and inset rim hold a living maple.
+    auto urn=atTable(1.221f,0,.517f);
+    auto coil=[&](float u,float v,float from,float to,float r0,float r1,Kind kind,vec3 color){
+        table.kind=kind;
+        table.rod(atTable(u,from,v),atTable(u,to,v),r0,r1,color,44);
+    };
+    vec3 body(.175f,.324f,.337f);
+    auto layer=[&](float a,float b,float r,float s,vec3 c,Kind k){
+        coil(1.221f,.517f,a,b,r,s,k,c);
+    };
+    layer(.001f,.057f,.168f,.15f,brass,Bronze);
+    layer(.057f,.392f,.15f,.229f,body,Ceramic);
+    layer(.392f,.51f,.229f,.233f,body*.87f,Ceramic);
+    layer(.51f,.558f,.233f,.245f,body,Ceramic);
+    layer(.558f,.576f,.249f,.249f,brass,Gold);
+    layer(.576f,.586f,.245f,.242f,body,Ceramic);
+    layer(.586f,.587f,.222f,.222f,walnut,Earth);
+    m.walls.push_back({xz(urn),xz(urn),.249f,urn.y,urn.y+1.82f});
     stand(0,h,0,1.364f,.752f);
     stand(0,.372f,-.811f,.967f,.411f);
     box(0,h+.0009f,.026f,1.361f,.0018f,.343f,vec3(.364f,.477f,.434f),Timber);
     for(float i:{-1.f,1.f})box(0,h+.002f,.026f+i*.148f,1.36f,.0012f,.0035f,brass,Gold);
     box(.411f,h+.022f,.027f,.219f,.039f,.298f,vec3(.923f,.846f,.687f),Wall);
     box(.411f,h+.043f,.027f,.225f,.006f,.305f,vec3(.167f,.254f,.277f));
-    box(.349f,h+.0465f,.027f,.043f,.0015f,.195f,vec3(.854f,.802f,.636f),Wall);
+    table.kind=Inscription;table.part=33;
+    auto page=[&](float x,float z,float width,float depth,vec3 c){
+        auto corner=[&](float u,float v){return atTable(x+u*width,h+.0474f,z+v*depth);};
+        table.face(corner(-.5f,-.5f),corner(.5f,-.5f),corner(.5f,.5f),corner(-.5f,.5f),c);
+    };
+    page(.468f,.047f,.042f,.193f,vec3(.891f,.833f,.692f));
+    table.part=34;
+    page(.47f,-.075f,.029f,.031f,vec3(.807f,.206f,.116f));
+    table.part=0;
     for(int k=0;k<8;++k)box(.515f,h+.0476f,-.11f+.039f*k,.018f,.002f,.002f,brass,Gold);
+    // Double-thread stitched binding and a second rule on the cover.
+    table.kind=Timber;
+    for(float a:{-.0009f,.0009f}){
+        table.rod(atTable(.515f+a,h+.0474f,-.111f),atTable(.515f+a,h+.0474f,.163f),.0008f,.0008f,brass);
+        table.rod(atTable(.501f+a,h+.0462f,-.124f),atTable(.501f+a,h+.0462f,.179f),.0009f,.0009f,vec3(.084f,.126f,.146f));
+    }
+    for(int j=0;j<8;++j){
+        float z=-.11f+.039f*j;
+        table.rod(atTable(.5236f,h+.0476f,z),atTable(.5236f,h+.001f,z),.0012f,.0012f,brass);
+    }
     // A brush and a small porcelain rest.
     table.kind=Ceramic;
     table.egg(atTable(-.414f,h+.018f,.039f),{.071f,.022f,.028f},vec3(.361f,.612f,.527f));
     table.kind=Wood;
     table.rod(atTable(-.446f,h+.011f,-.138f),atTable(-.398f,h+.061f,.129f),.006f,.008f,light);
     table.rod(atTable(-.398f,h+.061f,.129f),atTable(-.391f,h+.067f,.164f),.012f,.001f,vec3(.171f,.097f,.051f));
+    table.rod(atTable(-.425f,h+.032f,-.028f),atTable(-.424f,h+.033f,-.022f),.0073f,.0073f,walnut);
+    table.rod(atTable(-.4f,h+.06f,.117f),atTable(-.399f,h+.061f,.129f),.0083f,.0083f,vec3(.17f,.114f,.065f));
+    // Bronze travel lantern with two paper hoops, ribs, handle and vents.
+    constexpr float x=-.542f,z=.216f;
+    vec3 patina(.288f,.254f,.19f);
+    auto lamp=[&](float a,float b,float r,float s,vec3 c,Kind k){
+        coil(x,z,h+a,h+b,r,s,k,c);
+    };
+    lamp(0,.016f,.089f,.094f,patina,Bronze);
+    lamp(.016f,.023f,.094f,.086f,brass,Gold);
+    lamp(.023f,.048f,.086f,.072f,patina,Bronze);
+    lamp(.048f,.227f,.069f,.069f,vec3(1.f,.896f,.737f),Lantern);
+    lamp(.226f,.244f,.094f,.088f,patina,Bronze);
+    lamp(.244f,.273f,.088f,.044f,patina*.87f,Bronze);
+    lamp(.274f,.29f,.038f,.038f,brass,Bronze);
+    lamp(.29f,.299f,.051f,.03f,patina,Bronze);
+    lamp(.299f,.309f,.019f,.009f,brass,Gold);
+    auto rim=[&](float ang,float y,float radius=.071f){
+        return atTable(x+cos(ang)*radius,h+y,z+sin(ang)*radius);
+    };
+    table.kind=Bronze;
+    for(int i=0;i<28;i++){
+        float a=tau*i/28,b=tau*(i+1)/28;
+        if(i%7==0)table.rod(rim(a,.045f,.074f),rim(a,.23f,.074f),.0056f,.0056f,patina);
+        for(float y:{.054f,.071f,.205f,.22f})
+            table.rod(rim(a,y),rim(b,y),.0018f,.0018f,brass*.68f,6);
+        auto loop=[&](float angle){return atTable(x+cos(angle)*.096f,h+.236f+.148f*sin(angle),z);};
+        table.rod(loop(a*.5f),loop(b*.5f),.0036f,.0036f,patina,8);
+    }
     m.add(std::move(table.m),0,183);
     Mesh pot,tray=grove::makeTeaTray(pot);
     auto change=[&](vec3 v){return dot(v,vec3(.8f,0,-.6f))*right+up*v.y-dot(v,vec3(.6f,0,.8f))*front;};
     auto map=[&](vec3 p){return atTable(0,h+.002f,.025f)+change(p-grove::teaCenter());};
     for(auto ptr:{&pot,&tray})for(auto& v:ptr->vertices){
         v.p=map(v.p);v.n=change(v.n);
+        if(ptr==&tray&&v.kind==grove::Tile&&v.color.r>v.color.g)v.part=3;
         v.kind=ptr==&pot?Pot:(v.kind==grove::Tile?Ceramic:Wood);
     }
     m.add(std::move(tray),0,80);

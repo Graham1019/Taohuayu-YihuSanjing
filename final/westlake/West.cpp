@@ -64,7 +64,7 @@ void Weather::set(int w,int h,bool snap){
     if(w>=0&&w<4)sky=w;
     if(h>=0&&h<4)hour=h;
     if(snap){
-        cover=axis(sky);light=axis(hour);
+        cover=axis(sky);light=axis(hour);fetch=0;gust=glm::dvec2(0);
         wet=sky==1?.91f:sky==3?.52f:0;
         snow=sky==3?.92f:0;
         windSpeed=dot(cover,vec4(1.28f,4.55f,.62f,2.55f));
@@ -75,6 +75,7 @@ void Weather::step(double seconds,vec4 season){
     cover=mix(cover,axis(sky),follow(dt,.86));
     light=mix(light,axis(hour),follow(dt,1.04));
     windSpeed=mix(windSpeed,dot(cover,vec4(1.28f,4.55f,.62f,2.55f)),follow(dt,1.25));
+    fetch+=dt*windSpeed;
     // Analytical gain/loss on [0,1]. Rates are presentation seconds, not weather forecasts.
     auto store=[&](float& level,float gain,float loss){
         float rate=gain+loss;
@@ -116,7 +117,7 @@ void World::build(const std::filesystem::path& dir){
     for(const auto& v:model.views)views[v.id]=v;
     cruise.build(model);
     assemble();
-    flora(model);leaves=leafAtlas();noise=paperTexture();stats("garden");
+    flora(model);lamplight(model);leaves=leafAtlas();noise=paperTexture();stats("garden");
     for(const auto& v:model.views)views[v.id]=v;
     for(auto id:sites)if(!views.count(id))throw std::runtime_error(std::string("Missing landscape viewpoint ")+id);
     for(unsigned i=0;i<model.walls.size();++i){

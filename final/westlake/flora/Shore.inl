@@ -45,6 +45,21 @@
     void beach(vec2 p,vec2 land,float rate) {
         if(mooring(p)||occupied(p,.375f)||bridgeEnd(p))return;
         if(p.x>78&&p.x<189&&p.y<-1852)return;
+        if(p.x> -938.f&&p.x< -922.f&&p.y>1355&&p.y<1373) {
+            float angle=yaw(perp(land));
+            for(int j=0;j<3;++j) {
+                vec2 a=p+land*dice(-.267f,.462f)+perp(land)*(.476f*(j-1));
+                float h=ground(a);
+                if(h<-.416f||h>1.f)continue;
+                bool tall=dice()<.327f;
+                place(tall?Cairn:MossRock,a,clamp(.197f+.462f*h,.061f,.456f),
+                      dice(.682f,1.158f),angle+dice(-.541f,.419f));
+                under(Tussock,a+land*dice(.339f,1.214f),dice(.684f,1.383f),angle+j);
+            }
+            vec2 q=p-land*dice(.965f,4.281f);
+            if(ground(q)<-.14f)place(Flotsam,q,0,dice(.576f,1.343f),angle);
+            return;
+        }
         bool close=detail(p);
         float band=variation(p);
         bool avenue=p.x>382&&p.x<682&&p.y>64&&p.y<584;
@@ -108,6 +123,7 @@
                     vec2 d=flat(y-x),p=flat(x),shore=perp(unit(d));
                     if(dot(shore,flat(other-x))>0)shore=-shore;
                     float len=length(d);
+                    dice=Seed(salt(p,8109681u));
                     int n=std::max(1,int(std::ceil(len/(detail(p)?1.284f:3.719f))));
                     for(int i=0;i<n;++i) {
                         float t=(i+dice(.11f,.909f))/n;
@@ -134,6 +150,7 @@
         if(dice()>w*mix(.526f,1.365f,band))return;
         float scale=dice(.824f,1.286f)*(distant?1.262f:y>8?1.139f:1.f);
         Form f=woods(p,dice(),band,false,y);
+        if(y>9.f&&!close&&(f==Camphor||f==Elder))scale*=1.117f;
         float hue=band*.495f+dice(.023f,.502f);
         if(y>6.f)hue*=.484f;
         float angle=dice(0,tau);
@@ -155,11 +172,40 @@
         // building constraints determine which ones become final trunks.
         for(float z=-2360;z<2160;z+=11.36f)for(float x=-2980;x<1510;x+=11.36f) {
             vec2 p(x,z);
+            dice=Seed(salt(p,6882401u));
             int n=detail(p)?3:1;
             for(int i=0;i<n;++i)stand(p+vec2{dice(-6.74f,6.74f),dice(-6.74f,6.74f)},false);
         }
         for(float z=-2970;z<3410;z+=24.57f)for(float x=-5670;x<1720;x+=24.57f) {
             if(x>=-2980&&x<=1510&&z>=-2360&&z<=2160)continue;
+            dice=Seed(salt({x,z},5054291u));
             stand({x+dice(-14.11f,14.11f),z+dice(-14.11f,14.11f)},true);
+        }
+    }
+
+    void carpet() {
+        auto patch=[&](vec2 p,float radius) {
+            float angle=dice(0,tau);
+            for(int i=0;i<8;++i) {
+                vec2 a=p+spin(i*phyllo+angle)*radius*std::sqrt(i*.125f);
+                under(Sward,a,dice(.59f,1.341f),angle+i*phyllo);
+            }
+            if(dice()<.172f)under(Litter,p,dice(.711f,1.17f),angle);
+        };
+        vec2 origin(575.94f,379.38f),u=unit(vec2(540.06f,337.52f)-origin);
+        for(int i=0;i<417;++i) {
+            float t=dice(-8,51),v=dice(2.113f,6.491f)*(i%2?1:-1);
+            patch(origin+u*t+perp(u)*v,dice(.428f,.983f));
+        }
+        for(int i=0;i<552;++i) {
+            vec2 p={dice(-933.73f,-921.13f),dice(1356.81f,1372.51f)};
+            if(ground(p)<.03f)continue;
+            patch(p,dice(.297f,.813f));
+            if(dice()<.47f)under(Litter,p,dice(.73f,1.281f),dice(0,tau));
+        }
+        for(int j=0;j<=PoolMaple;++j)for(auto& t:groups[j].instances) {
+            vec2 p=flat(vec3(t.posScale));
+            if(!detail(p)||dice()>.063f)continue;
+            patch(p+spin(dice(0,tau))*dice(.282f,1.844f),dice(.516f,1.046f));
         }
     }

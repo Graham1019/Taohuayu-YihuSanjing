@@ -45,7 +45,7 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
     if(form<32)return;
     vec3 local=(p-base.xyz)/base.w;
     int species=int(info.w+.5);
-    int family=form==43?species:form;
+    int family=form==43?(species==56?34:species==57?35:species):form;
     float phase=info.y*6.2831853;
     float chosen=fract(part+.779*info.y);
     float keep=1.;
@@ -60,6 +60,9 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
         float hue=clamp(.83*info.x+.51*fract(part)-.14,0.,1.);
         if(part>=1.)chosen=.22+.407*chosen;
         color*=botanicalTint(family,hue,info.x);
+        if(species==57) {
+            color*=mix(vec3(1.),mix(vec3(.936,.602,.771),vec3(1.48,1.678,1.491),fract(part)),season.z);
+        }
         float upland=smoothstep(3.,26.,base.y);
         if(family==33)color*=mix(vec3(1.),vec3(.819,.916,.988),upland);
         if(family==34||family==35||family==38)
@@ -72,17 +75,19 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
         if(family==39)keep=dot(season,vec4(.98,1.,.953,.463));
         if(family==40)keep=dot(season,vec4(.93,1.,.85,.317));
         if(family==41)keep=dot(season,vec4(.96,.67,.13,0.));
-        if(family==42)keep=season.x;
+        if(family==42)keep=season.x*(1.-.381*snow);
+        if(species==56)keep=dot(season,vec4(.864,1.,.092,0.));
     } else if(form==44 || form==50) {
         keep=dot(season,vec4(.252,1.,.107,0.));
         chosen=info.y;
         color*=season.x*vec3(1.07,1.12,.79)+season.y*vec3(.89,1.,.921)
               +season.z*vec3(1.367,.779,.439)+season.w*vec3(.761);
     } else if(form==45) {
-        keep=season.y;
+        keep=season.y*(1.-.693*snow);
         chosen=info.y;
     } else if(form==46) {
         keep=dot(season,vec4(.033,.008,.924,.025));
+        color*=mix(vec3(.718,.614,.549),vec3(1.236,1.153,1.028),info.x);
         chosen=info.y;
     } else if(form==47) {
         color*=season.x*vec3(1.1,1.08,.918)+season.y*vec3(.846,1.,.944)
@@ -91,7 +96,7 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
         keep=dot(season,vec4(.186,.049,.99,.35));
         color=mix(color,vec3(.978,.66,.723),season.x);
     } else if(form==51) {
-        keep=season.x;
+        keep=season.x*(1.-.38*snow);
         color*=botanicalTint(42,info.x,part);
     } else if(form==52) {
         keep=dot(season,vec4(0.,.39,1.,.033));
@@ -101,16 +106,31 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
         keep=smoothstep(.032,.315,snow);
         p.y+=uv.x*snow;
     } else if(form==54) {
-        keep=dot(season,vec4(.995,.743,.39,.0));
+        keep=dot(season,vec4(.995,.743,.522,.0))*(1.-.624*snow);
         color*=mix(vec3(.855,.651,.728),vec3(1.156,1.172,1.034),info.x);
     } else if(form==53) {
-        keep=season.w;
+        keep=season.w+(species==56?season.z:0.);
     }
     // Every vertex belonging to an organ has the same identity. The
     // collapsed point is shared by all three vertices, including shadows.
     if(chosen>=keep){p=base.xyz;return;}
     if(form==48)return;
-
+    if((form>=44&&form<=46)||form==50||form==52) {
+        // One growth coefficient for the entire organ, including its
+        // petiole. Emergence and collapse both pass through the water.
+        float opening=clamp((keep-chosen)/max(.001,min(.154,1.-chosen)),0.,1.);
+        float growth=opening*opening*(3.-2.*opening);
+        p.xz=mix(base.xz,p.xz,.431+.569*growth);
+        p.y=base.y+mix(-.132*base.w,p.y-base.y,growth);
+    }
+    if(form<=43||form==51||form==53||form==55) {
+        bool sapling=species!=39&&species!=40;
+        if(sapling) {
+            float u=smoothstep(.21,6.51,local.y);
+            vec2 lean=vec2(2.*info.y-1.,2.*info.x-1.);
+            p.xz+=u*base.w*(lean*.37+vec2(.182,.123)*sin(phase+.91*local.y));
+        }
+    }
     float speed=min(9.,length(wind.xz));
     float gust=sin(dot(p.xz,vec2(.31,.22))+1.43*seconds+phase);
     float wave=sin(dot(p.xz,vec2(-.16,.53))+2.21*seconds-1.7*phase);
@@ -141,7 +161,7 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
         float tilt=sin(3.1*seconds+8.*info.y+2.4*p.x);
         float radius=form==44?uv.x:0.;
         p.xz+=air*flex*.024;
-        p.y+=radius*tilt*(.009+.0036*speed);
+        p.y+=radius*(tilt*(.009+.0036*speed)-.031*snow);
         n.xz+=radius*tilt*.083*vec2(1,.7);
         if(form==44&&local.y<.09)p.y+=.006*gust;
         if(form==47)p.xz+=air*.041*flex*flex;

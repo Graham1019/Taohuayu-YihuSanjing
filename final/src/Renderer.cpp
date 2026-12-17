@@ -725,6 +725,19 @@ glm::vec4 Renderer::selectionSample()const{
     }
     return p;
 }
+#ifdef CG_PORTAL_TEST
+std::vector<glm::u8vec2> Renderer::identities() const{
+    auto& t=impl->scene;
+    std::vector<glm::u8vec2> ids(size_t(t.w)*t.h);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER,t.fbo);
+    glReadBuffer(GL_COLOR_ATTACHMENT1);
+    glPixelStorei(GL_PACK_ALIGNMENT,1);
+    glReadPixels(0,0,t.w,t.h,GL_RG,GL_UNSIGNED_BYTE,ids.data());
+    glReadBuffer(GL_COLOR_ATTACHMENT0);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER,0);
+    return ids;
+}
+#endif
 Pick Renderer::pick(Pixel p)const{
     const auto& t=impl->scene;
     if(!p||p.x>=t.w||p.y>=t.h||!t.fbo)return Pick::None;

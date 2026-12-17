@@ -57,6 +57,12 @@ std::vector<unsigned char> leafAtlas() {
     return Illustrator{}.generate();
 }
 
-void flora(Model& model) { Garden{model}.sow(); }
+void flora(Model& model) {
+    Garden{model}.sow();
+    // Western arm of Red Fish Pond. A composed view inspired by the
+    // photographic series, without asserting a surveyed camera location.
+    model.views.push_back({"huagang-maple",{-927.91f,2.39f,1368.69f},
+                           {-963.7f,2.58f,1354.22f},56.f});
+}
 
 } // namespace wl

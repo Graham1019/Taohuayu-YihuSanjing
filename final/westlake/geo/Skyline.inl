@@ -25,8 +25,14 @@ struct Elevation {
     void face(vec3 a,vec3 b,vec3 c,vec3 d,vec3 color,Kind k=Wall){
         vec3 n=glm::normalize(glm::cross(b-a,c-a));
         auto first=Index(mesh.vertices.size());
-        for(auto p:{a,b,c,d})
-            mesh.vertices.push_back({p,n,{p.x,p.y},color,float(k),-1});
+        // Window grid coordinates are metres along the elevation, not
+        // an axis projection. Recessed strips share the same grid origin.
+        const float variant=float((item.osm*2654435761u)>>8)*(1.f/16777216.f);
+        const float part=k==Wall && std::abs(n.y)<.05f?-2.f-variant:-1.f;
+        for(auto p:{a,b,c,d}){
+            auto horizontal=glm::dot(vec2(p.x,p.z)-item.p,vec2(n.z,-n.x));
+            mesh.vertices.push_back({p,n,{horizontal,p.y-base},color,float(k),part});
+        }
         for(auto j:{0u,1u,2u,0u,2u,3u})mesh.indices.push_back(first+j);
     }
     void wall(vec2 a,vec2 b,float y0,float y1,vec3 tint,bool detail) {
@@ -148,7 +154,78 @@ struct Elevation {
         }
     }
 };
+// Seen as a small group of vertical lines in T08. The peak point belongs to
+// the terrain. The roofs use independent OSM footprints; aerial offsets and
+// widths are artistic massing for a viewing distance of 3 to 5 kilometres.
+void northSummit(const Terrain& terrain,Model& model) {
+    Mesh mesh;
+    constexpr Building temples[]={
+        {{-4992.75f,-311.11f},{.3066f,-.9518f},25.99f,25.35f,7.1f,0,138576174},
+        {{-5065.11f,-346.03f},{-.9303f,-.3669f},17.41f,9.46f,5.3f,0,138576180},
+        {{-5050.83f,-329.65f},{-.3091f,.951f},21.65f,16.94f,6.2f,0,676045759},
+        {{-5018.08f,-308.87f},{.9414f,.3373f},21.18f,10.29f,5.6f,0,676045760},
+        {{-5011.89f,-323.6f},{-.2943f,.9557f},22.11f,18.47f,8.4f,0,676045761}};
+    for(const auto& b:temples) {
+        float y=terrain.sample(b.p).x;
+        Elevation e(mesh,b,y);
+        vec2 u=b.u*(b.width*.5f+1.2f),v=e.v*(b.depth*.5f+1.2f);
+        vec2 rim[]={b.p-u-v,b.p+u-v,b.p+u+v,b.p-u+v};
+        y+=b.height;
+        float fall=std::min(5.f,.23f*b.depth);
+        e.block(b.p,y-18,y,b.width,b.depth,{.83f,.637f,.352f});
+        for(int j=0;j<4;j++) {
+            auto a=rim[j],p=rim[(j+1)%4];
+            auto top=[&](vec2 q){
+                return e.at(b.p+.66f*glm::dot(q-b.p,b.u)*b.u+.07f*glm::dot(q-b.p,e.v)*e.v,y+fall);
+            };
+            e.face(e.at(a,y),top(a),top(p),e.at(p,y),{.263f,.224f,.186f},Tile);
+        }
+    }
+    // The published 75 m is the historic height of the broadcast mast.
+    // Do not put either of the conjectural historical pagodas on the ridge.
+    Building mast{anchor("north")+vec2(-12,4),{.94f,.34117f},10,10,75,0,2763362675u};
+    float base=terrain.sample(mast.p).x;
+    Elevation e(mesh,mast,base);
+    constexpr vec3 zinc{.61f,.62f,.598f},oxide{.545f,.246f,.18f};
+    auto lattice=[&](vec2 p,float bottom,float height,float scale) {
+        auto diagonal=[&](vec3 a,vec3 b,float r,vec3 tint){
+            vec3 d=glm::normalize(b-a),right=glm::normalize(glm::cross(d,vec3(1,0,0)));
+            vec3 v=glm::cross(d,right);
+            vec3 q[]={r*right,r*v,-r*right,-r*v};
+            for(int j=0;j<4;++j) {
+                auto s=q[j],t=q[(j+1)%4];
+                e.face(a+s,a+t,b+t,b+s,tint,Bronze);
+            }
+        };
+        auto node=[&](int i,int j){
+            float t=float(i)/6.f,angle=j*Elevation::tau*.25f+.33f;
+            float radius=(1.45f+7.72f*(1-t)*(1-t))*scale;
+            return e.at(p+radius*vec2(std::cos(angle),std::sin(angle)),bottom-2+t*(height*.76f+2));
+        };
+        for(int i=0;i<6;++i) {
+            auto color=i%2==0?zinc:oxide;
+            for(int j=0;j<4;++j){
+                auto a=node(i,j),b=node(i+1,j);
+                diagonal(a,b,.632f*scale,color);
+                diagonal(b,node(i+1,j+1),.483f*scale,color);
+                diagonal(a,node(i+1,j+1),.374f*scale,color);
+            }
+        }
+        for(int i=0;i<3;++i){
+            float h=bottom+height*(.76f+i*.08f);
+            e.ring(p,h,h+height*.08f,(1.37f-i*.204f)*scale,(1.166f-i*.204f)*scale,
+                   .3f,.3f,6,i==1?zinc:oxide);
+        }
+    };
+    lattice(mast.p,base,mast.height,1.f);
+    for(float side:{-1.f,1.f}) {
+        auto p=mast.p+vec2(-6,side*17.f);
+        lattice(p,terrain.sample(p).x,side<0?43.f:31.f,.51f);
+    }
+    model.add(std::move(mesh),0,12000,false);
+}
 void skyline(const Terrain& terrain,Model& model) {
+    northSummit(terrain,model);
     std::map<int,Mesh> blocks;
     for(const auto& b:city) {
         auto base=terrain.sample(b.p);

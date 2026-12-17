@@ -787,7 +787,7 @@ struct Build {
             if(j)quad(k-2,k-1,k+1,k);
         }
     }
-    void tea(Mesh* vessel){
+    void tea(Mesh* vessel,bool closeView=false){
         // A narrow draining tray on the rear bench leaves the floor clear.
         float a=bay*3;
         vec3 x=tangent(a),z=out(a),p=radial(a,beam-.154f,.464f)+x*.26f;
@@ -799,26 +799,26 @@ struct Build {
             box(p+s*.206f*x+.025f*up,a,{.019f,.028f,.242f},red*.881f,Joinery);
             box(p+s*.115f*z+.024f*up,a,{.409f,.025f,.014f},red*.846f,Joinery);
             vec3 c=p+x*(.093f+.039f*s)+z*(.045f*s);
-            turn(c,20,0,celadon,Tile,{{.022f,.016f},{.026f,.018f},{.03f,.017f},{.037f,.024f},
+            turn(c,closeView?48:20,0,celadon,Tile,{{.022f,.016f},{.026f,.018f},{.03f,.017f},{.037f,.024f},
                 {.043f,.03f},{.056f,.036f},{.07f,.04f},{.075f,.043f},
                 {.076f,.04f},{.056f,.033f},{.044f,.026f},{.036f,.016f}},true);
-            turn(c,20,0,lip,Tile,{{.074f,.0427f},{.0755f,.0434f},{.0764f,.0397f}},false,false);
-            turn(c,20,0,vec3(.543f,.277f,.098f),Tile,{{.04f,.021f},{.064f,.0362f}});
+            turn(c,closeView?48:20,0,lip,Tile,{{.074f,.0427f},{.0755f,.0434f},{.0764f,.0397f}},false,false);
+            turn(c,closeView?48:20,0,vec3(.543f,.277f,.098f),Tile,{{.04f,.021f},{.064f,.0362f}});
         }
         const auto start=m.vertices.size(),first=m.indices.size();
         vec3 pot=p-x*.084f;
-        turn(pot,24,0,celadon*.95f,Tile,{{.022f,.036f},{.028f,.038f},{.031f,.036f},
+        turn(pot,closeView?64:24,0,celadon*.95f,Tile,{{.022f,.036f},{.028f,.038f},{.031f,.036f},
             {.038f,.054f},{.047f,.065f},{.059f,.071f},{.072f,.073f},{.084f,.07f},
             {.096f,.063f},{.107f,.049f},{.112f,.041f},{.115f,.041f}},true);
-        turn(pot,24,0,lip,Tile,{{.113f,.041f},{.114f,.042f},{.115f,.041f}},false,false);
-        turn(pot,24,0,celadon,Tile,{{.115f,.044f},{.117f,.045f},{.122f,.041f},{.127f,.031f},
+        turn(pot,closeView?64:24,0,lip,Tile,{{.113f,.041f},{.114f,.042f},{.115f,.041f}},false,false);
+        turn(pot,closeView?64:24,0,celadon,Tile,{{.115f,.044f},{.117f,.045f},{.122f,.041f},{.127f,.031f},
             {.13f,.013f},{.133f,.008f},{.138f,.011f},{.144f,.011f},{.149f,.006f}},true);
         auto spout=[&](float t){return pot+x*(.047f+.069f*t)+up*(.056f+t*(.032f+.039f*t));};
-        sweep(9,12,spout,[](float t){return .02f-.017f*t+.006f*t*t;},z,celadon*.95f,Tile,.67f);
+        sweep(closeView?22:9,closeView?28:12,spout,[](float t){return .02f-.017f*t+.006f*t*t;},z,celadon*.95f,Tile,.67f);
         auto loop=[&](float t){
             return pot-x*(.052f+.052f*std::sin(pi*t))+up*(.074f-.031f*std::cos(pi*t));
         };
-        sweep(14,9,loop,[](float t){return .0081f+.0016f*std::cos(pi*2*t);},z,celadon*.95f,Tile);
+        sweep(closeView?39:14,closeView?22:9,loop,[](float t){return .0081f+.0016f*std::cos(pi*2*t);},z,celadon*.95f,Tile);
         // Positive Tile detail identifies sheltered porcelain in the winter pass.
         for(auto i=glazed;i<m.vertices.size();++i){
             auto& v=m.vertices[i];
@@ -839,7 +839,7 @@ struct Build {
 }
 vec3 teaCenter(){return radial(3*bay,beam-.154f,.464f)+tangent(3*bay)*.26f;}
 vec3 potCenter(){return teaCenter()-tangent(3*bay)*.084f+up*.078f;}
-Mesh makeTeaTray(Mesh& pot){Build b;b.tea(&pot);return std::move(b.m);}
+Mesh makeTeaTray(Mesh& pot){Build b;b.tea(&pot,true);return std::move(b.m);}
 Mesh makePavilion(Mesh* pot) {
     Build b;
     b.m.vertices.reserve(97000);b.m.indices.reserve(330000);

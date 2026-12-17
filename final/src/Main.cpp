@@ -189,6 +189,12 @@ struct Session : Visit {
             if(opt.seasonSet)seasons.set(opt.season,true);
             west->weather.set(opt.weather,opt.hour,true);west->grey=opt.grey;
             composeFrame(0,0);
+            if(!opt.restore.empty()){
+                recoverLake(opt.restore,frame,controls,clock,seasons,wind);
+                focusOn=frame.aperture>0;focusPlane=frame.focus;
+                composeFrame(0,0);
+                notify(U"复拍已就绪   ·   空格继续游览");
+            }
         }
         install();
         if(!opt.hidden&&glfwGetWindowAttrib(window,GLFW_HOVERED)){
@@ -654,6 +660,8 @@ struct Session : Visit {
                 }
                 clock.advance(dt);
                 if(place==Place::WestLake)west->update(controls,float(dt),float(clock.time),seasons.weights);
+                if(frame.west&&place==Place::WestLake)
+                    west->weather.gust+=glm::dvec2(wl::xz(wind.userWind()))*dt;
                 wind.update(dt,float(clock.time),seasons.weights.x>.9999f?float(clock.bloom):-1.f,controls.camera.eye,input,world().field,world().layout.flowers,world().island.get());
             }
             if(touring&&route.following){
@@ -695,7 +703,7 @@ struct Session : Visit {
             if(savePhoto){
                 savePhoto=false;
                 try{
-                    auto path=postcard(opt.album,frame,renderer,opt.eco);
+                    auto path=postcard(opt.album,frame,renderer,opt.eco,controls,seasons);
                     event("photo "+path.u8string());
                     notify(U"留影已保存    ·    图片 / 壶中西湖");
                 }catch(const std::exception& ex){
@@ -803,7 +811,7 @@ int run(int argc,char** argv){
     glfwSwapInterval(options.vsync?1:0);
     int fw,fh;glfwGetFramebufferSize(w,&fw,&fh);
     int width=int(std::round(960.*options.width/std::max(fw,1))),height=int(std::round(540.*options.height/std::max(fh,1)));
-    if(options.scenario=="live"&&!options.tour&&options.log.empty()&&options.snapshots.empty()&&!options.smoke){
+    if(options.scenario=="live"&&!options.tour&&options.restore.empty()&&options.capture.empty()&&options.survey.empty()&&options.log.empty()&&options.snapshots.empty()&&!options.smoke){
         int x,y,sw,sh;glfwGetMonitorWorkarea(glfwGetPrimaryMonitor(),&x,&y,&sw,&sh);
         float fit=std::min({1.f,.90f*sw/width,.88f*sh/height});
         width=int(width*fit);height=int(height*fit);

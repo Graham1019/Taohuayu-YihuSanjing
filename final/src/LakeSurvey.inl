@@ -49,7 +49,7 @@
             seasons.set(2,true);w.weather.set(0,0,true);
             if((opt.intent||!opt.slate.empty())&&shot.id!="@")w.effect(w.site,seasons,true);
             if(shot.season>=0)seasons.set(shot.season,true);
-            w.weather.set(shot.sky,shot.hour,true);
+            w.weather.set(shot.sky,shot.hour,true);w.weather.fetch=shot.time*w.weather.windSpeed;
             for(int j=0;j<64;++j)w.stepFish(std::min(shot.time/64,1.f/50),shot.time*(j+1)/64);
             w.grey=shot.study;clock.time=shot.time;w.animate(shot.time);
             composeFrame(0,0);frame.pointer={};frame.hideSelection=true;

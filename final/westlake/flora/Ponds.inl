@@ -59,10 +59,13 @@
         // Patchy emergence, with floating leaves in the less dense gaps.
         for(float y=-bed.radius.y;y<bed.radius.y;y+=pr)
         for(float x=-bed.radius.x;x<bed.radius.x;x+=pr) {
+            dice=Seed(salt(bed.at(x,y),7844693u));
             float dx=x+dice(-.361f,.361f)*pr,dy=y+dice(-.363f,.363f)*pr;
             vec2 rel=vec2(dx,dy)/bed.radius;
             if(dot(rel,rel)>.985f)continue;
             vec2 p=bed.at(dx,dy);
+            float d=distance(p,vec2(-1698.8f,-867.4f));
+            if(d<.94f)continue;
             float wave=.511f+.241f*std::sin(.887f*dx+.311f*dy)
                            +.244f*std::sin(.672f*dy-.194f*dx);
             if(dice()>.592f+.51f*wave||bankDistance(p)>-.393f||occupied(p,.533f))continue;
@@ -70,20 +73,27 @@
             float a=dice(0,tau);
             float t=dice();
             Form leaf=t<.261f?Pads:t<.329f?Folded:PadRise;
-            place(leaf,p,0,leaf==Pads?dice(.786f,1.377f):scale,a);
+            place(leaf,p,0,leaf==Pads?dice(.786f,1.377f):scale*(d<2.48f?.774f:1.f),a);
             float chance=dice();
-            if(chance<.199f) {
-                Form f=chance<.097f?Blossom:chance<.15f?Bud:Pod;
+            if(chance<.145f&&d>3.23f) {
+                Form f=chance<.045f?Blossom:chance<.081f?Bud:Pod;
                 float h=scale*dice(.99f,1.263f);
                 place(f,p+spin(a+.73f)*.18f,0,h,a+1.176f);
             }
-            if(dice()<.546f)place(Dry,p,0,dice(.429f,1.232f)*bed.height,a-.51f);
+            if(dice()<.608f) {
+                float r=dice();
+                Form f=r<.337f?Shredded:r<.755f?ReedStem:Dry;
+                place(f,p,0,dice(.439f,1.211f)*bed.height,a-.51f);
+            }
         }
     }
     void ponds() {
         // The plot near Yingxun reflects _K1A1566/1575. Open water lies
         // mainly south of the plot and along the gallery side.
-        lotus({{-1701.3f,-857.6f},{24.8f,29.1f},-.252f,.458f,1.09f,true});
+        vec2 near(-1698.8f,-867.4f),u=unit(vec2(8.8f,-28.6f)),v=perp(u);
+        place(Blossom,near+u*2.25f-v*.68f-vec2(.18f,.048f),0,1.012f,0.f);
+        place(Bud,near+u*2.85f+v*1.03f,0,1.118f,1.2f);
+        lotus({{-1701.3f,-861.11f},{24.8f,25.1f},-.252f,.468f,1.061f,true});
         lotus({{-1735,-840},{11.4f,27.6f},.235f,.679f,1.08f,false});
         lotus({{-1674.1f,-821.3f},{15.8f,11.4f},-.272f,.614f,.928f,false});
         lotus({{-1544,-780},{29,15.3f},.348f,.963f,1.07f,false});

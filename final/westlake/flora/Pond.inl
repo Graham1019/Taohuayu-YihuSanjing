@@ -22,7 +22,7 @@ struct Nelumbo : Pen {
     void leaf(vec3 center,bool floating,bool spent=false) {
         int sides=lod==0?30:lod==1?16:lod==2?9:6;
         int bands=lod==0?4:lod==1?2:1;
-        float r=floating?.245f:spent?.211f:.315f;
+        float r=floating?.245f:spent?(form==Shredded?.193f:.175f):.304f;
         auto point=[&](float a,float t) {
             float cut=std::min(1.f,std::abs(std::sin(a*.5f))*16.f);
             float ripple=std::sin(6*a+.4f)+.51f*std::sin(a*11.0f);
@@ -32,8 +32,14 @@ struct Nelumbo : Pen {
             float slope=std::sin(2*a+.82f)*.208f+std::cos(a+.23f)*.391f;
             float h=t*(.379f+.82f*slope)+t*t*(.086f*ripple-.252f*t);
             if(spent) {
-                h=h*.39f+.21f*std::sin(5*a+.82f)*t-.96f*t*t+.51f*t*std::sin(a);
-                z*=.52f;
+                if(form==Shredded) {
+                    h=h*.784f+t*(.433f*std::sin(4*a+.91f)+.413f*std::cos(a+.4f))-.451f*t*t;
+                    z*=.634f;
+                    x*=.746f;
+                }else {
+                    h=h*.39f+.31f*std::sin(5*a+.82f)*t-1.31f*t*t+.41f*t*std::sin(a);
+                    z*=.32f;
+                }
             }else if(floating)h=.117f*h+.032f*t;
             return center+vec3(x,r*h,z);
         };
@@ -51,7 +57,8 @@ struct Nelumbo : Pen {
                   :mix(vec3(.451f,.538f,.236f),freshColor(floating),std::sqrt(t));
                 c*=.948f+.082f*std::cos(a-.28f)+.037f*std::cos(a*13.f);
                 uint32_t k=v(point(a,t),n,c,spent?Spent:LotusLeaf,{t,u},0);
-                if(i && j)quad(col+i-bands-2,col+i-bands-1,k,k-1);
+                bool tear=spent&&t>.46f&&((j*13+5)%11<2);
+                if(i && j && !tear)quad(col+i-bands-2,col+i-bands-1,k,k-1);
             }
         }
     }
@@ -174,6 +181,15 @@ struct Nelumbo : Pen {
     void winter() {
         vec3 tip(.212f,.719f,-.124f);
         vec3 end(.479f,.54f,-.203f);
+        if(form==Shredded){tip=vec3(-.054f,.518f,.076f);end=vec3(.023f,.694f,.096f);}
+        if(form==ReedStem) {
+            stem(-.11f*Y,tip,.0081f,.0062f,oldStem,Spent,0,lod<2?2:1);
+            stem(tip,tip+vec3(.242f,-.207f,.038f),.0062f,.003f,oldStem,Spent,0,1);
+            vec3 split(-.081f,.41f,.054f);
+            stem(-.09f*Y,split,.009f,.0041f,oldStem*.834f,Spent,0,1);
+            stem(split,split+vec3(-.235f,-.19f,-.015f),.0041f,.001f,oldStem,Spent,0,1);
+            return;
+        }
         stalk(tip,oldStem,Spent,.009f);
         stem(tip,end,.0094f,.0068f,oldStem,Spent,0);
         if(lod<=2)leaf(end,false,true);
@@ -202,7 +218,7 @@ struct Nelumbo : Pen {
             stalk(center,stemColor,SeedHead,.0083f);
             receptacle(center,unit(vec3(.742f,.497f,.193f)),.064f,SeedHead);break;
         }
-        case Dry:winter();break;
+        case Shredded:case ReedStem:case Dry:winter();break;
         default:break;
         }
         return std::move(mesh);

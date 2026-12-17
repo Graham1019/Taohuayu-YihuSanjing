@@ -23,6 +23,10 @@ inline const char* sites[]={"sudi","quyuan","pinghu","duanqiao","liulang","huaga
 struct Weather {
     int sky=0, hour=0;
     float visibility=1, snow=0, wet=0, windSpeed=1.28f;
+    // Integrals, not current velocity times scene age. A gust at minute
+    // twelve must not move twelve minutes of clouds in a single frame.
+    double fetch=0;
+    glm::dvec2 gust{0};
     vec4 cover{1,0,0,0}; // clear, rain, mist, snow
     vec4 light{1,0,0,0}; // day, sunset, night, sunrise
     void set(int weather,int time,bool snap=false);

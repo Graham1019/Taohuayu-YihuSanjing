@@ -47,6 +47,7 @@ public:
     void activate(const Garden&,Place);
 #ifdef CG_PORTAL_TEST
     void failNextGroveStage();
+    std::vector<glm::u8vec2> identities() const;
 #endif
     Pick pick(Pixel)const;
     unsigned selectionMap()const;
