@@ -670,6 +670,7 @@ Work Renderer::draw(const Frame& f,const Garden& g,const Wind& w,const unsigned*
 #ifdef CG_PORTAL_TEST
 void Renderer::failNextGroveStage(){impl->groveReady=false;impl->failStage=true;}
 #endif
+#include "Prime.inl"
 bool Renderer::stageWest(wl::World& world,unsigned bytes){
     if(!impl->west)impl->west=std::make_unique<WestGPU>(impl->directory);
     return impl->west->pump(world,bytes);

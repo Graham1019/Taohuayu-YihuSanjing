@@ -84,8 +84,8 @@
     "size": 4095
   },
   "shaders/plantVertex.glsl": {
-    "sha256": "be76e9728e7d35a6cb11055b1842958f1d908a959834d951b662f41d55db322a",
-    "size": 8500
+    "sha256": "c76694091db15bf03806eb3dc7370105c41671a5a67a994f069e2d2a56fa978d",
+    "size": 9038
   },
   "shaders/rain.frag": {
     "sha256": "f8a4f1e43bb1916055cf8813bf78c2ad5184f640666d453b8c610a7875beab95",

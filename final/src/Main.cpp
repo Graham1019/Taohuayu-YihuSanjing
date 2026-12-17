@@ -179,6 +179,17 @@ struct Session : Visit {
         // The valley is small and fixed. Its CPU layout, spatial index and
         // terrain VBO are staged once during launch, before the first click.
         if(place==Place::Islet)preload();
+        if(place==Place::Islet){
+            auto then=glfwGetTime();
+            frame.camera=controls.camera;frame.season=seasons.weights;
+            try{
+                renderer.primePipelines(frame,world(),wind);
+                event("pipelines primed in "+std::to_string(glfwGetTime()-then));
+            }catch(const std::exception& e){
+                event(std::string("pipeline probe deferred: ")+e.what());
+                std::cerr<<"Pipeline probe deferred: "<<e.what()<<std::endl;
+            }
+        }
         if(!opt.lake.empty()){
             requestLake();
             while(!lakeReady&&!lakeError)pumpLake(true);

@@ -8,7 +8,7 @@
         csv<<"frame,bookmark,seed,spring,summer,autumn,winter,weather,hour,study,sim_s,width,height,msaa,quality,eye_x,eye_y,eye_z,longitude,latitude,dir_x,dir_y,dir_z,fov_y,near,far,draws,instances,triangles,shadow_size,reflection_width,reflection_height\n";
         csv<<std::setprecision(11);
         auto& w=*west;
-        struct Shot {std::string name,id;int season=-1,sky=-1,hour=-1,study=0;float time=3.125f;wl::View custom;};
+        struct Shot {std::string name,id;int season=-1,sky=-1,hour=-1,study=0;float time=3.125f,track=0;wl::View custom;};
         std::vector<Shot> frames;
         if(!opt.slate.empty()){
             std::ifstream file(opt.slate);
@@ -27,6 +27,11 @@
                         v.fov<1||v.fov>130||distance(v.eye,v.target)<.01f)
                         throw std::invalid_argument("Invalid optical station");
                 }
+                std::string cue;
+                if(line>>cue){
+                    if(cue!="track"||!(line>>s.track)||s.track<0||s.track>1)
+                        throw std::invalid_argument("Expected track [0..1]: "+row);
+                }
                 frames.push_back(s);
             }
         }else{
@@ -38,19 +43,25 @@
             }
         }
         const auto initialFish=w.fish;
+        const auto initialBoat=w.cruise;
         for(auto& shot:frames){
             glfwPollEvents();
             if(glfwWindowShouldClose(window))break;
-            w.fish=initialFish;w.site=2;
+            w.fish=initialFish;w.finMarks.clear();w.cruise=initialBoat;w.site=2;
             if(shot.id=="@"){
                 w.cruise.aboard=false;
                 auto v=shot.custom;controls.camera.look(v.eye,v.target,v.fov);
             }else w.setView(shot.id,controls,false);
+            if(shot.track>0)controls.camera=wl::glide(shot.id=="@"?shot.custom:w.views.at(shot.id),shot.track);
             seasons.set(2,true);w.weather.set(0,0,true);
             if((opt.intent||!opt.slate.empty())&&shot.id!="@")w.effect(w.site,seasons,true);
             if(shot.season>=0)seasons.set(shot.season,true);
             w.weather.set(shot.sky,shot.hour,true);w.weather.fetch=shot.time*w.weather.windSpeed;
-            for(int j=0;j<64;++j)w.stepFish(std::min(shot.time/64,1.f/50),shot.time*(j+1)/64);
+            // Advance the live shoal with bounded timesteps; other subjects
+            // have analytic poses. Cap very late stills at a 30 s pre-roll.
+            float span=std::min(shot.time,30.f);
+            int n=std::max(1,int(std::ceil(span*60)));
+            for(int j=1;j<=n;++j)w.stepFish(span/n,shot.time-span+span*j/n);
             w.grey=shot.study;clock.time=shot.time;w.animate(shot.time);
             composeFrame(0,0);frame.pointer={};frame.hideSelection=true;
             auto stat=renderer.draw(frame,world(),wind);

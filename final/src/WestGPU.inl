@@ -159,7 +159,7 @@ struct WestGPU {
     static constexpr int roofSize=1024;
     vec4 roofBounds{1e6,1e6,1.f/112.f,0};
     int stage=0;
-    bool ready=false;
+    bool ready=false,priming=false;
     explicit WestGPU(const Path& dir):assets(dir){}
     ~WestGPU(){
         GLuint names[]={leaves,ink,plaques,roof,farShadow};
@@ -196,6 +196,7 @@ struct WestGPU {
         glBindFramebuffer(GL_FRAMEBUFFER,0);
     }
     void programs(std::unique_ptr<Shader>& shader,std::string v,std::string f){
+        if(shader)return;
         shader=std::make_unique<Shader>(assets/"shaders"/v,assets/"shaders"/f);
         shader->use();
         const char* slots[]={"paper","meadow","moss","dust","shadowMap","behind","zBuffer","mirror","rooftops","foliageMap","epigraphy"};
@@ -229,9 +230,9 @@ struct WestGPU {
         case 5:programs(water,"westLake.vert","westLake.frag");break;
         case 6:programs(rain,"rain.vert","rain.frag");break;
         case 7:plaques=texture(assets/"plaques.png");roofMap();farMap();break;
-        case 8:leaves=pixels(w.leaves,1024,5);break;
+        case 8:leaves=pixels(w.leaves,priming?4:1024,priming?2:5);break;
         case 9:
-            ink=pixels(w.noise,512,9);
+            ink=pixels(w.noise,priming?4:512,priming?2:9);
             for(auto& b:w.model.batches)registerUnit(b);
             for(auto& g:w.model.groups){
                 unsigned j=unsigned(prototypes.size());
@@ -248,7 +249,7 @@ struct WestGPU {
             uploaded+=initial-budget;
             if(next==units.size()){
                 ready=true;
-                std::cout<<"West Lake uploaded "<<uploaded<<" bytes in "<<stage<<" stages, "<<units.size()<<" mesh sets"<<std::endl;
+                if(!priming)std::cout<<"West Lake uploaded "<<uploaded<<" bytes in "<<stage<<" stages, "<<units.size()<<" mesh sets"<<std::endl;
             }
             break;
         }

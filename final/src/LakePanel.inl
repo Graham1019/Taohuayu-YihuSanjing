@@ -31,7 +31,7 @@ constexpr const char32_t* intent[]={U"春  晴  晨曦",U"夏  晴  正午",U"�
     U"秋  晴  正午",U"秋  晴  晚霞",U"春  雾  晨曦",U"秋  晴  晚霞",U"秋  晴  星夜"};
 enum Code {
     Outside=-1,Background,Toggle,Walk,Detail,Poem,Fly,Boat,BoatPlay,Bell,Return,Teapot,Photo,Tour,Pause,
-    DistanceUp,DistanceDown,Pitch,Quality,Map,Sound,
+    DistanceUp,DistanceDown,Pitch,Quality,Map,Sound,Glide,
     FirstSite=30,Sky=40,Hour=50,Season=60,Extra=70
 };
 struct Item {
@@ -82,9 +82,10 @@ struct Panel {
         add(x+20,y+616,125,37,Boat,w.cruise.aboard?U"就近上岸":U"小舟入湖",w.cruise.aboard);
         add(x+155,y+616,125,37,BoatPlay,w.cruise.aboard?(w.cruise.automatic?U"停舟":w.cruise.docked()?U"返航":U"续航"):(w.current=="landing"?U"苏堤埠":U"岛上码头"),w.cruise.automatic);
         add(x+290,y+616,126,37,Bell,U"听晚钟");
-        add(x+20,y+661,125,37,Tour,w.guided?U"接管镜头":U"十景导览",w.guided);
-        add(x+155,y+661,125,37,Pause,paused?U"继续":U"暂停",paused);
-        add(x+290,y+661,126,37,Photo,U"留影");
+        add(x+20,y+661,108,37,Tour,w.guided?U"接管镜头":U"十景导览",w.guided&&!w.oneShot);
+        add(x+134,y+661,104,37,Glide,w.guided&&w.oneShot?U"接管":U"此景运镜",w.guided&&w.oneShot);
+        add(x+244,y+661,82,37,Pause,paused?U"继续":U"暂停",paused);
+        add(x+332,y+661,84,37,Photo,U"留影");
         add(x+20,y+706,125,37,Quality,eco?U"画质  均衡":U"画质  艺术");
         add(x+155,y+706,125,37,Sound,mute?U"开启声音":U"静音",mute);
         add(x+290,y+706,126,37,Pitch,U"操作说明");

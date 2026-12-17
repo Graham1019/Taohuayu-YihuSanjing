@@ -277,16 +277,20 @@ void World::effect(int i,Seasons& season,bool snap){
         {2,0,0},{2,0,1},{0,2,3},{2,0,1},{2,0,2}};
     auto a=intent[i];season.set(a[0],snap);weather.set(a[1],a[2],snap);
 }
+#include "CameraRails.inl"
 void World::tour(Controls& c,Seasons& season,float seconds){
+    if(oneShot){
+        tourTime+=seconds;
+        c.camera=glide(views.at(current),tourTime/12.f);
+        if(tourTime>=12){guided=oneShot=false;}
+        return;
+    }
     int before=int(tourTime/9);
     tourTime+=seconds;
     int i=int(tourTime/9);
     if(i>=10){guided=false;return;}
     if(before!=i||tourTime<=seconds){setView(sites[i],c);effect(i,season);}
-    const auto& v=views.at(sites[i]);
-    float q=smoothstep(0.f,1.f,(tourTime-9*i)/9.f);
-    c.camera.look(v.eye,v.target,mix(v.fov,.87f*v.fov,q));
-    c.camera.yaw+=(q-.5f)*.082f*radians(v.fov);
+    c.camera=glide(views.at(sites[i]),(tourTime-9*i)/9.f);
 }
 WindInput World::control(Controls& c,float dt,double gestureSeconds){
     auto& a=c.camera;

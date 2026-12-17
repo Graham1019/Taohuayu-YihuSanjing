@@ -89,7 +89,9 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
         chosen=info.y;
         if(local.y>.79)color*=mix(vec3(.783,.781,.832),vec3(.936,.906,.908),info.x);
     } else if(form==46) {
-        keep=dot(season,vec4(.033,.008,.924,.025));
+        // A small scattering of bent stems still stands above the winter
+        // water. The transition band below spans .154 of the population.
+        keep=dot(season,vec4(.033,.008,.924,.167));
         chosen=info.y;
         // Independent curvature, age and height. All points on a broken
         // stem, including its folded blade, share the same deformation.
@@ -171,7 +173,14 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
         float flex=smoothstep(-.16,1.13,local.y);
         float tilt=sin(3.1*seconds+8.*info.y+2.4*p.x);
         float radius=form==44?uv.x:0.;
-        p.xz+=air*flex*.024;
+        // Each root has one phase shared from petiole to blade. The
+        // neighbouring flower, leaf and seed head flex at different rates.
+        float response=.024;
+        if(form==44||form==50||form==45||form==46||form==52) {
+            float rate=(form==44||form==50)?1.94:form==45?1.47:1.68;
+            response*=.923+.268*sin(seconds*rate+phase+.187*local.y);
+        }
+        p.xz+=air*flex*response;
         p.y+=radius*(tilt*(.009+.0036*speed)-.031*snow);
         n.xz+=radius*tilt*.083*vec2(1,.7);
         if(form==44&&local.y<.09)p.y+=.006*gust;

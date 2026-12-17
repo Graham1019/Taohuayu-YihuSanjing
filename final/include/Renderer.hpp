@@ -42,6 +42,7 @@ public:
     // Stage immutable terrain while its owner is still parked. All GL work
     // stays on the context thread. Activation only selects a prepared set.
     void prepareWorld(const Garden&,Place);
+    void primePipelines(const Frame&,const Garden&,const Wind&);
     bool stageWest(wl::World&,unsigned byteBudget);
     void cancelWest();
     void activate(const Garden&,Place);

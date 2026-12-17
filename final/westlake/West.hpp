@@ -20,6 +20,7 @@ inline float nearClip(float y){return y<10?.11f:y<70?.26f:y<340?.85f:3.f;}
 inline vec2 xz(vec3 p){return {p.x,p.z};}
 inline vec3 at(vec2 p,float y){return {p.x,y,p.y};}
 inline const char* sites[]={"sudi","quyuan","pinghu","duanqiao","liulang","huagang","leifeng","shuangfeng","jingci","santan"};
+CameraPose glide(const View&,float phase);
 struct Weather {
     int sky=0, hour=0;
     float visibility=1, snow=0, wet=0, windSpeed=1.28f;
@@ -77,7 +78,7 @@ struct World {
     float scare=0, catAge=12, bellAge=60, tourTime=0, poseTime=0;
     unsigned bellSerial=0,tapSerial=0,catSerial=0;
     int site=2;
-    bool panel=false,guided=false,grey=false,chart=false;
+    bool panel=false,guided=false,oneShot=false,grey=false,chart=false;
     vec3 visitor{};
     std::string current="tea";
     void build(const std::filesystem::path& dir);
