@@ -22,12 +22,13 @@
             clock.start();event("bloom");
         }
     }
+    float focusLimit()const{return place==Place::WestLake?wl::farClip:220.f;}
     void focus(){
         if(!validImage())return;
         int x=frame.width/2,y=frame.height/2;
         float z=renderer.readDepth(x,y);
         auto p=unproject(frame,x,y,z);
-        focusPlane=clamp(dot(p-frame.camera.eye,frame.camera.forward()),.09f,220.f);
+        focusPlane=clamp(dot(p-frame.camera.eye,frame.camera.forward()),.09f,focusLimit());
         focusOn=true;
     }
     bool touch(double x,double y){
@@ -79,7 +80,7 @@
         if(gust){
             pressCandidate.cancel();
             if(down){
-                cursor(true);glfwGetCursorPos(window,&x,&y);
+                cursor(true);nativePointer(x,y);
             }
         }else if(down&&!controls.right){
             if(controls.left)return;
@@ -121,7 +122,7 @@
         if(!crossing.busy())controls.button(gust,down,x,y);
         if(gust&&!down){
             cursor(false);
-            if(!opt.hidden){glfwGetCursorPos(window,&x,&y);point(x,y);}
+            if(!opt.hidden){nativePointer(x,y);point(x,y);}
         }
         event("button "+std::to_string(b)+" "+std::to_string(action));
     }
@@ -243,7 +244,7 @@
         }
         else if(code==GLFW_KEY_LEFT_BRACKET||code==GLFW_KEY_RIGHT_BRACKET){
             if(!focusOn)focus();
-            focusPlane=clamp(focusPlane*(code==GLFW_KEY_LEFT_BRACKET?.88f:1.13636f),.09f,220.f);
+            focusPlane=clamp(focusPlane*(code==GLFW_KEY_LEFT_BRACKET?.88f:1.13636f),.09f,focusLimit());
         }
         else if(code==GLFW_KEY_F3){
             unsigned n=place==Place::Stress?unsigned(world().layout.trees.size()):0u;

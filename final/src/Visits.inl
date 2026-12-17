@@ -114,7 +114,7 @@
             controls.camera.fov<=0||controls.camera.fov>=179){
             choose(1);event("return lens invalid: restored entrance");
         }
-        if(focusOn&&(!std::isfinite(focusPlane)||focusPlane<.09f||focusPlane>220.f))focusOn=false;
+        if(focusOn&&(!std::isfinite(focusPlane)||focusPlane<.09f||focusPlane>focusLimit()))focusOn=false;
         event(std::string("activate ")+placeName(target)+" epoch "+std::to_string(epoch));
     }
     glm::vec2 arrival()const{
@@ -190,7 +190,9 @@
     // F3 has its own short-lived range and returns to the exact art visit
     // that launched it. CLI sweeps may start directly in the range.
     void resizeGrove(){
-        if(requested<0||crossing.busy())return;
+        // An accepted photo belongs to the current world even if X and
+        // F3 arrived together. Change worlds after the readback completes.
+        if(requested<0||crossing.busy()||savePhoto)return;
         auto begin=Timer::now();
         int n=std::exchange(requested,-1);
         bool open=clock.bloom>=world().layout.lastBloom;

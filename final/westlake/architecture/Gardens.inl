@@ -312,31 +312,7 @@ void northBank(Model& model){
     tomb.finish(1930,471,88,28);
     monument(model,Frame(anchor("sudi"),spans[3].axis),0,1.056f);
 
-    // Ground-set iron lanterns and low barriers flank the spring avenue south of Yadi Bridge.
-    Site avenue(model);
-    auto route=Frame(anchor("yadi"),spans[3].axis);
-    for(float k:{-1.f,1.f}){
-        for(int i=0;i<8;i++){
-            float x=-28.f-i*36.71f;
-            auto site=route.move(x,k*4.766f);
-            float level=ground(site.p);
-            if(level>.62f&&glm::distance(site.p,anchor("sudi"))>4.f){
-                ironLight(avenue,site,level,4.39f);
-                avenue.wall(site.p,site.p,.151f,level,level+4.41f);
-            }
-        }
-        for(int j=0;j<18;j++){
-            float dx=-33.f-j*5.079f;
-            if(j%6==1)continue;
-            float z=k*3.884f;
-            for(int i=0;i<4;i++){
-                auto p=route.move(dx+i*1.676f,z);
-                box(avenue.d,p,1.316f,.069f,.524f,.069f,ink);
-                if(i<3)plank(avenue.d,at(p.p,1.434f),route(dx+(i+1)*1.676f,1.434f,z),.048f,.054f,ink);
-            }
-        }
-    }
-    avenue.finish(1233,201,72,21);
+    springAvenue(model);
 }
 
 void yudaiGarden(Model& model){

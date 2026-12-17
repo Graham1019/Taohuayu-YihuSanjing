@@ -227,7 +227,7 @@ void Meter::save(){
     out<<",dir_x,dir_y,dir_z,fov,focus,aperture,paused,transmission,pigment,inspection_light,msaa,shadow_size";
     out<<",world,epoch,passage,passage_time,mesh_vaos,crown_blocks,pointer_x,pointer_y,season_progress,queued_bloom";
     out<<",seed,bookmark,site,weather,hour,aboard,sheltered,wetness,snowpack,breeze_m_s,wind_travel_m,boat_m,vessel_m_s,extinction,bell_s";
-    out<<",cover_clear,cover_rain,cover_fog,cover_snow,light_noon,light_dusk,light_night,light_dawn,drift_air,drift_water,lake_rings\n";
+    out<<",cover_clear,cover_rain,cover_fog,cover_snow,light_noon,light_dusk,light_night,light_dawn,drift_air,drift_water,lake_rings,eave_drops,tea_vapor,root_stamps,total_instances\n";
     out<<std::fixed<<std::setprecision(5);
     std::size_t i=0;
     for(auto& s:a.frames){
@@ -260,7 +260,8 @@ void Meter::save(){
            <<','<<m.wet<<','<<m.snow<<','<<m.breeze<<','<<m.fetch<<','<<m.boatPosition<<','<<m.vesselSpeed<<','<<m.visibility<<','<<m.bell;
         for(int j=0;j<4;++j)out<<','<<m.cover[j];
         for(int j=0;j<4;++j)out<<','<<m.light[j];
-        out<<','<<m.leavesInAir<<','<<m.leavesOnLake<<','<<m.rings<<'\n';
+        out<<','<<m.leavesInAir<<','<<m.leavesOnLake<<','<<m.rings
+           <<','<<r.eaveDrops<<','<<r.vapor<<','<<r.rootStamps<<','<<r.instances<<'\n';
     }
     if(!out)throw std::runtime_error("Failed writing measurements");
 }

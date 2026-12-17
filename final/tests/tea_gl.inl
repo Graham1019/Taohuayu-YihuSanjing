@@ -120,6 +120,41 @@
             require(west->chart&&!renderer.selectionMap(),"chart did not take portal focus");
             tapKey(GLFW_KEY_U);snap();
             require(!west->chart&&equivalent(controls.camera,teaLens),"chart altered camera");
+            // The return pot has a finer turned profile. Project the true
+            // negative spaces and the walls of the loop to catch regressions
+            // in either its mesh or the mixed-resolution selection target.
+            tapKey(GLFW_KEY_Y);snap();
+            const vec3 handle=normalize(vec3(-1,0,1)),forward=normalize(vec3(1,0,1));
+            auto localTea=[&](std::string name,float x,float y,float z,bool active){
+                return inspect("return-"+name,west->tea+x*handle+y*up+z*forward,active);
+            };
+            localTea("handle-gap",.087f,-.005f,0,false);
+            localTea("cup-near",-.138f,-.027f,-.045f,false);
+            localTea("cup-far",-.216f,-.027f,.045f,false);
+            localTea("spout-gap",-.098f,-.027f,0,false);
+            localTea("tray",.101f,-.053f,-.092f,false);
+            localTea("handle-rim",.104f,-.004f,0,true);
+            localTea("spout-wall",-.092f,.014f,0,true);
+            localTea("pot",0,0,0,true);
+            require(crossing.serial==beforeBook&&!crossing.busy(),"unintended return");
+            record("PASS T03d lake handle, spout and vessel, five inert locations in the return service");
+            // The depth of the water is well beyond the island lens at
+            // this elevation. Refocus and restore it through the range.
+            travel("lake");snap();
+            tapKey(GLFW_KEY_C);snap("aerial-focus");
+            require(focusOn&&focusPlane>450.f&&focusPlane<5500.f,"aerial focus clipped to islet bounds");
+            auto deepFocus=focusPlane;tapKey(GLFW_KEY_RIGHT_BRACKET);snap();
+            require(focusPlane>deepFocus*1.13f,"long focus adjustment");
+            deepFocus=focusPlane;
+            tapKey(GLFW_KEY_X);tapKey(GLFW_KEY_F3);resizeGrove();
+            require(savePhoto&&requested==24&&place==Place::WestLake,"photo routed to stress");
+            savePhoto=false; // Simulate successful readback at the end of this frame.
+            resizeGrove();snap();
+            tapKey(GLFW_KEY_1);resizeGrove();snap();
+            require(focusOn&&focusPlane==deepFocus&&frame.focus==deepFocus,"range lost long lens");
+            travel("tea");snap();
+            require(!focusOn&&equivalent(controls.camera,teaLens),"tea after aerial focus");
+            record("PASS T03c distant water focus, manual lens and stress return");
             // Direct press and release through a menu must use UI input only.
             tapKey(GLFW_KEY_Z);snap("tea-panel");auto panelSerial=crossing.serial;
             auto panelTap=[&](float a,float b){
@@ -135,9 +170,16 @@
             tapKey(GLFW_KEY_O);west->cruise.pilot(controls,.08f);west->animate(.08f);
             snap("boat-pause");auto boatLens=controls.camera;
             auto boatDistance=west->cruise.distance;auto cover=west->weather.cover;
-            tapKey(GLFW_KEY_F3);resizeGrove();snap("from-boat-stress");
+            tapKey(GLFW_KEY_U);snap();
+            require(west->chart,"aboard chart did not open");
+            tapKey(GLFW_KEY_F3);tapKey(GLFW_KEY_F4);tapKey(GLFW_KEY_3);
+            require(!west->guided&&west->cruise.aboard,"pending range modified parked boat");
+            resizeGrove();snap("from-boat-stress");
             require(place==Place::Stress&&!frame.west&&rangeOrigin==Place::WestLake,"range ownership");
+            tapKey(GLFW_KEY_H);
             tapKey(GLFW_KEY_1);resizeGrove();snap("back-aboard");
+            require(!west->chart&&display.clean&&equivalent(frame.camera,boatLens),
+                    "range left the map camera with no markers or controls");
             require(place==Place::WestLake&&west->cruise.aboard&&west->cruise.distance==boatDistance&&
                     equivalent(controls.camera,boatLens)&&west->weather.cover==cover&&west->weather.sky==1&&
                     west->weather.hour==2&&controls.paused==paused,"F3 did not restore boat and weather");

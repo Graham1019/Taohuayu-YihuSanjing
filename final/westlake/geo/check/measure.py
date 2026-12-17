@@ -397,7 +397,7 @@ class Inspector:
                     height_y=h,read_u=x,read_v=y,model_u=tofloat(u,1),model_v=tofloat(w,1),
                     dx_px=tofloat(u-x,1) if x is not None else None,dy_px=tofloat(w-y,1) if y is not None else None,
                     in_frame=int(0<=u<width and 0<=w<height and ray@forward>0),
-                    use='机位拟合' if image in ('_K1A1526','O10') else '构图参照'))
+                    use='机位拟合' if image in ('_K1A1526','O10','T08') else '构图参照'))
         write('PhotoFit',measured)
         self.info['photo']={'images':len(frames),'rows':len(measured)}
     def coast(self):

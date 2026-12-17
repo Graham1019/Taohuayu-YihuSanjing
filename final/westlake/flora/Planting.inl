@@ -231,6 +231,7 @@ struct Garden {
 #include "Ponds.inl"
 #include "Woodland.inl"
 #include "Landings.inl"
+#include "Verge.inl"
 
     void sow() {
         specimens();
@@ -244,6 +245,24 @@ struct Garden {
         dice=Seed(907531);carpet();
         dice=Seed(217516);woodsAndGardens();
         dice=Seed(7119842);landings();
+        verges();
+        // Use final, culled planting positions, including the terrace
+        // exclusions and independent scale of each specimen.
+        for(int code=0;code<FormCount;++code){
+            Form kind=Form(code);
+            bool treeForm=woody(kind)&&kind!=TeaMaple;
+            if(!treeForm&&kind!=Hedge&&kind!=ClippedBush&&kind!=TemplePine&&kind!=MossRock&&kind!=Cairn)continue;
+            float trunk=.209f,radius=-.643f;
+            if(treeForm){
+                const auto& t=shapeOf(kind);
+                trunk=t.trunk;
+                radius=(t.material==Live||t.material==RedFir?-1.f:1.f)*t.radius;
+            }
+            for(auto& placed:groups[code].instances){
+                vec4 p=placed.posScale;
+                world.roots.emplace_back(p.x,p.z,p.w*trunk,p.w*radius);
+            }
+        }
         world.groups.reserve(begin+groups.size());
         for(auto& g:groups)if(!g.instances.empty())world.groups.push_back(std::move(g));
     }

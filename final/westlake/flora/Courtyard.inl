@@ -3,9 +3,9 @@
     void courtyardTree() {
         if(lod>2)return;
         const auto& p=main;
-        std::array<std::array<vec3,6>,7> boughs={{
+        std::array<std::array<vec3,6>,9> boughs={{
             {{p[3],{.437f,2.614f,-.017f},{.924f,2.893f,.059f},{1.711f,2.928f,-.216f},
-               {2.433f,3.109f,-.094f},{3.258f,3.279f,-.053f}}},
+               {2.353f,3.203f,-.094f},{2.912f,3.496f,-.015f}}},
             {{p[3],{-.603f,2.746f,.113f},{-1.211f,2.859f,.445f},{-1.903f,2.883f,.724f},
                {-2.814f,3.231f,.756f},{-3.554f,3.911f,.197f}}},
             {{p[4],{-.249f,3.824f,.328f},{-.381f,4.581f,.117f},{-1.224f,5.157f,.176f},
@@ -17,12 +17,17 @@
             {{p[5],{.837f,5.129f,-.71f},{.341f,5.731f,-1.327f},{.416f,5.904f,-2.213f},
                {1.218f,6.387f,-2.974f},{1.373f,6.412f,-3.727f}}},
             {{p[3],{-.348f,2.533f,-.571f},{-.713f,2.697f,-1.054f},{-.728f,3.379f,-1.611f},
-               {-1.373f,3.526f,-2.136f},{-2.26f,3.71f,-2.269f}}}
+               {-1.373f,3.526f,-2.136f},{-2.26f,3.71f,-2.269f}}},
+            // Open forks along the east arm catch light against the sky.
+            {{{3.03f,5.298f,-.377f},{3.81f,5.721f,-.957f},{4.872f,5.969f,-1.255f},
+               {5.191f,6.188f,-1.681f},{6.141f,6.295f,-1.872f},{7.174f,6.09f,-2.392f}}},
+            {{{4.732f,5.121f,-.288f},{5.648f,4.812f,-.162f},{6.717f,4.927f,.434f},
+               {7.441f,4.646f,1.103f},{8.519f,4.292f,1.555f},{9.113f,3.941f,2.12f}}}
         }};
         Seed r{15829};
-        for(int k=0;k<7;++k) {
+        for(int k=0;k<9;++k) {
             auto& path=boughs[k];
-            float width=k==0?.187f:k==2?.26f:k==3?.194f:k==6?.093f:.144f;
+            float width=k==0?.187f:k==2?.26f:k==3?.194f:k>=7?.081f:k==6?.093f:.144f;
             auto curve=smoothPath(smoothPath(path));
             if(lod==0) {
                 branch(curve,width,.037f,10,bark);
@@ -42,7 +47,7 @@
                     branch(smoothPath(std::array<vec3,3>{{origin,elbow,end}}),thick,.007f,lod==0?5:3,bark);
                 else stem(origin,end,thick,.006f,bark,Trunk,-1,1);
                 Seed twig{r.next()};
-                float light=k==4?.652f:.901f;
+                float light=k==4?.851f:k>=7?1.371f:k==3?1.299f:1.132f;
                 int count=lod==0?5:lod==1?3:1;
                 for(int i=0;i<count;++i) {
                     vec3 ray=unit(v+side*twig(-1.413f,1.464f)+Y*twig(-.972f,.796f));

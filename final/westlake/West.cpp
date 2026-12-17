@@ -124,7 +124,7 @@ void World::build(const std::filesystem::path& dir){
     for(const auto& v:model.views)views[v.id]=v;
     cruise.build(model);
     assemble();
-    flora(model);prepareDrift();lamplight(model);leaves=leafAtlas();noise=paperTexture();stats("garden");
+    flora(model);prepareDrift();shoreLamps(model);lamplight(model);leaves=leafAtlas();noise=paperTexture();stats("garden");
     for(const auto& v:model.views)views[v.id]=v;
     for(auto id:sites)if(!views.count(id))throw std::runtime_error(std::string("Missing landscape viewpoint ")+id);
     for(unsigned i=0;i<model.walls.size();++i){
@@ -316,9 +316,14 @@ WindInput World::control(Controls& c,float dt,double gestureSeconds){
         vec2 f(sin(a.yaw),-cos(a.yaw));
         vec2 delta=f*front+xz(a.right())*right;
         delta/=max(1.f,length(delta));
-        auto p=walk(xz(a.eye),delta*dt*(c.shift?4.8f:1.78f)+zoom*.25f*f,c.approach);
-        float y=c.approach+1.57f;
-        a.eye=at(p,clamp(mix(a.eye.y,y,follow(dt,.058)),y-.15f,y+.14f));
+        // A photograph on the stairs can catch the eye midway through
+        // a step. Keep the exact exposure until the user walks or resumes.
+        auto move=delta*dt*(c.shift?4.8f:1.78f)+zoom*.25f*f;
+        if(!c.paused||sq(move)>0){
+            auto p=walk(xz(a.eye),move,c.approach);
+            float y=c.approach+1.57f;
+            a.eye=at(p,clamp(mix(a.eye.y,y,follow(dt,.058)),y-.15f,y+.14f));
+        }
     }else{
         vec3 delta=a.forward()*front+a.right()*right+vec3(0,float(c.lift)-float(c.lower),0);
         float speed=clamp(2.3f+.38f*a.eye.y,2.3f,170.f)*(c.shift?6.5f:1.f);

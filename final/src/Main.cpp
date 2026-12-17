@@ -140,6 +140,14 @@ struct Session : Visit {
     // previous gesture when a modal page, pause or passage ends.
     unsigned heldShift=0;
     bool heldRight=false;
+    int extraX=0,extraY=0;
+    void imagePointer(double& x,double& y)const{
+        fitCursor(x,y,controls.height,frame.width,frame.height,extraX,extraY);
+    }
+    void nativePointer(double& x,double& y)const{
+        glfwGetCursorPos(window,&x,&y);
+        imagePointer(x,y);
+    }
 
     Session(Options o,GLFWwindow* win,const fs::path& dir,Mesh stone):
         Visit(o.trees?Place::Stress:Place::Islet,o.trees,stone),
@@ -155,6 +163,20 @@ struct Session : Visit {
         if(opt.tour)startTour(opt.scenario=="shore");
         glfwGetWindowSize(window,&controls.width,&controls.height);
         glfwGetFramebufferSize(window,&frame.width,&frame.height);
+        // GLFW allocates whole logical points. An odd-pixel original on a
+        // 2x monitor needs one spare pixel. Keep the negative's own viewport
+        // from the first HDR pass through the final readback, with no scaling.
+        if(opt.fixedPixels()){
+            if(frame.width<opt.width||frame.height<opt.height){
+                if(opt.hidden||!opt.capture.empty()||!opt.record.empty())
+                    throw std::runtime_error("Requested pixel extent does not fit this framebuffer");
+                std::cerr<<"Display limited: the restored interactive view will use the available size.\n";
+            }else if(frame.width!=opt.width||frame.height!=opt.height){
+                extraX=frame.width-opt.width;extraY=frame.height-opt.height;
+                frame.width=opt.width;frame.height=opt.height;
+                std::cout<<"Exact image viewport "<<frame.width<<"x"<<frame.height<<std::endl;
+            }
+        }
         if(!opt.log.empty()){
             auto name=opt.log;name+=".events";
             if(name.has_parent_path())fs::create_directories(name.parent_path());
@@ -210,7 +232,7 @@ struct Session : Visit {
         }
         install();
         if(!opt.hidden&&glfwGetWindowAttrib(window,GLFW_HOVERED)){
-            double x,y;glfwGetCursorPos(window,&x,&y);point(x,y);
+            double x,y;nativePointer(x,y);point(x,y);
         }
     }
     void event(const std::string& label){
@@ -277,7 +299,7 @@ struct Session : Visit {
         heldRight=false;heldShift=0;
         boundary();invalidate();inside=false;
         if(active&&glfwGetWindowAttrib(window,GLFW_HOVERED)){
-            double x,y;glfwGetCursorPos(window,&x,&y);point(x,y);
+            double x,y;nativePointer(x,y);point(x,y);
         }
         event("focus "+std::to_string(int(active)));
     }
@@ -297,11 +319,14 @@ struct Session : Visit {
             // Preserve event order. A fresh OS query can already be at the
             // release location when several motion events await dispatch.
             double x=s.pointerX,y=s.pointerY;
-            if(!s.inside||s.pointerLocked)glfwGetCursorPos(w,&x,&y);
+            if(!s.inside||s.pointerLocked)s.nativePointer(x,y);
             if(b==GLFW_MOUSE_BUTTON_LEFT)s.heldRight=glfwGetMouseButton(w,GLFW_MOUSE_BUTTON_RIGHT)==GLFW_PRESS;
             s.button(b,action,x,y,(mods&GLFW_MOD_SHIFT)!=0);
         });
-        glfwSetCursorPosCallback(window,[](GLFWwindow*w,double x,double y){if(get(w).visitorMode())get(w).motion(x,y);});
+        glfwSetCursorPosCallback(window,[](GLFWwindow*w,double x,double y){
+            auto& s=get(w);
+            if(s.visitorMode()){s.imagePointer(x,y);s.motion(x,y);}
+        });
         glfwSetScrollCallback(window,[](GLFWwindow*w,double,double value){if(get(w).visitorMode())get(w).wheel(value);});
         glfwSetWindowFocusCallback(window,[](GLFWwindow*w,int yes){
             auto& s=get(w);
@@ -311,7 +336,7 @@ struct Session : Visit {
             auto& s=get(w);
             if(!s.pointerLocked){
                 s.inside=false;
-                if(yes){double x,y;glfwGetCursorPos(w,&x,&y);s.point(x,y);}
+                if(yes){double x,y;s.nativePointer(x,y);s.point(x,y);}
                 // Restoring the cursor can emit enter/leave after button-up.
                 // Discard just the old rotation anchor and let the gust decay.
                 auto& c=s.controls;
@@ -324,14 +349,14 @@ struct Session : Visit {
         glfwSetWindowPosCallback(window,[](GLFWwindow*w,int,int){
             auto& s=get(w);
             if(!s.opt.hidden&&!s.pointerLocked&&s.controls.focused){
-                double x,y;glfwGetCursorPos(w,&x,&y);s.point(x,y);s.pressCandidate.cancel();
+                double x,y;s.nativePointer(x,y);s.point(x,y);s.pressCandidate.cancel();
             }
         });
         glfwSetWindowSizeCallback(window,[](GLFWwindow*w,int width,int height){
             auto& s=get(w);s.controls.width=width;s.controls.height=height;s.boundary();s.invalidate();s.event("window "+std::to_string(width)+" "+std::to_string(height));
         });
         glfwSetFramebufferSizeCallback(window,[](GLFWwindow*w,int width,int height){
-            auto& s=get(w);s.frame.width=width;s.frame.height=height;s.boundary();s.invalidate();s.recheckOrigin=s.crossing.busy();s.event("framebuffer "+std::to_string(width)+" "+std::to_string(height));
+            auto& s=get(w);s.extraX=s.extraY=0;s.frame.width=width;s.frame.height=height;s.boundary();s.invalidate();s.recheckOrigin=s.crossing.busy();s.event("framebuffer "+std::to_string(width)+" "+std::to_string(height));
         });
     }
     void tracePetal(double t,const Inst& body){
@@ -716,6 +741,9 @@ struct Session : Visit {
             }
             display.frameMs=float(average*1000);
             const unsigned* queries=meter.begin();
+            if(extraX||extraY){
+                glBindFramebuffer(GL_DRAW_FRAMEBUFFER,0);glClear(GL_COLOR_BUFFER_BIT);
+            }
             Work r=renderer.draw(frame,world(),wind,queries);
             initialNegative=false;
             resolveOrigin();
@@ -768,7 +796,8 @@ struct Session : Visit {
             }
             if(movie){
                 int w,h;glfwGetFramebufferSize(window,&w,&h);
-                if(w!=opt.width||h!=opt.height)throw std::runtime_error("Movie requires a fixed-size framebuffer");
+                if(w<frame.width||h<frame.height||frame.width!=opt.width||frame.height!=opt.height)
+                    throw std::runtime_error("Movie requires a fixed-size image viewport");
                 movie->capture(elapsed);
             }
             GLenum glError=glGetError();
@@ -844,8 +873,10 @@ int run(int argc,char** argv){
     if(!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))throw std::runtime_error("OpenGL function loading failed");
     glfwSwapInterval(options.vsync?1:0);
     int fw,fh;glfwGetFramebufferSize(w,&fw,&fh);
-    int width=int(std::round(960.*options.width/std::max(fw,1))),height=int(std::round(540.*options.height/std::max(fh,1)));
-    if(options.scenario=="live"&&!options.tour&&options.restore.empty()&&options.capture.empty()&&options.survey.empty()&&options.log.empty()&&options.snapshots.empty()&&!options.smoke){
+    const bool exact=options.fixedPixels();
+    auto points=[&](double extent){return int(exact?std::ceil(extent):std::round(extent));};
+    int width=points(960.*options.width/std::max(fw,1)),height=points(540.*options.height/std::max(fh,1));
+    if(options.scenario=="live"&&!options.tour&&options.restore.empty()&&options.record.empty()&&options.capture.empty()&&options.survey.empty()&&options.log.empty()&&options.snapshots.empty()&&!options.smoke){
         int x,y,sw,sh;glfwGetMonitorWorkarea(glfwGetPrimaryMonitor(),&x,&y,&sw,&sh);
         float fit=std::min({1.f,.90f*sw/width,.88f*sh/height});
         width=int(width*fit);height=int(height*fit);

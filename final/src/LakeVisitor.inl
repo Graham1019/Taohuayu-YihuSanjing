@@ -21,7 +21,7 @@
     }
     void lakeAction(int id){
         using namespace lakeUI;
-        if(place!=Place::WestLake||id<1||crossing.busy())return;
+        if(place!=Place::WestLake||id<1||crossing.busy()||requested>=0)return;
         event("panel "+std::to_string(id));
         auto& w=*west;
         auto& sky=w.weather;
@@ -139,9 +139,14 @@
     bool lakeKey(int code){
         using namespace lakeUI;
         if(place!=Place::WestLake)return false;
+        // An F3 already accepted in this event batch owns the transition.
+        // Do not let a later F4 (or bookmark) move the parked visitor.
+        if(requested>=0)return true;
         auto& w=*west;
         if(code==GLFW_KEY_U||(w.chart&&code==GLFW_KEY_BACKSPACE)){lakeAction(Map);return true;}
-        if(w.chart&&code!=GLFW_KEY_SPACE&&code!=GLFW_KEY_K&&code!=GLFW_KEY_F3){w.chart=false;boundary();invalidate();}
+        // Leave the chart before a stress visit. H in the range can hide
+        // overlays, including all the controls needed to leave the chart.
+        if(w.chart&&code!=GLFW_KEY_SPACE&&code!=GLFW_KEY_K){w.chart=false;boundary();invalidate();}
         if(code==GLFW_KEY_F10){lakeAction(EgretRide);return true;}
         if(code==GLFW_KEY_Z){lakeAction(Toggle);return true;}
         if(code==GLFW_KEY_F4||code==GLFW_KEY_F9){lakeAction(code==GLFW_KEY_F9?Glide:lakeUI::Tour);return true;}

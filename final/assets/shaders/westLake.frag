@@ -53,6 +53,7 @@ void main(){
     vec2 e=w/max(.16,windSpeed);
     vec2 f=vec2(-e.y,e.x);
     float strength=((.016+.0092*windSpeed)*shelter+.0044)*(.47+.53*edge);
+    strength*=1.-.478*climate.y/(1.+.189*windSpeed*windSpeed);
     // Fixed wave bases preserve phase when the local gust rotates the normals.
     vec2 east=normalize(vec2(.91,.42)),eastSide=vec2(-east.y,east.x);
     vec2 local=p-drift.xy*.294;
@@ -142,7 +143,10 @@ void main(){
     float calm=1.-smoothstep(0.,4.86,windSpeed);
     float breakup=sat(.072+.138*flurry+climate.x*.24+.216*density+.026*windSpeed);
     breakup*=mix(.98,.54,inlets);
+    float mirrorMist=morningMist()*(1.-pond)*smoothstep(.11,.83,facing);
+    breakup*=1.-.76*mirrorMist;
     reflected*=mix(vec3(.694,.827,.90),vec3(.407,.762,.81),day);
+    reflected*=mix(vec3(1.),vec3(1.072,1.046,1.134),mirrorMist);
     float sunsetHue=smoothstep(.623,.995,sat(dot(-v,sun)));
     vec3 twilight=mix(vec3(.77,.92,1.087),vec3(1.096,.964,.883),sunsetHue);
     reflected*=mix(vec3(1.),twilight,dusk);
@@ -157,6 +161,8 @@ void main(){
     vec3 deep=mix(vec3(.016,.142,.139),vec3(.058,.126,.064),pond);
     deep=mix(deep,vec3(.026,.142,.128),season.z*.47);
     deep=mix(deep,vec3(.009,.072,.114),season.w*.33);
+    deep=mix(deep,vec3(.014,.076,.153),mirrorMist);
+    fresnel=mix(fresnel,.689*fresnel+.331*facing*facing,mirrorMist);
     deep*=diffuseSky*1.13+solar*(.251*shade*sun.y)+vec3(.018);
     vec3 immersed=texture(behind,refraction).rgb;
     if(pond>.01){

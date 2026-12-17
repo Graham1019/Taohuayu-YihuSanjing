@@ -230,12 +230,16 @@ void activeBell(){
 }
 void lakeVisit(){
     // Same listener, changing bearing, roof occlusion, rainfall and event serials.
-    auto bronze=[](float x,float wall){
+    auto bronze=[](float x,float wall,bool restored=false){
         SampleFile f;Wind wind;Audio audio(false,f.path);
         SoundState st;st.island=false;st.lake.live=true;
         st.lake.chime=V(x,0,0);st.lake.obstruction=wall;st.lake.brightness=0;
         for(int i=0;i<180;i++){
-            if(i>=1){st.lake.bellSerial=1;st.lake.bellAge=(i-12)/60.f;}
+            if(restored){
+                st.paused=i<5;
+                st.lake.bellSerial=0;
+                st.lake.bellAge=(std::max(i,5)-12)/60.f;
+            }else if(i>=1){st.lake.bellSerial=1;st.lake.bellAge=(i-12)/60.f;}
             audio.update(i/60.,st,wind);
             if(i<12)check(audio.events()==0,"bell cue issued before impact");
         }
@@ -245,6 +249,8 @@ void lakeVisit(){
         return glm::dvec3(r.rms(.25,1.1,0),r.rms(.25,1.1,1),r.rms(2.3,2.85,1));
     };
     auto right=bronze(4.f,0),left=bronze(-4.f,0),far=bronze(85.f,0),roof=bronze(4.f,1);
+    auto restored=bronze(4.f,0,true);
+    check(restored.y>right.y*.89&&restored.y<right.y*1.11,"silent or doubled restored strike");
     check(right.y>right.x*2&&left.x>left.y*2,"bronze bearing not audible");
     check(far.y<right.y*.41&&roof.y<right.y*.62,"bronze distance or roof gain");
     check(right.z>right.y*.15&&right.z<right.y*.82,"missing or stuck bell decay");

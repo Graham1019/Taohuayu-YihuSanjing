@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <initializer_list>
 #include <utility>
+#include <vector>
 
 namespace grove {
 namespace {
@@ -74,8 +75,24 @@ struct Build {
     }
     // Turn a piecewise-linear profile (height,radius). Separate rings preserve arrises.
     void turn(vec3 root,int sides,float a,vec3 c,Material k,std::initializer_list<vec2> rings,
-              bool soften=false,bool closeEnds=true) {
+              bool soften=false,bool closeEnds=true,unsigned refinements=0) {
         auto b=rings.begin(),last=rings.end()-1;
+        // For the separate lake macro lens only. Corner cutting in
+        // (height, radius) keeps the profile inside the fitted contour,
+        // without changing any of the accepted island geometry.
+        std::vector<vec2> rounded;
+        for(unsigned pass=0;pass<refinements;++pass){
+            std::vector<vec2> next;
+            next.reserve(2*size_t(last-b+1));
+            next.push_back(*b);
+            for(auto i=b;i!=last;++i){
+                next.push_back(glm::mix(i[0],i[1],.218f));
+                next.push_back(glm::mix(i[0],i[1],.782f));
+            }
+            next.push_back(*last);
+            rounded=std::move(next);
+            b=rounded.data();last=b+rounded.size()-1;
+        }
         for(auto s=b;s!=last;++s) {
             vec2 from=s[0],to=s[1];
             vec2 d=glm::normalize(to-from);
@@ -809,14 +826,24 @@ struct Build {
         vec3 pot=p-x*.084f;
         turn(pot,closeView?64:24,0,celadon*.95f,Tile,{{.022f,.036f},{.028f,.038f},{.031f,.036f},
             {.038f,.054f},{.047f,.065f},{.059f,.071f},{.072f,.073f},{.084f,.07f},
-            {.096f,.063f},{.107f,.049f},{.112f,.041f},{.115f,.041f}},true);
+            {.096f,.063f},{.107f,.049f},{.112f,.041f},{.115f,.041f}},true,true,closeView?2:0);
         turn(pot,closeView?64:24,0,lip,Tile,{{.113f,.041f},{.114f,.042f},{.115f,.041f}},false,false);
-        turn(pot,closeView?64:24,0,celadon,Tile,{{.115f,.044f},{.117f,.045f},{.122f,.041f},{.127f,.031f},
-            {.13f,.013f},{.133f,.008f},{.138f,.011f},{.144f,.011f},{.149f,.006f}},true);
+        if(closeView){
+            turn(pot,72,0,celadon,Tile,{{.115f,.044f},{.117f,.045f},{.122f,.041f},{.127f,.031f},
+                {.13f,.013f},{.132f,.008f},{.135f,.0078f},{.138f,.0107f},{.142f,.0115f},
+                {.145f,.0108f},{.148f,.0085f},{.150f,.004f},{.1503f,.0014f}},true,true,2);
+        }else{
+            turn(pot,24,0,celadon,Tile,{{.115f,.044f},{.117f,.045f},{.122f,.041f},{.127f,.031f},
+                {.13f,.013f},{.133f,.008f},{.138f,.011f},{.144f,.011f},{.149f,.006f}},true);
+        }
         auto spout=[&](float t){return pot+x*(.047f+.069f*t)+up*(.056f+t*(.032f+.039f*t));};
         sweep(closeView?22:9,closeView?28:12,spout,[](float t){return .02f-.017f*t+.006f*t*t;},z,celadon*.95f,Tile,.67f);
         auto loop=[&](float t){
-            return pot-x*(.052f+.052f*std::sin(pi*t))+up*(.074f-.031f*std::cos(pi*t));
+            // Sink both handle plugs into the wall even at the highest
+            // edge of the top ring. Keep the open centre of the grip.
+            float insert=closeView?.0155f*glm::smoothstep(.194f,.5f,std::abs(t-.5f)):0.f;
+            float lower=closeView?.0038f*glm::smoothstep(.61f,1.f,t):0.f;
+            return pot-x*(.052f+.052f*std::sin(pi*t)-insert)+up*(.074f-.031f*std::cos(pi*t)-lower);
         };
         sweep(closeView?39:14,closeView?22:9,loop,[](float t){return .0081f+.0016f*std::cos(pi*2*t);},z,celadon*.95f,Tile);
         // Positive Tile detail identifies sheltered porcelain in the winter pass.

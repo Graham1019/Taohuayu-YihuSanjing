@@ -22,6 +22,15 @@ inline Pixel mapCursor(double x,double y,int w,int h,int fw,int fh) {
     return {std::min(fw-1,int(std::floor(x*fw/w))),fh-1-std::min(fh-1,int(std::floor(y*fh/h)))};
 }
 
+// Negative and movie viewports may be a pixel smaller than the backing
+// store. Restore the logical unit system expected by gestures and panels.
+// Extra pixels are above and to the right of our lower-left GL viewport.
+inline void fitCursor(double& x,double& y,int h,int fw,int fh,int extraX,int extraY){
+    if(fw<=0||fh<=0||(!extraX&&!extraY))return;
+    x=x*(fw+extraX)/fw;
+    y=(y*(fh+extraY)-double(h)*extraY)/fh;
+}
+
 // The red coverage plane belongs to the scene-local object (stone or
 // travel book), the green one is always the teapot. Book never routes.
 enum class Pick { None, Stone, Lake, Sky, Teapot, Book };

@@ -19,6 +19,9 @@ struct Options {
     bool eco=false,vsync=true,open=false,clean=false,smoke=false,hidden=false;
     bool tour=false,transmission=true,pigment=true,cache=true,sound=true,passes=false;
     Options(int argc,char** argv);
+    bool fixedPixels()const{
+        return !restore.empty()||!record.empty()||(hidden&&(!capture.empty()||!survey.empty()));
+    }
 };
 struct Metric {
     double start=0,wall=0,work=0,swap=0,time=0,bloom=0,ram=-1;

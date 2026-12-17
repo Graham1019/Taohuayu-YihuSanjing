@@ -10,6 +10,13 @@ using Phase=Passage::Phase;
 void require(bool ok,const char* message){if(!ok)throw std::runtime_error(message);}
 
 void cursor(){
+    for(int j:{0,1,282,720,721})for(int i:{0,56,1279,1280,1281}){
+        double x=(i+.5)/2.,y=(j+.5)/2.;
+        fitCursor(x,y,361,1281,721,1,1);
+        auto px=mapCursor(x,y,641,361,1281,721);
+        if(i==1281||j==0)require(!px,"cursor hit viewport padding");
+        else require(px&&px.x==i&&px.y==721-j,"negative pixel coordinates after Retina rounding");
+    }
     auto retina=[](double x,double y){return mapCursor(x,y,960,540,1920,1080);};
     auto top=retina(0,0),bottom=retina(std::nextafter(960.,0.),std::nextafter(540.,0.));
     require(top&&top.x==0&&top.y==1079&&bottom&&bottom.x==1919&&bottom.y==0,"framebuffer corners");

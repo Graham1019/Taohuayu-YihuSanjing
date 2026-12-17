@@ -80,7 +80,7 @@ struct World {
     std::vector<std::vector<vec3>> shoots;
     unsigned driftBase=0,aloft=0,down=0,afloat=0;
     std::vector<vec4> contacts;
-    unsigned boatGroup=0,fishGroup=0,birdGroup=0,catGroup=0,scullGroup=0,heronGroup=0;
+    unsigned boatGroup=0,fishGroup=0,birdGroup=0,mooringGroup=0,catGroup=0,scullGroup=0,heronGroup=0;
     float scare=0, catAge=12, bellAge=60, tourTime=0, poseTime=0;
     unsigned bellSerial=0,tapSerial=0,catSerial=0;
     int site=2,wing=-1;

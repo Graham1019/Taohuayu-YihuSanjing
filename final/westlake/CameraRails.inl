@@ -38,7 +38,7 @@ constexpr RailShot tracks[]={
     {"leifeng-gallery",2.86f,3.26f,-1.9f,1.024f,-.038f},
     {"shuangfeng",.92f,.379f,1.19f,1.f,.035f},
     {"shuangfeng-ridge",-4.76f,.719f,2.437f,.93f,.054f},
-    {"jingci",1.69f,.28f,2.91f,.939f,.018f},
+    {"jingci",-2.77f,.188f,3.792f,.901f,.057f},
     {"jingci-aerial",22.6f,17.7f,7.34f,.932f,-.011f},
     {"jingci-bell",-.41f,.216f,.051f,.969f,.023f},
     {"jingci-hall",1.f,.68f,1.68f,.952f,.013f},

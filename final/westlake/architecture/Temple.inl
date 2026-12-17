@@ -238,6 +238,9 @@ void bellHall(Model& model){
     h.finish(3240,466,93,24);
 }
 
+#include "Threshold.inl"
+#include "Guardian.inl"
+
 // A pair of ochre wings frame the north entrance and the sight line to Nanping.
 void mountainGate(Model& model){
     Site h(model);
@@ -245,8 +248,7 @@ void mountainGate(Model& model){
     constexpr float high=6.536f;
     const Paint cinnabarWood(0x953331,Lacquer);
     ledge(h,f.move(0,.26f),high,27.681f,21.992f,granite,1.717f);
-    stairs(h,f(0,-15.151f),f(0,-10.617f),5.437f,high,8.321f,ash);
-    plank(h.m,f(0,5.528f,-15.13f),f(0,high+.085f,-10.667f),1.966f,.23f,granite);
+    thresholdFlight(h,f,-15.151f,-10.617f,5.437f,high,8.321f,true);
     stairs(h,f(0,15.592f),f(0,11.203f),5.034f,high,10.416f,ash);
     openHall(h,f,high,25.69f,19.141f,5.38f,5,3,beams,1.43f,true);
     for(float k:{-1.f,1.f}){
@@ -269,18 +271,17 @@ void mountainGate(Model& model){
             column(h,p,high,high+4.966f,.217f,rouge);
             if(k<0){
                 box(h.m,row.move(side*1.606f,-.542f),high+1.946f,.179f,3.91f,1.396f,rouge);
-                auto v=row(side*1.606f,high+1.743f,.119f);
-                tube(h.d,v,v+at(row.v)*.075f,.226f,.203f,12,brass,2);
             }
         }
         bearing(h,row,high+4.544f,6.631f,1.461f,cinnabarWood,true);
         box(h.m,row.move(0,-.096f),high+4.754f,6.531f,.596f,.316f,cinnabarWood);
         for(int j=-8;j<=8;j++){
             float x=1.511f*j;
-            if(fabsf(x)<(k>0?2.14f:1.351f))continue;
-            pendant(h,row(x,.574f),high+4.821f,.657f);
+            if(k<0){
+                if(std::abs(j)==3||std::abs(j)==7)pendant(h,row(x,.341f),high+4.762f,.533f);
+            }else if(fabsf(x)>2.14f)pendant(h,row(x,.574f),high+4.821f,.657f);
         }
-        if(k<0)inscription(h,row.move(0,.674f),high+4.139f,1.133f,2.127f,35,ink);
+        if(k<0)gateJoinery(h,row,high);
         else inscription(h,row.move(0,.387f),high+4.531f,3.697f,.832f,18,ink);
         auto flank=f.rotate(pi*.5f*k).move(0,12.904f);
         box(h.s,flank,high+2.478f,19.276f,5.196f,.426f,ocher);
@@ -291,12 +292,14 @@ void mountainGate(Model& model){
             box(h.m,interiorPost.move(k*2.33f,0),high+4.867f,5.233f,.346f,.375f,rouge);
         }
     }
+    northHall(h,f,high);
+    gateCrest(h,f,high+5.37f+4.134f);
     xieshan(h,f,high+5.37f,30.391f,22.48f,4.134f,{tile,ridge,beams,1.37f,1.781f},.54f,ivory);
     for(float k:{-1.f,1.f}){
         auto p=f.move(k*5.427f,-12.37f);
         box(h.s,p,5.451f,1.396f,.88f,1.401f,ash);
         box(h.d,p,5.884f,1.474f,.132f,1.483f,granite);
-        lion(h,p.face(0,0,-1),6.041f,3.923f,granite);
+        gateGuardian(h,p.face(0,0,-1),6.041f,k);
         h.wall(p.p,p.p,.737f,5,7.8f);
         auto wing=f.move(k*(k<0?25.04f:20.147f),-3.692f);
         float width=k<0?23.069f:13.278f;
@@ -304,12 +307,15 @@ void mountainGate(Model& model){
         watersideHall(h,wing,5.4f,width,10.464f,7.302f,beams,false,true);
         gardenWall(h,f.move(k*(k<0?25.148f:20.558f),-9.72f),5.263f,width,3.991f,ocher);
     }
-    // Stone paths continue to the gate behind a shallow two-step forecourt. Low
+    // Stone paths continue to the gate behind a shallow four-step forecourt. Low
     // copings and planted bronze bowls lead towards the lions on the landing.
     ledge(h,f.move(0,-21.297f),5.458f,4.635f,12.392f,slate,.612f);
     ledge(h,f.move(0,-18.846f),5.437f,20.583f,7.504f,slate,.613f);
     ledge(h,f.move(0,-25.241f),5.436f,9.641f,5.041f,slate,.51f);
-    stairs(h,f(0,-29.287f),f(0,-27.448f),4.973f,5.458f,9.548f,ash);
+    // The two lateral landings stop 122 mm apart at the change of width.
+    // An inset sill carries walkers over this joint in both directions.
+    ledge(h,f.move(0,-22.66f),5.435f,9.637f,.174f,ash,.511f,true,false);
+    thresholdFlight(h,f,-29.287f,-27.448f,4.973f,5.458f,9.548f,false);
     for(float side:{-1.f,1.f}){
         auto p=f.move(side*4.74f,-19.49f);
         lathe(h.m,p.p,5.454f,1,12,Paint(0x665849),{{0,.494f},{.142f,.521f},{.261f,.396f},
@@ -329,10 +335,7 @@ void mountainGate(Model& model){
         box(h.m,west,5.459f,6.292f,.346f,.232f,ash);
         stairs(h,f(7.5f*side,-23.754f),f(7.5f*side,-22.476f),5,5.437f,5.378f,ash);
     }
-    for(int i=0;i<=10;i++){
-        float z=-26.913f+i*1.091f;
-        box(h.d,f.move(0,z),5.463f,2.011f,.024f,1.074f,ash.shade(.928f+.18f*noise(i)),31);
-    }
+    forecourt(model,f);
     h.finish(2890,578,127,36);
     auto marker=f.face(17.7f,-18.42f,-1);
     auto markerBase=baseHeight(marker.p);

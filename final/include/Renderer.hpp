@@ -30,6 +30,7 @@ struct DrawStats {
 struct Work : DrawStats {
     DrawStats reflected{}, mainPass{};
     unsigned flightBytes=0, waterFaces=0, flakes=0, drift=0, fallen=0;
+    unsigned eaveDrops=0,vapor=0,rootStamps=0;
     int reflectW=0, reflectH=0, samples=0, shadowSize=0;
     double stages[5]{}; // CPU submission wall time including driver waits, ms
 };

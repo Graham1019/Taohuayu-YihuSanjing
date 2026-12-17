@@ -295,7 +295,35 @@ void Terrain::draw(Model& model) const {
     for(auto& n:normals) n=glm::length(n)>1.e-9f?glm::normalize(n):vec3(0,1,0);
     // A vertex bordering two materials has one shared position and normal
     // but separate shading attributes. Reuse it within each physical batch.
-    std::vector<Index> cache(verts.size()*4,0);
+    // Use the centre-line station and signed offset of each causeway
+    // for the courses of paving. The two ends of an interrupted reach
+    // are separated by a bridge, with its own masonry coordinates.
+    struct Course {vec2 start,u;float length,station;};
+    std::array<std::vector<Course>,3> walks;
+    for(auto& road:tracks)if(road.route==1||road.route==2){
+        auto& run=walks[road.route-1];
+        auto d=road.b-road.a;float span=glm::length(d);
+        if(span<.001f)continue;
+        float s=run.empty()?0:run.back().station+run.back().length;
+        run.push_back({road.a,d/span,span,s});
+    }
+    vec2 grove(575.94f,379.38f),lane=vec2(540.06f,337.52f)-grove;
+    walks[2].push_back({grove,glm::normalize(lane),glm::length(lane),0});
+    auto along=[&](vec2 p,unsigned id){
+        float best=1.e12f;vec2 coord(0);
+        for(auto& road:walks[id]){
+            vec2 offset=p-road.start;
+            float distance=glm::dot(offset,road.u);
+            vec2 gap=offset-road.u*glm::clamp(distance,0.f,road.length);
+            float score=glm::dot(gap,gap);
+            if(score<best){
+                best=score;
+                coord={glm::dot(offset,vec2(-road.u.y,road.u.x)),distance+road.station};
+            }
+        }
+        return glm::vec3(coord,std::sqrt(best));
+    };
+    std::vector<Index> cache(verts.size()*7,0);
     std::vector<Index> used;
     for(const auto& c:chunks){
         Mesh mesh;
@@ -303,15 +331,25 @@ void Terrain::draw(Model& model) const {
         mesh.indices.reserve(c.second.size()*3);
         for(Index ti:c.second){
             const auto& t=faces[ti];
+            auto row=t.zone;
+            if(row==1||row==2){
+                auto mid=(verts[t.v[0]].xz()+verts[t.v[1]].xz()+verts[t.v[2]].xz())/3.f;
+                if(row==2){
+                    auto a=along(mid,0),b=along(mid,1);
+                    if(std::min(a.z,b.z)<6.f)row=a.z<b.z?4:5;
+                }else if(along(mid,2).z<3.1f)row=6;
+            }
             for(Index v:t.v){
-                Index key=4*v+t.zone;
+                Index key=7*v+row;
                 if(!cache[key]){
                     auto mat=soil(verts[v],t.zone);
                     if(!t.zone && normals[v].y<.62f) {
                         mat.kind=Cliff;mat.rgb=vec3(.296f,.29f,.219f);
                     }
-                    mesh.vertices.push_back({verts[v].xyz(),normals[v],verts[v].xz(),
-                                            mat.rgb,float(mat.kind),float(t.zone)});
+                    auto uv=verts[v].xz();
+                    if(row>=4)uv=vec2(along(uv,row-4));
+                    mesh.vertices.push_back({verts[v].xyz(),normals[v],uv,mat.rgb,
+                                             float(mat.kind),row>=4?-27.f-float(row):float(t.zone)});
                     cache[key]=Index(mesh.vertices.size());
                     used.push_back(key);
                 }

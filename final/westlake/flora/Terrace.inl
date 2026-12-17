@@ -71,8 +71,13 @@
                             stem(st,st+ray*tip(.106f,.357f),.0034f,.0011f,bark,Trunk,-1,1);
                         }
                     }else if(lod==2)stem(u,end,.013f,.003f,bark,Trunk,-1,1);
-                    // A few light-catching maple leaves remain on each twig.
-                    float len=tip(.344f,.604f)*(lod==0?1.f:lod==1?1.18f:lod==2?1.527f:2.46f);
+                    // Keep the nearer fan size on the low arm's two exposed
+                    // tips. The usual LOD2 expansion used up their wind
+                    // clearance at the rail lantern and the hall lintel.
+                    bool byLantern=k==1 && i==5 && j==0;
+                    bool byLintel=k==1 && i==3 && j==2;
+                    int fan=lod==2 && (byLantern||byLintel)?1:lod;
+                    float len=tip(.344f,.604f)*(fan==0?1.f:fan==1?1.18f:fan==2?1.527f:2.46f);
                     vec3 side=unit(cross(d,Y));
                     float angle=std::sin(float(k+i*3+j*7)*1.65f);
                     vec3 w=unit(side+.844f*angle*cross(side,d));

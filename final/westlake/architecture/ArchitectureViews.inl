@@ -43,7 +43,8 @@ void cameras(Model& m){
     view(m,"leifeng-overview",{84,131,1292},at(lf,70),48);
     view(m,"leifeng-gallery",{14,68,1258},at(lf,70),52);
     view(m,"leifeng-balcony",at(lf-south*9.22f,84.45f),at({-430,-182},2),51);
-    view(m,"shuangfeng",{-460,1.56f,-130},{-3222,56,1042},37);
+    // Two candidate skyline features in T08. Adjust the optical station, not the peaks.
+    view(m,"shuangfeng",{-462.07818f,2.19f,-129.36803f},{-475.66837f,.14592f,-123.01927f},47.98f);
     view(m,"shuangfeng-ridge",{-485,1.95f,-131},{-3222,57,1042},34);
     view(m,"sudi-arch",{-1190,2.45f,-144},{-1120.5f,3,-152.55f},15);
     view(m,"leifeng-roof",{69,79,1284},at(lf,74.5f),54);
@@ -55,7 +56,7 @@ void cameras(Model& m){
     auto h=anchor("hongchun");
     view(m,"shuangfeng-walk",at(h+vec2(-1,8),baseHeight(h+vec2(-1,8))+1.6f),at(h,baseHeight(h)+1.93f),42);
     auto jc=courtyard(),bell=courttower();
-    view(m,"jingci",jc(2,6.55f,-42),jc(0,10.24f,-8),39);
+    view(m,"jingci",jc(-3.76f,6.24f,-34.47f),jc(0,12.733f,-8),41.55f);
     view(m,"jingci-walk",bell(15,6.65f,-4.58f),bell(0,11.56f,0),50);
     view(m,"jingci-hall",jc(1.13f,6.812f,23.446f),jc(2.79f,16.646f,58),44);
     view(m,"jingci-aerial",{-167,108,1356},{-71,25,1560},43);

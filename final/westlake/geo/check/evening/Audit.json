@@ -1,0 +1,96 @@
+{
+  "installation": {
+    "result": "Installed 35 centre residual 0 m; plinth to path 0.528840423 m; buried base 0.0813819766 m; walk residual 0.00120843446 m",
+    "table": "f0cbd34de39e150f1d1d3489fc3312a8d38d0caeaeeeef729ed2bea572eed84b"
+  },
+  "source_sha256": {
+    "final/assets/WestLake.bin": "58613437cc51ea357576bd1caa8ab028dde2ed46510e55948c777eea3605ad0a",
+    "final/westlake/geo/survey.geojson.gz": "755c8eb2406f7c4712e3e05a3254609c118469c722906c2b41385f85f7792a52",
+    "final/westlake/geo/bake.py": "53f326121074ad723ae9493f88a529c5a075c715ee608efcbbc55c989c4ab567",
+    "final/westlake/geo/survey.py": "d345adc410caf153a8b120696520017df171f67a810de5a7b5f08064bf7a3dcd",
+    "final/westlake/geo/Geo.cpp": "ce9e991be28333ac9212082f657301a5980fab51a453a491b862d73e09df6bea",
+    "final/westlake/Promenade.cpp": "5620e0ffafa25f2d9ac728207f0e521581513116926fd00a20436679b5ef866e",
+    "final/westlake/Model.hpp": "792f7bbf06f523c0ba10c995055b4f95c470683a81b965948988e80571f7d455"
+  },
+  "model_sha256": {
+    "paths.tsv": "63273a44dccf254883c1404abd4f87874e54ec05dbc784b8b428e22fc2ff9e21",
+    "roots.tsv": "d8c687f8a7b1e07d6b114ccc409b17f2b52fe40f9555568edda85a5fbaa6ac40",
+    "views.tsv": "70f9b4a179d1cacdb7541523382b3300c9c508b85a62a9fefe076dad5c3ed3f6",
+    "walls.tsv": "a97d50be5e38c02c384a9be01a6fe92eb396624ee78bb4c77f7891ec17b22463",
+    "decks.tsv": "3217bd5eab4c31818bbad32c71799f25cef33b905e62e72c364906c6db18b6e0",
+    "lights.tsv": "382fbf732871f63588b88e2d98a785a7d0a1a49d7680d862fc31dcd9e4d49e1f"
+  },
+  "probe_sha256": {
+    "Survey.cpp": "4ab39d179c3b674cca50b7302a719be02b87f798f28ee330341f6a08e24e775b",
+    "Installed.cpp": "c55dabf2fd2dac8e293fa577ccd88739fc5b0d5be25f5a93e7a992853324c6e0",
+    "choose.py": "d95e7bc243a87d6ef871e40c2939fa1333e672338f4cc01823ae52ff4cbf2a1a",
+    "run.sh": "fa533961a02d35096b87987adc0e23195c7019377afa7cd68791897e8d0b9bf2"
+  },
+  "result_sha256": {
+    "ShoreLamps.inl": "f0cbd34de39e150f1d1d3489fc3312a8d38d0caeaeeeef729ed2bea572eed84b",
+    "ShoreLamps.csv": "121aaac8e145ec7b27ce01cb3cde0b8e4a5014e7d1d27d6ac20dbca443bf9ea9"
+  },
+  "baseline_match": true,
+  "candidate_count": 6456,
+  "filtered": 3138,
+  "ray_tests": 643,
+  "eligible": 337,
+  "selected": 35,
+  "groups": 10,
+  "within_group_metres": [
+    25.484,
+    53.122
+  ],
+  "between_group_chords_metres": [
+    116.564,
+    645.721
+  ],
+  "ranges": {
+    "trunk_m": [
+      1.667,
+      15.344
+    ],
+    "crown_m": [
+      0.392,
+      9.798
+    ],
+    "bank_m": [
+      1.4518,
+      9.3175
+    ],
+    "edge_m": [
+      0.7099,
+      0.7101
+    ],
+    "eye_m": [
+      223.527,
+      1334.073
+    ],
+    "br_m": [
+      64.235,
+      574.666
+    ],
+    "cause_m": [
+      157.449,
+      1451.482
+    ],
+    "existing_m": [
+      225.243,
+      1328.457
+    ],
+    "wall_m": [
+      4.438,
+      22.688
+    ],
+    "deck_m": [
+      63.031,
+      573.491
+    ],
+    "rise_m": [
+      0.0022,
+      0.087
+    ]
+  },
+  "near_lake_sightlines": 175,
+  "far_lake_sightlines": 85
+}

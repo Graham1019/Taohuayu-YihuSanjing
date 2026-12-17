@@ -18,6 +18,7 @@ void ironLight(Site& h,Frame p,float floor,float ht,bool round=false){
     lathe(h.d,p.p,floor,s,8,cap,{{0,.18f},{.13f,.18f},{.18f,.131f},{.71f,.116f},
         {.84f,.079f},{.9f,.095f},{.94f,.066f}},0);
     auto c=at(p.p,floor+3.83f*s);
+    if(floor<5.5f)h.world.pathLights.emplace_back(c,3.83f*s);
     if(round){
         lathe(h.m,p.p,c.y,s,10,lamp,{{-.19f,.09f},{-.09f,.19f},{.04f,.208f},{.17f,.129f},{.21f,.013f}});
         drum(h.m,p.p,c.y-.23f*s,c.y-.14f*s,.071f*s,.16f*s,8,iron);
@@ -436,3 +437,4 @@ void causeways(Model& model){
     h.finish(2950,525,355,25);
 }
 
+#include "SpringAvenue.inl"

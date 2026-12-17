@@ -134,7 +134,8 @@ void main(){
             n.xz=pivot*n.xz;
         }
         float roll=sin(seconds*1.85+info.z*1.7244)*(.014+.003*length(wind.xz));
-        p.y+=p.z*roll+.0093*p.x*cos(seconds*2.01+info.z);
+        float attachment=skin.y==9.?smoothstep(-3.59,-2.871,p.x):1.;
+        p.y+=attachment*(p.z*roll+.0093*p.x*cos(seconds*2.01+info.z));
     }
 #endif
     if(instanced){

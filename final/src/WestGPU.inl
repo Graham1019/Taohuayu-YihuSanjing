@@ -134,7 +134,11 @@ struct WestLight {
         air=dot(w,vec4(.000182f,.000581f,.000196f,.000681f))+.000046f*f.season.y;
     }
 };
+#include "RootLight.inl"
+#include "LampFlux.inl"
 struct WestGPU {
+    RootLight rootField;
+    LampFlux lamps;
     Path assets;
     std::unique_ptr<Shader> solid,foliage,depth,leafDepth,sky,water,rain,aerosol,puddles;
     Target atmosphere;
@@ -202,6 +206,7 @@ struct WestGPU {
         const char* slots[]={"paper","meadow","moss","dust","shadowMap","behind","zBuffer","mirror","rooftops","foliageMap","epigraphy"};
         for(int i=0;i<11;++i)shader->setInt(slots[i],i);
         shader->setInt("distantShadow",11);
+        shader->setInt("groundShade",13);
     }
     static GLuint pixels(std::vector<unsigned char>& source,int size,int levels){
         if(source.size()!=unsigned(size*size*4))throw std::runtime_error("Invalid procedural foliage or noise map");
@@ -244,6 +249,14 @@ struct WestGPU {
             break;
         case 10:programs(aerosol,"screen.vert","westAir.frag");break;
         case 11:programs(puddles,"screen.vert","westPuddles.frag");break;
+        case 12:
+            programs(rootField.program,"understory.vert","understory.frag");
+            rootField.build();break;
+        case 13:
+            programs(lamps.program,"lamp.vert","lamp.frag");
+            uploaded+=lamps.build(w.model.lampCentres);
+            if(!priming)std::cout<<"West Lake luminous cells "<<lamps.count<<std::endl;
+            break;
         default:
             const size_t initial=budget;
             while(budget&&next<units.size()&&units[next]->upload(*sources[next],budget))++next;
@@ -304,6 +317,7 @@ struct WestGPU {
         s.setFloat("night",d.hours.z);s.setFloat("obscured",d.obscured);
         s.setFloat("air",d.air);s.setFloat("haze",d.weather.visibility);
         s.setBool("chart",f.west->chart);s.setBool("study",f.west->grey);s.setBool("economy",eco);
+        s.setVec3("rootTile",rootField.tile);
         s.setVec3("shadowOrigin",sunOrigin);s.setMat4("sunlight",sunlight);
         s.setMat4("distantLight",distantLight);s.setVec3("distantOrigin",distantOrigin);
         s.setFloat("biasNear",biasNear);s.setFloat("biasFar",biasFar);
@@ -430,6 +444,12 @@ struct WestGPU {
             set(*sky,frame,d,origin,flip);
             glBindVertexArray(empty);glDrawArrays(GL_TRIANGLES,0,3);
             ++stats.draws;++stats.triangles;
+            if(lamps.count&&!frame.west->grey&&!frame.west->chart&&(d.hours.x<.9999f||priming)){
+                set(*lamps.program,frame,d,origin,flip);
+                int width=flip?(eco?frame.width/3:frame.width*2/3):frame.width;
+                int height=flip?(eco?frame.height/3:frame.height*2/3):frame.height;
+                lamps.render(stats,vp,vec3(std::max(1,width),std::max(1,height),.5f/tangent),flip);
+            }
         }
     }
     void waterPass(const Frame& f,const WestLight& d,Work& w,GLuint empty,Target& hdr,Target& opaque,Target& mirror){
@@ -506,7 +526,8 @@ struct WestGPU {
             glDisable(GL_BLEND);glDepthMask(GL_TRUE);
             const GLenum slots[]={GL_COLOR_ATTACHMENT0,GL_COLOR_ATTACHMENT1};
             glDrawBuffers(2,slots);
-            w.flakes=drops+flakes;w.triangles+=(w.flakes+unsigned(steam+drips))*2;w.drift+=unsigned(steam);w.draws++;
+            w.flakes=drops+flakes;w.triangles+=(w.flakes+unsigned(steam+drips))*2;
+            w.eaveDrops=unsigned(drips);w.vapor=unsigned(steam);w.draws++;
         }
     }
     void shafts(const Frame& f,Work& w){
@@ -541,6 +562,9 @@ struct WestGPU {
         }
         chooseLevels(frame);
         glEnable(GL_DEPTH_TEST);glDepthMask(GL_TRUE);glDisable(GL_BLEND);
+        bindMap(13,0);
+        rootField.update(frame,work);
+        bindMap(13,rootField.map);
         bindMap(0,ink);for(int i=1;i<=3;++i)bindMap(i,textures[i]);
         bindMap(4,0);bindMap(8,0);bindMap(9,leaves);bindMap(10,plaques);
         if((day.climate.w>.002f||day.climate.x>.002f||day.climate.z>.002f||day.weather.snow>.002f)&&
@@ -565,6 +589,7 @@ struct WestGPU {
         work.draws+=m.draws+r.draws;work.uploaded+=m.uploaded+r.uploaded;
         work.triangles+=m.triangles+r.triangles;work.visible=m.visible;
         work.instances+=m.instances+r.instances;mark(2);
+        bindMap(13,0);
         waterPass(frame,day,work,empty,hdr,opaque,mirror);
         mark(3);
     }

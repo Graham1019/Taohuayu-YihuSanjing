@@ -73,8 +73,14 @@ void main(){
     vapor=mix(vapor,mix(greyDusk,ember,.108+.892*warm),sunSet);
     vapor=mix(vapor,vec3(.016,.033,.065)+vec3(.108,.134,.154)*rim*pow(cosine,7.),night);
     vapor=mix(vapor,horizon*(.369+.67*rim),obscured*.938);
+    vapor+=vec3(.038,.018,.007)*cityGlow(d)*(.61+rim);
     float greySky=climate.y*(1.-.916*night);
     vapor+=vec3(.242,.264,.277)*greySky*(1.-smoothstep(.068,.42,high));
+    float mistDay=morningMist();
+    vapor=mix(vapor,vec3(.424,.662,.94)*(.62+.69*rim)+.13*highVeil,mistDay*.924);
+    float tufts=smoothstep(.471,.674,.38*cells+.49*fragments+.13*granular);
+    vapor+=mistDay*(.124+tufts*.417)*vec3(.898,.949,.98)*smoothstep(.041,.246,high);
+    density*=1.-mistDay*(.65-.47*tufts);
     density*=smoothstep(.003,.102,high);
     result=mix(result,vapor,density*(1.-.736*exp(-r*13.)*(1.-obscured)));
     result=mix(horizonColor(d),result,smoothstep(-.011,.047,d.y));

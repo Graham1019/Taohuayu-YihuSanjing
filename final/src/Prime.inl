@@ -37,6 +37,8 @@ void Renderer::primePipelines(const Frame& first,const Garden& garden,const Wind
             wl::Group g;g.levels.push_back(triangle(kind,false));
             g.instances.emplace_back();tiny.model.groups.push_back(std::move(g));
         }
+        tiny.model.lampCentres.emplace_back(.1f,.2f,0.f,.64f);
+        tiny.model.roots.emplace_back(0,0,.25f,3.f);
         tiny.driftBase=2;tiny.model.groups.resize(5);
         tiny.weather.set(1,0,true);
         f.season=vec4(0,0,0,1);f.camera.look({0,.85f,2},{0,.45f,0},60);
@@ -60,6 +62,8 @@ void Renderer::primePipelines(const Frame& first,const Garden& garden,const Wind
         cache->rain=std::move(sample.rain);
         cache->aerosol=std::move(sample.aerosol);
         cache->puddles=std::move(sample.puddles);
+        cache->lamps.program=std::move(sample.lamps.program);
+        cache->rootField.program=std::move(sample.rootField.program);
         r.west=std::move(cache);
     }catch(...){
         r.west.reset();

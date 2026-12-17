@@ -55,6 +55,14 @@ struct Model {
     std::vector<Group> groups;
     std::vector<Deck> decks;
     std::vector<WallSegment> walls;
+    // xz, trunk radius, signed crown radius (negative for evergreen).
+    // Only used for diffuse ground occlusion, never for collision or picks.
+    std::vector<vec4> roots;
+    // Position and radiant area of clustered lantern geometry. Used for
+    // subpixel lamp footprints only. Never inserted into the pick mask.
+    std::vector<vec4> lampCentres;
+    // Point and mounting height for the small, open-air street lamps.
+    std::vector<vec4> pathLights;
     std::vector<Canopy> roofs;
     std::vector<View> views;
     void add(Mesh&& mesh,float near=0,float far=1.e6f,bool casts=true){
@@ -63,6 +71,7 @@ struct Model {
 };
 void geography(Model&,const std::filesystem::path& assetDir);
 void architecture(Model&);
+void shoreLamps(Model&);
 void lamplight(Model&);
 void flora(Model&);
 }

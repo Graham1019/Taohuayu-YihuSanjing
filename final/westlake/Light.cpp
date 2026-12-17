@@ -21,7 +21,8 @@ int bucket(int x,int z){return z*4096+x;}
 // continuously by the same daylight weights used for windows and reflection.
 void lamplight(Model& model){
     using namespace glm;
-    std::map<std::array<int,3>,Light> cells;
+    std::map<std::array<int,3>,Light> cells,lanterns;
+    model.lampCentres.clear();
     for(auto& b:model.batches){
         auto& m=b.mesh;
         for(size_t j=0;j+2<m.indices.size();j+=3){
@@ -32,9 +33,17 @@ void lamplight(Model& model){
             float area=.5f*length(cross(p-a.p,q-a.p));
             auto c=(a.p+p+q)/3.f;
             std::array<int,3> cell{{int(floor(c.x*.37f)),int(floor(c.y*.47f)),int(floor(c.z*.37f))}};
+            if(a.kind==Lantern&&c.y>.17f){
+                // Cluster separately from windows. A lantern still shines
+                // if its actual projected area is less than one pixel.
+                std::array<int,3> block{{int(floor(c.x*.81f)),int(floor(c.y*.83f)),int(floor(c.z*.81f))}};
+                lanterns[block].add(c,area*a.color.r);
+            }
             cells[cell].add(c,area*a.color.r*(a.kind==Lantern?5.6f:.491f*(a.part>0?a.part:1.f)));
         }
     }
+    for(auto& [cell,l]:lanterns)if(l.power>.003f)
+        model.lampCentres.emplace_back(l.sum/l.power,std::min(1.8f,l.power));
     std::unordered_map<int,std::vector<vec4>> sources;
     for(auto& [key,l]:cells){
         if(l.power<.013f)continue;

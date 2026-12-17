@@ -3,6 +3,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <cmath>
+#include <glm/gtc/quaternion.hpp>
 #include <algorithm>
 namespace {
 using namespace glm;
@@ -36,6 +37,54 @@ void pendulum(World& w){
     check(std::abs(at-impact)<.002f&&std::abs(clearance)<.0015f,"bell early, late or missed");
     check(error<.00001f&&draw>.35f&&draw<.5f,"rope stretched or log overtravel");
 }
+// The rocking in westShape.glsl changes only height. A 10 m/s
+// restored gust plus a 4.55 m/s rain wind fit inside this 15 m/s
+// bound, so the lowest deck test covers every phase and heading.
+void quietWater(World& w){
+    const auto& boats=w.model.groups.at(w.mooringGroup);
+    const auto& fleet=boats.instances;
+    check(fleet.size()==10 && boats.levels.size()==2,"missing punts or LOD at Twin Peaks");
+    float lowest=9,bed=9,margin=9,rope=0;
+    const vec2 buoy(-474.5981f,-123.8056f);
+    for(const auto& level:boats.levels){
+        std::vector<std::vector<vec2>> profiles(fleet.size());
+        for(size_t i=0;i<fleet.size();++i){
+            auto a=fleet[i];
+            auto q=a.rotation;
+            quat orientation(q.w,q.x,q.y,q.z);
+            vec3 center(a.posScale);
+            float line=9,deck=9;
+            for(const auto& v:level.mesh.vertices){
+                auto p=v.p*a.posScale.w;
+                vec2 loc=xz(center+orientation*p);
+                if(v.part==9){
+                    if(p.x<-3.58f)
+                        line=std::min(line,distance(buoy,loc)+std::abs(p.y-.241f));
+                    continue;
+                }
+                float heave=std::abs(p.x)*.0093f+std::abs(p.z)*(.014f+.003f*15.f);
+                if(v.part==10)deck=std::min(deck,center.y+p.y-heave);
+                if(v.part==6 && p.y<0.f)bed=std::min(bed,center.y+p.y-heave-ground(loc));
+                profiles[i].push_back(loc);
+            }
+            check(deck<.2f&&profiles[i].size()>30,"empty deck or hull sample");
+            lowest=std::min(lowest,deck);
+            if(&level==&boats.levels.front())rope=std::max(rope,line);
+            // Try the line of centres as a separating axis. This is
+            // conservative for the entire projected hull, including ends.
+            for(size_t j=0;j<i;++j){
+                vec2 axis=normalize(xz(center-vec3(fleet[j].posScale)));
+                float lo=1e6f,hi=-1e6f;
+                for(auto p:profiles[i])lo=std::min(lo,dot(axis,p));
+                for(auto p:profiles[j])hi=std::max(hi,dot(axis,p));
+                margin=std::min(margin,lo-hi);
+            }
+        }
+    }
+    std::cout<<"punt_gap_m="<<margin<<" minimum_freeboard_m="<<lowest
+             <<" keel_clearance_m="<<bed<<" buoy_attachment_m="<<rope<<'\n';
+    check(margin>.05f&&lowest>.02f&&bed>.15f&&bed<9.f&&rope<.099f,"grounded, wet, overlapping or unmoored punt");
+}
 void survey(World& w){
     vec2 prior=anchor("yingbo");
     for(int i=0;i<6;i++){
@@ -68,8 +117,16 @@ void survey(World& w){
         }
         w.setView(std::string(sites[i])+"-walk",c,true);
         check(c.mode==Controls::Mode::Walk&&w.clear(xz(c.camera.eye),c.approach),"blocked trailhead");
-        vec3 p=c.camera.eye;c.forward=true;
-        for(int j=0;j<120;j++)w.control(c,1.f/60,1./60);
+        c.forward=false;c.paused=true;
+        c.camera.eye.y=c.approach+1.664f;
+        vec3 p=c.camera.eye;
+        for(int j=0;j<30;j++)w.control(c,1.f/60,1./60);
+        check(c.camera.eye==p,"paused camera drift during step");
+        c.forward=true;
+        for(int j=0;j<11;j++)w.control(c,1.f/60,1./60);
+        check(distance(xz(c.camera.eye),xz(p))>.19f,"cannot reframe a paused walk");
+        c.paused=false;
+        for(int j=11;j<120;j++)w.control(c,1.f/60,1./60);
         check(distance(c.camera.eye,p)>1.6f,"first two seconds walk into an obstacle");
     }
     check(worst<1.2f,"pixel centres disagree with depth reconstruction");
@@ -193,7 +250,7 @@ void life(World& w){
 }
 int main(int argc,char** argv)try{
     auto w=wl::create(argc>1?std::filesystem::u8path(argv[1]):"final/assets");
-    pendulum(*w);survey(*w);boats(*w);variations(*w);life(*w);
+    pendulum(*w);quietWater(*w);survey(*w);boats(*w);variations(*w);life(*w);
     std::cout<<"West Lake checks passed\n";
     return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

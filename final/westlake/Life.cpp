@@ -22,58 +22,7 @@ vec4 faceAlong(vec2 v){float a=-directionAngle(v)*.5f;return {0,std::sin(a),0,st
 float sq(vec2 d){return dot(d,d);}
 vec2 unit(vec2 d){return d*inversesqrt(max(sq(d),.0000001f));}
 
-struct Tool {
-    Mesh m;
-    Kind kind=Timber;
-    float part=0;
-    unsigned vertex(vec3 p,vec3 n,vec3 c,vec2 uv={}){
-        m.vertices.push_back({p,n,uv,c,float(kind),part});
-        return unsigned(m.vertices.size()-1);
-    }
-    void quad(unsigned a,unsigned b,unsigned c,unsigned d){
-        m.indices.insert(m.indices.end(),{a,b,c,c,d,a});
-    }
-    void face(vec3 a,vec3 b,vec3 c,vec3 d,vec3 color){
-        vec3 n=cross(b-a,d-a);
-        n=dot(n,n)>.000000000001f?normalize(n):up;
-        auto i=vertex(a,n,color,{0,0});
-        vertex(b,n,color,{1,0});vertex(c,n,color,{1,1});vertex(d,n,color,{0,1});
-        quad(i,i+1,i+2,i+3);
-    }
-    void box(vec3 p,vec3 x,vec3 y,vec3 z,vec3 c){
-        for(float s:{-1.f,1.f}){
-            vec3 a=p+x*s,b=p+y*s,d=p+z*s;
-            face(a-y-z*s,a+y-z*s,a+y+z*s,a-y+z*s,c);
-            face(b-z-x*s,b+z-x*s,b+z+x*s,b-z+x*s,c);
-            face(d-x-y*s,d+x-y*s,d+x+y*s,d-x+y*s,c);
-        }
-    }
-    void plank(vec3 a,vec3 b,float halfHeight,float halfWidth,vec3 c){
-        vec3 x=normalize(b-a),z=normalize(cross(x,up));
-        box((a+b)*.5f,(b-a)*.5f,halfHeight*cross(z,x),halfWidth*z,c);
-    }
-    void rod(vec3 a,vec3 b,float r,float s,vec3 c,int divisions=12){
-        vec3 x=normalize(b-a),y=normalize(cross(x,abs(x.y)>.92f?vec3(1,0,0):up)),z=cross(x,y);
-        unsigned root=vertex(a,-x,c),tip=vertex(b,x,c);
-        for(int i=0;i<=divisions;++i){
-            float u=float(i)/divisions;
-            vec3 n=cos(u*tau)*y+sin(u*tau)*z;
-            auto j=vertex(a+r*n,n,c,{u,0});vertex(b+s*n,n,c,{u,1});
-            if(i){quad(j-2,j-1,j+1,j);m.indices.insert(m.indices.end(),{root,j,j-2,tip,j-1,j+1});}
-        }
-    }
-    void egg(vec3 p,vec3 size,vec3 color,int N=12,int M=7){
-        for(int i=0;i<=M;++i){
-            float v=float(i)/M,a=tau*(.5f*v-.25f);
-            for(int j=0;j<=N;++j){
-                float u=float(j)/N;
-                vec3 r(cos(a)*cos(u*tau),sin(a),cos(a)*sin(u*tau));
-                auto k=vertex(p+size*r,normalize(r/size),color,{u,v});
-                if(i&&j)quad(k-N-2,k-1,k,k-N-1);
-            }
-        }
-    }
-};
+#include "SmallMesh.inl"
 Group object(Mesh mesh,vec3 center,float radius,float far,bool casts=true){
     Group g;
     g.center=center;g.radius=radius;
@@ -201,28 +150,7 @@ Mesh ferry(){
 #include "Scull.inl"
 #include "LakeTraffic.inl"
 #include "Tabby.inl"
-Mesh punt(){
-    Tool b; b.kind=Hull;
-    constexpr vec3 inside(.317f,.228f,.191f),rim(.135f,.103f,.09f);
-    auto hull=[](float f,float s){
-        return vec3(2.88f*f,.307f+.137f*(f*f*f*f),s*(.567f-.474f*f*f));
-    };
-    // Slender workboats. No canopy or upholstery.
-    for(int k=0;k<20;++k){
-        float t=.1f*k-1.f;
-        auto low=[](vec3 p){return p*vec3(.946f,0,.71f)-up*.123f;};
-        b.face(low(hull(t,-1)),low(hull(t,1)),low(hull(t+.1f,1)),low(hull(t+.1f,-1)),inside*.81f);
-        for(float s:{-1.f,1.f}){
-            auto a=hull(t,s),c=hull(t+.1f,s);
-            b.face(low(a),low(c),c,a,inside);
-            b.plank(a,c,.025f,.021f,rim);
-            b.plank(mix(low(a),a,.746f),mix(low(c),c,.746f),.008f,.02f,rim);
-        }
-        if(k>0&&k%4==0)b.plank(hull(t,1.f)-up*.105f,hull(t,-1.f)-up*.105f,.022f,.115f,inside);
-    }
-    for(float s:{-1.f,1.f})b.rod(hull(s,0),vec3(s*2.675f,-.126f,0),.098f,.113f,rim,6);
-    return std::move(b.m);
-}
+#include "Moorings.inl"
 void teaPlace(Model& m,vec3& tea){
     const vec3 o(-334.782f,1.15f,-1031.932f);
     const vec3 front=normalize(vec3(1,0,1)),right=cross(front,up);
@@ -525,17 +453,8 @@ void World::assemble(){
     model.groups.push_back(object(ferry(),{},3.75f,720));
     birdGroup=unsigned(model.groups.size());
     model.groups.push_back(object(oriole(),{},.31f,97));
-    // Half fan of tied craft at Twin Peaks, aligned to the optical station,
-    // not to the surveyed mountains or either shore.
-    auto v=views.at("shuangfeng");
-    vec2 line=normalize(xz(v.target-v.eye)),pivot=xz(v.eye)+line*15.858f;
-    Group flotilla=object(punt(),{},3.16f,435);
-    for(int j=-4;j<=4;j++){
-        vec2 heading=radial(directionAngle(-line)+j*.511f+.049f*sin(j*6.79f+.44f));
-        vec2 center=pivot+heading*(3.67f+.11f*sin(j*4.67f));
-        if(ground(center)<-.49f)flotilla.instances.push_back({vec4(at(center,0),1),faceAlong(heading),{0,0,float(j),0}});
-    }
-    model.groups.push_back(std::move(flotilla));
+    mooringGroup=unsigned(model.groups.size());
+    moorings(model);
     aviary(*this);
     model.views.push_back({"canal",at(cruise.position+vec2(4.4f,12.f),1.85f),at(cruise.position,.99f),26});
     model.views.push_back({"lake",{-252,409,-1360},{-233,0,11},55});

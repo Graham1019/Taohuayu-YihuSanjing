@@ -9,12 +9,21 @@ uniform float seconds, snow, haze, air, night, obscured;
 uniform vec3 zenith, horizon, solar, diffuseSky, hazeColor;
 uniform bool study,chart;
 uniform sampler2D paper;
+// Fog hugs the lake and leaves the dry upper sky visible in daylight.
+float morningMist(){return climate.y*(hours.w+.84*hours.x);}
 float sat(float x){return clamp(x,0.,1.);}
 float ink(vec2 q){return texture(paper,q).r;}
 float rand2d(vec2 p){
     vec3 x=fract(p.xyx*.1031);
     x+=dot(x,x.yzx+33.33);
     return fract((x.x+x.y)*x.z);
+}
+// Broad spill above the illuminated north-east shore. The axis is
+// re-evaluated from the 3D eye for free flight and the lake reflection.
+float cityGlow(vec3 d){
+    vec2 rel=vec2(2510.,-840.)-eye.xz;
+    float turn=dot(d.xz,rel*inversesqrt(dot(rel,rel)+200000.));
+    return night*pow(sat(.34+.693*turn),3.)*exp(-5.71*abs(d.y))*(1.-.32*obscured);
 }
 vec3 horizonColor(vec3 d){
     float along=sat(dot(d,sun));
@@ -23,6 +32,8 @@ vec3 horizonColor(vec3 d){
     float duskSide=hours.y*(1.-smoothstep(.53,.972,along))*(1.-obscured);
     vec3 hue=mix(horizon,vec3(.339,.403,.434),duskSide*.968);
     hue+=climate.y*vec3(.184,.176,.165)*(1.-.947*night);
+    hue=mix(hue,vec3(.431,.762,1.075),morningMist()*(1.-.51*along));
+    hue+=vec3(.062,.027,.008)*cityGlow(d);
     return hue+glow*(vec3(.528,.208,.071)*tint+vec3(.143,.113,.063)*hours.x+
         vec3(.057,.073,.084)*night);
 }
@@ -30,6 +41,7 @@ vec3 baseSky(vec3 d){
     float h=sat(d.y);
     vec3 low=horizonColor(d);
     vec3 upper=mix(zenith,vec3(.16,.136,.172),hours.y*.24*(1.-obscured));
+    upper=mix(upper,vec3(.192,.441,.749),morningMist());
     vec3 result=mix(upper,low,exp(-h*(4.9+hours.y*1.33)));
     float aureole=pow(sat(dot(d,sun)),18.)*(1.-obscured*.94);
     result+=vec3(.38,.26,.115)*aureole*(hours.w+.38*hours.x);
@@ -37,7 +49,7 @@ vec3 baseSky(vec3 d){
         exp(-abs(h-.152)*8.)*(.063+.937*aureole);
     return result;
 }
-vec3 aerial(vec3 result,vec3 position){
+vec3 atmosphere(vec3 result,vec3 position,bool additive){
     vec3 v=position-eye;
     float z2=max(dot(v,v),.000001);
     float z=sqrt(z2);
@@ -58,7 +70,7 @@ vec3 aerial(vec3 result,vec3 position){
         float crest=52.+114.*fleck;
         float mist=exp(-abs(h-crest)*.019);
         float foot=1.-smoothstep(42.,168.,h);
-        layer=climate.y*(lakeLength*(.35+fleck)*(.24+.66*foot)+mist*.247);
+        layer=climate.y*(lakeLength*(.35+fleck)*(.24+.66*foot)*(1.-.62*morningMist())+mist*.247);
     }
     float tau=max(0.,z-3.)*haze*(air*airLength+lakeLength*(.000052+.00067*climate.x+
         .00073*climate.z)+layer*.00141);
@@ -76,10 +88,12 @@ vec3 aerial(vec3 result,vec3 position){
         // Above the cloud bank, cool peaks emerge cleanly against the sky.
         float clearTop=smoothstep(115.,284.,h)*climate.y*(1.-.71*night);
         vis=mix(vis,1.,.776*clearTop);
-        result=mix(result,vec3(.092,.171,.218),.51*clearTop);
+        vec3 crest=mix(vec3(.092,.171,.218),vec3(.057,.149,.361),morningMist());
+        result=mix(result,crest,(.51+.28*morningMist())*clearTop);
+        scatter=mix(scatter,vec3(.159,.366,.557),morningMist()*.66);
         scatter=mix(scatter,horizonColor(d),.36*bank);
     }
-    vec3 attenuated=mix(scatter,result,vis);
+    vec3 attenuated=additive?result*vis:mix(scatter,result,vis);
     // The outer DEM ring dissolves into the same horizon as the sky
     // hemisphere. Use absolute survey limits as well as ray length so
     // climbing or flying across the basin cannot uncover a straight edge.
@@ -88,7 +102,8 @@ vec3 aerial(vec3 result,vec3 position){
         float terminal=1.-smoothstep(320.,2860.,min(border.x,border.y));
         terminal=max(terminal,smoothstep(5300.,10700.,z));
         float sky=terminal*smoothstep(3600.,5030.,z);
-        attenuated=mix(attenuated,horizonColor(d),sky);
+        attenuated=mix(attenuated,additive?vec3(0.):horizonColor(d),sky);
     }
     return attenuated;
 }
+vec3 aerial(vec3 result,vec3 position){return atmosphere(result,position,false);}
