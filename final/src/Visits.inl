@@ -24,6 +24,40 @@
         controls.camera=groveEntrance(world(),aspect());
         controls.mode=Controls::Mode::Walk;controls.approach=1.57f;controls.closeUp=false;
     }
+    void requestLake(){
+        if(lakeReady||incoming.valid()||west)return;
+        lakeError=false;lakeStart=glfwGetTime();event("preparing westlake");
+        incoming=std::async(std::launch::async,wl::create,assetRoot);
+    }
+    void pumpLake(bool immediate=false){
+        try{
+            if(!west){
+                if(!incoming.valid())return;
+                if(!immediate&&incoming.wait_for(std::chrono::seconds(0))!=std::future_status::ready)return;
+                west=incoming.get();
+                event("westlake cpu ready "+std::to_string(glfwGetTime()-lakeStart));
+            }
+            if(!renderer.stageWest(*west,immediate?(64u<<20):(4u<<20)))return;
+            prepare(Place::WestLake);
+            auto& next=*rooms[unsigned(Place::WestLake)];
+            next.seasons.set(2,true);next.frame.west=west.get();next.frame.place=Place::WestLake;
+            west->setView("tea",next.controls);
+            next.frame.width=frame.width;next.frame.height=frame.height;
+            next.frame.season=next.seasons.weights;
+            next.frame.camera=next.controls.camera;
+            next.frame.sun=west->weather.sun();
+            // Submit a real incoming image while still parked. It is never
+            // swapped; the live visit draws the presented backbuffer next.
+            renderer.draw(next.frame,next.world(),next.wind);
+            if(glGetError()!=GL_NO_ERROR)throw std::runtime_error("Invalid lake opening frame");
+            lakeReady=true;
+            event("westlake warm "+std::to_string(glfwGetTime()-lakeStart));
+        }catch(const std::exception& ex){
+            lakeError=true;event(std::string("westlake failed ")+ex.what());std::cerr<<ex.what()<<std::endl;
+            renderer.cancelWest();rooms[unsigned(Place::WestLake)].reset();west.reset();
+            if(crossing.busy()&&crossing.destination==Place::WestLake)cannotEnter();
+        }
+    }
     void prepare(Place target,unsigned count=0){
         auto& slot=rooms[unsigned(target)];
         if(slot)return;
@@ -71,6 +105,7 @@
         note.clear();display.lighting=storedLight;
         if(firstVisit){
             if(place==Place::Grove)enterView();
+            else if(place==Place::WestLake)west->setView("tea",controls);
             else if(place==Place::Islet){controls.camera=viewFor(1,world(),0,{});controls.setOrbit();}
             firstVisit=false;
         }
@@ -86,6 +121,11 @@
         // At a saved lens, preserve the angle of the last visible stone hit
         // across a viewport change. A first visit uses the transformed shell.
         if(hasAnchor)return {anchor.x/aspect()+.5f,anchor.y};
+        if(crossing.object==Pick::Teapot){
+            auto lens=place==Place::WestLake?wl::lens(controls.camera,aspect()):controls.camera.matrix(aspect());
+            auto v=lens*vec4(place==Place::WestLake?west->tea:potCenter(),1);
+            return v.w>0?.5f+.5f*vec2(v)/v.w:vec2(-1);
+        }
         const auto& a=world().layout.stone;
         auto p=vec3(a.posScale)+rotationOf(a)*(vec3(0,1.56f,.26f)*a.posScale.w);
         auto q=controls.camera.matrix(aspect())*vec4(p,1);
@@ -97,12 +137,14 @@
         display.clean=false;notify(U"新景未就绪    ·    已留在原处");
         event("passage failed: source retained");
     }
-    void requestPassage(Pixel hit){
+    void requestPassage(Pixel hit,Pick by=Pick::Stone){
         if(!hit||place==Place::Stress||crossing.busy()||requested>=0||qualityToggle||savePhoto)return;
-        if(!crossing.accepted(place,hit.uv(frame.width,frame.height)))return;
+        if(!crossing.accepted(place,hit.uv(frame.width,frame.height),by))return;
         event("passage "+std::to_string(crossing.serial)+" accepted from "+placeName(place));
         auto& next=rooms[unsigned(crossing.destination)];
-        if(!next||!next->live){cannotEnter();return;}
+        if(crossing.destination==Place::WestLake)requestLake();
+        else if(!next||!next->live){cannotEnter();return;}
+        if(place==Place::WestLake){west->guided=false;west->panel=false;}
         if(touring)endTour();
         anchor={(crossing.origin.x-.5f)*aspect(),crossing.origin.y};hasAnchor=true;
         // No camera interpolation. Freeze the last presented simulation and
@@ -114,6 +156,10 @@
     void advancePassage(double dt){
         if(!crossing.busy())return;
         if(transitionStart){transitionStart=false;return;}
+        if(crossing.destination==Place::WestLake&&!lakeReady&&crossing.phase==Passage::Phase::Covered){
+            if(lakeError)cannotEnter();
+            return;
+        }
         if(crossing.advance(dt)){
             auto begin=Timer::now();
             try{
@@ -136,9 +182,9 @@
         auto uv=arrival();
         auto at=mapCursor(double(uv.x)*frame.width,(1.-double(uv.y))*frame.height,
                           frame.width,frame.height,frame.width,frame.height);
-        const bool visible=at&&renderer.pick(at)==Pick::Stone;
+        const bool visible=at&&renderer.pick(at)==crossing.object;
         crossing.origin=visible?uv:vec2(.5f);
-        if(place==crossing.destination)event(visible?"reveal stone":"reveal centre");
+        if(place==crossing.destination)event(visible?(crossing.object==Pick::Teapot?"reveal teapot":"reveal stone"):"reveal centre");
         recheckOrigin=false;
     }
     // F3 has its own short-lived range and returns to the exact art visit
@@ -164,7 +210,7 @@
         }else if(place==Place::Stress){
             prepare(rangeOrigin);activate(rangeOrigin);
             if(place==Place::Islet){preload();event("restored preserved island");}
-            notify(place==Place::Grove?U"桃花林":U"桃花屿",1.25);
+            notify(place==Place::WestLake?U"西湖":place==Place::Grove?U"桃花林":U"桃花屿",1.25);
         }
         lastSwitch=std::chrono::duration<double,std::milli>(Timer::now()-begin).count();
         event("scale "+std::to_string(n)+" cpu_ms "+std::to_string(lastSwitch));

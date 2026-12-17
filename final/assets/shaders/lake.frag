@@ -1,6 +1,8 @@
 #version 330 core
 in vec3 surfacePoint;
-out vec4 color;
+layout(location=0) out vec4 color;
+layout(location=1) out vec2 maskID;
+
 uniform vec3 eye,sun,hand;
 uniform float seconds;
 uniform vec4 rings[8];
@@ -19,6 +21,7 @@ float frameEdge(vec2 a){
     return smoothstep(.001,.048,min(edge.x,edge.y));
 }
 void main(){
+    maskID=vec2(0.);
     vec3 V=normalize(eye-surfacePoint);
     float dist=length(eye-surfacePoint);
     vec2 w=surfacePoint.xz;

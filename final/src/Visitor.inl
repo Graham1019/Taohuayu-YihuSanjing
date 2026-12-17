@@ -31,7 +31,7 @@
         focusOn=true;
     }
     bool touch(double x,double y){
-        if(!drawn||!world().island||controls.paused||crossing.busy())return false;
+        if(!drawn||(!world().island&&place!=Place::WestLake)||controls.paused||crossing.busy())return false;
         // Guided taps refer to the previous swap, ordinary taps also require
         // an unchanged lens (validated on both edges by pixel()).
         auto at=mapCursor(x,y,controls.width,controls.height,frame.width,frame.height);
@@ -43,6 +43,11 @@
         // The winning pixel's depth yields the nearest material on this exact ray.
         auto p=unproject(frame,px,py,depth);
         vec2 location(p.x,p.z);
+        if(place==Place::WestLake){
+            if(!std::isfinite(p.y)||abs(p.y)>.064f||distance(p,frame.camera.eye)>54.f)return false;
+            event("westlake tap "+std::to_string(p.x)+" "+std::to_string(p.z));
+            return west->water(location);
+        }
         if(!std::isfinite(p.y)||distance(p,frame.camera.eye)>12.f||
             std::abs(p.y-lakeHeight(location,frame.seconds,frame.hand))>.024f||
             world().island->surface(p.x,p.z)>=p.y-.005f||
@@ -56,6 +61,8 @@
         const bool down=action==GLFW_PRESS,gust=b==GLFW_MOUSE_BUTTON_RIGHT;
         if(gust)heldRight=down;
         if(!pointerLocked)point(x,y);
+        if(menuInput(b,down,x,y))return;
+        if(down)endLakeTour();
         if(!gust&&heldRight){
             pressCandidate.cancel();controls.left=false;
             return;
@@ -95,8 +102,13 @@
                     pressCandidate.eligible(epoch,now,x,y)){
                 event("release probe");
                 auto hit=pressCandidate.finish(renderer.pick(at),epoch,now,x,y);
-                if(hit==Pick::Stone)requestPassage(at);
+                if(hit==Pick::Stone||hit==Pick::Teapot)requestPassage(at,hit);
                 else if(hit==Pick::Lake)touch(x,y);
+                else if(hit==Pick::Sky&&place==Place::WestLake&&distance(west->bell,controls.camera.eye)<34.f){
+                    auto p=unproject(frame,at.x,at.y,renderer.readDepth(at.x,at.y));
+                    if(distance(wl::xz(p),wl::xz(west->bell))<1.22f&&abs(p.y-west->bell.y)<1.82f)
+                        lakeAction(lakeUI::Bell);
+                }
             }
             pressCandidate.cancel();
         }
@@ -109,6 +121,10 @@
     }
     void motion(double x,double y){
         point(x,y);
+        if(menuButton>=0){
+            if(distance(menuStart,vec2(x,y))>ShortPress::radius)menuHeld=-1;
+            return;
+        }
         if(touring||!controls.focused||display.help||crossing.busy())return;
         if(firstRelative){
             if(std::abs(x-controls.x)>.18*controls.width||std::abs(y-controls.y)>.18*controls.height)controls.sampled=false;
@@ -119,6 +135,8 @@
     }
     void wheel(double value){
         if(!controls.focused||display.help||crossing.busy())return;
+        if(menuHit(pointerX,pointerY)>=0)return;
+        endLakeTour();
         if(touring)endTour();
         pressCandidate.cancel();controls.scroll+=value;event("wheel "+std::to_string(value));
     }
@@ -150,6 +168,7 @@
             display.statistics=false;return;
         }
         if(display.help)return;
+        if(press&&lakeKey(code))return;
         if(press&&(code==GLFW_KEY_F4||code==GLFW_KEY_F9)){
             if(touring)endTour();else startTour(code==GLFW_KEY_F9);
             return;
@@ -177,6 +196,12 @@
         }
         else if(code>=GLFW_KEY_0&&code<=GLFW_KEY_9)choose(code-GLFW_KEY_0);
         else if(code==GLFW_KEY_COMMA||code==GLFW_KEY_PERIOD)choose(code==GLFW_KEY_COMMA?10:11);
+        else if(code==GLFW_KEY_Y&&place==Place::Islet){
+            boundary();choose(23);
+            auto target=potCenter();
+            controls.camera.look(target+vec3(.294f,.273f,.385f),target+vec3(-.026f,.008f,.023f),41.f);
+            controls.closeUp=true;notify(U"轻点青瓷壶    ·    入西湖");
+        }
         else if(code==GLFW_KEY_N&&world().island){choose(26);if(seasons.destination!=1)season(1);}
         else if(code==GLFW_KEY_I&&world().island){
             boundary();choose(13);controls.arrive(*world().island,false);

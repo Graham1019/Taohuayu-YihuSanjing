@@ -1,4 +1,5 @@
 #include "Renderer.hpp"
+#include "West.hpp"
 #include "Shader.h"
 #include "Arbor.hpp"
 #include "Egret.hpp"
@@ -195,9 +196,12 @@ GLuint texture(const Path& p){
     glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
     return tex;
 }
+#include "WestGPU.inl"
 float dist2(vec3 a,vec3 b){auto d=a-b;return dot(d,d);}
 }
 struct Renderer::Impl {
+    Path directory;
+    std::unique_ptr<WestGPU> west;
     Shader surface,depth,sky,water,glow,finish,pickShader;
     Target hdr,scene,mirror,veil,selection[2];
     int cursorIndex=0;
@@ -210,7 +214,7 @@ struct Renderer::Impl {
 #endif
     LakeGrid lake;
     int msaa;
-    Batch arbor[plantKinds],distant[plantKinds],flush[3],architecture,cliffs,islandSoil;
+    Batch arbor[plantKinds],distant[plantKinds],flush[3],architecture,teapot,cliffs,islandSoil;
     Drift drift;
     Batch egret[2];
     std::array<Inst,2> flight{};
@@ -249,7 +253,7 @@ struct Renderer::Impl {
     int size;
     bool eco,reuse;
     Impl(const Path& folder,const Garden& g,const Mesh& stele,bool economical,bool cacheEnabled,int samples):
-        surface(folder/"shaders/garden.vert",folder/"shaders/garden.frag"),
+        directory(folder),surface(folder/"shaders/garden.vert",folder/"shaders/garden.frag"),
         depth(folder/"shaders/garden.vert",folder/"shaders/depth.frag"),
         sky(folder/"shaders/sky.vert",folder/"shaders/sky.frag"),
         water(folder/"shaders/lake.vert",folder/"shaders/lake.frag"),
@@ -262,11 +266,11 @@ struct Renderer::Impl {
         active=g.island?Place::Islet:Place::Stress;
         glClearColor(0,0,0,1);
         for(auto& p:selection)p.init(1,1,0,true,false);
-        pickShader.use();pickShader.setInt("hdr",5);pickShader.setInt("history",9);
+        pickShader.use();pickShader.setInt("coverage",10);pickShader.setInt("history",9);
         lake.build(eco);
         water.use();water.setInt("behind",5);water.setInt("zBuffer",6);water.setInt("mirror",7);water.setInt("shadowMap",4);
         glow.use();glow.setInt("hdr",5);
-        finish.use();finish.setInt("hdr",5);finish.setInt("zBuffer",6);finish.setInt("veil",7);finish.setInt("selection",9);
+        finish.use();finish.setInt("hdr",5);finish.setInt("coverage",10);finish.setInt("zBuffer",6);finish.setInt("veil",7);finish.setInt("selection",9);
         for(int i=0;i<3;++i){
             for(unsigned j=0;j<prototypes;++j)wood[j][i].load(g.shapes[j].wood[i]);
             blossom[i].load(makeFlower(i));blade[i].load(makeLeaf(i));flush[i].load(makeFlush(i));
@@ -279,7 +283,7 @@ struct Renderer::Impl {
         (g.island?islandSoil:soil).load(g.soil);stone.load(stele);
         for(int i=0;i<plantKinds;i++)arbor[i].load(makeArbor(i));
         for(int i=0;i<plantKinds;++i)distant[i].load(makeArbor(i,true));
-        if(g.island){architecture.load(g.island->pavilion);cliffs.load(g.island->granite);}
+        if(g.island){architecture.load(g.island->pavilion);teapot.load(g.island->pot);cliffs.load(g.island->granite);}
         setupBlocks(g);
         glGenVertexArrays(1,&empty);
         glActiveTexture(GL_TEXTURE0);
@@ -365,7 +369,12 @@ struct Renderer::Impl {
         s.setInt("mode",0);
         const Inst identity=instance();
         if(g.island){
-            if(frustum.intersects({2.f,4.7f,-1.f},8.1f))architecture.draw(w,&identity,1);
+            if(frustum.intersects({2.f,4.7f,-1.f},8.1f)){
+                architecture.draw(w,&identity,1);
+                if(!casting)s.setBool("pot",true);
+                teapot.draw(w,&identity,1);
+                if(!casting)s.setBool("pot",false);
+            }
             cliffs.draw(w,&identity,1);
             for(int j=0;j<2;++j)if(frustum.intersects(vec3(flight[j].posScale),1.36f))
                 egret[j].draw(w,&flight[j],1);
@@ -478,8 +487,8 @@ struct Renderer::Impl {
         }
     }
     void prepareTargets(const Frame& f,bool island){
-        hdr.init(f.width,f.height,msaa,false);
-        scene.init(f.width,f.height,0,true);
+        hdr.init(f.width,f.height,msaa,false,true,true);
+        scene.init(f.width,f.height,0,true,true,true);
         if(!eco)veil.init(std::max(1,f.width/4),std::max(1,f.height/4),0,true,false);
         if(island)mirror.init(std::max(1,eco?f.width/3:f.width*2/3),std::max(1,eco?f.height/3:f.height*2/3),0,true);
     }
@@ -491,7 +500,7 @@ struct Renderer::Impl {
         // Only the brief incision response is world-space (also reflected).
         float t=f.passage.x;
         float pulse=t<0.f?0.f:(.34f+.66f*smoothstep(0.f,.115f,t))*(1.f-smoothstep(.13f,.61f,t));
-        surface.setFloat("stonePulse",pulse);surface.setBool("groveArt",f.place==Place::Grove);
+        surface.setFloat("stonePulse",f.teaPassage?0.f:pulse);surface.setBool("groveArt",f.place==Place::Grove);
         surface.setBool("pigment",f.pigment);surface.setBool("transmission",f.transmission);
         environment(surface,f,day,bool(g.island));
         if(mirrored){glFrontFace(GL_CW);glEnable(GL_CLIP_DISTANCE0);}
@@ -521,7 +530,8 @@ struct Renderer::Impl {
         bindMap(5,0);bindMap(6,0);bindMap(7,0);
     }
     void display(const Frame& f,const Daylight& day,Work& w){
-        hdr.resolveTo(scene);
+        hdr.resolveTo(scene,true);
+        bindMap(10,scene.coverage);
         glDisable(GL_DEPTH_TEST);
         glBindVertexArray(empty);
         bindMap(5,scene.image);bindMap(6,scene.depth);
@@ -550,14 +560,15 @@ struct Renderer::Impl {
         finish.use();finish.setFloat("exposure",day.exposure*f.exposure);
         finish.setFloat("tangentY",std::tan(radians(f.camera.fov)*.5f));
         finish.setBool("economical",eco);finish.setFloat("focus",f.focus);finish.setFloat("aperture",f.aperture);
-        finish.setFloat("nearD",f.camera.eye.y>18?.16f:.018f);finish.setFloat("farD",std::max(430.f,f.camera.eye.y*4.6f));
+        finish.setFloat("nearD",f.west?wl::nearClip(f.camera.eye.y):f.camera.eye.y>18?.16f:.018f);
+        finish.setFloat("farD",f.west?wl::farClip:std::max(430.f,f.camera.eye.y*4.6f));
         set4(finish,"season",f.season);
         set4(finish,"passage",f.passage);
         finish.setBool("allowHover",selecting);
-        finish.setBool("showCinnabar",f.pigment);
+        finish.setBool("showCinnabar",f.pigment);finish.setBool("tea",f.teaPassage);
         finish.setFloat("pixelScale",f.pixelScale);
         glDrawArrays(GL_TRIANGLES,0,3);++w.draws;++w.triangles;
-        bindMap(9,0);bindMap(5,0);bindMap(6,0);bindMap(7,0);glActiveTexture(GL_TEXTURE0);
+        bindMap(10,0);bindMap(9,0);bindMap(5,0);bindMap(6,0);bindMap(7,0);glActiveTexture(GL_TEXTURE0);
         glBindVertexArray(0);glEnable(GL_DEPTH_TEST);
     }
     Work render(const Frame& f,const Garden& g,const Wind& wind,const unsigned* queries) {
@@ -571,8 +582,15 @@ struct Renderer::Impl {
             }
             auto now=timer::now();w.stages[i]=std::chrono::duration<double,std::milli>(now-begin).count();begin=now;
         };
-        prepareTargets(f,bool(g.island));
+        prepareTargets(f,bool(g.island)||f.west);
         auto day=daylight(f.season);
+        if(f.west){
+            if(!west||!west->ready)throw std::runtime_error("West Lake not staged");
+            west->draw(f,w,mark,hdr,scene,mirror,fbo,shadow,empty,maps,eco,size);
+            day.exposure=1;
+            display(f,day,w);mark(4);
+            return w;
+        }
         drift.prepare(f,g);
         if(g.island){
             flight=egrets(f.seconds,f.hand,f.season);
@@ -648,10 +666,16 @@ Work Renderer::draw(const Frame& f,const Garden& g,const Wind& w,const unsigned*
 #ifdef CG_PORTAL_TEST
 void Renderer::failNextGroveStage(){impl->groveReady=false;impl->failStage=true;}
 #endif
+bool Renderer::stageWest(wl::World& world,unsigned bytes){
+    if(!impl->west)impl->west=std::make_unique<WestGPU>(impl->directory);
+    return impl->west->pump(world,bytes);
+}
+void Renderer::cancelWest(){impl->west.reset();}
 void Renderer::prepareWorld(const Garden& g,Place place){
     auto& r=*impl;
     // A generated VAO name alone does not prove that its storage was
     // uploaded. A failed allocation must not make a later retry skip work.
+    if(place==Place::WestLake)return;
     if(place==Place::Stress)r.soil.load(g.soil);
     else if(place==Place::Grove){
         if(!r.groveReady)r.groveSoil.load(g.soil);
@@ -661,7 +685,7 @@ void Renderer::prepareWorld(const Garden& g,Place place){
     }else if(!r.isletReady){
         glActiveTexture(GL_TEXTURE0);bakeShelter(r.shelter,g.island.get());
         r.islandSoil.load(g.soil);
-        r.architecture.load(g.island->pavilion);r.cliffs.load(g.island->granite);
+        r.architecture.load(g.island->pavilion);r.teapot.load(g.island->pot);r.cliffs.load(g.island->granite);
     }
     if(glGetError()!=GL_NO_ERROR){
         while(glGetError()!=GL_NO_ERROR){}
@@ -672,7 +696,8 @@ void Renderer::prepareWorld(const Garden& g,Place place){
 }
 void Renderer::activate(const Garden& g,Place place){
     auto& r=*impl;
-    if((place==Place::Grove&&!r.groveReady)||(place==Place::Islet&&!r.isletReady))
+    if((place==Place::WestLake&&(!r.west||!r.west->ready))||
+       (place==Place::Grove&&!r.groveReady)||(place==Place::Islet&&!r.isletReady))
         throw std::logic_error("Unprepared landscape");
     // Both art worlds need exactly one block. Scale sweeps own their
     // temporary extra blocks only while active. No reallocation on return.
@@ -706,13 +731,19 @@ Pick Renderer::pick(Pixel p)const{
     glBindFramebuffer(GL_READ_FRAMEBUFFER,t.fbo);
     // Only a discrete press/release requests a CPU result. Use the exact
     // pixel and the same half-coverage rule as the GPU hover probe.
-    vec4 v(1);
-    glReadPixels(p.x,p.y,1,1,GL_RGBA,GL_FLOAT,&v.x);
+    vec2 v(0);
+    glReadBuffer(GL_COLOR_ATTACHMENT1);
+    glReadPixels(p.x,p.y,1,1,GL_RG,GL_FLOAT,&v.x);
+    glReadBuffer(GL_COLOR_ATTACHMENT0);
     GLubyte water=0;
-    if(v.a>.5f&&impl->active==Place::Islet)
+    if(impl->active==Place::Islet||impl->active==Place::WestLake)
         glReadPixels(p.x,p.y,1,1,GL_STENCIL_INDEX,GL_UNSIGNED_BYTE,&water);
     glBindFramebuffer(GL_READ_FRAMEBUFFER,0);
-    return v.a<=.5f&&impl->active!=Place::Stress?Pick::Stone:water==1?Pick::Lake:Pick::Sky;
+    if(impl->active!=Place::Stress){
+        if(v.r>=.5f&&v.r>v.g)return Pick::Stone;
+        if(v.g>=.5f&&v.g>v.r)return Pick::Teapot;
+    }
+    return water==1?Pick::Lake:Pick::Sky;
 }
 void Renderer::setQuality(bool economical,int samples){
     auto& r=*impl;

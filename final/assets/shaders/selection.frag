@@ -1,15 +1,14 @@
 #version 330 core
-// One invocation per frame. Work in the resolved, *main* colour attachment.
-// R tracks linear fade progress. GB hold the last hit through fade-out.
-// A is the hard pick for diagnostics. The CPU never polls this texture.
-uniform sampler2D hdr, history;
-uniform vec4 probe; // integer pixel xy, delta seconds, previous frame valid
+// Each colour channel is an independent per-sample coverage, never
+// an interpolated ordinal. On a tie there is no unambiguous target.
+uniform sampler2D coverage, history;
+uniform vec4 probe;
 out vec4 color;
 void main(){
-    ivec2 at=ivec2(probe.xy);
     vec4 before=probe.w>.5?texelFetch(history,ivec2(0),0):vec4(0.);
-    bool hit=texelFetch(hdr,at,0).a<=.5;
-    float amount=clamp(before.r+probe.z*(hit?1./.15:-1./.22),0.,1.);
-    vec2 uv=(vec2(at)+.5)/vec2(textureSize(hdr,0));
-    color=vec4(amount,hit?uv:before.gb,hit?1.:0.);
+    vec2 v=texelFetch(coverage,ivec2(probe.xy),0).rg;
+    float hit=v.r>=.5&&v.r>v.g?1.:v.g>=.5&&v.g>v.r?2.:0.;
+    bool same=hit==before.g||hit==0.;
+    float amount=clamp((same?before.r:0.)+probe.z*(hit>0.?1./.15:-1./.22),0.,1.);
+    color=vec4(amount,hit>0.?hit:before.g,0.,hit);
 }

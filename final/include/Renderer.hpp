@@ -2,6 +2,7 @@
 #include "Controls.hpp"
 #include "Portal.hpp"
 #include <memory>
+namespace wl { struct World; }
 namespace grove {
 struct Frame {
     int width=1920, height=1080;
@@ -14,11 +15,12 @@ struct Frame {
     bool mist=true;
     int inspection=0;
     Place place=Place::Islet;
+    wl::World* west=nullptr;
     std::uint64_t sceneEpoch=1;
     Pixel pointer{};
     float uiSeconds=0,pixelScale=1;
     glm::vec4 passage{-1,1,.5f,.5f};
-    bool hideSelection=false,resetSelection=false;
+    bool hideSelection=false,resetSelection=false,teaPassage=false;
 };
 struct DrawStats {
     unsigned visible=0, wood[3]{}, flowers[3]{}, leaves[3]{};
@@ -40,6 +42,8 @@ public:
     // Stage immutable terrain while its owner is still parked. All GL work
     // stays on the context thread. Activation only selects a prepared set.
     void prepareWorld(const Garden&,Place);
+    bool stageWest(wl::World&,unsigned byteBudget);
+    void cancelWest();
     void activate(const Garden&,Place);
 #ifdef CG_PORTAL_TEST
     void failNextGroveStage();

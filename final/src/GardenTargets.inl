@@ -1,6 +1,6 @@
 // Context-bound targets used only by Renderer.cpp.
 struct Target {
-    GLuint fbo=0,image=0,depth=0;
+    GLuint fbo=0,image=0,depth=0,coverage=0;
     int w=0,h=0;
     bool texture=false;
     Target()=default;
@@ -8,11 +8,13 @@ struct Target {
     void release(){
         if(texture){glDeleteTextures(1,&image);glDeleteTextures(1,&depth);}
         else{glDeleteRenderbuffers(1,&image);glDeleteRenderbuffers(1,&depth);}
-        glDeleteFramebuffers(1,&fbo);
+        if(texture)glDeleteTextures(1,&coverage);
+        else glDeleteRenderbuffers(1,&coverage);
+        coverage=0;glDeleteFramebuffers(1,&fbo);
         fbo=image=depth=0;w=h=0;
     }
     ~Target(){release();}
-    void init(int width,int height,int samples,bool tex,bool needZ=true){
+    void init(int width,int height,int samples,bool tex,bool needZ=true,bool ids=false){
         if(w==width&&h==height)return;
         release();
         w=width;h=height;texture=tex;
@@ -37,6 +39,22 @@ struct Target {
         };
         add(image,false);if(needZ)add(depth,true);
         glReadBuffer(GL_COLOR_ATTACHMENT0);glDrawBuffer(GL_COLOR_ATTACHMENT0);
+        if(ids){
+            if(tex){
+                glGenTextures(1,&coverage);glBindTexture(GL_TEXTURE_2D,coverage);
+                glTexImage2D(GL_TEXTURE_2D,0,GL_RG8,w,h,0,GL_RG,GL_UNSIGNED_BYTE,nullptr);
+                for(auto p:{GL_TEXTURE_MIN_FILTER,GL_TEXTURE_MAG_FILTER})glTexParameteri(GL_TEXTURE_2D,p,GL_NEAREST);
+                for(auto p:{GL_TEXTURE_WRAP_S,GL_TEXTURE_WRAP_T})glTexParameteri(GL_TEXTURE_2D,p,GL_CLAMP_TO_EDGE);
+                glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT1,GL_TEXTURE_2D,coverage,0);
+            }else{
+                glGenRenderbuffers(1,&coverage);glBindRenderbuffer(GL_RENDERBUFFER,coverage);
+                if(samples)glRenderbufferStorageMultisample(GL_RENDERBUFFER,samples,GL_RG8,w,h);
+                else glRenderbufferStorage(GL_RENDERBUFFER,GL_RG8,w,h);
+                glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT1,GL_RENDERBUFFER,coverage);
+            }
+            const GLenum slots[]={GL_COLOR_ATTACHMENT0,GL_COLOR_ATTACHMENT1};
+            glDrawBuffers(2,slots);
+        }
         if(glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE)
             throw std::runtime_error("Incomplete HDR, reflection or resolve framebuffer");
         glBindFramebuffer(GL_FRAMEBUFFER,0);
@@ -44,9 +62,15 @@ struct Target {
     void bind()const{
         glBindFramebuffer(GL_FRAMEBUFFER,fbo);glViewport(0,0,w,h);
     }
-    void resolveTo(const Target& dest)const {
+    void resolveTo(const Target& dest,bool includeIds=false)const {
         glBindFramebuffer(GL_READ_FRAMEBUFFER,fbo);glBindFramebuffer(GL_DRAW_FRAMEBUFFER,dest.fbo);
+        glDrawBuffer(GL_COLOR_ATTACHMENT0);
         glBlitFramebuffer(0,0,w,h,0,0,w,h,GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT|GL_STENCIL_BUFFER_BIT,GL_NEAREST);
+        if(includeIds&&coverage){
+            glReadBuffer(GL_COLOR_ATTACHMENT1);glDrawBuffer(GL_COLOR_ATTACHMENT1);
+            glBlitFramebuffer(0,0,w,h,0,0,w,h,GL_COLOR_BUFFER_BIT,GL_NEAREST);
+            glReadBuffer(GL_COLOR_ATTACHMENT0);glDrawBuffer(GL_COLOR_ATTACHMENT0);
+        }
     }
 };
 void bindMap(unsigned unit,GLuint id){

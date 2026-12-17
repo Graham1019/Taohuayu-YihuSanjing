@@ -787,7 +787,7 @@ struct Build {
             if(j)quad(k-2,k-1,k+1,k);
         }
     }
-    void tea(){
+    void tea(Mesh* vessel){
         // A narrow draining tray on the rear bench leaves the floor clear.
         float a=bay*3;
         vec3 x=tangent(a),z=out(a),p=radial(a,beam-.154f,.464f)+x*.26f;
@@ -805,6 +805,7 @@ struct Build {
             turn(c,20,0,lip,Tile,{{.074f,.0427f},{.0755f,.0434f},{.0764f,.0397f}},false,false);
             turn(c,20,0,vec3(.543f,.277f,.098f),Tile,{{.04f,.021f},{.064f,.0362f}});
         }
+        const auto start=m.vertices.size(),first=m.indices.size();
         vec3 pot=p-x*.084f;
         turn(pot,24,0,celadon*.95f,Tile,{{.022f,.036f},{.028f,.038f},{.031f,.036f},
             {.038f,.054f},{.047f,.065f},{.059f,.071f},{.072f,.073f},{.084f,.07f},
@@ -826,10 +827,20 @@ struct Build {
             float nearTray=glm::smoothstep(.021f,.056f,v.p.y-p.y);
             v.color*=.751f+.249f*nearTray;
         }
+        if(vessel){
+            vessel->vertices.assign(m.vertices.begin()+start,m.vertices.end());
+            vessel->indices.assign(m.indices.begin()+first,m.indices.end());
+            for(auto& i:vessel->indices)i-=static_cast<unsigned>(start);
+            m.vertices.resize(start);
+            m.indices.resize(first);
+        }
     }
 };
 }
-Mesh makePavilion() {
+vec3 teaCenter(){return radial(3*bay,beam-.154f,.464f)+tangent(3*bay)*.26f;}
+vec3 potCenter(){return teaCenter()-tangent(3*bay)*.084f+up*.078f;}
+Mesh makeTeaTray(Mesh& pot){Build b;b.tea(&pot);return std::move(b.m);}
+Mesh makePavilion(Mesh* pot) {
     Build b;
     b.m.vertices.reserve(97000);b.m.indices.reserve(330000);
     b.masonry();b.cheek(-1);b.cheek(1);
@@ -837,7 +848,7 @@ Mesh makePavilion() {
         b.frame(i*bay,i);
         b.panel(i*bay);
     }
-    b.caisson();b.crown();b.chime();b.tea();
+    b.caisson();b.crown();b.chime();b.tea(pot);
     return std::move(b.m);
 }
 std::vector<glm::vec3> pavilionBlocks() {

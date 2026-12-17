@@ -54,16 +54,18 @@ Pair spatial(V location,const SoundState& listener,float distanceScale){
     float projection=glm::dot(d,listener.right)/std::sqrt(.02f+glm::dot(d,d));
     return pan(projection)*attenuation(location,listener.eye,distanceScale);
 }
-enum class Kind { Chime, Bird, Touch, Petal, Turf, StoneStep, Snow, Seal };
+enum class Kind { Chime, Bird, Touch, Petal, Turf, StoneStep, Snow, Seal, Bronze, Oar, Eave };
 struct Cue {
     Kind kind=Kind::Bird;
     Pair gain{0};
     float pitch=1.f;
     float shape=.5f;
+    float resume=0;
 };
 struct Target {
     float level=0,feedback=0,wind=0;
-    Pair leaf{0},water{0};
+    Pair leaf{0},water{0},bell{0};
+    float shower=0,eaves=0;
 };
 struct Message {
     Target target;
@@ -80,6 +82,9 @@ struct Director {
     V previous{};
     bool foot=false;
     float distance=0;
+    unsigned bellSerial=0,tapSerial=0;
+    int lastStroke=0;
+    double eave=0;
     double nextBird=3.14,nextBell=6.3,bellRest=0,nextDrop=0,nextStep=0,previousTime=0;
     std::uint64_t total=0,lastSplash=0,epoch=0,lastPassage=0;
     Message direct(double t,const SoundState& state,const Wind& flow,float level) {
@@ -130,6 +135,18 @@ struct Director {
         target.leaf=(.049f+.33f*strength)*(.82f*spring+1.18f*summer+1.10f*autumn+.09f*winter)
                    *(.62f*foliage+.33f*direction);
         if(state.island) target.water=(spatial(state.shore,state,3.9f)+Pair(.08f))*(.93f+.14f*summer-.63f*winter);
+        const auto& lake=state.lake;
+        if(lake.live){
+            float shelter=lake.sheltered?1.f:0.f;
+            float weather=(.52f+.38f*lake.wind)*(1-.39f*lake.snow-.17f*lake.fog);
+            target.wind*=weather*(1-.53f*shelter);
+            target.leaf*=(.66f+.58f*weather)*(1-.68f*shelter);
+            float brush=attenuation(state.shore,ear,8.3f);
+            target.water=Pair(.11f+.55f*brush+.068f*lake.boat)*(1-.41f*shelter-.27f*lake.snow);
+            target.shower=lake.rain*(1-.78f*shelter);
+            target.eaves=lake.rain*shelter;
+            target.bell=spatial(lake.chime,state,18.f)*(1-.08f*lake.rain);
+        }
         if(crossing) {
             if(accepted){
                 lastPassage=state.passage;
@@ -142,6 +159,7 @@ struct Director {
                             +glm::smoothstep(float(Passage::reveal),float(Passage::duration)-.17f,s);
             target.wind=glm::mix(.155f,target.wind,world);
             target.water*=world;target.leaf*=world;
+            target.shower*=world;target.eaves*=world;target.bell*=world;
         }
         if(!initialized) {initialized=true;previous=ear;}
         V change=ear-previous;
@@ -159,10 +177,43 @@ struct Director {
                 float a=glm::dot(r,outward);
                 bool stone=state.island&&(glm::length(r)<2.4f||
                                   (a>=2.f&&a<9.23f&&std::abs(glm::dot(r,across))<=1.09f));
-                Kind shoe=stone?Kind::StoneStep:winter>.61f?Kind::Snow:Kind::Turf;
+                if(lake.live)stone=lake.stone;
+                bool snow=lake.live?lake.snow>.27f&&!lake.sheltered:winter>.61f;
+                Kind shoe=stone?Kind::StoneStep:snow?Kind::Snow:Kind::Turf;
                 V sole=ear+V(0,-1.55f,0)+state.right*(foot?.22f:-.22f);
                 emit(shoe,sole,2.f,stone?.225f:.19f,.13f);
             }
+        }
+        if(lake.live){
+            if(changed||wake){tapSerial=lake.tapSerial;lastStroke=int(lake.stroke/tau);eave=t+.15;}
+            if(!quiet){
+                if(lake.bellAge<15.f&&(bellSerial!=lake.bellSerial||changed||wake)){
+                    bellSerial=lake.bellSerial;
+                    if(level>0&&msg.count<msg.cues.size()){
+                        auto& note=msg.cues[msg.count++];
+                        note.kind=Kind::Bronze;note.gain=Pair(.352f);note.resume=lake.bellAge;
+                        ++total;
+                    }
+                }
+                if(lake.tapSerial!=tapSerial){
+                    tapSerial=lake.tapSerial;emit(Kind::Touch,lake.splash,9.f,.227f,.18f);
+                }
+                int stroke=int(lake.stroke/tau);
+                if(lake.boat>.18f&&stroke>lastStroke)
+                    emit(Kind::Oar,ear+V(0,-.77f,0)+state.right*1.34f,3.25f,.263f,.21f);
+                lastStroke=stroke;
+                if(lake.rain>.1f&&lake.sheltered&&t>=eave){
+                    emit(Kind::Eave,ear+state.right*(rng.noise()*2.6f)+V(0,-.81f,0),3.2f,
+                        lake.rain*(.04f+.109f*rng.number()),.46f);
+                    eave=t+.055+.381*rng.number();
+                }
+                if(t>=nextBird&&glm::distance(lake.bird,ear)<109.f){
+                    float warmth=(1.-.84f*winter)*(1.-.74f*lake.rain-.82f*lake.snow)*lake.brightness;
+                    if(warmth>.06f)emit(Kind::Bird,lake.bird,26.f,.207f*warmth,.17f);
+                    nextBird=t+2.97+4.11*rng.number();
+                }
+            }
+            return msg;
         }
         if(quiet||!state.island)return msg;
         V bell=pavilionBell();
@@ -222,6 +273,12 @@ struct Lap {
     }
 };
 struct Air {
+    float shower=0,broad=0,hiss=0,drip=0;
+    float rain(float x,float showerGain,float roofGain) {
+        float a=low(shower,x,.153f),b=low(broad,x,.023f),c=low(hiss,x,.72f);
+        float ring=low(drip,b,.085f);
+        return (.18f*(a-b)+.064f*(c-a))*showerGain+(.116f*ring+.055f*(a-b))*roofGain;
+    }
     float bass=0,breeze=0,mid=0,leaf=0,foam=0,body=0,leafBody=0,edge=0;
     Lap lap;
     float sample(float x,float wind,float rustle,float wash,Random& rnd) {
@@ -240,7 +297,7 @@ struct Voice {
     unsigned age=0;
     static constexpr unsigned releaseFrames=rate/12;
     unsigned release=0;
-    std::array<float,5> phase{};
+    std::array<float,11> phase{};
     float low1=0,low2=0;
     bool sounding=false;
     float tone(unsigned i,float hz) {
@@ -262,6 +319,34 @@ struct Voice {
             const float edge=.12f*tone(4,2311.f*cue.shape)+.29f*grain;
             return fade(t/.006f)*fade((1.72f-t)*4.f)*
                    (body*std::exp(-2.13f*t)+ring*std::exp(-5.6f*t)+edge*std::exp(-43.f*t));
+        }
+        case Kind::Bronze:{
+            // An imagined large cast bronze bell. Split modes beat slowly,
+            // with upper, inharmonic modes dying before the low pair.
+            static constexpr float hz[]={78.9f,79.44f,123.4f,156.8f,157.71f,205.5f,263.1f,345.7f,529.8f,866.f,1358.f};
+            static constexpr float env[]={.20f,.179f,.38f,.26f,.29f,.46f,.42f,.77f,1.17f,2.24f,6.1f};
+            static constexpr float amp[]={.435f,.28f,.14f,.328f,.208f,.095f,.131f,.11f,.073f,.049f,.036f};
+            float age=t+cue.resume;
+            if(age>=15.f){sounding=false;return 0;}
+            float y=0;
+            for(unsigned i=0;i<11;i++){
+                if(!t&&cue.resume>0)phase[i]=std::fmod(cue.resume*hz[i],1.f)*tau;
+                y+=amp[i]*tone(i,hz[i])*std::exp(-age*env[i]);
+            }
+            y+=.376f*low(low1,noise,.47f)*std::exp(-18.f*age);
+            return fade(t/.011f)*fade(15.f-age)*y;
+        }
+        case Kind::Oar:{
+            if(t>.87f){sounding=false;return 0;}
+            float grain=low(low1,noise,.239f)-low(low2,noise,.023f);
+            float swing=fade(t*19)*std::exp(-4.76f*t);
+            float turn=fade((t-.354f)*38.f)*std::exp(-13.f*(t-.354f));
+            return (swing+turn)*grain*.87f+.064f*tone(0,132.f+103.f*t)*turn;
+        }
+        case Kind::Eave:{
+            if(t>.24f){sounding=false;return 0;}
+            float drop=tone(0,1547.f-723.f*std::exp(-53.f*t));
+            return fade(t*548.f)*(.61f*drop+.24f*noise)*std::exp(-41*t);
         }
         case Kind::Chime:{
             // Inharmonic bronze partials with a beating pair at the rim.
@@ -358,10 +443,14 @@ struct Mixer {
             low(current.feedback,target.feedback,.0021f);
             current.leaf+=.00032f*(target.leaf-current.leaf);
             current.water+=.00031f*(target.water-current.water);
+            current.bell+=.00073f*(target.bell-current.bell);
+            low(current.shower,target.shower,.00024f);low(current.eaves,target.eaves,.00024f);
             float common=rng.noise();
             Pair room;
             for(int j=0;j<2;++j)room[j]=air[j].sample(.60f*common+.76f*rng.noise(),
                 current.wind*movement,current.leaf[j]*(.35f*movement+.65f*shiver),current.water[j]*foam,rng);
+            if(current.shower+current.eaves>.00001f)for(int j=0;j<2;++j)
+                room[j]+=air[j].rain(.298f*common+.83f*rng.noise(),current.shower,current.eaves);
             Pair accents(0),feedback(0);
             for(auto& v:voices) if(v.sounding){
                 float x=v.sample(rng.noise());
@@ -369,7 +458,8 @@ struct Mixer {
                     x*=fade(float(--v.release)/float(Voice::releaseFrames));
                     if(!v.release)v.sounding=false;
                 }
-                (v.cue.kind==Kind::Seal?feedback:accents)+=v.cue.gain*x;
+                if(v.cue.kind==Kind::Bronze)accents+=current.bell*v.cue.gain*x;
+                else (v.cue.kind==Kind::Seal?feedback:accents)+=v.cue.gain*x;
             }
             // Two quiet, asymmetric early reflections. Both gains below
             // unity. A small dither-free floor also avoids denormal tails.

@@ -323,7 +323,7 @@ struct ShoreBuilder {
 }
 void Scene::build(Garden& g,const Mesh* stele){
     for(auto* p:{&g.grass,&g.rocks,&g.litter,&g.pines,&g.hedges,&g.herbs})p->clear();
-    pavilion=makePavilion();
+    pavilion=makePavilion(&pot);
     obstacles=pavilionBlocks();
     auto obstacle=[&](vec2 p,float radius){obstacles.emplace_back(p,radius);};
     obstacle(elder,.81f);obstacle(marker,.60f);
@@ -481,7 +481,7 @@ void Scene::build(Garden& g,const Mesh* stele){
     stones.rock({-3.47f,.12f,8.38f},{1.11f,.48f,.72f},.38f,.21f);
     stones.rock({2.41f,.16f,8.31f},{1.74f,.48f,1.11f},-.21f,.49f);
     stones.rock({10.12f,.04f,10.82f},{1.53f,.35f,.7f},-.58f,.47f);
-    grid->insert(granite);grid->insert(pavilion);
+    grid->insert(granite);grid->insert(pavilion);grid->insert(pot);
     auto onPath=[&](vec2 p){return pathWeight(p)>.18f||hexDist(p)<2.36f||
         (std::abs(side(p))<1.16f&&down(p)>0&&down(p)<9.66f)||distance(p,marker)<1.33f;};
     auto avoidView=[&](vec2 p){

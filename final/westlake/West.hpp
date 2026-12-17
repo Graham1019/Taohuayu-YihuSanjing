@@ -1,0 +1,90 @@
+#pragma once
+#include "Model.hpp"
+#include "geo/Geo.hpp"
+#include "Controls.hpp"
+#include "Environment.hpp"
+#include <array>
+#include <unordered_map>
+#include <filesystem>
+#include <memory>
+
+namespace wl {
+using grove::Controls;
+using grove::CameraPose;
+using grove::Seasons;
+using grove::WindInput;
+using glm::mat4;
+constexpr unsigned seed=20261218;
+constexpr float farClip=14500;
+inline float nearClip(float y){return y<10?.11f:y<70?.26f:y<340?.85f:3.f;}
+inline vec2 xz(vec3 p){return {p.x,p.z};}
+inline vec3 at(vec2 p,float y){return {p.x,y,p.y};}
+inline const char* sites[]={"sudi","quyuan","pinghu","duanqiao","liulang","huagang","leifeng","shuangfeng","jingci","santan"};
+struct Weather {
+    int sky=0, hour=0;
+    float visibility=1, snow=0, wet=0, windSpeed=1.28f;
+    vec4 cover{1,0,0,0}; // clear, rain, mist, snow
+    vec4 light{1,0,0,0}; // day, sunset, night, sunrise
+    void set(int weather,int time,bool snap=false);
+    void step(double dt,vec4 season);
+    vec3 sun()const;
+    vec3 wind(vec3 gust)const;
+};
+struct Animal {
+    vec2 p{}, v{};
+    float length=.4f, depth=.15f, phase=0;
+};
+struct Cruise {
+    std::vector<vec2> samples;
+    std::vector<float> metres;
+    vec2 position{},heading{};
+    vec3 dock[2]{};
+    float distance=0, speed=0, direction=1, yawOffset=0, paddle=0, elapsed=0;
+    bool aboard=false, automatic=false;
+    void build(Model& m);
+    void sample();
+    void pilot(Controls& c,float dt);
+    void board(Controls& c,bool resume=false);
+};
+struct World {
+    Model model;
+    Weather weather;
+    Cruise cruise;
+    std::vector<unsigned char> leaves, noise;
+    std::vector<Animal> fish;
+    std::vector<vec4> rings;
+    vec3 tea{}, bell{}, bird{};
+    vec4 boatWake{};
+    vec2 shoal{}, disturbance{};
+    std::unordered_map<std::string,View> views;
+    std::unordered_map<int,std::vector<unsigned>> solidGrid;
+    unsigned boatGroup=0,fishGroup=0,birdGroup=0;
+    float scare=0, bellAge=60, tourTime=0;
+    unsigned bellSerial=0,tapSerial=0;
+    int site=2;
+    bool panel=false,guided=false,grey=false;
+    std::string current="tea";
+    void build(const std::filesystem::path& dir);
+    void setView(const std::string&,Controls&,bool walk=false);
+    void effect(int index,Seasons&,bool snap=false);
+    void tour(Controls&,Seasons&,float seconds);
+    void animate(float seconds);
+    WindInput control(Controls&,float dt,double gestureSeconds);
+    void update(Controls&,float dt,float time,vec4 season);
+    bool water(vec2 p);
+    bool ring(vec3 p);
+    bool shelter(vec3 p)const;
+    float surface(vec2 p,float maxHeight=10000)const;
+    bool clear(vec2 p,float y)const;
+    vec2 walk(vec2 start,vec2 delta,float& feet)const;
+    bool land(Controls& c,vec2 request);
+    void disembark(Controls&);
+    int district(vec2 xz)const;
+    void stepFish(float dt,float t);
+    void assemble();
+};
+std::unique_ptr<World> create(const std::filesystem::path& assets);
+mat4 lens(const CameraPose& camera,float aspect);
+vec3 unproject(const CameraPose& camera,int w,int h,float x,float y,float z);
+}
+

@@ -43,14 +43,16 @@ endif()
 add_subdirectory("${glfw_folder}" glfw-build EXCLUDE_FROM_ALL)
 add_library(glad STATIC third_party/glad/src/glad.c)
 target_include_directories(glad PUBLIC third_party/glad/include)
-add_library(orchard STATIC src/HeightField.cpp src/TerrainMesh.cpp src/ExecutableDirectory.cpp
+add_library(orchard STATIC final/westlake/West.cpp final/westlake/Life.cpp final/westlake/geo/Geo.cpp
+    final/westlake/architecture/Architecture.cpp final/westlake/flora/Flora.cpp
+    src/HeightField.cpp src/TerrainMesh.cpp src/ExecutableDirectory.cpp
     final/src/Botany.cpp final/src/Stone.cpp final/src/Wind.cpp final/src/World.cpp final/src/Meadow.cpp final/src/Controls.cpp final/src/Scene.cpp final/src/Pavilion.cpp final/src/Arbor.cpp final/src/Lake.cpp final/src/Audio.cpp final/src/PetalJourney.cpp final/src/Egret.cpp)
 if(APPLE)
     target_link_libraries(orchard PUBLIC "-framework AudioToolbox")
 elseif(WIN32)
     target_link_libraries(orchard PUBLIC winmm)
 endif()
-target_include_directories(orchard PUBLIC include final/include)
+target_include_directories(orchard PUBLIC include final/include final/westlake)
 target_include_directories(orchard SYSTEM PUBLIC "${glm_folder}")
 add_executable(CGFinalProject final/src/Main.cpp final/src/Renderer.cpp final/src/Overlay.cpp
     final/src/Experiment.cpp final/src/Tour.cpp final/src/Photo.cpp src/stb_image_impl.cpp src/Shader.cpp)
@@ -69,6 +71,9 @@ if(APPLE AND CG_MAC_INPUT_TEST)
 endif()
 if(WIN32)
     target_link_libraries(CGFinalProject PRIVATE psapi)
+    if(MINGW)
+        target_link_options(CGFinalProject PRIVATE -static -mwindows -municode)
+    endif()
     if(MSVC)
         # Normal interactive starts do not leave a second console on the desktop.
         target_link_options(CGFinalProject PRIVATE /SUBSYSTEM:WINDOWS /ENTRY:wmainCRTStartup)

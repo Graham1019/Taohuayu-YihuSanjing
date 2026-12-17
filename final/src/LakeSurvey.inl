@@ -1,0 +1,70 @@
+    // Reproducible off-screen lens sheets. This uses the public renderer,
+    // actual full-size back buffer and exactly the same materials as live play.
+    // It is intentionally separate from every FPS or live demonstration run.
+    void survey(){
+        fs::create_directories(opt.survey);
+        std::ofstream csv(opt.survey/"stations.csv");
+        csv.exceptions(std::ios::badbit|std::ios::failbit);
+        csv<<"frame,bookmark,seed,spring,summer,autumn,winter,weather,hour,study,sim_s,width,height,msaa,quality,eye_x,eye_y,eye_z,longitude,latitude,dir_x,dir_y,dir_z,fov_y,near,far,draws,instances,triangles,shadow_size,reflection_width,reflection_height\n";
+        csv<<std::setprecision(11);
+        auto& w=*west;
+        struct Shot {std::string name,id;int season=-1,sky=-1,hour=-1,study=0;float time=3.125f;wl::View custom;};
+        std::vector<Shot> frames;
+        if(!opt.slate.empty()){
+            std::ifstream file(opt.slate);
+            if(!file)throw std::invalid_argument("Missing lake survey list");
+            std::string row;
+            while(std::getline(file,row)){
+                if(row.empty()||row[0]=='#')continue;
+                std::istringstream line(row);Shot s;
+                if(!(line>>s.name>>s.id>>s.season>>s.sky>>s.hour>>s.study>>s.time)||
+                    s.name.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-")!=std::string::npos||
+                    s.time<0||s.time>100000||s.season>3||s.sky>3||s.hour>3||s.study<0||s.study>1)
+                    throw std::invalid_argument("Invalid survey row "+row);
+                if(s.id=="@"){
+                    auto& v=s.custom;v.id=s.name;
+                    if(!(line>>v.eye.x>>v.eye.y>>v.eye.z>>v.target.x>>v.target.y>>v.target.z>>v.fov)||
+                        v.fov<1||v.fov>130||distance(v.eye,v.target)<.01f)
+                        throw std::invalid_argument("Invalid optical station");
+                }
+                frames.push_back(s);
+            }
+        }else{
+            for(const auto& v:w.model.views){
+                Shot s;s.id=s.name=v.id;s.study=opt.grey;
+                s.season=opt.seasonSet?opt.season:-1;
+                s.sky=opt.weather;s.hour=opt.hour;
+                frames.push_back(s);
+            }
+        }
+        const auto initialFish=w.fish;
+        for(auto& shot:frames){
+            glfwPollEvents();
+            if(glfwWindowShouldClose(window))break;
+            w.fish=initialFish;w.site=2;
+            if(shot.id=="@"){
+                w.cruise.aboard=false;
+                auto v=shot.custom;controls.camera.look(v.eye,v.target,v.fov);
+            }else w.setView(shot.id,controls,false);
+            seasons.set(2,true);w.weather.set(0,0,true);
+            if((opt.intent||!opt.slate.empty())&&shot.id!="@")w.effect(w.site,seasons,true);
+            if(shot.season>=0)seasons.set(shot.season,true);
+            w.weather.set(shot.sky,shot.hour,true);
+            for(int j=0;j<64;++j)w.stepFish(std::min(shot.time/64,1.f/50),shot.time*(j+1)/64);
+            w.grey=shot.study;clock.time=shot.time;w.animate(shot.time);
+            composeFrame(0,0);frame.pointer={};frame.hideSelection=true;
+            auto stat=renderer.draw(frame,world(),wind);
+            auto& e=frame.camera.eye;vec3 d=frame.camera.forward();auto gps=wl::toWGS(wl::xz(e));
+            csv<<shot.name<<','<<shot.id<<','<<wl::seed<<',';
+            for(int i=0;i<4;i++)csv<<seasons.weights[i]<<',';
+            csv<<w.weather.sky<<','<<w.weather.hour<<','<<w.grey<<','<<frame.seconds<<','<<frame.width<<','<<frame.height<<','
+                <<stat.samples<<','<<(opt.eco?"balanced":"art")<<','<<e.x<<','<<e.y<<','<<e.z<<','<<gps.x<<','<<gps.y<<','
+                <<d.x<<','<<d.y<<','<<d.z<<','<<frame.camera.fov<<','<<wl::nearClip(e.y)<<','<<wl::farClip<<','
+                <<stat.draws<<','<<stat.mainPass.instances<<','<<stat.triangles<<','<<stat.shadowSize<<','
+                <<stat.reflectW<<','<<stat.reflectH<<'\n';
+            saveFrame(opt.survey/(shot.name+".ppm"),frame.width,frame.height);
+            if(glGetError()!=GL_NO_ERROR)throw std::runtime_error("Lake survey failed "+shot.name);
+            glfwSwapBuffers(window);
+        }
+        std::cout<<"West Lake optical stations "<<frames.size()<<" GL_errors=0"<<std::endl;
+    }

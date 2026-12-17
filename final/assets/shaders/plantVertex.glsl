@@ -1,0 +1,149 @@
+// West Lake planting pass. All positions in world metres, before projection.
+// The same function is run for light, mirror and observer. info.xy are
+// immutable plant variation and phase, z is whitewash, w the species index.
+vec3 botanicalTint(int family,float h,float t) {
+    vec3 a,b,c,d;
+    if(family==33 || family==39) {
+        a=vec3(.33,.52,.201);b=vec3(.219,.405,.18);
+        c=mix(vec3(.193,.331,.219),vec3(.439,.489,.172),h);
+        d=vec3(.212,.309,.222);
+    } else if(family==34) {
+        a=vec3(.52,.678,.225);b=vec3(.335,.52,.195);
+        c=mix(vec3(.436,.219,.105),vec3(1.02,.784,.198),h);
+        d=vec3(.449,.258,.13);
+    } else if(family==35) {
+        a=mix(vec3(.618,.24,.107),vec3(.488,.611,.159),t);
+        b=vec3(.315,.479,.166);
+        c=mix(vec3(.461,.068,.05),vec3(.973,.413,.074),h);
+        d=vec3(.457,.139,.109);
+    } else if(family==36) {
+        a=vec3(.602,.726,.245);b=vec3(.385,.533,.162);
+        c=mix(vec3(.32,.448,.176),vec3(.682,.638,.175),h);
+        d=vec3(.557,.432,.226);
+    } else if(family==37) {
+        a=vec3(.58,.675,.186);b=vec3(.372,.55,.185);
+        c=mix(vec3(.726,.307,.14),vec3(.917,.693,.116),h);
+        d=vec3(.502,.315,.109);
+    } else if(family==38) {
+        a=vec3(.518,.657,.269);b=vec3(.238,.425,.244);
+        c=mix(vec3(.469,.237,.119),vec3(.847,.466,.176),h);
+        d=vec3(.496,.317,.233);
+    } else if(family==40) {
+        a=vec3(.49,.64,.258);b=vec3(.315,.501,.188);
+        c=mix(vec3(.279,.398,.214),vec3(.67,.568,.198),h);
+        d=vec3(.514,.453,.315);
+    } else if(family==41) {
+        return mix(vec3(.99,.261,.312),vec3(1.14,.763,.66),h);
+    } else {
+        return mix(vec3(.972,.229,.381),vec3(1.116,.794,.799),h);
+    }
+    return (season.x*a+season.y*b+season.z*c+season.w*d)*mix(.90,1.12,t);
+}
+
+void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,float part,vec4 info,vec4 base) {
+    int form=int(kind+.5);
+    if(form<32)return;
+    vec3 local=(p-base.xyz)/base.w;
+    int species=int(info.w+.5);
+    int family=form==43?species:form;
+    float phase=info.y*6.2831853;
+    float chosen=fract(part+.779*info.y);
+    float keep=1.;
+    if(form==32) {
+        float lime=1.-smoothstep(.803,.831,local.y+.017*sin(8.*p.x));
+        color=mix(color,vec3(.88,.864,.823),info.z*lime*step(-.04,local.y));
+        float moss=.29*smoothstep(.36,.9,n.y+.17*sin(.66*p.z))*
+                   smoothstep(.125,.271,part)*smoothstep(.57,.93,info.x);
+        color=mix(color,vec3(.299,.404,.106),moss);
+        color*=.72+.27*smoothstep(.01,.43,local.y);
+    } else if(form<=43) {
+        float hue=clamp(.83*info.x+.51*fract(part)-.14,0.,1.);
+        if(part>=1.)chosen=.22+.407*chosen;
+        color*=botanicalTint(family,hue,info.x);
+        float upland=smoothstep(3.,26.,base.y);
+        if(family==33)color*=mix(vec3(1.),vec3(.819,.916,.988),upland);
+        if(family==34||family==35||family==38)
+            color*=mix(vec3(1.),vec3(.784,.842,.963),upland);
+        if(family==34)keep=dot(season,vec4(.84,1.,.837,0.));
+        if(family==35)keep=dot(season,vec4(.95,1.,.895,0.));
+        if(family==36)keep=dot(season,vec4(.75,.953,.701,0.));
+        if(family==37)keep=dot(season,vec4(.188,1.,.668,0.));
+        if(family==38)keep=dot(season,vec4(.97,1.,.91,.029));
+        if(family==39)keep=dot(season,vec4(.98,1.,.953,.463));
+        if(family==40)keep=dot(season,vec4(.93,1.,.85,.317));
+        if(family==41)keep=dot(season,vec4(.96,.67,.13,0.));
+        if(family==42)keep=season.x;
+    } else if(form==44 || form==50) {
+        keep=dot(season,vec4(.252,1.,.107,0.));
+        chosen=info.y;
+        color*=season.x*vec3(1.07,1.12,.79)+season.y*vec3(.89,1.,.921)
+              +season.z*vec3(1.367,.779,.439)+season.w*vec3(.761);
+    } else if(form==45) {
+        keep=season.y;
+        chosen=info.y;
+    } else if(form==46) {
+        keep=dot(season,vec4(.033,.008,.924,.025));
+        chosen=info.y;
+    } else if(form==47) {
+        color*=season.x*vec3(1.1,1.08,.918)+season.y*vec3(.846,1.,.944)
+              +season.z*vec3(1.15,.90,.82)+season.w*vec3(1.273,.88,.87);
+    } else if(form==48||form==49) {
+        keep=dot(season,vec4(.186,.049,.99,.35));
+        color=mix(color,vec3(.978,.66,.723),season.x);
+    } else if(form==51) {
+        keep=season.x;
+        color*=botanicalTint(42,info.x,part);
+    } else if(form==52) {
+        keep=dot(season,vec4(0.,.39,1.,.033));
+        chosen=info.y;
+        color*=mix(vec3(.816,.577,.411),vec3(.924,1.,.954),season.y);
+    } else if(form==55) {
+        keep=smoothstep(.032,.315,snow);
+        p.y+=uv.x*snow;
+    } else if(form==54) {
+        keep=dot(season,vec4(.995,.743,.39,.0));
+        color*=mix(vec3(.855,.651,.728),vec3(1.156,1.172,1.034),info.x);
+    } else if(form==53) {
+        keep=season.w;
+    }
+    // Every vertex belonging to an organ has the same identity. The
+    // collapsed point is shared by all three vertices, including shadows.
+    if(chosen>=keep){p=base.xyz;return;}
+    if(form==48)return;
+
+    float speed=min(9.,length(wind.xz));
+    float gust=sin(dot(p.xz,vec2(.31,.22))+1.43*seconds+phase);
+    float wave=sin(dot(p.xz,vec2(-.16,.53))+2.21*seconds-1.7*phase);
+    vec2 air=wind.xz*(.84+.163*wave)+vec2(.42,.31)*(gust+.36*wave);
+    if(form==49) {
+        p.y+=.009*wave;
+        p.xz+=.016*air+.026*vec2(wave,gust);
+    } else if(form<=43||form==51||form==53||form==55) {
+        float height=max(0.,local.y);
+        float bend=smoothstep(.41,9.1,height);
+        if(species==36) {
+            float drape=smoothstep(.72,2.95,length(local.xz))*smoothstep(.02,.92,height);
+            bend=max(bend,drape*.639);
+        }
+        if(form==39||form==40||form==41||form==43&&species==39)
+            bend=max(bend,smoothstep(.0,1.1,height)*.316);
+        p.xz+=.049*air*bend*min(1.3,base.w);
+        if(form!=32 && form!=53 && form!=55) {
+            float tip=form==43||form==51?uv.x:fract(uv.y*4.);
+            float flutter=sin(3.15*seconds+dot(p.xz,vec2(1.16,1.93))+13.*part+phase);
+            float swing=family==36?.053:.014;
+            p.xz+=tip*tip*air*(swing*(.36+.35*flutter));
+            p.y+=tip*tip*flutter*(.007+.0027*speed);
+            n.xz+=tip*flutter*vec2(.087,.067);
+        }
+    } else {
+        float flex=smoothstep(-.16,1.13,local.y);
+        float tilt=sin(3.1*seconds+8.*info.y+2.4*p.x);
+        float radius=form==44?uv.x:0.;
+        p.xz+=air*flex*.024;
+        p.y+=radius*tilt*(.009+.0036*speed);
+        n.xz+=radius*tilt*.083*vec2(1,.7);
+        if(form==44&&local.y<.09)p.y+=.006*gust;
+        if(form==47)p.xz+=air*.041*flex*flex;
+    }
+}

@@ -12,7 +12,10 @@ struct Options {
     double seconds=0,captureAt=0;
     std::string scenario="live";
     fs::path log, snapshots, record, verify, capture, album, track, stills, wave;
-    bool pointer=false;
+    bool pointer=false,grey=false,seasonSet=false,intent=false;
+    int weather=-1,hour=-1;
+    std::string lake;
+    fs::path survey,slate,restore;
     bool eco=false,vsync=true,open=false,clean=false,smoke=false,hidden=false;
     bool tour=false,transmission=true,pigment=true,cache=true,sound=true,passes=false;
     Options(int argc,char** argv);

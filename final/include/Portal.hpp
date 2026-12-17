@@ -5,9 +5,9 @@
 #include <cstdint>
 
 namespace grove {
-enum class Place : unsigned { Islet, Grove, Stress };
+enum class Place : unsigned { Islet, Grove, Stress, WestLake };
 inline const char* placeName(Place place) {
-    return place==Place::Islet?"islet":place==Place::Grove?"grove":"stress";
+    return place==Place::Islet?"islet":place==Place::Grove?"grove":place==Place::WestLake?"westlake":"stress";
 }
 
 struct Pixel {
@@ -22,7 +22,7 @@ inline Pixel mapCursor(double x,double y,int w,int h,int fw,int fh) {
     return {std::min(fw-1,int(std::floor(x*fw/w))),fh-1-std::min(fh-1,int(std::floor(y*fh/h)))};
 }
 
-enum class Pick { None, Stone, Lake, Sky };
+enum class Pick { None, Stone, Lake, Sky, Teapot };
 struct ShortPress {
     static constexpr double radius=4.,limit=.28;
     Pick target=Pick::None;
@@ -60,9 +60,15 @@ struct Passage {
     Place destination=Place::Grove;
     glm::vec2 origin{.5f};
     bool busy()const{return phase!=Phase::Idle;}
-    bool accepted(Place from,glm::vec2 uv){
-        if(busy()||from==Place::Stress)return false;
-        destination=from==Place::Islet?Place::Grove:Place::Islet;
+    Pick object=Pick::None;
+    bool accepted(Place from,glm::vec2 uv,Pick by=Pick::Stone){
+        if(busy())return false;
+        if(from==Place::Islet&&by==Pick::Stone)destination=Place::Grove;
+        else if(from==Place::Grove&&by==Pick::Stone)destination=Place::Islet;
+        else if(from==Place::Islet&&by==Pick::Teapot)destination=Place::WestLake;
+        else if(from==Place::WestLake&&by==Pick::Teapot)destination=Place::Islet;
+        else return false;
+        object=by;
         phase=Phase::Closing;time=0;origin=uv;++serial;
         return true;
     }
@@ -82,7 +88,7 @@ struct Passage {
     void presented(){if(phase==Phase::Landing)phase=Phase::Opening;}
     void cancel(){phase=Phase::Idle;time=0;}
     glm::vec4 visual()const {
-        return {busy()?float(time):-1.f,destination==Place::Grove?1.f:-1.f,origin.x,origin.y};
+        return {busy()?float(time):-1.f,destination!=Place::Islet?1.f:-1.f,origin.x,origin.y};
     }
 };
 }

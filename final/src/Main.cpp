@@ -1,5 +1,9 @@
 #include "Experiment.hpp"
+#include "West.hpp"
+#include "LakePanel.inl"
+#include <future>
 #include "Audio.hpp"
+#include "Pavilion.hpp"
 #include "Egret.hpp"
 #include "Lake.hpp"
 #include "ExecutableDirectory.h"
@@ -30,7 +34,7 @@ void startWindowTest(bool showcase);
 namespace {
 using namespace glm;
 using Timer=std::chrono::steady_clock;
-constexpr char title[]=u8"桃花源 · 一屿四时    /    Peach Blossom Spring";
+constexpr char title[]=u8"桃花源 · 壶中西湖    /    West Lake in a Teapot";
 void verifyAssets(const fs::path& root,const fs::path& record) {
     std::ofstream out(record);
     if(!out)throw std::runtime_error("Cannot write verification report");
@@ -85,7 +89,7 @@ struct Visit {
     vec2 anchor{0};
     Garden& world()const{return *live;}
     Visit(Place id,unsigned count,const Mesh& stele):
-        place(id),live(std::make_unique<Garden>(id==Place::Islet?0:id==Place::Grove?defaultCount:count,&stele)){
+        place(id),live(id==Place::WestLake?std::make_unique<Garden>(Garden::NoGrove{}):std::make_unique<Garden>(id==Place::Islet?0:id==Place::Grove?defaultCount:count,&stele)){
         wind.reset(world().layout.flowers);
     }
 };
@@ -96,7 +100,7 @@ struct Session : Visit {
     int mark=-1;
     GLFWwindow* window;
     Mesh stele;
-    std::array<std::unique_ptr<Visit>,3> rooms;
+    std::array<std::unique_ptr<Visit>,4> rooms;
     Place rangeOrigin=Place::Islet;
     std::uint64_t epoch=1;
     Passage crossing;
@@ -105,6 +109,11 @@ struct Session : Visit {
     int logicalWidth=0,logicalHeight=0;
     bool inside=false,recheckOrigin=false,transitionStart=false,responsePending=false;
     double pointerX=-1,pointerY=-1;
+    fs::path assetRoot;
+    std::future<std::unique_ptr<wl::World>> incoming;
+    std::unique_ptr<wl::World> west;
+    bool lakeReady=false,lakeError=false;
+    double lakeStart=0;
     Renderer renderer;
     Overlay overlay;
     Audio audio;
@@ -135,7 +144,7 @@ struct Session : Visit {
     Session(Options o,GLFWwindow* win,const fs::path& dir,Mesh stone):
         Visit(o.trees?Place::Stress:Place::Islet,o.trees,stone),
         opt(std::move(o)),track(opt.track),window(win),stele(std::move(stone)),
-        renderer(dir,world(),stele,opt.eco,opt.cache,opt.msaa),overlay(dir,stele),
+        assetRoot(dir),renderer(dir,world(),stele,opt.eco,opt.cache,opt.msaa),overlay(dir,stele),
         audio(opt.sound&&!opt.hidden&&opt.snapshots.empty(),waveFile(opt)){
         seasons.set(world().island?opt.season:0,true);
         frame.pigment=opt.pigment;frame.transmission=opt.transmission;display.lighting=opt.light;
@@ -170,6 +179,17 @@ struct Session : Visit {
         // The valley is small and fixed. Its CPU layout, spatial index and
         // terrain VBO are staged once during launch, before the first click.
         if(place==Place::Islet)preload();
+        if(!opt.lake.empty()){
+            requestLake();
+            while(!lakeReady&&!lakeError)pumpLake(true);
+            if(!lakeReady)throw std::runtime_error("Cannot start West Lake");
+            activate(Place::WestLake);
+            west->setView(opt.lake,controls);
+            if(opt.intent)west->effect(west->site,seasons,true);
+            if(opt.seasonSet)seasons.set(opt.season,true);
+            west->weather.set(opt.weather,opt.hour,true);west->grey=opt.grey;
+            composeFrame(0,0);
+        }
         install();
         if(!opt.hidden&&glfwGetWindowAttrib(window,GLFW_HOVERED)){
             double x,y;glfwGetCursorPos(window,&x,&y);point(x,y);
@@ -190,6 +210,7 @@ struct Session : Visit {
     }
     void choose(int id){
         cursor(false);
+        if(place==Place::WestLake){west->setView("tea",controls);focusOn=false;invalidate();return;}
         preset=id;invalidate();focusOn=false;
         controls.closeUp=id==3||id==4||(id>=8&&id<=11);
         controls.camera=viewFor(id,world(),float(clock.time),wind.userWind());
@@ -220,6 +241,7 @@ struct Session : Visit {
         notify(U"已接管镜头    ·    1 回到全景");
     }
     void boundary(bool freeze=false){
+        menuHeld=menuButton=-1;
         cursor(false);pressCandidate.cancel();controls.cancelAll();wind.clearGesture(freeze||controls.paused);discontinuity=true;
     }
     void replay(){
@@ -228,6 +250,8 @@ struct Session : Visit {
         controls.clearPointer();discontinuity=true;event("reset");
     }
 #include "Visits.inl"
+#include "LakeVisitor.inl"
+#include "LakeSurvey.inl"
 #include "Visitor.inl"
     static Session& get(GLFWwindow* w){return *static_cast<Session*>(glfwGetWindowUserPointer(w));}
     void focusChanged(bool active){
@@ -273,7 +297,7 @@ struct Session : Visit {
                 // Restoring the cursor can emit enter/leave after button-up.
                 // Discard just the old rotation anchor and let the gust decay.
                 auto& c=s.controls;
-                s.pressCandidate.cancel();c.left=c.sampled=false;c.dx=c.dy=0;
+                s.menuHeld=s.menuButton=-1;s.pressCandidate.cancel();c.left=c.sampled=false;c.dx=c.dy=0;
             }
         });
         glfwSetWindowIconifyCallback(window,[](GLFWwindow*w,int yes){
@@ -499,19 +523,24 @@ struct Session : Visit {
     }
 
     void composeFrame(double dt,double elapsed){
-        frame.place=place;frame.sceneEpoch=epoch;frame.passage=crossing.visual();
+        frame.west=place==Place::WestLake?west.get():nullptr;
+        frame.place=place;frame.sceneEpoch=epoch;frame.teaPassage=crossing.busy()&&crossing.object==Pick::Teapot;frame.passage=crossing.visual();
         frame.uiSeconds=float(dt);frame.pixelScale=float(frame.height)/controls.height;
         frame.hideSelection=savePhoto;frame.resetSelection=!drawn;
         bool hover=visitorMode()&&inside&&controls.focused&&!pointerLocked&&!controls.right&&!display.help&&
             (!controls.left||pressCandidate.pending())&&!crossing.busy()&&place!=Place::Stress;
-        frame.pointer=hover?mapCursor(pointerX,pointerY,controls.width,controls.height,frame.width,frame.height):Pixel{};
+        display.panelHover=hover?menuHit(pointerX,pointerY):-1;
+        frame.pointer=hover&&display.panelHover<0?mapCursor(pointerX,pointerY,controls.width,controls.height,frame.width,frame.height):Pixel{};
         frame.camera=controls.camera;frame.seconds=float(clock.time);frame.bloom=float(clock.bloom);
         frame.season=seasons.weights;frame.hand=wind.userWind();frame.inspection=display.lighting;
-        frame.sun=world().island&&!display.lighting?daylight(frame.season).sun:keyLight(display.lighting,world());
+        frame.sun=frame.west?west->weather.sun():world().island&&!display.lighting?daylight(frame.season).sun:keyLight(display.lighting,world());
         frame.focus=controls.mode==Controls::Mode::Orbit?length(controls.orbitTarget-controls.camera.eye):0;
         frame.aperture=frame.focus>0?1.f:0.f;
         if(touring){frame.focus=route.focus;frame.aperture=route.aperture;}
         if(focusOn){frame.focus=focusPlane;frame.aperture=1.12f;}
+        if(frame.west&&west->guided){
+            display.title=lakeUI::titles[west->site];display.caption=lakeUI::intent[west->site];
+        }else if(frame.west){display.title.clear();display.caption.clear();}
         display.paused=controls.paused;display.initialHint=epoch==1&&!touring&&elapsed<8&&!opt.open;
         display.canRest=canRest();display.mode=controls.mode;display.season=seasons.destination;
         display.pickedFocus=focusOn;display.touring=touring;display.eco=opt.eco;
@@ -527,6 +556,7 @@ struct Session : Visit {
 #include "../tests/passage_gl.inl"
 #endif
     void loop(Timer::time_point init) {
+        if(!opt.survey.empty()){survey();return;}
 #ifdef CG_MAC_INPUT_TEST
         startWindowTest(!opt.record.empty());
 #endif
@@ -573,6 +603,9 @@ struct Session : Visit {
             discontinuity=false;previous=start;
             std::string label;
             if(!track.cues.empty())track.update(elapsed,*this);
+            if(place==Place::Islet&&!lakeReady&&!lakeError&&
+               (distance(controls.camera.eye,potCenter())<5.15f||crossing.object==Pick::Teapot))requestLake();
+            if(!lakeReady&&!lakeError&&(incoming.valid()||west))pumpLake();
             if(crossing.busy())advancePassage(dt);
             else if(!opt.snapshots.empty()){label=inspection();dt=0;}
             else {
@@ -588,6 +621,8 @@ struct Session : Visit {
                         route.move(shoreline?"shore":opt.scenario,tourTime,dt,controls,clock,world(),wind,display,frame,seasons);
                         if(route.dip)touch(.48*controls.width,.73*controls.height);
                     }
+                }else if(place==Place::WestLake){
+                    if(west->guided&&!controls.paused)west->tour(controls,seasons,float(dt));
                 }else if(!opt.smoke&&opt.scenario!="visit"){
                     if(opt.scenario=="climate"&&world().island){
                         int target=int((elapsed+3.5)/4.)%4;
@@ -602,10 +637,11 @@ struct Session : Visit {
                 renderer.setQuality(opt.eco,opt.msaa?opt.msaa:4);
                 samples=renderer.samples();
                 event(std::string("quality ")+(opt.eco?"eco":"full")+" samples "+std::to_string(samples));
-                notify(opt.eco?U"兼容档    ·    K 恢复艺术档":U"艺术档    ·    K 切换兼容档");
+                notify(opt.eco?U"均衡档    ·    K 恢复艺术档":U"艺术档    ·    K 切换均衡档");
             }
             bool physical=!touring&&!opt.smoke&&opt.scenario=="live";
             auto input=crossing.busy()?WindInput{}:
+                place==Place::WestLake?west->control(controls,float(dt),physical?raw:dt):
                 controls.step(dt,world().field,physical?raw:dt,world().island.get(),place==Place::Grove?&world():nullptr);
             if(dollyPending){
                 if(distance(smokeBefore,controls.camera.eye)<.3f)throw std::runtime_error("Wheel did not dolly");
@@ -617,6 +653,7 @@ struct Session : Visit {
                     clock.start();bloomPending=false;event("bloom resumed");
                 }
                 clock.advance(dt);
+                if(place==Place::WestLake)west->update(controls,float(dt),float(clock.time),seasons.weights);
                 wind.update(dt,float(clock.time),seasons.weights.x>.9999f?float(clock.bloom):-1.f,controls.camera.eye,input,world().field,world().layout.flowers,world().island.get());
             }
             if(touring&&route.following){
@@ -630,9 +667,25 @@ struct Session : Visit {
             if(opt.sound&&(audio.ready()||!opt.record.empty()||!opt.wave.empty())){
                 const auto& c=frame.camera;
                 vec3 shore=world().island?world().island->closestWater(c.eye):vec3(0);
-                audio.update(elapsed,{c.eye,c.right(),shore,frame.season,controls.paused,
+                SoundState sound{c.eye,c.right(),shore,frame.season,controls.paused,
                     controls.mode==Controls::Mode::Walk,bool(world().island),epoch,
-                    crossing.busy()?crossing.serial:0,float(crossing.time)},wind);
+                    crossing.busy()?crossing.serial:0,float(crossing.time)};
+                if(frame.west){
+                    auto& a=sound.lake;auto& w=west->weather;auto& b=west->cruise;
+                    a.live=true;a.wind=w.windSpeed;a.sheltered=west->shelter(c.eye);
+                    a.rain=w.cover.y;a.snow=w.cover.w;a.fog=w.cover.z;a.wet=w.wet;
+                    a.brightness=1.f-w.light.z;
+                    a.bird=west->bird;a.chime=west->bell;a.bellAge=west->bellAge;a.bellSerial=west->bellSerial;
+                    a.tapSerial=west->tapSerial;
+                    if(!west->rings.empty())a.splash=wl::at(vec2(west->rings.back()),0);
+                    vec2 p=wl::xz(c.eye);
+                    a.stone=wl::pathDistance(p)<.2f||west->surface(p)>wl::ground(p)+.07f;
+                    if(w.snow>.18f&&!a.sheltered)a.stone=false;
+                    float range=std::max(.0f,wl::bankDistance(p));
+                    sound.shore=wl::at(p+vec2(0,range),0);
+                    if(b.aboard){a.boat=abs(b.speed);a.stroke=b.paddle;}
+                }
+                audio.update(elapsed,sound,wind);
             }
             display.frameMs=float(average*1000);
             const unsigned* queries=meter.begin();
@@ -644,7 +697,7 @@ struct Session : Visit {
                 try{
                     auto path=postcard(opt.album,frame,renderer,opt.eco);
                     event("photo "+path.u8string());
-                    notify(U"留影已保存    ·    图片 / 一屿四时");
+                    notify(U"留影已保存    ·    图片 / 壶中西湖");
                 }catch(const std::exception& ex){
                     std::cerr<<"Could not save photograph: "<<ex.what()<<'\n';
                     notify(U"保存失败，请检查图片文件夹");
@@ -771,7 +824,7 @@ int run(int argc,char** argv){
     return 0;
 }
 }
-#ifdef _MSC_VER
+#ifdef _WIN32
 int wmain(int argc,wchar_t** wide) try {
     std::vector<std::string> names;
     std::vector<char*> pointers;

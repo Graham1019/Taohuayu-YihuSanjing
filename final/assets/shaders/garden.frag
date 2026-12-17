@@ -3,7 +3,9 @@ centroid in vec3 position, local, normal, tint;
 centroid in vec2 uv;
 centroid in float detail;
 flat in int kind;
-out vec4 color;
+layout(location=0) out vec4 color;
+layout(location=1) out vec2 maskID;
+uniform bool pot;
 uniform vec3 eye,sun;
 uniform mat4 sunlight;
 uniform bool pigment, transmission, groveArt;
@@ -111,6 +113,7 @@ vec3 pavilionLight(vec3 R,float roughness){
     return lakeSky*(open*(.27+.71*nearSun));
 }
 void main(){
+    maskID=vec2(float(kind==7),float(pot));
     vec3 N=normalize(normal),V=normalize(eye-position);
     bool sheet=kind==2||kind==6||kind==9||kind==11||kind==14||(kind>=23&&kind<=28)||kind==32||kind==33||(kind==34&&detail>.5);
     bool reverse=!gl_FrontFacing;

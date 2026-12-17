@@ -1,0 +1,171 @@
+    static float yaw(vec2 d) {return std::atan2(d.y,d.x);}
+    void terraces() {
+        // Winter overhang, T04, along the north-bank plane-tree avenue.
+        place(Overhang,{108,-1865.4f},1.053f,.925f,1.393f,.181f,0.f);
+        // Pinghu, O03 / D10. Slots are in the constructed terrace rather
+        // than in the submerged terrain underneath the floor.
+        vec2 room(-342.56f,-1039.71f),u=unit(vec2(1,-1)),v=perp(u);
+        place(Terrace,room-8.3f*u+8.5f*v,1.139f,.929f,-1.638f,.315f);
+        place(Terrace,room-8.3f*u+14.3f*v,1.139f,1.071f,.829f,.74f);
+        place(Terrace,room+8.3f*u+14.3f*v,1.139f,1.135f,1.843f,.646f);
+        // Huagang T06. First three branches reach over the western coping.
+        // The south pots remain below the eyeline of a walking visitor.
+        const vec2 pots[]={{-876,1349.6f},{-875.7f,1351.2f},{-875.1f,1353.2f},
+                          {-874.38f,1356.48f},{-873.23f,1356.38f},{-871.9f,1356.22f},
+                          {-870.7f,1356.07f},{-869.6f,1355.92f}};
+        const float size[]={1.31f,1.58f,1.18f,.814f,.92f,.843f,.948f,.88f};
+        for(int i=0;i<8;++i) {
+            float angle=(i<3?3.08f:1.54f)+dice(-.327f,.327f);
+            place(Rosebush,pots[i],1.04f,size[i],angle,i<3?.829f:dice(.133f,.817f));
+        }
+        // Giant evergreen reaching over the gate at Jingci, O09.
+        vec2 court(-70.55f,1484.96f),east=unit(vec2(.992f,-.126f)),north=-perp(east);
+        tree(Elder,court-5.4f*east+26.5f*north,1.273f,-.158f,.39f,1);
+        tree(Camphor,court+11.f*east+18.3f*north,1.109f,3.357f,.693f,1);
+    }
+
+    void willows() {
+        // Liulang T05. Mature trees flank the actual 55 m diagonal path.
+        // The pale trunk zone, exposed soil and low stone lining follow the
+        // walkway. No continuous hedge between the lake and the viewer.
+        vec2 start(575.94f,379.38f),bridge(540.06f,337.52f);
+        vec2 u=unit(bridge-start),v=perp(u);
+        float length=distance(bridge,start);
+        for(int row=-3;row<=2;++row)if(row) {
+            float sign=row<0?-1.f:1.f;
+            float side=sign*(2.943f+3.37f*(std::abs(row)-1));
+            float shift=dice(.873f,2.48f);
+            for(float s=-14.f+shift;s<length+4.f;s+=dice(3.35f,4.46f)) {
+                vec2 p=start+u*s+v*(side+dice(-.204f,.217f));
+                Form f=std::abs(row)<=2?Streamer:dice.index(3)?Willow:Streamer;
+                float scale=dice(.913f,1.146f);
+                float angle=yaw(v*sign)+dice(-2.713f,2.317f);
+                tree(f,p,scale,angle,dice(.415f,.893f),1,2.43f);
+                for(int i=0;i<5;++i) {
+                    vec2 pos=p+spin(i*phyllo)*dice(.124f,.621f);
+                    under(Tussock,pos,dice(.455f,.887f),i*phyllo);
+                }
+            }
+        }
+        for(float s=-11.f;s<length-2;s+=dice(.553f,.914f)) {
+            vec2 p=start+s*u+(2.596f+dice(-.079f,.124f))*v;
+            if(room(p,.44f))under(MossRock,p,dice(.579f,.982f),yaw(u)+dice(-.438f,.448f));
+            for(int j=0;j<3;++j) {
+                vec2 a=p+v*dice(.141f,.839f)+u*dice(-.361f,.388f);
+                under(Tussock,a,dice(.651f,1.431f),float(j)*phyllo);
+            }
+            if(dice.index(3)==0)under(Hedge,p+1.023f*v,dice(.453f,.979f),s);
+            if(dice.index(2))under(Litter,p-v*dice(.421f,1.113f),.896f,s);
+        }
+        // The promenade and the winding stream are less formal than the
+        // axial walk, with room for gaps, bridges and views of the water.
+        for(auto& route:paths()) {
+            vec2 p=.5f*(route.a+route.b);
+            if(p.x<387||p.x>807||p.y<126||p.y>510||route.route!=3)continue;
+            vec2 axis=unit(route.b-route.a);
+            for(float d=dice(1,4);d<distance(route.a,route.b);d+=dice(5.1f,7.7f)) {
+                for(float sign:{-1.f,1.f})if(dice()<.844f) {
+                    vec2 across=perp(axis)*sign;
+                    vec2 pt=route.a+d*axis+(.5f*route.width+dice(.83f,1.669f))*across;
+                    float angle=yaw(across)+dice(-1.23f,1.24f);
+                    tree(dice.index(2)?Willow:Streamer,pt,dice(.822f,1.196f),angle,-1,1,3.7f);
+                }
+            }
+        }
+    }
+    bool bridgeEnd(vec2 p)const {
+        for(auto& b:spans) {
+            vec2 d=p-b.center;
+            if(std::abs(dot(d,b.axis))<b.length*.5f+1.2f&&
+               std::abs(dot(d,perp(b.axis)))<b.width*.5f+4.133f)return true;
+        }
+        return false;
+    }
+    void causeways() {
+        for(const auto& route:paths()) {
+            if(route.route!=1&&route.route!=2)continue;
+            bool su=route.route==1;
+            vec2 u=unit(route.b-route.a),v=perp(u);
+            float span=distance(route.a,route.b);
+            int steps=std::max(1,int(std::round(span/(su?5.38f:5.07f))));
+            for(float sign:{-1.f,1.f}) {
+                vec2 out=v*sign;
+                float direction=yaw(out);
+                for(int i=0;i<steps;++i) {
+                    float s=(i+.5f+dice(-.115f,.115f))*span/steps;
+                    vec2 at=route.a+u*s;
+                    float offset=su?4.21f:6.11f;
+                    vec2 p=at+out*(offset+dice(-.219f,.238f));
+                    if(bridgeEnd(p))continue;
+                    bool peach=(i&1)==int(sign<0);
+                    Form cultivar=peach?Peach:Streamer;
+                    float scale=dice(.858f,1.223f)*(peach?1.084f:1.f);
+                    float angle=direction+(peach?pi:0.f)+dice(-1.376f,1.331f);
+                    bool first=tree(cultivar,p,scale,angle,-1,0,3.355f);
+                    if(!first&&!su) {
+                        p+=out*2.213f;
+                        first=tree(cultivar,p,scale,angle,-1,0,3.524f);
+                    }
+                    // A broader old canopy covers sections of Su Causeway.
+                    if(su&&dice()<.641f) {
+                        vec2 a=at+out*dice(7.13f,9.63f)+u*dice(-2.19f,2.15f);
+                        float t=dice();
+                        Form f=t<.41f?Avenue:t<.78f?Camphor:Yellow;
+                        if(!bridgeEnd(a))tree(f,a,dice(.784f,1.14f),direction+pi,-1,0,4.95f);
+                    }
+                    if(!first)continue;
+                    if(dice()<.518f)under(Litter,p+u*.553f,dice(.641f,.969f),s);
+                    int n=detail(p)?8:2;
+                    for(int j=0;j<n;++j) {
+                        vec2 a=p+u*dice(-2.05f,2.05f)+out*dice(-.707f,1.244f);
+                        under(Tussock,a,dice(.481f,1.001f),s+j);
+                    }
+                    if(dice()<.364f)under(Hedge,p+out*dice(1.1f,2.8f),dice(.656f,1.279f),s);
+                }
+            }
+        }
+    }
+    // Small groups follow the silhouette and aspect of the gardens, with
+    // individual trunk locations varying but never overriding deck tests.
+    void group(Form f,vec2 at,vec2 spread,int count,float size,float hue=-1,float paint=0) {
+        for(int i=0;i<count;++i) {
+            float scale=size*dice(.774f,1.194f);
+            float angle=dice(0,tau);
+            vec2 p=at+spread*spin(i*phyllo+angle*.131f)*std::sqrt((i+.022f)/count);
+            float value=hue<0?-1:clamp(hue+dice(-.167f,.184f),.04f,.988f);
+            tree(f,p,scale,angle,value,paint,f==Cypress?2.73f:3.746f);
+        }
+    }
+    void groves() {
+        // _K1A1566 and 1575. Copper spires above the evergreen belt, a
+        // taller cluster on the eastern corner, opening beside the pavilion.
+        group(Cypress,{-1689,-926},{52,12},81,.981f,.616f);
+        group(Cypress,{-1667,-905},{9,16},26,1.17f,.528f);
+        group(Cypress,{-1723,-905},{21,9},17,.729f,.809f);
+        group(Camphor,{-1703,-906},{19,11},28,.908f,.778f);
+        group(Camphor,{-1674,-894},{11,9},16,.927f,.827f);
+        group(Camphor,{-1684,-913},{19,7},18,.892f,.841f);
+        group(Yellow,{-1718,-910},{21,12},23,.932f,.674f);
+        group(Maple,{-1669,-892},{8,4},6,.823f,.882f);
+        // _K1A1595. Low, broad eastern bank and spires on the west side.
+        group(Camphor,{-1315,-588},{20,11},28,1.032f,.594f);
+        group(Avenue,{-1308,-591},{27,13},22,1.097f,.357f);
+        group(Camphor,{-1377,-575},{18,7},15,.829f,.442f);
+        group(Cypress,{-1402,-569},{24,10},26,1.047f,.601f);
+        // The plane trees beside Xiling, _K1A1526.
+        group(Avenue,{-1047,-975},{16,14},18,1.173f,.193f);
+        group(Yellow,{-1098,-1027},{21,19},23,1.117f,.148f);
+        group(Willow,{-1106,-1009},{18,9},11,.925f,.55f);
+        group(Avenue,{136,-1871},{84,9},34,.993f,.28f,1);
+        group(Camphor,{-364,-1065},{31,25},41,1.087f,.49f);
+        // Low spreading maples after _K1A1365 / 1398 / 1404.
+        group(Maple,{-884,1377},{31,18},31,1.046f,.387f);
+        group(Yellow,{-865,1378},{31,17},23,1.173f,.791f);
+        group(Camphor,{-866,1324},{17,31},27,1.112f,.653f);
+        group(LowMaple,{-968,1358},{62,48},75,1.129f,.312f);
+        group(Cypress,{13,1194},{49,18},31,.984f,.779f);
+        group(Camphor,{12,1232},{74,43},107,1.089f,.486f);
+        group(Elder,{-72,1527},{73,71},73,1.231f,.36f);
+        group(Maple,{-2589,-545},{62,42},67,.889f,.442f);
+        group(Willow,{-423,421},{135,132},149,.843f,.622f);
+    }

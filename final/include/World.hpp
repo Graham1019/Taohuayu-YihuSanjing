@@ -38,6 +38,8 @@ struct Garden {
     Mesh soil;
     std::vector<Inst> grass, rocks, litter, pines, hedges, herbs;
     std::size_t macro=0, leaf=0;
+    struct NoGrove {};
+    explicit Garden(NoGrove):field([]{ TerrainConfig config;config.subdivisions=8;return config; }()){}
     explicit Garden(unsigned count=defaultCount,const Mesh* stele=nullptr);
     void plant(unsigned count,const Mesh* stele=nullptr);
     Garden(Garden&&)=delete; // Scene holds a reference to this field.

@@ -10,7 +10,7 @@ struct Display {
     bool pressing=false;
     float frameMs=0,volume=0;
     bool muted=false,device=false,canRest=false,pickedFocus=false,touring=false,eco=false;
-    int season=0;
+    int season=0,panelHover=-1;
     Controls::Mode mode=Controls::Mode::Flight;
     std::u32string notice;
     std::u32string title, caption;

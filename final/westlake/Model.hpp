@@ -1,0 +1,63 @@
+#pragma once
+#include "Grove.hpp"
+#include <string>
+#include <utility>
+namespace wl {
+using grove::Mesh;
+using grove::Vertex;
+using glm::vec2;
+using glm::vec3;
+using glm::vec4;
+enum Kind { Earth=0, Grass, Cliff, Paving, Stone, Timber, Lacquer, Tile, Wall, Bronze, Gold, Window, Lantern, Ceramic, Wood, Moss, Pot, Fish, Bird, Hull, Glass, Inscription, Foliage=32 };
+// p,n,uv,color (sRGB albedo),kind,part. Two sided geometry; per vertex ambient occlusion can tint color.
+// Static batches are authored directly in world space. All LODs share a pivot and footprint.
+// distance is horizontal metres from eye to bounding sphere surface. 'far' can be 1e6.
+struct Batch {
+    Mesh mesh;
+    float near=0, far=1e6f;
+    bool casts=true; // shadow map
+};
+struct Instance {
+    vec4 posScale{0,0,0,1};
+    vec4 rotation{0,0,0,1}; // quaternion xyzw
+    vec4 info{0}; // per-instance data
+};
+struct Group {
+    std::vector<Batch> levels;
+    std::vector<Instance> instances;
+    vec3 center{};
+    float radius=1; // prototype sphere in local space. LOD based on world distance to surface.
+};
+// Convex rectangular floor, possibly sloping along axis u. v=(-u.y,u.x).
+struct Deck {
+    vec2 center{}, u{1,0}, halfSize{1,1};
+    float y=1, slope=0; // y at center, y += dot(p-center,u)*slope
+};
+struct WallSegment {
+    vec2 a{},b{};
+    float radius=.1f, bottom=-2, top=8; // use a=b for trunk, pillar
+};
+struct Canopy {
+    vec2 center{}, u{1,0}, halfSize{1,1};
+    float height=4; // average roof height
+};
+struct View {
+    std::string id;
+    vec3 eye{}, target{};
+    float fov=43; // vertical degrees
+};
+struct Model {
+    std::vector<Batch> batches;
+    std::vector<Group> groups;
+    std::vector<Deck> decks;
+    std::vector<WallSegment> walls;
+    std::vector<Canopy> roofs;
+    std::vector<View> views;
+    void add(Mesh&& mesh,float near=0,float far=1.e6f,bool casts=true){
+        if(!mesh.indices.empty())batches.push_back({std::move(mesh),near,far,casts});
+    }
+};
+void geography(Model&,const std::filesystem::path& assetDir);
+void architecture(Model&);
+void flora(Model&);
+}

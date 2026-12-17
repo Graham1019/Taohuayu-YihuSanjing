@@ -6,6 +6,13 @@
 
 namespace grove {
 class Wind;
+struct LakeSound {
+    bool live=false,sheltered=false,stone=false;
+    float brightness=1,rain=0,snow=0,fog=0,wind=0,wet=0,boat=0,stroke=0;
+    glm::vec3 chime{},bird{},splash{};
+    unsigned bellSerial=0,tapSerial=0;
+    float bellAge=99;
+};
 struct SoundState {
     glm::vec3 eye{}, right{1,0,0}, shore{};
     glm::vec4 season{1,0,0,0}; // spring, summer, autumn, winter weights
@@ -13,6 +20,7 @@ struct SoundState {
     std::uint64_t sceneEpoch=0; // changes on ownership transfer, including stress mode
     std::uint64_t passage=0;    // unique nonzero request during the whole transition
     float passageTime=0;         // effect clock in seconds, independent of the simulation
+    LakeSound lake{};
 };
 
 // All times are wall seconds relative to the start of the same run.

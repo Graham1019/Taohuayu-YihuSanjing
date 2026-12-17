@@ -1,4 +1,6 @@
 #include "Overlay.hpp"
+#include "West.hpp"
+#include "LakePanel.inl"
 #include "Shader.h"
 #include <stb_image.h>
 #include <fstream>
@@ -120,7 +122,7 @@ struct Overlay::Impl {
             float left=screen.x*.5f-540,top=screen.y*.5f-333;
             rect(left,top,1080,666,vec4(.035f,.098f,.115f,.948f));
             rect(left+38,top+34,44,44,seal);text(left+47,top+66,26,seasons[ui.season]);
-            text(left+101,top+67,33,U"桃花源   ·   一石通幽");
+            text(left+101,top+67,33,U"桃花源   ·   壶中西湖");
             text(left+864,top+64,20,U"F1    收起    /    继续",jade);
             rect(left+38,top+104,1004,1,vec4(jade.r,jade.g,jade.b,.42f));
             struct Row{const char32_t* key;Text info;};
@@ -129,6 +131,9 @@ struct Overlay::Impl {
                 b+=41;
                 for(auto row:lines){text(a,b,19,row.key,pink);text(a+187,b,19,row.info);b+=36;}
             };
+            if(f.west){
+#include "LakeHelp.inl"
+            }else{
             group(left+42,top+145,U"登岛    /    观景",{
                 {U"1    ·    左键拖动",U"本景全景    Shift 加拖动平移"},
                 {U"G    /    J    /    I",U"步行    桃花屿阶前与亭内"},
@@ -155,7 +160,11 @@ struct Overlay::Impl {
                 {U"3    8    ,",U"花朵正面    反面    侧面"},
                 {U"4    9    .",U"叶片正面    反面    侧面"},
                 {U"5    6    P",U"石碑    刻槽    朱砂与石纹"},
-                {U"L    /    T",U"轮换光向    花瓣透光"}});
+                {U"L    /    T",U"轮换光向    花瓣透光"},
+                {U"Y    ·    单击茶壶",U"亭内茶席    往返西湖"}});
+            }
+        }else if(f.west){
+#include "LakeOverlay.inl"
         }else if(!ui.title.empty()){
             float n=std::max(width(28,ui.title),width(19,ui.caption));
             if(!ui.caption.empty()){
@@ -168,7 +177,7 @@ struct Overlay::Impl {
         }else if(!ui.touring){
             if(ui.initialHint&&garden.island&&ui.mode==Controls::Mode::Orbit&&!ui.statistics){
                 float b=79;
-                for(auto cp:Text(U"一屿四时")){
+                for(auto cp:Text(U"壶中西湖")){
                     inkText(x,b,39,Text(1,cp));b+=47;
                 }
                 rect(x+5,b-23,30,30,seal);text(x+11,b-1,18,seasons[ui.season]);
@@ -178,9 +187,9 @@ struct Overlay::Impl {
                 if(phrase==U"环境音量")phrase+=U"    "+number(ui.volume*100)+U" %";
                 chip(x,y,phrase);
             }else if(ui.canRest){
-                chip(x,y,ui.mode==Controls::Mode::Rest?U"F   起身    ·    Tab   候四时":U"F   驻亭听风");
+                chip(x,y,ui.mode==Controls::Mode::Rest?U"F   起身    ·    Y   茶席":U"F   驻亭听风    ·    Y   茶席");
             }else if(ui.initialHint&&garden.island&&ui.mode==Controls::Mode::Orbit){
-                chip(x,y,U"单击题石   入桃花林       B   唤花       G   登岛       F4   导览       F1   操作");
+                chip(x,y,U"Y   亭内茶壶    ·    入西湖       单击题石   入桃花林       B   唤花       F1   操作");
             }else if(f.place==Place::Stress)chip(x,y,U"规模测试      F3   切换树量       1   返回原景");
             else if(f.place==Place::Grove&&!ui.statistics)
                 chip(x,y,f.bloom<0?U"桃花林    ·    B   唤花     W   入林     单击题石   归屿":U"桃花林    ·    1   林口     F1   操作");
@@ -190,12 +199,14 @@ struct Overlay::Impl {
             float sx=screen.x-382;
             rect(sx,30,347,254,ink);rect(sx,30,4,254,jade);
             text(sx+20,70,22,number(ui.frameMs,2)+U" ms    "+number(1000/std::max(.01f,ui.frameMs),1)+U" FPS",pink);
-            text(sx+20,108,18,number(f.width)+U" × "+number(f.height)+(ui.eco?U"    兼容档":U"    艺术档"));
-            text(sx+20,142,18,U"桃树  "+number(double(garden.layout.trees.size()))+U"    视锥内  "+number(w.visible));
+            text(sx+20,108,18,number(f.width)+U" × "+number(f.height)+(ui.eco?U"    均衡档":U"    艺术档"));
+            if(f.west)text(sx+20,142,18,U"可见实例  "+number(w.visible)+U"   雨雪  "+number(w.flakes));
+            else text(sx+20,142,18,U"桃树  "+number(double(garden.layout.trees.size()))+U"    视锥内  "+number(w.visible));
             text(sx+20,176,18,U"绘制  "+number(w.draws)+U"    三角形  "+number(w.triangles/1e6,2)+U" M");
             auto& q=wind.stats();
-            text(sx+20,210,18,U"空中 "+number(q.flying)+U"   漂浮 "+number(q.floating)+U"   着地 "+number(q.grounded));
-            text(sx+20,247,18,U"涟漪 "+number(q.ripples)+U"   "+(ui.device?(ui.muted?Text(U"静音"):U"音量 "+number(ui.volume*100)+U" %"):Text(U"音频设备未连接")),dim);
+            if(f.west)text(sx+20,210,18,U"湿润  "+number(f.west->weather.wet,2)+U"    积雪  "+number(f.west->weather.snow,2));
+            else text(sx+20,210,18,U"空中 "+number(q.flying)+U"   漂浮 "+number(q.floating)+U"   着地 "+number(q.grounded));
+            text(sx+20,247,18,U"涟漪 "+number(f.west?f.west->rings.size():q.ripples)+U"   "+(ui.device?(ui.muted?Text(U"静音"):U"音量 "+number(ui.volume*100)+U" %"):Text(U"音频设备未连接")),dim);
         }
         if(!ui.help&&(ui.paused||!f.pigment||!f.transmission||ui.lighting!=0||ui.pickedFocus)){
             Text s=ui.paused?U"暂停   ":U"";
@@ -226,7 +237,7 @@ struct Overlay::Impl {
             pointer({0,0},scale,ui.pressing?pink:white);
         }
         const auto startHint=stream.size();
-        if(ui.selection&&!ui.help){
+        if(ui.selection&&!ui.help&&f.place!=Place::WestLake){
             // The vertex shader fades the label without a CPU readback.
             const Text destination=f.place==Place::Islet?U"入桃花林":U"归桃花屿";
             const float extent=width(23,destination)+56;
@@ -238,17 +249,32 @@ struct Overlay::Impl {
                 point(c+p,vec2(-1),vec4(.974f,.787f,.503f,1.f));
             text(at.x+36,at.y+35,23,destination,vec4(1.f,.942f,.803f,1.f));
         }
+        const auto startTea=stream.size();
+        if(ui.selection&&!ui.help&&(f.place==Place::WestLake||f.place==Place::Islet)){
+            const Text label=f.place==Place::WestLake?U"归桃花屿":U"壶中西湖";
+            const float span=width(22,label)+51;
+            vec2 p=vec2(f.pointer.uv(f.width,f.height))*screen;
+            p.y=screen.y-p.y;
+            if(p.x+span+90>screen.x)p.x-=span+55;else p.x+=45;
+            p.y=clamp(p.y-57,22.f,screen.y-75);
+            rect(p.x,p.y,span,46,ink);rect(p.x,p.y,3,46,jade);
+            text(p.x+25,p.y+31,22,label,vec4(1,.953,.819,1));
+        }
         if(stream.empty())return 0;
         glDisable(GL_DEPTH_TEST);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
         glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,atlas);
         shader.use();glBindVertexArray(vao);glBindBuffer(GL_ARRAY_BUFFER,vbo);
         glBufferData(GL_ARRAY_BUFFER,GLsizeiptr(stream.size()*sizeof(Point)),stream.data(),GL_STREAM_DRAW);
         glActiveTexture(GL_TEXTURE1);glBindTexture(GL_TEXTURE_2D,ui.selection?ui.selection:atlas);
-        shader.setBool("hint",false);
+        shader.setInt("hint",0);
         if(startHint){glDrawArrays(GL_TRIANGLES,0,GLsizei(startHint));++ui.batches;}
-        if(stream.size()>startHint){
-            ++ui.batches;shader.setBool("hint",true);
-            glDrawArrays(GL_TRIANGLES,GLint(startHint),GLsizei(stream.size()-startHint));
+        if(startTea>startHint){
+            ++ui.batches;shader.setInt("hint",1);
+            glDrawArrays(GL_TRIANGLES,GLint(startHint),GLsizei(startTea-startHint));
+        }
+        if(stream.size()>startTea){
+            ++ui.batches;shader.setInt("hint",2);
+            glDrawArrays(GL_TRIANGLES,GLint(startTea),GLsizei(stream.size()-startTea));
         }
         glBindTexture(GL_TEXTURE_2D,0);glActiveTexture(GL_TEXTURE0);
         glBindVertexArray(0);glDisable(GL_BLEND);glEnable(GL_DEPTH_TEST);

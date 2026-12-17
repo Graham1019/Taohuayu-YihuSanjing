@@ -1,0 +1,157 @@
+    // The mouse panel and key commands share the same visitor actions.
+    int menuHeld=-1,menuButton=-1;
+    vec2 menuStart{};
+    int menuHit(double x,double y)const{
+        if(place!=Place::WestLake||!west||display.clean||display.help||crossing.busy())return lakeUI::Outside;
+        glm::vec2 p=glm::vec2(x/controls.width,y/controls.height)*lakeUI::canvas(frame.width,frame.height);
+        if(!west->panel&&(p.x>248||p.y>88))return lakeUI::Outside;
+        return lakeUI::Panel(*west,seasons.destination,controls.paused,opt.eco,audio.muted()).at(p);
+    }
+    void endLakeTour(){
+        if(place!=Place::WestLake||!west->guided)return;
+        west->guided=false;display.title.clear();display.caption.clear();
+        controls.clearPointer();event("westlake tour takeover");
+    }
+    void travel(const std::string& id,bool walkMode=false){
+        endLakeTour();boundary();invalidate();focusOn=false;
+        west->setView(id,controls,walkMode);
+        event("travel "+id);
+    }
+    void lakeAction(int id){
+        using namespace lakeUI;
+        if(place!=Place::WestLake||id<1||crossing.busy())return;
+        event("panel "+std::to_string(id));
+        auto& w=*west;
+        auto& sky=w.weather;
+        auto& boat=w.cruise;
+        if(id==Toggle){
+            w.panel=!w.panel;display.clean=false;
+            controls.clearPointer();pressCandidate.cancel();
+            return;
+        }
+        if(id==lakeUI::Tour){
+            if(w.guided)endLakeTour();
+            else{
+                w.guided=true;w.tourTime=0;w.panel=false;display.statistics=false;
+                controls.paused=false;focusOn=false;boundary();invalidate();
+                event("westlake tour start");
+            }
+            return;
+        }
+        if(id!=Photo&&id!=Pause&&id!=Sound&&id!=Quality)endLakeTour();
+        if(id>=FirstSite&&id<FirstSite+10){
+            int i=id-FirstSite;travel(wl::sites[i]);
+            notify(titles[i],1.92);
+        }else if(id>=Sky&&id<Sky+4){
+            sky.set(id-Sky,-1);event("weather "+std::to_string(sky.sky));
+        }else if(id>=Hour&&id<Hour+4){
+            sky.set(-1,id-Hour);event("hour "+std::to_string(sky.hour));
+        }else if(id>=Season&&id<Season+4){
+            seasons.set(id-Season);event("phenology "+std::to_string(id-Season));
+        }else if(id>=Extra&&id<Extra+4){
+            static const char* ids[]={"xiling","yudai","santan-walk","santan-west"};
+            travel(ids[id-Extra],id==Extra+2);
+        }else switch(id){
+        case Walk:
+            travel(std::string(wl::sites[w.site])+"-walk",true);
+            notify(controls.mode==Controls::Mode::Walk?U"左拖环顾   ·   W 前行   V 飞行":U"此处尚无安全落点");
+            break;
+        case Detail:travel(stops[w.site]);break;
+        case Poem:w.effect(w.site,seasons);notify(Text(titles[w.site])+U"    ·    "+intent[w.site]);break;
+        case Fly:
+            boundary();boat.aboard=boat.automatic=false;boat.speed=0;
+            controls.mode=Controls::Mode::Flight;notify(U"自由飞行    ·    E 升   Q 降   G 落地");
+            break;
+        case Map:travel("map");notify(U"上北下南    ·    湖山十景");break;
+        case Teapot:travel("tea");w.panel=false;notify(U"轻点茶壶    ·    归桃花屿");break;
+        case Return:requestPassage({frame.width/2,frame.height/2},Pick::Teapot);break;
+        case Boat:
+            boundary();invalidate();focusOn=false;
+            if(boat.aboard){w.disembark(controls);notify(U"已上岸    ·    W 前行");}
+            else{
+                boat.board(controls);w.current="boat";w.panel=false;
+                notify(U"小瀛洲    ·    三潭    ·    苏堤      F 停舟    W S 接管    G 上岸",4.7);
+            }
+            break;
+        case BoatPlay:
+            if(!boat.aboard){travel("landing",true);notify(U"小瀛洲南埠    ·    F 上船");}
+            else{
+                boat.automatic=!boat.automatic;
+                if(!boat.automatic)boat.speed=0;
+                else boat.direction=boat.distance>=boat.metres.back()-.25f?-1.f:boat.distance<=.25f?1.f:boat.direction;
+                notify(boat.automatic?U"继续行舟":U"已停舟    ·    W S 接管    F 续航");
+            }
+            break;
+        case Bell:
+            if(distance(controls.camera.eye,w.bell)>34.f)travel("jingci-bell");
+            w.panel=false;
+            if(controls.paused)notify(U"时光暂停中   ·   空格继续");
+            else if(w.ring(controls.camera.eye)){notify(U"南屏晚钟",3);event("bell "+std::to_string(w.bellSerial));}
+            else notify(U"余音未尽",1.3);
+            break;
+        case Photo:savePhoto=true;break;
+        case Pause:controls.paused=!controls.paused;boundary(true);break;
+        case Quality:qualityToggle=true;break;
+        case Sound:audio.toggleMute();break;
+        case Pitch:display.help=true;boundary();invalidate();break;
+        case DistanceUp:sky.visibility=std::min(2.6f,sky.visibility*1.25f);break;
+        case DistanceDown:sky.visibility=std::max(.22f,sky.visibility*.8f);break;
+        default:break;
+        }
+    }
+    bool lakeKey(int code){
+        using namespace lakeUI;
+        if(place!=Place::WestLake)return false;
+        auto& w=*west;
+        if(code==GLFW_KEY_Z){lakeAction(Toggle);return true;}
+        if(code==GLFW_KEY_F4||code==GLFW_KEY_F9){lakeAction(lakeUI::Tour);return true;}
+        if(code==GLFW_KEY_H||code==GLFW_KEY_X||code==GLFW_KEY_K||code==GLFW_KEY_F2||code==GLFW_KEY_SPACE)return false;
+        endLakeTour();
+        auto stop=[&](int id){lakeAction(id);return true;};
+        if(code>=GLFW_KEY_0&&code<=GLFW_KEY_9)return stop(FirstSite+(code==GLFW_KEY_0?9:code-GLFW_KEY_1));
+        if(code==GLFW_KEY_Y){travel("teacup");notify(U"轻点茶壶    ·    归桃花屿");return true;}
+        if(code==GLFW_KEY_V)return stop(Fly);
+        if(code==GLFW_KEY_N)return stop(Detail);
+        if(code==GLFW_KEY_I)return stop(Poem);
+        if(code==GLFW_KEY_J)return stop(Walk);
+        if(code==GLFW_KEY_O)return stop(Boat);
+        if(code==GLFW_KEY_G){
+            if(w.cruise.aboard)return stop(Boat);
+            boundary();invalidate();focusOn=false;
+            notify(w.land(controls,wl::xz(controls.camera.eye))?U"沿径漫步    ·    V 飞行":U"近处无落点    ·    J 到景区步道");
+            return true;
+        }
+        if(code==GLFW_KEY_F){
+            if(w.cruise.aboard)return stop(BoatPlay);
+            if(distance(controls.camera.eye,w.bell)<34.f)return stop(Bell);
+            if(distance(controls.camera.eye,w.cruise.dock[0])<10||distance(controls.camera.eye,w.cruise.dock[1])<10)return stop(Boat);
+            if(distance(controls.camera.eye,w.tea)<4)return stop(Teapot);
+            return stop(Detail);
+        }
+        if(code==GLFW_KEY_COMMA||code==GLFW_KEY_PERIOD)return stop(FirstSite+(w.site+(code==GLFW_KEY_COMMA?9:1))%10);
+        if(code==GLFW_KEY_B||code==GLFW_KEY_R)return stop(Season);
+        if(code==GLFW_KEY_TAB)return stop(Season+(seasons.destination+1)%4);
+        if(code>=GLFW_KEY_F5&&code<=GLFW_KEY_F8)return stop(Season+code-GLFW_KEY_F5);
+        if(code==GLFW_KEY_HOME)return stop(Teapot);
+        if(code==GLFW_KEY_P||code==GLFW_KEY_T||code==GLFW_KEY_L)return true;
+        return false;
+    }
+    bool menuInput(int b,bool down,double x,double y){
+        if(place!=Place::WestLake||!controls.focused||crossing.busy())return false;
+        if(display.help){
+            if(!down&&b==GLFW_MOUSE_BUTTON_LEFT){display.help=false;boundary();invalidate();}
+            return true;
+        }
+        if(down&&!pointerLocked&&!controls.left&&!controls.right&&menuHit(x,y)>=0){
+            menuHeld=menuHit(x,y);menuButton=b;menuStart={float(x),float(y)};
+            controls.clearPointer();pressCandidate.cancel();return true;
+        }
+        if(menuButton<0)return false;
+        if(!down&&b==menuButton){
+            int id=menuHeld;
+            menuHeld=menuButton=-1;
+            if(id>0&&id==menuHit(x,y)&&b==GLFW_MOUSE_BUTTON_LEFT&&
+                distance(menuStart,vec2(x,y))<=ShortPress::radius)lakeAction(id);
+        }
+        return true;
+    }

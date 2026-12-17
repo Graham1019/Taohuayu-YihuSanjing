@@ -51,7 +51,14 @@ Options::Options(int argc,char** argv){
         else if(key=="--seconds")seconds=std::stod(grab());
         else if(key=="--width")width=std::stoi(grab());
         else if(key=="--height")height=std::stoi(grab());
-        else if(key=="--season")season=std::stoi(grab());
+        else if(key=="--season"){season=std::stoi(grab());seasonSet=true;}
+        else if(key=="--lake")lake=grab();
+        else if(key=="--survey")survey=fs::u8path(grab());
+        else if(key=="--slate")slate=fs::u8path(grab());
+        else if(key=="--weather")weather=std::stoi(grab());
+        else if(key=="--hour")hour=std::stoi(grab());
+        else if(key=="--grey")grey=true;
+        else if(key=="--intent")intent=true;
         else if(key=="--album")album=fs::u8path(grab());
         else if(key=="--wave")wave=fs::u8path(grab());
         else if(key=="--silent")sound=false;
@@ -79,7 +86,10 @@ Options::Options(int argc,char** argv){
         else if(key=="--no-pigment")pigment=false;
         else throw std::invalid_argument("Unknown option "+key);
     }
-    if(season<0||season>3||captureAt<0||!std::isfinite(captureAt)||width<320||height<180||width>8192||height>8192||trees>maxCount||
+    if(!survey.empty()&&lake.empty())lake="tea";
+    if(!lake.empty()&&(trees||smoke||tour||!snapshots.empty()||(scenario!="live"&&scenario!="static")))
+        throw std::invalid_argument("Use --lake in a live or static art visit");
+    if(hour< -1||hour>3||weather< -1||weather>3||season<0||season>3||captureAt<0||!std::isfinite(captureAt)||width<320||height<180||width>8192||height>8192||trees>maxCount||
        (msaa!=0&&msaa!=2&&msaa!=4)||view<0||view>27||light<0||light>3||seconds<0||!std::isfinite(seconds))
         throw std::invalid_argument("Unsupported window, sample, view, light, duration or tree count");
     if(scenario!="live"&&scenario!="static"&&scenario!="wind"&&scenario!="walk"&&scenario!="bloom"&&

@@ -1,0 +1,129 @@
+#version 330 core
+#include "atmosphere.glsl"
+#include "sunprint.glsl"
+uniform sampler2D mirror,behind,zBuffer;
+uniform float nearClip,farClip;
+uniform vec3 axisX,axisY;
+uniform vec4 hull;
+uniform float speed;
+uniform vec4 ripples[8], shoal[12];
+uniform int rippleCount,koiCount;
+in vec3 world;
+layout(location=0) out vec4 scene;
+layout(location=1) out vec2 identity;
+float depthOf(vec2 uv){
+    float z=texture(zBuffer,uv).x;
+    return nearClip*farClip/max(nearClip,farClip*(1.-z)+z*nearClip);
+}
+vec2 ring(vec2 p,float t,float s){
+    float lengthNow=length(p);
+    float d=lengthNow-t*s;
+    float a=clamp(1.-.29*t,0.,1.)*smoothstep(.012,.134,t);
+    return p/max(.015,lengthNow)*cos(37.*d)*a*exp(-6.*abs(d+.102));
+}
+vec2 rainfall(vec2 p,float t){
+    float seed=rand2d(floor(p));
+    vec2 delta=fract(p)-.27-.43*fract(vec2(153.,531.)*seed);
+    float r=length(delta);
+    float a=fract(t*1.974+seed*17.7);
+    float k=r-.39*a;
+    float slope=sin(k*114.)*exp(-19.*abs(k))*smoothstep(.16,.79,seed);
+    return slope*(1.-a)*delta/max(.057,r);
+}
+void main(){
+    identity=vec2(0);
+    vec3 v=eye-world;
+    float distanceToEye=max(.01,length(v));
+    v/=distanceToEye;
+    vec2 p=world.xz;
+    vec2 uv=gl_FragCoord.xy/vec2(textureSize(behind,0));
+    float surface=1./gl_FragCoord.w;
+    float distFactor=distanceToEye/max(.001,surface);
+    float gap=max(0.,depthOf(uv)-surface)*distFactor;
+    float depth=gap*max(.01,v.y);
+    float edge=smoothstep(.004,.27,depth);
+    float close=1.-smoothstep(13.,54.,distanceToEye);
+    float pond=1.-smoothstep(25.,85.,length(p-vec2(-901.,1361.)));
+    float inlets=max(pond,1.-smoothstep(170.,240.,length(p-vec2(-401.,354.))));
+    inlets=max(inlets,1.-smoothstep(153.,310.,length(p-vec2(-1639.,-827.))));
+    float shelter=1.-.57*inlets;
+    vec2 w=wind.xz;
+    float windSpeed=length(w);
+    vec2 e=w/max(.16,windSpeed);
+    vec2 f=vec2(-e.y,e.x);
+    float strength=((.012+.0065*windSpeed)*shelter+.0032)*(.47+.53*edge);
+    vec2 flow=vec2(dot(p,e),dot(p,f));
+    vec2 q=flow*vec2(.222,.111);
+    vec2 a=texture(paper,q*.0217-seconds*vec2(.0028,.00022)*windSpeed).ba*2.-1.;
+    vec2 b=texture(paper,q*.136-seconds*vec2(.0042,-.0026)*windSpeed).ab*2.-1.;
+    vec2 c=texture(paper,vec2(q.y,q.x)*.314+seconds*vec2(.0078,-.0069)*windSpeed).ab*2.-1.;
+    vec2 wave=a*.96+b*.724+c*.46;
+    float flurry=ink(p*.0133-w*seconds*.00062);
+    vec2 slope=(e*wave.x+f*wave.y)*strength*(.64+1.036*flurry);
+    slope+=.26*strength*cos(flow.x*2.133+3.6*a.y-seconds*1.85)*e;
+    if(close>.001){
+        if(climate.x>.001){
+            float rain=climate.x*(1.-rainCover(world));
+            slope+=rain*.119*close*(rainfall(p*2.346,seconds)+rainfall((p.yx+.97)*3.75,seconds*1.28));
+        }
+        for(int i=0;i<rippleCount;++i){
+            vec4 r=ripples[i];slope+=.137*ring(p-r.xy,r.z,1.12)*close;
+        }
+        if(pond>.1)for(int i=0;i<koiCount;i++){
+            vec4 r=shoal[i];
+            slope+=.051*ring(p-r.xy,r.z,.37)*r.w;
+        }
+    }
+    vec2 d=p-hull.xy;
+    float forward=dot(d,hull.zw);
+    float side=dot(d,vec2(-hull.w,hull.z));
+    float hullRange=length(d);
+    float foam=0.;
+    if(hullRange<24.){
+        float track=forward*sign(speed);
+        float kelvin=abs(side)-.33*max(0.,2.96-track);
+        float wake=smoothstep(0.,3.4,abs(speed))*(1.-smoothstep(1.,23.,hullRange));
+        wake*=1.-smoothstep(2.15,3.2,track);
+        float crest=sin(13.1*kelvin-1.54*seconds);
+        slope+=vec2(-hull.w,hull.z)*sign(side)*.128*wake*crest*exp(-1.12*abs(kelvin));
+        foam=wake*exp(-abs(kelvin)*2.7)*(.3+crest*.16);
+        float contour=length(vec2(forward*.235,side))-.703;
+        slope+=.079*normalize(d+vec2(.0001))*cos(contour*42.-seconds*3.57)*exp(-10.*abs(contour));
+    }
+    vec3 n=normalize(vec3(slope.x,1.,slope.y));
+    float nv=sat(dot(n,v));
+    vec3 r=reflect(-v,n);
+    float facing=1.-nv;
+    float f0=.028+.946*pow(facing,4.33);
+    float fresnel=mix(f0,.46+.48*f0,(.216+.068*climate.x)*smoothstep(.17,1.,facing));
+    vec2 distort=vec2(dot(axisX,n-vec3(0,1,0)),dot(axisY,n-vec3(0,1,0)));
+    float fade=1.-smoothstep(25.,710.,distanceToEye);
+    vec2 ripple=vec2(distort.x*.36,distort.y*.35+slope.x*.65+slope.y*.39);
+    vec2 mirrorUv=uv+ripple*(.112+.381*fade)*(.57+.43*edge);
+    vec3 reflected=texture(mirror,mirrorUv).rgb;
+    if(!economy){
+        vec2 blur=ripple*.08;
+        reflected=reflected*.58+.21*(texture(mirror,mirrorUv+blur).rgb+texture(mirror,mirrorUv-blur).rgb);
+    }
+    float shade=sunprint(world,sun.y);
+    vec2 refraction=uv-distort*(.155*edge);
+    float zend=depthOf(refraction);
+    if(zend<=surface){refraction=uv;zend=depthOf(uv);}
+    float through=max(0.,(zend-surface)*distFactor);
+    vec3 extinction=mix(vec3(1.778,1.234,.94),vec3(1.41,1.132,1.63),pond);
+    vec3 transfer=exp(-extinction*min(through,9.));
+    vec3 deep=mix(vec3(.013,.121,.132),vec3(.058,.126,.064),pond);
+    deep=mix(deep,vec3(.047,.104,.089),season.z*.47);
+    deep=mix(deep,vec3(.009,.072,.114),season.w*.33);
+    deep*=diffuseSky*1.13+solar*(.251*shade*sun.y)+vec3(.018);
+    vec3 immersed=texture(behind,refraction).rgb;
+    vec3 body=mix(aerial(deep,world),immersed,transfer);
+    vec3 result=mix(body,reflected,fresnel);
+    float glint=pow(sat(dot(r,sun)),mix(1233.,427.,sat(.15*windSpeed)));
+    vec3 shine=mix(vec3(1.03,.92,.682),vec3(1.08,.417,.095),hours.y+.43*hours.w);
+    shine=mix(shine,vec3(.67,.86,1.),night);
+    result+=shade*shine*glint*(2.26-1.32*night)*(1.-.985*obscured)*(.28+.72*fresnel);
+    result+=vec3(.33,.53,.54)*foam*diffuseSky;
+    if(study)result=mix(vec3(.187,.26,.28),reflected,.4);
+    scene=vec4(result,1.);
+}

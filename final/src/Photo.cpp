@@ -1,4 +1,5 @@
 #include "Experiment.hpp"
+#include "West.hpp"
 #include <glad/glad.h>
 #include <algorithm>
 #include <array>
@@ -12,6 +13,7 @@
 
 namespace grove {
 glm::vec3 unproject(const Frame& f,int x,int y,float depth){
+    if(f.west)return wl::unproject(f.camera,f.width,f.height,float(x),float(y),depth);
     glm::vec4 ndc{(x+.5f)*2.f/f.width-1.f,(y+.5f)*2.f/f.height-1.f,depth*2.f-1.f,1.f};
     auto p=glm::inverse(f.camera.matrix(float(f.width)/f.height))*ndc;
     return glm::vec3(p)/p.w;
@@ -81,7 +83,7 @@ fs::path pictures(){
     const auto* home=std::getenv("HOME");
 #endif
     if(!home)throw std::runtime_error("No home folder");
-    return fs::path(home)/"Pictures"/fs::u8path(u8"一屿四时");
+    return fs::path(home)/"Pictures"/fs::u8path(u8"壶中西湖");
 }
 }
 fs::path postcard(const fs::path& album,const Frame& f,const Renderer& renderer,bool eco){
@@ -94,7 +96,7 @@ fs::path postcard(const fs::path& album,const Frame& f,const Renderer& renderer,
 #else
     localtime_r(&stamp,&now);
 #endif
-    std::ostringstream stem;stem<<(f.place==Place::Islet?"Island-":f.place==Place::Grove?"Grove-":"Range-")<<std::put_time(&now,"%Y%m%d-%H%M%S");
+    std::ostringstream stem;stem<<(f.place==Place::Islet?"Island-":f.place==Place::Grove?"Grove-":f.west?"WestLake-":"Range-")<<std::put_time(&now,"%Y%m%d-%H%M%S");
     auto path=dir/stem.str();
     for(unsigned i=2;fs::exists(fs::path(path)+=".png")||fs::exists(fs::path(path)+=".json");++i)
         path=dir/(stem.str()+"-"+std::to_string(i));
@@ -113,7 +115,20 @@ fs::path postcard(const fs::path& album,const Frame& f,const Renderer& renderer,
       <<",\n  \"season_weights\": ";tuple(f.season);os<<",\n  \"sun\": ";tuple(f.sun);os<<",\n  \"wind_m_s\": ";tuple(f.hand);
     os<<",\n  \"time_s\": "<<f.seconds<<",\n  \"bloom_s\": "<<f.bloom<<",\n  \"pigment\": "<<f.pigment
       <<",\n  \"transmission\": "<<f.transmission<<",\n  \"eco\": "<<eco<<",\n  \"samples\": "<<renderer.samples()
-      <<",\n  \"exposure\": "<<f.exposure*daylight(f.season).exposure<<"\n}\n";
+      <<",\n  \"exposure\": "<<f.exposure*(f.west?1.f:daylight(f.season).exposure);
+    if(f.west){
+        auto& w=*f.west;auto& a=w.weather;
+        os<<",\n  \"west_lake_seed\": "<<wl::seed<<",\n  \"last_bookmark\": \""<<w.current<<"\""
+          <<",\n  \"WGS84_lon_lat\": ";tuple(wl::toWGS(wl::xz(f.camera.eye)));
+        os<<",\n  \"sky_id\": "<<a.sky<<",\n  \"time_of_day_id\": "<<a.hour;
+        os<<",\n  \"weather_weights\": ";tuple(a.cover);
+        os<<",\n  \"light_weights\": ";tuple(a.light);
+        os<<",\n  \"wetness\": "<<a.wet<<",\n  \"snowpack\": "<<a.snow<<",\n  \"extinction_scale\": "<<a.visibility;
+        os<<",\n  \"mean_wind_m_s\": "<<a.windSpeed<<",\n  \"vessel_m\": "<<w.cruise.distance
+          <<",\n  \"paddle_phase\": "<<w.cruise.paddle<<",\n  \"vessel_speed\": "<<w.cruise.speed
+          <<",\n  \"aboard\": "<<w.cruise.aboard<<",\n  \"bell_age_s\": "<<w.bellAge;
+    }
+    os<<"\n}\n";
     os.close();
     return photo;
 }

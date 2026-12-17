@@ -28,7 +28,7 @@ struct Scene {
     glm::vec2 walk(glm::vec2 start,glm::vec2 delta) const;
     glm::vec3 closestWater(glm::vec3 eye) const;
     bool lineOfSight(glm::vec3 a,glm::vec3 b) const;
-    Mesh pavilion, granite;
+    Mesh pavilion, granite, pot;
     std::array<std::vector<Inst>,plantKinds> plants;
     std::vector<Inst> autumnFloor;
     std::vector<glm::vec3> obstacles; // horizontal x,z, radius

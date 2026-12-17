@@ -4,9 +4,12 @@ uniform sampler2D panorama;
 uniform vec3 sun, eye;
 uniform float seconds;
 uniform bool groveArt;
-out vec4 color;
+layout(location=0) out vec4 color;
+layout(location=1) out vec2 maskID;
+
 #include "day.glsl"
 void main(){
+    maskID=vec2(0.);
     vec3 r=normalize(ray);
     vec2 uv=vec2(atan(r.z,r.x)*.15915494+.23,acos(clamp(r.y,-1.,1.))*.31830989);
     vec3 photo=pow(textureLod(panorama,uv,1.9).rgb,vec3(2.2));

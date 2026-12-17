@@ -6,9 +6,14 @@ uniform float exposure,nearD,farD,focus,aperture;
 uniform bool economical;
 uniform float tangentY;
 uniform vec4 season;
-uniform sampler2D selection;
+uniform sampler2D selection,coverage;
+uniform bool tea;
 uniform bool allowHover,showCinnabar;
 uniform float pixelScale;
+float member(vec2 uv,bool porcelain){
+    vec2 c=texture(coverage,uv).rg;
+    return porcelain?c.g:c.r;
+}
 float linearZ(vec2 uv){
     float z=texture(zBuffer,uv).x;
     return nearD*farD/max(nearD,farD+z*(nearD-farD));
@@ -187,17 +192,21 @@ void main(){
     vec3 srgb=displayColor(c);
     // The rim is an inward edge of the resolved object. A foreground
     // occluder always wins, including where the surface meets the lake.
-    if(original.a<.999&&(allowHover||(passage.x>=0.&&passage.x<.76))){
-        float amount=allowHover?smoothstep(0.,1.,texelFetch(selection,ivec2(0),0).r):
+    if(allowHover||(passage.x>=0.&&passage.x<.76)){
+        vec2 hover=texelFetch(selection,ivec2(0),0).rg;
+        bool porcelain=allowHover?hover.g>1.5:tea;
+        float amount=allowHover?smoothstep(0.,1.,hover.r):
             1.-smoothstep(.25,.75,passage.x);
-        if(amount>.001){
-            vec2 d=px*clamp(1.42*pixelScale,1.35,3.1);
-            float edge=max(max(texture(hdr,st+vec2(d.x,0)).a,texture(hdr,st-vec2(d.x,0)).a),
-                           max(texture(hdr,st+vec2(0,d.y)).a,texture(hdr,st-vec2(0,d.y)).a));
-            float onStone=amount*(1.-original.a);
+        float coverageHere=member(st,porcelain);
+        if(amount>.001&&coverageHere>.001){
+            vec2 d=px*clamp((porcelain?.96:1.42)*pixelScale,1.25,3.1);
+            float edge=1.-min(min(member(st+vec2(d.x,0),porcelain),member(st-vec2(d.x,0),porcelain)),
+                            min(member(st+vec2(0,d.y),porcelain),member(st-vec2(0,d.y),porcelain)));
+            float onStone=amount*coverageHere;
             vec3 jade=mix(vec3(1.,.864,.573),vec3(.89,.99,.82),.56*season.z);
             float red=showCinnabar?smoothstep(.054,.19,srgb.r-max(srgb.g,srgb.b)):0.;
             vec3 warmth=vec3(.063,.054,.023)*float(showCinnabar)+red*vec3(.155,.076,.025);
+            if(porcelain){jade=vec3(.997,.923,.717);warmth=vec3(.056,.078,.060);}
             srgb+=onStone*warmth*(1.-.31*season.w);
             srgb=mix(srgb,jade,.89*onStone*smoothstep(.035,.84,edge));
         }

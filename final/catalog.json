@@ -1,8 +1,10 @@
 {
-  "edition": "桃花源 · 一屿四时 / 一石通幽",
+  "edition": "桃花源 · 壶中西湖",
   "manifest": "final/assets.json",
   "root": "source paths relative to repository, runtime paths relative to assets/",
   "runtime": [
+    {"role":"西湖水陆与园路网格", "files":["WestLake.bin","WestLake-credits.md"], "origin":"© OpenStreetMap contributors ODbL 1.0，Copernicus WorldDEM-30，见 WestLake-credits.md", "sources":["final/westlake/geo/bake.py","final/westlake/geo/survey.py","final/westlake/geo/NOTICE.md"]},
+    {"role":"西湖亭额与题碑字形", "files":["plaques.png","OFL-WenKai.txt"], "origin":"霞鹜文楷 Medium，SIL OFL 1.1，题字以数字字体近似", "sources":["final/tools/plaques.py"]},
     {"role":"气象、植被、湖面、色彩、投影、深度、成像、拾取、云气和界面", "files":["shaders/*"], "origin":"项目 GLSL，含多通道共享的着色函数"},
     {"role":"桃花源阴刻岩石", "files":["stone/spring.stone"], "origin":"项目手绘矢量轮廓与离线高度场", "sources":["final/tools/stone/lettering.py","final/tools/stone/bake.py","final/tools/stone/evidence.py","final/src/Stone.cpp"]},
     {"role":"中英文、标点与数字", "files":["type.png","type.txt","OFL-NotoSansSC.txt"], "origin":"Noto Sans SC，SIL OFL 1.1，字形映射逐行列出 Unicode 十进制码位、图集位置和进宽", "sources":["final/tools/atlas.py","final/src/Overlay.cpp","final/vendor/README.md"]},
