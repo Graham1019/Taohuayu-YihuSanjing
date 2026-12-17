@@ -20,27 +20,34 @@ in vec3 coat;
 // colour and mirror passes as the muzzle turns or a paw moves.
 vec3 tabby(vec3 c,vec3 p,float part,vec2 uv){
     if(part==5.){
-        float r=length(uv),a=atan(uv.y,uv.x);
-        c*=.81+.18*ink(vec2(a*.386,r*.015))+.105*sin(a*51.+2.*r);
-        float pupil=length(uv*vec2(mix(2.91,1.59,night),1.42));
-        c=mix(vec3(.028,.087,.093),c,smoothstep(.85,1.01,pupil));
-        return mix(c,vec3(.047,.032,.037),smoothstep(.763,.962,r));
+        float r=length(uv),a=atan(uv.y,uv.x+.000001);
+        float fiber=ink(vec2(a*2.13,r*.078));
+        c*=.76+.22*fiber+.089*sin(a*51.+3.*r+2.*fiber);
+        // The upper lid shades the iris. The dark slit dilates at night.
+        c*=.43+.67*(1.-smoothstep(.08,.933,uv.y));
+        float pupil=length(vec2(uv.x*mix(3.31,1.51,night)*(1.+.71*uv.y*uv.y),uv.y*1.51));
+        c=mix(vec3(.013,.026,.032),c,smoothstep(.858,1.021,pupil));
+        float reflection=smoothstep(-.034,.48,uv.y)*(.37+.63*ink(uv*vec2(.69,.27)));
+        c+=vec3(.052,.118,.166)*reflection;
+        return mix(c,vec3(.035,.029,.033),smoothstep(.762,.955,r));
     }
-    if(part>=6.&&part!=7.)return c;
+    if(part==9.)return c*(.77+.32*ink(p.yz*368.));
+    if(part>=6.&&part!=7.&&part!=10.)return c;
     vec3 m=p*1000.;
     float x=m.x,y=m.y,z=abs(m.z);
     vec2 q=vec2(x+.38*y,z-.17*y);
     float grain=ink(q*.087);
     float fuzz=ink(vec2(z+.69*x,y+.19*x)*vec2(.023,.0086));
     float grain2=ink(vec2(z-.49*y,y+.63*x)*vec2(.073,.103));
-    float ruffle=2.5*(grain-.5)+3.71*(fuzz-.5)+1.93*(grain2-.5);
+    float mottle=ink(vec2(z+.21*y+.017*x,x-.16*y)*vec2(.37,.22));
+    float ruffle=2.5*(grain-.5)+3.71*(fuzz-.5)+1.93*(grain2-.5)+1.87*(mottle-.5);
     float line=0.;
     if(part==0.){
         float ring=.244*(y-.007*z*z+5.*ruffle+3.*sin(z*.067))+.73*sin(y*.076);
         float band=x*.181-.049*y+sin(.069*y)*1.51+ruffle+.861*cos(z*.184+.64*sin(.23*x));
         float throat=smoothstep(24.,112.,x)*smoothstep(82.,162.,y);
         line=mix(smoothstep(.084,.957,sin(band)),smoothstep(.18,.912,sin(ring)),throat);
-        c*=.813+.30*smoothstep(19.,84.,x);
+        c*=.738+.283*smoothstep(19.,84.,x);
     }else if(part==1.){
         line=smoothstep(.066,.851,sin(y*.245+.044*x+1.68*ruffle))*.82;
     }else if(part==2.){
@@ -55,16 +62,27 @@ vec3 tabby(vec3 c,vec3 p,float part,vec2 uv){
         line=max(line,corner*smoothstep(35.,45.,z)*smoothstep(13.,39.,x));
         float blink=1.-smoothstep(.009,.113,abs(mod(seconds+.64,4.3)-2.15));
         blink=max(blink,1.-smoothstep(.002,.081,abs(mod(seconds+.64,8.6)-2.55)));
-        float mask=length((vec2(z,y)-vec2(28.,12.))/vec2(16.5,mix(12.2,1.7,blink)));
+        float mask=length(vec2(z-28.,y-12.-.201*(z-28.))/vec2(16.1,mix(10.94,1.7,blink)));
         c=mix(c,vec3(.74,.678,.57),.65*(1.-smoothstep(1.,1.73,mask))*smoothstep(26.,55.,x));
         line=max(line,(1.-smoothstep(.9,1.09,mask))*smoothstep(19.,52.,x));
-        c*=.832+.221*smoothstep(-29.,49.,x);
+        float tear=abs(y-5.7-1.34*(z-15.)+.37*ruffle);
+        float bridge=(1.-smoothstep(8.,21.,z))*smoothstep(35.,63.,x);
+        float tract=(1.-smoothstep(1.01,3.43,tear))*smoothstep(6.,13.,z)*(1.-smoothstep(15.,19.,z));
+        line=max(line,tract*bridge*1.48);
+        c*=mix(vec3(1.),vec3(.959,.81,.72),bridge*(1.-smoothstep(.0,20.,y)));
+        c*=.773+.234*smoothstep(-29.,49.,x);
         if(y<0.)c*=1.-.181*smoothstep(22.,60.,z);
     }else if(part==7.){
-        line=.771*smoothstep(.17,.927,sin(y*.92+z*.071+ruffle))*smoothstep(10.,25.,z);
+        float v=y-.181*z+.0028*z*z+.46*ruffle;
+        line=.706*smoothstep(.14,.87,cos(v*1.276+.85))*smoothstep(4.,16.,z);
+        line=max(line,.963*(1.-smoothstep(.51,1.68,z+.14*ruffle)));
+        c*=.55+.42*smoothstep(-32.,-23.,y);
+    }else if(part==10.&&y< -34.){
+        line=(.24+.16*fuzz)*smoothstep(1.,17.,z);
     }
     c=mix(c,vec3(.116,.093,.089),.69*line);
-    return c*clamp(.041+.712*grain+.669*fuzz+.531*grain2,.43,1.678);
+    float tick=clamp(.003+.617*grain+.551*fuzz+.487*grain2+.368*mottle,.34,1.64);
+    return c*tick;
 }
 #endif
 // Each 128 px square has one glyph, file rows read from the top.
@@ -166,9 +184,9 @@ void main(){
         gloss=.075;c*=.82+.18*smoothstep(0.,.13,world.y);
     }else if(k==23){
         c=tabby(c,coat,id.y,tex);
-        if(id.y==5.){gloss=.623;reflection=.163;radiance=.282;}
+        if(id.y==5.){gloss=.462;reflection=.091;radiance=.109;}
         if(id.y==6.)radiance=1.467;
-        if(id.y==9.)gloss=.169;
+        if(id.y==9.)gloss=.084;
     }else if(k==17){
         c=carp(c,tex,objectInfo.z);gloss=.247;
     }else if(k==19&&id.y>=6.){

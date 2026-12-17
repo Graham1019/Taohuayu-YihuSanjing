@@ -1,5 +1,5 @@
 // Construct a spherical stone shell as five adjoining sectors. Each sector interpolates from
-// a circular aperture to its own rectangular longitude/latitude boundary, on both radii.
+// a round aperture to its own rectangular longitude/latitude boundary, on both radii.
 // No alpha discard is involved. The bore stays open from one face of the stone to the other.
 void perforatedSphere(Site& h,Frame a,float center,Paint stone){
     constexpr float radius=.46f,inner=.395f,latitude=.899f;
@@ -28,11 +28,28 @@ void perforatedSphere(Site& h,Frame a,float center,Paint stone){
             default:return vec2(-1+s,-1);
         }
     };
+    // A faint peach point on the upper lip, as described by the site conservators.
+    // Integrate over the actual projected 32-gon. The two shoulders give back the
+    // added area, leaving the bore width, lower semicircle and wick axis in place.
+    constexpr int rim=divisions*4;
+    std::array<vec2,rim> outline{};
+    auto crown=[](vec2 d){
+        if(d.y<=0)return vec2(0);
+        return vec2(sq(std::max(0.f,1.f-2.5f*std::abs(d.x))),sq(d.x*sq(d.y)));
+    };
+    for(int j=0;j<rim;j++)outline[j]=glm::normalize(square(j)*vec2(pi/5,latitude));
+    vec2 area(0);
+    for(int j=0;j<rim;j++)
+        area+=crown(outline[j])*(outline[(j+rim-1)%rim].x-outline[(j+1)%rim].x);
+    for(auto& d:outline){
+        auto b=crown(d);
+        d.y+=.088f*(b.x-b.y*area.x/area.y);
+    }
     for(int k=0;k<5;k++){
         const float phi=k*tau/5;
         auto spherical=[&](int j,float t,float opening){
             auto boundary=square(j)*vec2(pi/5,latitude);
-            auto dir=glm::normalize(boundary);
+            auto dir=outline[j%rim];
             float h=asinf(dir.y*opening/radius);
             float u=asinf(dir.x*opening/(radius*cosf(h)));
             auto p=glm::mix(vec2(u,h),boundary,t);
@@ -60,6 +77,147 @@ void perforatedSphere(Site& h,Frame a,float center,Paint stone){
         }
     }
 }
+// A continuous turned stone surface. Each station gives height, outer radius,
+// weathering value and optional fluting depth. Normal continuity across the
+// shoulders matters here: a stack of individually shaded cones reads as tiers.
+void moonTurning(Mesh& m,Frame a,Paint stone,int sides,int folds,
+                 std::initializer_list<vec4> profile){
+    const auto first=std::uint32_t(m.vertices.size());
+    const auto* b=profile.begin();
+    const int last=int(profile.size())-1;
+    for(int i=0;i<=last;i++){
+        for(int j=0;j<sides;j++){
+            float t=tau*j/sides;
+            vec2 ray=a.u*cosf(t)+a.v*sinf(t);
+            // Three samples per lobe, with analytic tangents on the two flanks.
+            float flute=(.5f+cosf(t*folds))/1.5f;
+            auto section=[&](int k){return vec2(b[k].x,b[k].y-b[k].w*flute);};
+            auto point=section(i);
+            auto before=glm::normalize(section(std::max(i,1))-section(std::max(i-1,0)));
+            auto after=glm::normalize(section(std::min(i+1,last))-section(std::min(i,last-1)));
+            auto tangent=before+after;
+            float slope=b[i].w*folds*sinf(t*folds)/(1.5f*point.y);
+            vec3 n=glm::normalize(at(ray-slope*turn(ray),-tangent.y/tangent.x));
+            float stain=.984f+.033f*sinf(3*t+point.x*9)+.021f*cosf(5*t-point.x*4);
+            float value=b[i].z*stain*(1.f-12.f*b[i].w*flute);
+            m.vertices.push_back({at(a.p+ray*point.y,point.x),n,{float(j)/sides,point.x},
+                stone.c*value,stone.k,stone.t});
+            if(i){
+                auto l=first+(i-1)*sides+j,r=first+(i-1)*sides+(j+1)%sides;
+                m.indices.insert(m.indices.end(),{l,l+sides,r+sides,l,r+sides,r});
+            }
+        }
+    }
+    for(int j=0;j<sides;j++){
+        auto i=first+last*sides;
+        tri(m,at(a.p,b[last].x),m.vertices[i+(j+1)%sides].p,m.vertices[i+j].p,stone.shade(b[last].z));
+    }
+}
+
+// Place the relief on the actual 24-sided seat, including its chord sag.
+// The outside edges of each carving sink into stone instead of floating on it.
+void moonSeat(Site& h,Frame a,Paint stone,Paint cap){
+    moonTurning(h.s,a,stone,24,0,{
+        {.036f,.416f,.49f,0},{.065f,.456f,.62f,0},{.089f,.465f,.78f,0},
+        {.112f,.451f,.73f,0},{.217f,.451f,.86f,0},{.232f,.456f,.96f,0},
+        {.265f,.447f,.95f,0},{.315f,.419f,.97f,0},{.358f,.382f,1,0},
+        {.392f,.338f,.94f,0},{.407f,.314f,.87f,0},{.432f,.303f,.78f,0},
+        {.461f,.320f,.86f,0},{.493f,.296f,.91f,0}});
+    lathe(h.d,a.p,0,1,24,stone.shade(.91f),{
+        {.395f,.317f},{.406f,.329f},{.421f,.331f},{.431f,.312f},{.436f,.299f}},0);
+    lathe(h.d,a.p,0,1,24,cap,{
+        {.437f,.300f},{.449f,.324f},{.458f,.326f},{.471f,.309f}},0);
+    constexpr float half=pi/24;
+    auto seat=[&](float angle,float y,float radius,float offset){
+        float r=radius*cosf(half)/cosf(std::fmod(std::abs(angle),2*half)-half)+offset;
+        return a(cosf(angle)*r,y,sinf(angle)*r);
+    };
+    // Rounded, overlapping tones of the shoulder, with a softly raised central rib.
+    const vec4 shoulder[]={{.232f,.456f,.10f,-.004f},{.265f,.447f,.69f,.012f},
+        {.315f,.419f,.94f,.021f},{.358f,.382f,.88f,.017f},
+        {.392f,.338f,.57f,.009f},{.407f,.314f,.14f,-.004f}};
+    const vec2 tendril[]={{.002f,.131f},{.021f,.142f},{.033f,.170f},{.054f,.193f},
+        {.082f,.197f},{.101f,.182f},{.105f,.156f},{.091f,.137f},
+        {.068f,.136f},{.055f,.149f},{.061f,.164f},{.076f,.167f},{.082f,.155f}};
+    for(int j=0;j<12;j++){
+        float angle=tau*j/12,wear=noise(j+119);
+        std::array<vec3,5> prev{};
+        for(int i=0;i<6;i++){
+            auto s=shoulder[i];
+            std::array<vec3,5> cur;
+            for(int k=0;k<=4;k++){
+                float u=(k-2)*.5f;
+                float lift=(s.w+.005f)*(1-u*u)*(.85f+.15f*wear)-.005f;
+                float side=s.z*(u+.038f*(wear-.5f))*pi/12;
+                cur[k]=seat(angle+side,s.x,s.y,lift);
+                if(i&&k)face(h.d,prev[k-1],cur[k-1],cur[k],prev[k],
+                    stone.shade((k==1||k==4?.886f:.967f)+.051f*wear),.96f,1);
+            }
+            prev=cur;
+        }
+        // Matched inward curls on the darker waterline band. The arris tapers
+        // out at both ends, and the groove varies slightly with the surface wear.
+        for(float sign:{-1.f,1.f}){
+            std::array<vec3,3> last{};
+            for(int i=0;i<13;i++){
+                std::array<vec3,3> cur;
+                vec2 q=tendril[i];
+                auto side=turn(glm::normalize(tendril[std::min(12,i+1)]-tendril[std::max(0,i-1)]));
+                float fade=std::min(1.f,std::min(i,12-i)*.69f);
+                for(int k=0;k<3;k++){
+                    auto point=q+side*((k-1)*sign*(.003f+fade*.009f));
+                    float rise=k==1?fade*(.014f+.003f*wear)-.004f:-.004f;
+                    cur[k]=seat(angle+sign*point.x/.451f,point.y,.451f,rise);
+                    if(i&&k)face(h.f,cur[k-1],last[k-1],last[k],cur[k],
+                        stone.shade(.85f+.063f*wear),k==1?.78f:1.f,k==1?1.f:.78f);
+                }
+                last=cur;
+            }
+        }
+    }
+}
+// Six square windows through a hollow, hexagonal stone lantern. There is no
+// backplate: at a low enough angle the opposite window frames the distant bank.
+void moonLantern(Site& h,Frame a,Paint stone,Paint cap){
+    const float start=atan2f(a.v.y,a.v.x)+pi/6;
+    constexpr float depth=.8660254f;
+    constexpr float radius=.217f,inner=.144f;
+    lathe(h.m,a.p,0,1,6,stone,{{1.337f,.234f},{1.372f,.241f},
+        {1.402f,.227f},{1.409f,radius}},2,start,false);
+    for(int i=0;i<6;i++){
+        auto side=a.rotate(i*pi/3);
+        auto corners=[&](float halfWidth,float bottom,float top,float z){
+            return std::array<vec3,4>{side(-halfWidth,bottom,z),side(halfWidth,bottom,z),
+                side(halfWidth,top,z),side(-halfWidth,top,z)};
+        };
+        // Share the very same world positions on either side of each corner.
+        auto ends=[&](float r){
+            auto left=a.p+unit(start+i*tau/6)*r,right=a.p+unit(start+((i+5)%6)*tau/6)*r;
+            return std::array<vec3,4>{at(left,1.408f),at(right,1.408f),
+                at(right,1.547f),at(left,1.547f)};
+        };
+        auto frame=ends(radius);
+        auto lip=corners(.058f,1.419f,1.534f,radius*depth);
+        auto reveal=corners(.051f,1.426f,1.527f,radius*depth-.009f);
+        auto throat=corners(.049f,1.427f,1.526f,inner*depth);
+        auto back=ends(inner);
+        for(int j=0;j<4;j++){
+            int k=(j+1)%4;
+            face(h.m,frame[j],frame[k],lip[k],lip[j],stone.shade(.923f),.87f,1);
+            face(h.m,lip[j],lip[k],reveal[k],reveal[j],stone.shade(.90f),1,.78f);
+            face(h.m,reveal[j],reveal[k],throat[k],throat[j],cap,.77f,.43f);
+            face(h.m,throat[j],throat[k],back[k],back[j],cap.shade(.52f));
+        }
+    }
+    lathe(h.s,a.p,0,1,6,cap,{{1.546f,.217f},{1.556f,.239f},{1.591f,.347f},
+        {1.603f,.358f},{1.642f,.357f},{1.654f,.342f},{1.688f,.239f},{1.711f,.158f}},
+        3,start,false);
+    lathe(h.d,a.p,0,1,6,stone.shade(.91f),{{1.535f,.212f},{1.543f,.230f},
+        {1.560f,.254f},{1.568f,.269f},{1.576f,.282f}},0,start,false);
+    lathe(h.d,a.p,0,1,6,cap,{{1.383f,.229f},{1.393f,.242f},
+        {1.404f,.239f},{1.414f,.214f}},0,start,false);
+}
+
 void moonStone(Model& model,Frame a){
     Site h(model);
     auto p=a.p;
@@ -67,10 +225,7 @@ void moonStone(Model& model,Frame a){
     // A separate submerged plinth meets the surface. The ornamental stem begins above it.
     drum(h.s,p,-2.81f,.009f,.747f,.699f,24,bed,2);
     drum(h.m,p,-.21f,.053f,.707f,.697f,32,moss,2);
-    lathe(h.s,p,0,1,20,stone,{{.036f,.416f},{.092f,.459f},{.266f,.446f},{.328f,.417f},
-        {.394f,.347f},{.427f,.319f},{.469f,.341f},{.513f,.303f}},2);
-    lathe(h.m,p,0,1,32,cap,{{.055f,.441f},{.092f,.465f},{.12f,.464f},{.171f,.458f},
-        {.189f,.449f}},0);
+    moonSeat(h,a,stone,cap);
     // Coarse shell only occupies the range inside the neck. No backup sphere can close the holes.
     perforatedSphere(h,a,.84f,stone);
     drum(h.m,p,.457f,.496f,.283f,.291f,24,soot,2);
@@ -84,36 +239,26 @@ void moonStone(Model& model,Frame a){
     auto tip=at(p+a.u*.011f,.899f),curve=at(p+a.u*.008f,.871f);
     tube(h.m,at(p,.842f),curve,.015f,.0057f,12,Paint(0xffad3c,Lantern));
     tube(h.m,curve,tip,.0057f,.0011f,12,Paint(0xfa861f,Lantern),2);
-    lathe(h.s,p,0,1,16,cap,{{1.179f,.291f},{1.204f,.318f},{1.241f,.411f},{1.278f,.406f},
-        {1.316f,.366f},{1.341f,.266f},{1.368f,.222f}},3);
-    // A second, slotted lantern stage stands below the inverted lotus and gourd.
-    lathe(h.m,p,0,1,8,stone,{{1.333f,.232f},{1.387f,.221f},{1.416f,.215f}},2,pi/8,false);
-    for(int i=0;i<8;i++){
-        auto post=a.rotate(i*pi*.25f);
-        auto f=post.move(0,.168f);
-        box(h.m,f,1.475f,.088f,.136f,.086f,stone);
-        box(h.d,f,1.535f,.113f,.027f,.113f,cap);
-    }
-    drum(h.m,p,1.39f,1.565f,.103f,.107f,12,soot,2);
-    lathe(h.s,p,0,1,8,cap,{{1.531f,.191f},{1.564f,.221f},{1.594f,.354f},
-        {1.648f,.358f},{1.683f,.258f},{1.712f,.17f}},3,pi/8,false);
-    lathe(h.s,p,0,1,14,stone,{{1.706f,.148f},{1.734f,.172f},{1.816f,.213f},
-        {1.859f,.203f},{1.903f,.155f},{1.934f,.111f},{2.006f,.159f},
-        {2.071f,.152f},{2.134f,.088f},{2.173f,.062f},{2.276f,.045f},{2.32f,.052f}});
-    for(int j=0;j<16;j++){
-        auto f=a.rotate(j*tau/16);
-        auto lo=f(0,1.743f,.174f),v=f(0,1.901f,.16f);
-        auto mid=f(0,1.832f,.222f),delta=at(f.u)*.033f;
-        tri(h.d,lo,mid+delta,v,stone.shade(1.05f));
-        tri(h.d,lo,v,mid-delta,stone.shade(.841f));
-        auto p1=f(0,.197f,.452f),p2=f(0,.385f,.355f);
-        tube(h.d,p1,p2,.038f,.016f,6,stone.shade(.896f));
-    }
-    for(int j=0;j<48;j++){
-        float t=tau*j/48,q=tau*(j+1)/48;
-        auto atPoint=[&](float x){return a(sinf(x)*.465f,.16f+.025f*sinf(8*x),cosf(x)*.465f);};
-        cord(h.f,atPoint(t),atPoint(q),.009f,stone.shade(.851f),4);
-    }
+    lathe(h.s,p,0,1,16,cap,{{1.179f,.296f},{1.203f,.319f},{1.231f,.396f},
+        {1.243f,.411f},{1.274f,.408f},{1.299f,.387f},{1.322f,.338f},
+        {1.342f,.257f},{1.36f,.225f}},3);
+    lathe(h.d,p,0,1,16,stone.shade(.89f),{{1.191f,.292f},{1.201f,.327f},
+        {1.214f,.355f},{1.222f,.362f}},0);
+    moonLantern(h,a,stone,cap);
+    // The lower bulb swells under a short pinched waist. Flutes fade away
+    // before the slender stem and rim. A single surface carries both lobes.
+    moonTurning(h.s,a,stone,24,8,{
+        {1.701f,.136f,.78f,0},{1.733f,.170f,.89f,.004f},
+        {1.781f,.202f,.95f,.009f},{1.826f,.213f,1,.012f},
+        {1.864f,.205f,1,.011f},{1.898f,.178f,1,.008f},
+        {1.919f,.126f,.94f,.003f},{1.926f,.098f,.76f,0},
+        {1.951f,.127f,.83f,.003f},{1.989f,.153f,.88f,.006f},
+        {2.035f,.159f,.91f,.007f},{2.068f,.144f,.93f,.006f},
+        {2.094f,.111f,.95f,.004f},{2.125f,.075f,.96f,.002f},
+        {2.151f,.059f,.94f,0},{2.193f,.052f,.91f,0},
+        {2.285f,.046f,.87f,0},{2.314f,.052f,.92f,0},{2.320f,.045f,.96f,0}});
+    lathe(h.d,p,0,1,16,cap,{{1.911f,.118f},{1.922f,.125f},
+        {1.934f,.120f},{1.944f,.107f}},0);
     // Distant image is carried by the same shell with matching silhouettes for reflections.
     h.finish(3700,2970,108,21);
 }

@@ -5,10 +5,10 @@
         fs::create_directories(opt.survey);
         std::ofstream csv(opt.survey/"stations.csv");
         csv.exceptions(std::ios::badbit|std::ios::failbit);
-        csv<<"frame,bookmark,seed,spring,summer,autumn,winter,weather,hour,study,sim_s,width,height,msaa,quality,eye_x,eye_y,eye_z,longitude,latitude,dir_x,dir_y,dir_z,fov_y,near,far,draws,instances,triangles,shadow_size,reflection_width,reflection_height,hour_from,light_elapsed_s,light_noon,light_sunset,light_night,light_dawn\n";
+        csv<<"frame,bookmark,seed,spring,summer,autumn,winter,weather,hour,study,sim_s,width,height,msaa,quality,eye_x,eye_y,eye_z,longitude,latitude,dir_x,dir_y,dir_z,fov_y,near,far,draws,instances,triangles,shadow_size,reflection_width,reflection_height,hour_from,light_elapsed_s,light_noon,light_sunset,light_night,light_dawn,focus_m,aperture\n";
         csv<<std::setprecision(11);
         auto& w=*west;
-        struct Shot {std::string name,id;int season=-1,sky=-1,hour=-1,study=0,toHour=-1;float time=3.125f,track=0,lightTime=0;wl::View custom;};
+        struct Shot {std::string name,id;int season=-1,sky=-1,hour=-1,study=0,toHour=-1;float time=3.125f,track=0,lightTime=0,focus=0;wl::View custom;};
         std::vector<Shot> frames;
         if(!opt.slate.empty()){
             std::ifstream file(opt.slate);
@@ -32,6 +32,8 @@
                 while(line>>cue){
                     if(cue=="track"&&!tracked&&line>>s.track&&s.track>=0&&s.track<=1){
                         tracked=true;
+                    }else if(cue=="focus"&&s.focus==0&&line>>s.focus&&s.focus>=.09f&&s.focus<=focusLimit()){
+                        // Use the same lens as the C key; reset on every new still.
                     }else if(cue=="hour-to"&&s.hour>=0&&s.toHour<0&&line>>s.toHour>>s.lightTime&&
                              s.toHour>=0&&s.toHour<=3&&s.lightTime>=0&&s.lightTime<=10&&s.lightTime<=s.time){
                         // Pre-roll light with the same relaxation as a live key change.
@@ -75,6 +77,7 @@
             int n=std::max(1,int(std::ceil(span*60)));
             for(int j=1;j<=n;++j)w.stepFish(span/n,shot.time-span+span*j/n);
             w.grey=shot.study;clock.time=shot.time;w.animate(shot.time);
+            focusOn=shot.focus>0;focusPlane=shot.focus;
             composeFrame(0,0);frame.pointer={};frame.hideSelection=true;
             auto stat=renderer.draw(frame,world(),wind);
             auto& e=frame.camera.eye;vec3 d=frame.camera.forward();auto gps=wl::toWGS(wl::xz(e));
@@ -86,7 +89,7 @@
                 <<stat.draws<<','<<stat.mainPass.instances<<','<<stat.triangles<<','<<stat.shadowSize<<','
                 <<stat.reflectW<<','<<stat.reflectH<<','<<from<<','<<shot.lightTime;
             for(int i=0;i<4;++i)csv<<','<<w.weather.light[i];
-            csv<<'\n';
+            csv<<','<<frame.focus<<','<<frame.aperture<<'\n';
             saveFrame(opt.survey/(shot.name+".ppm"),frame.width,frame.height);
             if(glGetError()!=GL_NO_ERROR)throw std::runtime_error("Lake survey failed "+shot.name);
             glfwSwapBuffers(window);

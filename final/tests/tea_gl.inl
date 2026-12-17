@@ -120,6 +120,51 @@
             require(west->chart&&!renderer.selectionMap(),"chart did not take portal focus");
             tapKey(GLFW_KEY_U);snap();
             require(!west->chart&&equivalent(controls.camera,teaLens),"chart altered camera");
+            // Compare two actual frames across the rain batch boundary.
+            // Snow and all cameras stay on the same clock. A change of the
+            // random stream here would move most visible snowflakes.
+            {
+                const auto original=west->weather;
+                auto& climate=west->weather;
+                climate.set(3,0,true);
+                const auto pixels=size_t(frame.width)*frame.height;
+                auto flakes=[&](float rain,float drift,const char* label){
+                    climate.cover={0,rain,0,1-rain};
+                    composeFrame(.0,20);
+                    frame.pointer={};frame.seconds+=drift;
+                    auto r=renderer.draw(frame,world(),wind);
+                    std::vector<glm::u8vec4> raster(pixels);
+                    glReadPixels(0,0,frame.width,frame.height,GL_RGBA,GL_UNSIGNED_BYTE,raster.data());
+                    saveFrame(opt.stills/(std::string(label)+".ppm"),frame.width,frame.height);
+                    return std::make_pair(std::move(raster),r.flakes);
+                };
+                auto before=flakes(.0009999f,0,"snow-alone");
+                auto after=flakes(.0010001f,0,"snow-and-rain");
+                auto later=flakes(.0010001f,.29f,"snow-in-motion");
+                auto count=[&](const auto& b){
+                    size_t n=0;
+                    for(size_t i=0;i<pixels;++i){
+                        auto d=glm::abs(glm::ivec3(before.first[i])-glm::ivec3(b.first[i]));
+                        if(std::max({d.r,d.g,d.b})>=12)++n;
+                    }
+                    return n;
+                };
+                size_t instant=count(after),moving=count(later);
+                record("Snow fade "+std::to_string(before.second)+" -> "+std::to_string(after.second)+
+                       " particles, changed pixels "+std::to_string(instant)+" vs "+std::to_string(moving));
+                require(before.second>10000&&after.second>before.second&&moving>pixels/5000&&
+                        instant<pixels/3000+6&&instant<moving/8+8,
+                        "snow jumped when enabling rain");
+                climate.set(0,0,true);climate.wet=.6f;
+                composeFrame(.0,20);frame.pointer={};
+                auto wet=renderer.draw(frame,world(),wind);
+                climate.wet=.04f;
+                auto dry=renderer.draw(frame,world(),wind);
+                require(wet.flakes==0&&wet.eaveDrops>0&&dry.eaveDrops==0,"wet eave retirement");
+                climate=original;
+                snap();
+                record("PASS T07 mixed precipitation continuity and dripping after rain");
+            }
             // The return pot has a finer turned profile. Project the true
             // negative spaces and the walls of the loop to catch regressions
             // in either its mesh or the mixed-resolution selection target.

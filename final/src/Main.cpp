@@ -724,7 +724,8 @@ struct Session : Visit {
                 if(frame.west){
                     auto& a=sound.lake;auto& w=west->weather;auto& b=west->cruise;
                     a.live=true;a.wind=w.windSpeed;a.sheltered=west->shelter(c.eye);
-                    a.rain=w.cover.y;a.snow=w.cover.w;a.fog=w.cover.z;a.wet=w.wet;
+                    a.rain=w.cover.y;a.snow=w.cover.w;a.fog=w.cover.z;
+                    a.wet=w.wet;a.snowpack=w.snow;
                     a.brightness=1.f-w.light.z;
                     a.bird=west->bird;a.chime=west->bell;a.bellAge=wl::strike(west->bellAge).sinceContact;a.bellSerial=west->bellSerial;
                     if(a.bellAge<15.f)a.obstruction=west->obstruction(a.chime,c.eye);
@@ -733,7 +734,6 @@ struct Session : Visit {
                     if(!west->rings.empty())a.splash=wl::at(vec2(west->rings.back()),0);
                     vec2 p=wl::xz(c.eye);
                     a.stone=wl::pathDistance(p)<.2f||west->surface(p)>wl::ground(p)+.07f;
-                    if(w.snow>.18f&&!a.sheltered)a.stone=false;
                     float range=std::max(.0f,wl::bankDistance(p));
                     sound.shore=wl::at(p+vec2(0,range),0);
                     if(b.aboard){a.boat=abs(b.speed);a.stroke=b.paddle;}

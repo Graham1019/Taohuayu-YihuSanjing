@@ -50,7 +50,11 @@ void main(){
         p.y+=impact*.054;
         p+=across*q.x*size*(1.+impact*6.);
         p.y+=q.y*min(z*.045/lens,.006+.0056*speed)*(1.-impact*.84);
-        float opacity=(.497*climate.x+.116*climate.w)*(1.-smoothstep(7.,10.,z));
+        // Residual water may keep dripping in clear air. Both cutoffs
+        // fade to zero before the CPU retires the eave batch.
+        float film=climate.w*smoothstep(.10,.38,climate.w);
+        float opacity=(.497*climate.x+.116*film)*(1.-smoothstep(7.,10.,z))
+                      *(1.-smoothstep(.49,.87,climate.z));
         tint=vec4(vec3(.882,1.,1.12)*(1.-.61*night),opacity);
         if(h>y-.476)gl_Position=vp*vec4(p,1.);
         return;
@@ -77,6 +81,9 @@ void main(){
         gl_Position=vp*vec4(p,1.);return;
     }
     bool water=id<drops;
+    // Number flakes in their own stream. When rain crosses its culling
+    // threshold the entire snow field must keep its position and phase.
+    if(!water)id-=drops;
     vec3 a=randoms(float(id)+31.);
     vec3 b=randoms(22.41+float(id)*.313);
     vec3 size=water?vec3(33.,19.,33.):vec3(42.,32.,42.);

@@ -91,8 +91,8 @@ Mesh companion(){
             float spread=(1-u*u)*(.99f-.94f*v);
             return skull+vec3(.009f-.026f*u-.011f*v+
                 (back?-.014f:.0137f)*(1.f-.78f*v)-spread*(back?.013f:.029f),
-                .031f+.063f*v-.017f*u*u*(1-v)-.003f*u,
-                (.047f+.031f*v+u*(.0304f-.028f*v))*s);
+                .031f+.0605f*v-.017f*u*u*(1-v)-.0026f*u-.0021f*u*u*v*v,
+                (.047f+.026f*v+u*(.0304f-.026f*v))*s);
         };
         for(int half=0;half<2;++half){
             t.part=4;
@@ -129,42 +129,88 @@ Mesh companion(){
         t.part=5;
         for(int i=0;i<=16;i++)for(int j=0;j<=48;j++){
             float radius=i/16.f,u=radius*cos(tau*j/48.f),v=radius*sin(tau*j/48.f);
-            vec3 n=normalize(f+.6f*u*r+.46f*v*h);
-            vec3 p=pupil+r*(.0151f*u)+h*(.0112f*v*(1-.33f*abs(u))+.0031f*u)+f*(.0086f-.006f*radius*radius);
-            auto k=t.vertex(p,n,mix(vec3(.274f,.421f,.337f),vec3(.772f,.844f,.528f),.5f-.5f*v),{u,v});
+            vec3 n=normalize(f+.68f*u*r+.53f*v*h);
+            vec3 p=pupil+r*(.01455f*u)+h*(.00993f*v*(1-.374f*abs(u))+.00324f*u)+f*(.0086f-.00595f*radius*radius);
+            const vec3 jade(.174f,.353f,.352f),gold(.871f,.823f,.51f);
+            auto k=t.vertex(p,n,mix(jade,gold,clamp(.46f-.61f*v,0.f,1.f)),{u,v});
             if(i&&j)t.quad(k-50,k-1,k,k-49);
         }
         t.part=6;
-        t.egg(pupil+f*.00805f+h*.0048f-r*.0027f,vec3(.00142f),vec3(1.f,.982f,.901f),14,10);
-        // Front lip, chin and vibrissae. Vary thickness as well as curvature.
+        t.egg(pupil+f*.008f+h*.0039f-r*(s*.0029f),{.00083f,.00107f,.00131f},vec3(.841f,.938f,1.f),14,10);
+        t.egg(pupil+f*.00824f+h*.0024f-r*(s*.0047f),vec3(.00039f),vec3(.73f,.916f,.97f),8,6);
+        // Comb the whisker roots along three rows on the rounded pads.
         t.part=7;
-        auto pad=skull+vec3(.0688f,-.0185f,.0142f*s);
-        t.egg(pad,{.021f,.0168f,.0215f},pale,42,24);
+        auto pad=skull+vec3(.0688f,-.0169f,.0131f*s);
+        auto axes=vec3(.021f,.016f,.0216f);
+        auto lip=[&](float y,float z){
+            float x=std::sqrt(max(.0f,1-sq(vec2((y+.0169f)/axes.y,(z-.0131f)/axes.z))));
+            return skull+vec3(.0688f+axes.x*x,y,z*s);
+        };
+        t.egg(pad,axes,vec3(.694f,.576f,.443f),42,24);
         t.part=8;
-        for(int j=0;j<14;j++){
-            float t0=float(j)/13;
-            vec3 a=pad+vec3(.0176f-.0047f*(j%3),-.011f+t0*.016f,(.009f+.0037f*(j%3))*s);
-            vec3 b=a+vec3(.021f,.004f,.019f*s);
-            vec3 c=a+vec3(.018f,-.01f+.026f*t0,.075f*s);
-            vec3 d=a+vec3(.021f*cos(j*2.45f),-.08f+.085f*t0,.088f*s*(1+.27f*sin(2.95f*j)));
-            t.egg(a,vec3(.0011f),dusk,7,4);
-            line(a,b,c,d,.00036f,.00006f,pale*1.16f,8,4);
+        for(int j=0;j<12;j++){
+            float rank=float(j/4),col=float(j%4);
+            float t0=(rank+.21f*col)/2.63f;
+            float seed=2.356f*j+.59f*s;
+            float z=.009f+.0058f*col+.0014f*rank;
+            float y=-.0237f+.0042f*rank+.00073f*col+.00071f*sin(seed);
+            vec3 a=lip(y,z);
+            vec3 b=a+vec3(.011f+.003f*sin(seed),.0035f,.019f*s);
+            vec3 c=a+vec3(.009f-.011f*col,-.0105f+.020f*t0,.049f*s);
+            float reach=(.081f+.018f*cos(seed))*(.82f+.18f*t0);
+            vec3 d=a+vec3(.017f*cos(seed)-.004f*col,-.074f+.059f*t0+.0073f*cos(seed),reach*s);
+            t.egg(a,vec3(.00076f,.00062f,.00091f),dusk*.73f,8,5);
+            line(a,b,c,d,.000215f+.000028f*cos(seed),.000036f,pale*(1.18f+.17f*sin(seed*1.11f)),18,5);
         }
-        for(int j=0;j<6;++j){
-            vec3 a=skull+vec3(.049f,.037f,(.018f+.004f*j)*s);
-            line(a,a+up*.031f,a+vec3(.015f,.049f,.022f*s),
-                a+vec3(.008f,.044f-.004f*j,(.022f+.005f*j)*s),.00023f,.00004f,pale,6,4);
+        for(int j=0;j<4;++j){
+            vec3 a=skull+vec3(.049f,.036f,(.015f+.0068f*j)*s);
+            line(a,a+up*.024f,a+vec3(.014f,.039f,.014f*s),
+                a+vec3(.008f,.032f-.0029f*j,(.019f+.006f*j)*s),.000184f,.000026f,warm*1.16f,11,4);
         }
         t.part=9;
-        t.egg(skull+vec3(.0898f,-.0067f,.0068f*s),{.0025f,.0027f,.0036f},sable,12,8);
+        // The fine dark line forks below the septum and rolls around each lip.
+        vec3 a=lip(-.0272f,0);
+        for(int i=1;i<=16;++i){
+            float u=i/16.f;
+            vec3 b=lip(-.0272f-.0048f*sin(u*2.27f),.0294f*u);
+            t.rod(a,b,.00076f-.00051f*u,.00071f-.00049f*u,dusk*.52f,6);
+            a=b;
+        }
+        vec3 opening=skull+vec3(.091f,-.00547f,.00748f*s);
+        t.egg(opening,{.00159f,.00187f,.00275f},shadow,18,10);
+        line(opening,opening+vec3(0,.002f,.0025f*s),opening+vec3(-.001f,.002f,.004f*s),
+            opening+vec3(-.0036f,.00076f,.005f*s),.0009f,.00019f,sable,9);
     }
+    // A flattened triangular leather with two nostril wings, a shallow
+    // central cleft and a warm highlight along the top.
     t.part=9;
-    t.egg(skull+vec3(.0846f,-.005f,0),{.0075f,.0067f,.013f},vec3(.357f,.212f,.204f),24,16);
-    t.rod(skull+vec3(.0894f,-.007f,0),skull+vec3(.0865f,-.0262f,0),.0013f,.0011f,sable);
-    t.egg(skull+vec3(.059f,-.032f,0),{.0184f,.006f,.021f},shadow,32,14);
+    auto nose=[&](float u,float a){
+        float v=sin(u);
+        float halfWidth=.01386f*sqrt(max(.0f,1-v*v))*(.893f+.393f*v);
+        float z=sin(a)*halfWidth;
+        float bed=exp(-z*z*185000.f);
+        float x=.08482f+.00741f*cos(u)*cos(a)-.00074f*bed;
+        float y=-.00536f+.00679f*v+.00086f*(1-bed);
+        return skull+vec3(x,y,z);
+    };
+    for(int i=0;i<=24;++i)for(int j=0;j<=48;++j){
+        float u=(i/24.f-.5f)*3.138f,a=j*tau/48;
+        auto d=nose(u+.0006f,a)-nose(u-.0006f,a);
+        auto e=nose(u,a+.003f)-nose(u,a-.003f);
+        vec3 n=normalize(cross(d,e));
+        auto k=t.vertex(nose(u,a),n,mix(vec3(.124f,.092f,.096f),vec3(.378f,.241f,.224f),smoothstep(-1.1f,.82f,u)));
+        if(i&&j)t.quad(k-50,k-1,k,k-49);
+    }
+    line(skull+vec3(.087f,-.0109f,0),skull+vec3(.084f,-.0142f,0),skull+vec3(.0875f,-.0227f,0),
+         skull+vec3(.0792f,-.0274f,0),.00109f,.00041f,sable,14,8);
+    t.egg(skull+vec3(.056f,-.0334f,0),{.0214f,.0085f,.0208f},shadow,34,18);
     t.part=10;
-    t.egg(skull+vec3(.052f,-.038f,0),{.025f,.0157f,.028f},pale,36,14);
-    t.egg(skull+vec3(.0627f,-.0315f,0),{.0123f,.0044f,.012f},vec3(.832f,.381f,.41f),20,10);
+    t.egg(skull+vec3(.056f,-.0384f,0),{.025f,.014f,.0252f},vec3(.532f,.463f,.391f),36,18);
+    t.part=11;
+    // The tongue rides on the lower jaw but moves towards the viewer
+    // during a call. Resting behind the lip it cannot protrude through it.
+    t.egg(skull+vec3(.0637f,-.0323f,0),{.0097f,.0039f,.0114f},vec3(.746f,.267f,.31f),28,14);
+    for(float s:{-1.f,1.f})t.egg(skull+vec3(.0677f,-.0314f,.0109f*s),{.0016f,.0029f,.0017f},pale,14,8);
     // Comb individual guard hairs on the surface, weighted by triangle
     // area and local follicle density. Curled around the cheek, shorter
     // around the eyes and downwards on the breast, without alpha planes.
@@ -191,7 +237,7 @@ Mesh companion(){
             if(a.part==2)comb=tail(uv.x+.018f)-tail(uv.x);
             comb=normalize(comb);
             vec3 axis=normalize(comb-dot(comb,n)*n+vec3(.001f,.0013f,.0007f));
-            float mm=(.62f+.71f*random())*(face?.0038f:.0076f);
+            float mm=(.62f+.71f*random())*(face?.0038f:.0073f);
             if(face&&q.x>.034f)mm*=.58f;
             vec3 tip=p+mm*(axis*(.6f+.32f*random())+n*(.29f+.51f*random()));
             vec3 width=normalize(cross(n,axis))*(face?.000396f:.000617f);
@@ -217,5 +263,5 @@ void byTheWindow(World& w){
         w.model.views.push_back({id,w.cat+at(u*side+v*d,height),w.cat+up*aim,fov});
     };
     gaze("pinghu-cat",.783f,.438f,.126f,-.096f,31);
-    gaze("pinghu-portrait",.424f,.227f,.018f,-.011f,26);
+    gaze("pinghu-portrait",.424f,.227f,.033f,-.010f,30);
 }

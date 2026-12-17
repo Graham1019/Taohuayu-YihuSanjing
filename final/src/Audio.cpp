@@ -61,6 +61,7 @@ struct Cue {
     float pitch=1.f;
     float shape=.5f;
     float resume=0;
+    float wet=0,snowpack=0;
 };
 struct Target {
     float level=0,feedback=0,wind=0;
@@ -110,13 +111,14 @@ struct Director {
         }
         msg.releaseWorld=changed||wake||accepted||(state.lake.live&&quiet&&!wasQuiet);
         epoch=state.sceneEpoch;wasIsland=state.island;wasQuiet=quiet;previousTime=t;
-        auto emit=[&](Kind kind,V p,float range,float gain,float variation){
+        auto emit=[&](Kind kind,V p,float range,float gain,float variation,float wet=0,float pack=0){
             if(level<=0||msg.count>=msg.cues.size()) return;
             Cue c;
             c.kind=kind;
             c.gain=spatial(p,state,range)*gain;
             c.pitch=1.f+rng.noise()*variation;
             c.shape=kind==Kind::Seal?(state.island?1.f:4.f/3.f):rng.number();
+            c.wet=wet;c.snowpack=pack;
             msg.cues[msg.count++]=c;
             ++total;
         };
@@ -181,10 +183,15 @@ struct Director {
                 bool stone=state.island&&(glm::length(r)<2.4f||
                                   (a>=2.f&&a<9.23f&&std::abs(glm::dot(r,across))<=1.09f));
                 if(lake.live)stone=lake.stone;
-                bool snow=lake.live?lake.snow>.27f&&!lake.sheltered:winter>.61f;
-                Kind shoe=stone?Kind::StoneStep:snow?Kind::Snow:Kind::Turf;
+                // Sample the surface once at contact. An eave crossing can't
+                // change a step halfway through its decay. Snow hides the wet
+                // substrate progressively, even after the sky has cleared.
+                bool exposed=lake.live&&!lake.sheltered;
+                float pack=exposed?glm::smoothstep(.10f,.58f,lake.snowpack):0.f;
+                float wet=exposed?glm::smoothstep(.08f,.87f,lake.wet)*(1.f-pack):0.f;
+                Kind shoe=stone?Kind::StoneStep:(!lake.live&&winter>.61f)?Kind::Snow:Kind::Turf;
                 V sole=ear+V(0,-1.55f,0)+state.right*(foot?.22f:-.22f);
-                emit(shoe,sole,2.f,stone?.225f:.19f,.13f);
+                emit(shoe,sole,2.f,glm::mix(stone?.225f:.19f,.19f,pack),.13f,wet,pack);
             }
         }
         if(lake.live){
@@ -408,13 +415,21 @@ struct Voice {
         default:{
             if(t>.34f)sounding=false;
             bool hard=cue.kind==Kind::StoneStep;
-            float thump=tone(0,(hard?135.f:96.f)-std::min(38.f,310*t));
+            float pack=cue.snowpack;
+            float thump=tone(0,glm::mix(hard?135.f:96.f,96.f,pack)-std::min(38.f,310*t));
             float heel=std::exp(-38*t)*fade(215*t);
-            float grit=low(low1,noise,hard?.48f:.27f)-low(low2,noise,.042f);
+            float grit=low(low1,noise,glm::mix(hard?.48f:.27f,.27f,pack))-low(low2,noise,.042f);
             float toe=t-.063f-.044f*cue.shape;
             float crunch=toe<0?0:fade(48*toe)*std::exp(-23*toe);
             float contact=hard?.75f:cue.kind==Kind::Snow?1.63f:1.05f;
-            return .49f*heel*thump+grit*contact*(.6f*heel+crunch);
+            float step=.49f*heel*thump+grit*glm::mix(contact,1.63f,pack)*(.6f*heel+crunch);
+            if(cue.wet<=0)return step;
+            // Water squeezed out just after heel contact. Reuse this voice's
+            // noise and clock so no extra events or random draws are needed.
+            float squeeze=std::max(0.f,t-.013f-.009f*cue.shape);
+            float spray=fade(190.f*squeeze)*std::exp(-43.f*squeeze);
+            float film=.43f*(noise-low1)+.115f*tone(1,429.f+438.f*fade(37.f*squeeze));
+            return step*(1.f-.16f*cue.wet)+cue.wet*spray*film*(hard?1.f:.47f);
         }}
     }
 };

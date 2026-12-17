@@ -549,7 +549,8 @@ struct WestGPU {
         w.waterFaces=2;w.triangles+=2;w.draws++;
         bindMap(5,0);bindMap(6,0);bindMap(7,0);
         const int steam=distance(eye,room.tea)<6.f?144:0;
-        if((d.climate.x>.001f||d.climate.z>.001f||steam)&&!room.grey&&!room.chart){
+        const int drips=(d.climate.x>.001f||d.climate.w>.10f)&&d.climate.z<.87f?4096:0;
+        if((d.climate.x>.001f||d.climate.z>.001f||steam||drips)&&!room.grey&&!room.chart){
             // Transparent precipitation is explicitly excluded from ID,
             // stencil and depth. A drop crossing the spout cannot select it.
             glDrawBuffer(GL_COLOR_ATTACHMENT0);
@@ -560,7 +561,6 @@ struct WestGPU {
             int drops=d.climate.x>.001f?(eco?12400:22500):0;
             int flakes=d.climate.z>.001f?(eco?18600:30900):0;
             rain->setInt("drops",drops);
-            int drips=(d.climate.x>.016f||d.climate.w>.38f)&&d.climate.z<.71f?4096:0;
             rain->setInt("drips",drips);
             rain->setInt("precipitation",drops+flakes);
             rain->setFloat("lens",1.f/tangent);

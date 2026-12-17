@@ -8,7 +8,9 @@ namespace grove {
 class Wind;
 struct LakeSound {
     bool live=false,sheltered=false,stone=false;
-    float brightness=1,rain=0,snow=0,fog=0,wind=0,wet=0,boat=0,stroke=0;
+    float brightness=1,rain=0,snow=0,fog=0,wind=0,boat=0,stroke=0;
+    // The snow in the air and the snow underfoot can outlast one another.
+    float wet=0,snowpack=0;
     glm::vec3 chime{},bird{},splash{},cat{};
     unsigned bellSerial=0,tapSerial=0,catSerial=0;
     float bellAge=99,obstruction=0;

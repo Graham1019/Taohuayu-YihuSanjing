@@ -273,6 +273,49 @@ void lakeVisit(){
     std::cout<<"bell_right="<<right.y<<" bell_left="<<right.x<<" far="<<far.y<<" roof="<<roof.y
              <<" dry="<<dry<<" rain="<<rain<<" eaves="<<eaves<<" peak="<<peak<<'\n';
 }
+void groundMemory(){
+    // Same clear sky, seeded mixer, listener path and one heel strike at
+    // 23/60 s. Difference the real stereo output to cancel the ambient bed.
+    auto walk=[](bool stone,float wet,float pack,bool sheltered=false,bool lake=true){
+        SampleFile file;
+        Audio audio(false,file.path);
+        Wind wind;
+        SoundState st;
+        st.walking=true;st.island=!lake;st.season={0,0,0,1};
+        st.lake.live=lake;st.lake.sheltered=sheltered;st.lake.stone=stone;
+        st.lake.wet=wet;st.lake.snowpack=pack;
+        for(int i=0;i<48;++i){
+            st.eye={.03f*std::min(i,26),1.57f,0};
+            audio.update(i/60.,st,wind);
+            check(audio.events()==unsigned(i>=23),"ground changed footstep timing or count");
+        }
+        audio.finish(.8);
+        return Recording(file.path,rate*4/5);
+    };
+    auto difference=[](const Recording& a,const Recording& b){
+        constexpr int first=2*rate*23/60,last=2*rate*43/60;
+        check(std::equal(a.pcm.begin(),a.pcm.begin()+first,b.pcm.begin()),"surface sounded before contact");
+        double power=0;
+        for(int i=first;i<last;i++){
+            double d=(int(a.pcm[i])-int(b.pcm[i]))/32768.;
+            power+=d*d;
+        }
+        return std::sqrt(power/(last-first));
+    };
+    auto stone=walk(true,0,0),turf=walk(false,0,0);
+    auto damp=walk(true,.475f,0),wet=walk(true,1,0);
+    auto snow=walk(true,1,.92f),drift=walk(false,0,.92f);
+    double film=difference(stone,wet),half=difference(stone,damp);
+    double crunch=difference(snow,turf);
+    check(difference(stone,turf)>.001,"dry ground types indistinguishable");
+    check(film>.0004&&half>film*.3&&half<film*.7,"residual wetness missing or abrupt");
+    check(crunch>.0005&&difference(snow,drift)<.00001,"clearing sky silenced snow or exposed pavement");
+    check(walk(true,1,.92f,true).pcm==walk(true,0,0,true).pcm,"snow under a roof");
+    check(walk(true,1,0,true).pcm==walk(true,0,0,true).pcm,"wet step under a roof");
+    check(walk(false,1,.92f,false,false).pcm==walk(false,0,0,false,false).pcm,"lake surface leaked into island");
+    std::cout<<"step_wet_delta_rms="<<film<<" damp_delta_rms="<<half
+             <<" snow_delta_rms="<<crunch<<'\n';
+}
 void roundTrips(const fs::path& preview){
     SampleFile file;
     Audio audio(false,file.path);
@@ -322,6 +365,7 @@ int main(int argc,char** argv) try {
     pausedPassage();
     activeBell();
     lakeVisit();
+    groundMemory();
     roundTrips(argc==3&&std::string(argv[1])=="--preview"?fs::u8path(argv[2]):fs::path{});
     std::cout<<"Audio checks passed\n";
     return 0;

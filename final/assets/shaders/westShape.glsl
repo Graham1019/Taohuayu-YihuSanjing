@@ -44,10 +44,11 @@ void main(){
         if(part>=3.){
             vec3 h=vec3(.119,.303,0.);
             p-=h;coat=p;
-            if(part==10.){
+            if(part==10.||part==11.){
                 float open=smoothstep(.016,.222,info.x)*(1.-smoothstep(.398,.703,info.x));
                 p.y-=open*.016*smoothstep(.026,.069,p.x);
-                p.x-=open*.0017;
+                p.x+=open*(part==11.?.0046:-.0017);
+                if(part==11.)p.y+=.0024*open;
             }
             if(part==5.||part==6.){
                 float blink=max(1.-smoothstep(.024,.119,abs(mod(t+.64,4.3)-2.15)),
