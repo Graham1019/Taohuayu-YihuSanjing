@@ -23,7 +23,7 @@
         }
     }
     void focus(){
-        if(!drawn)return;
+        if(!validImage())return;
         int x=frame.width/2,y=frame.height/2;
         float z=renderer.readDepth(x,y);
         auto p=unproject(frame,x,y,z);
@@ -31,9 +31,12 @@
         focusOn=true;
     }
     bool touch(double x,double y){
-        if(!drawn||!world().island||controls.paused||controls.width<1||controls.height<1)return false;
-        int px=int(std::floor(x*frame.width/controls.width));
-        int py=frame.height-1-int(std::floor(y*frame.height/controls.height));
+        if(!drawn||!world().island||controls.paused||crossing.busy())return false;
+        // Guided taps refer to the previous swap, ordinary taps also require
+        // an unchanged lens (validated on both edges by pixel()).
+        auto at=mapCursor(x,y,controls.width,controls.height,frame.width,frame.height);
+        if(!at)return false;
+        int px=at.x,py=at.y;
         bool water=false;
         float depth=renderer.readDepth(px,py,&water);
         if(!water||depth>=1.f)return false;
@@ -48,59 +51,103 @@
         event("tap "+std::to_string(p.x)+" "+std::to_string(p.z));
         return true;
     }
-    void button(int b,int action,double x,double y){
-        if(!controls.focused||display.help||(b!=GLFW_MOUSE_BUTTON_LEFT&&b!=GLFW_MOUSE_BUTTON_RIGHT))return;
-        bool down=action==GLFW_PRESS, gust=b==GLFW_MOUSE_BUTTON_RIGHT;
+    void button(int b,int action,double x,double y,bool shiftModifier=false){
+        if(b!=GLFW_MOUSE_BUTTON_LEFT&&b!=GLFW_MOUSE_BUTTON_RIGHT)return;
+        const bool down=action==GLFW_PRESS,gust=b==GLFW_MOUSE_BUTTON_RIGHT;
+        if(gust)heldRight=down;
+        if(!pointerLocked)point(x,y);
+        if(!gust&&heldRight){
+            pressCandidate.cancel();controls.left=false;
+            return;
+        }
+        if(!controls.focused||display.help||crossing.busy()){
+            pressCandidate.cancel();
+            if(!down){
+                if(gust){controls.right=false;cursor(false);}
+                else controls.left=false;
+            }
+            return;
+        }
         if(touring){if(!down)return;endTour();}
         if(gust){
-            armed=false;
-            if(down){cursor(true);glfwGetCursorPos(window,&x,&y);}
+            pressCandidate.cancel();
+            if(down){
+                cursor(true);glfwGetCursorPos(window,&x,&y);
+            }
         }else if(down&&!controls.right){
-            armed=!controls.shift;
-            originX=x;originY=y;pressTime=glfwGetTime();
-        }else if(!down&&armed){
-            if(controls.left&&!controls.right&&glfwGetTime()-pressTime<=.28&&std::hypot(x-originX,y-originY)<=4.)
-                touch(x,y);
-            armed=false;
+            if(controls.left)return;
+            pressCandidate.cancel();
+            if(shiftModifier||heldShift)controls.shift=true;
+            if(!controls.shift&&requested<0&&place!=Place::Stress){
+                Pixel at=pixel(x,y);
+                if(at){
+                    double start=glfwGetTime();
+                    event("press probe");
+                    auto kind=renderer.pick(at);
+                    pressCandidate.begin(kind,epoch,start,x,y);
+                    event("press hit "+std::to_string(int(kind))+" px "+std::to_string(at.x)+" "+std::to_string(at.y));
+                }
+            }
+        }else if(!down&&pressCandidate.pending()){
+            double now=glfwGetTime();
+            Pixel at=pixel(x,y);
+            if(at&&controls.left&&!controls.right&&!controls.shift&&!shiftModifier&&!heldShift&&requested<0&&
+                    pressCandidate.eligible(epoch,now,x,y)){
+                event("release probe");
+                auto hit=pressCandidate.finish(renderer.pick(at),epoch,now,x,y);
+                if(hit==Pick::Stone)requestPassage(at);
+                else if(hit==Pick::Lake)touch(x,y);
+            }
+            pressCandidate.cancel();
         }
-        controls.button(gust,down,x,y);
-        if(gust&&!down)cursor(false);
+        if(!crossing.busy())controls.button(gust,down,x,y);
+        if(gust&&!down){
+            cursor(false);
+            if(!opt.hidden){glfwGetCursorPos(window,&x,&y);point(x,y);}
+        }
         event("button "+std::to_string(b)+" "+std::to_string(action));
     }
     void motion(double x,double y){
-        if(touring||!controls.focused||display.help)return;
+        point(x,y);
+        if(touring||!controls.focused||display.help||crossing.busy())return;
         if(firstRelative){
             if(std::abs(x-controls.x)>.18*controls.width||std::abs(y-controls.y)>.18*controls.height)controls.sampled=false;
             firstRelative=false;
         }
-        // Don't rotate the view while testing a short water tap.
-        if(armed){
-            if(std::hypot(x-originX,y-originY)<=4.)return;
-            armed=false;
-        }
+        if(pressCandidate.within(x,y))return;
         controls.motion(x,y);
     }
     void wheel(double value){
-        if(!controls.focused||display.help)return;
+        if(!controls.focused||display.help||crossing.busy())return;
         if(touring)endTour();
-        armed=false;controls.scroll+=value;event("wheel "+std::to_string(value));
+        pressCandidate.cancel();controls.scroll+=value;event("wheel "+std::to_string(value));
     }
+
     void key(int code,int action){
         bool press=action==GLFW_PRESS;
         if(action==GLFW_REPEAT||!controls.focused)return;
+        if(code==GLFW_KEY_LEFT_SHIFT||code==GLFW_KEY_RIGHT_SHIFT){
+            const unsigned bit=code==GLFW_KEY_LEFT_SHIFT?1u:2u;
+            heldShift=press?heldShift|bit:heldShift&~bit;
+        }
         if(press)event("key "+std::to_string(code));
         if(press&&code==GLFW_KEY_ESCAPE){boundary();glfwSetWindowShouldClose(window,1);return;}
-        if(press&&code==GLFW_KEY_F1){
-            if(touring)endTour();
-            boundary();display.clean=false;display.help=!display.help;
-            display.statistics=false;return;
-        }
         if(press&&(code==GLFW_KEY_M||code==GLFW_KEY_MINUS||code==GLFW_KEY_EQUAL||
                    code==GLFW_KEY_KP_SUBTRACT||code==GLFW_KEY_KP_ADD)){
             if(code==GLFW_KEY_M)audio.toggleMute();
             else audio.adjust(code==GLFW_KEY_MINUS||code==GLFW_KEY_KP_SUBTRACT?-.08f:.08f);
             notify(!audio.ready()?U"未连接音频设备":audio.muted()?U"环境音已静音":U"环境音量",1.6);
             return;
+        }
+        if(crossing.busy()){
+            if(!press)controls.cancelAll();
+            return;
+        }
+        if(press)pressCandidate.cancel();
+        if(press&&code==GLFW_KEY_F1){
+            if(touring)endTour();
+            boundary();invalidate();display.clean=false;display.help=!display.help;
+            display.statistics=false;return;
         }
         if(display.help)return;
         if(press&&(code==GLFW_KEY_F4||code==GLFW_KEY_F9)){
@@ -120,13 +167,13 @@
         case GLFW_KEY_E:controls.lift=press;break;
         case GLFW_KEY_Q:controls.lower=press;break;
         case GLFW_KEY_LEFT_SHIFT:case GLFW_KEY_RIGHT_SHIFT:
-            controls.shift=press||glfwGetKey(window,code==GLFW_KEY_LEFT_SHIFT?GLFW_KEY_RIGHT_SHIFT:GLFW_KEY_LEFT_SHIFT)==GLFW_PRESS;
+            controls.shift=heldShift!=0;
             break;
         }
         if(!press)return;
-        if(code==GLFW_KEY_1&&(!world().island||requested>0)){
-            requested=world().island?-1:0;display.statistics=false;
-            if(world().island){choose(1);notify(U"一屿四时",1.25);}
+        if(code==GLFW_KEY_1){
+            requested=place==Place::Stress?0:-1;display.statistics=false;
+            if(place!=Place::Stress){choose(1);notify(place==Place::Grove?U"桃花林":U"桃花屿",1.25);}
         }
         else if(code>=GLFW_KEY_0&&code<=GLFW_KEY_9)choose(code-GLFW_KEY_0);
         else if(code==GLFW_KEY_COMMA||code==GLFW_KEY_PERIOD)choose(code==GLFW_KEY_COMMA?10:11);
@@ -134,13 +181,14 @@
         else if(code==GLFW_KEY_I&&world().island){
             boundary();choose(13);controls.arrive(*world().island,false);
         }
-        else if(code==GLFW_KEY_G||code==GLFW_KEY_J){
-            if(!world().island){requested=0;return;}
-            boundary();focusOn=false;controls.closeUp=false;
-            controls.arrive(*world().island,code==GLFW_KEY_J);
+        else if((code==GLFW_KEY_G||code==GLFW_KEY_J)&&place!=Place::Stress){
+            if(place==Place::Grove&&code==GLFW_KEY_J)return;
+            boundary();invalidate();focusOn=false;controls.closeUp=false;
+            if(place==Place::Grove)controls.arriveGrove(world());
+            else controls.arrive(*world().island,code==GLFW_KEY_J);
             notify(U"沿径漫步    ·    左拖环顾   W 前行   V 飞行");
         }
-        else if(code==GLFW_KEY_V&&world().island){
+        else if(code==GLFW_KEY_V&&place!=Place::Stress){
             boundary();controls.mode=Controls::Mode::Flight;controls.closeUp=false;
             notify(U"自由飞行    ·    E 升   Q 降   G 落地");
         }
@@ -167,10 +215,10 @@
             focusPlane=clamp(focusPlane*(code==GLFW_KEY_LEFT_BRACKET?.88f:1.13636f),.09f,220.f);
         }
         else if(code==GLFW_KEY_F3){
-            unsigned n=unsigned(world().layout.trees.size());
+            unsigned n=place==Place::Stress?unsigned(world().layout.trees.size()):0u;
             requested=n<24?24:n<64?64:n<128?128:n<256?256:n<512?512:0;
             display.statistics=requested!=0;display.clean=false;
-            notify(requested?U"林场压力测试    ·    1 返回小岛":U"一屿四时");
+            notify(requested?U"林场压力测试    ·    1 返回原景":U"返回原景");
         }else if(code==GLFW_KEY_P)frame.pigment=!frame.pigment;
         else if(code==GLFW_KEY_T)frame.transmission=!frame.transmission;
         else if(code==GLFW_KEY_L)display.lighting=(display.lighting+1)%4;

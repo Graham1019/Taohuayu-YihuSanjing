@@ -18,6 +18,7 @@
 #include <iomanip>
 #include <map>
 #include <utility>
+#include <type_traits>
 #ifdef _WIN32
 #include <windows.h>
 #endif
@@ -63,42 +64,56 @@ void verifyAssets(const fs::path& root,const fs::path& record) {
 }
 
 fs::path waveFile(const Options& o){
-    if(o.record.empty()||!o.sound)return {};
-    auto path=o.record;path+=".wav";
+    if(!o.sound||(o.record.empty()&&o.wave.empty()))return {};
+    auto path=o.wave;
+    if(path.empty()){path=o.record;path+=".wav";}
     if(path.has_parent_path())fs::create_directories(path.parent_path());
     return path;
 }
-struct Session {
+#include "InputTrack.inl"
+struct Visit {
+    Place place;
+    std::unique_ptr<Garden> live;
+    Wind wind{4096};
+    Seasons seasons;
+    Controls controls;
+    Clock clock;
+    Frame frame;
+    int preset=1,storedLight=0;
+    bool bloomPending=false,focusOn=false,firstVisit=true,hasAnchor=false;
+    float focusPlane=1.f;
+    vec2 anchor{0};
+    Garden& world()const{return *live;}
+    Visit(Place id,unsigned count,const Mesh& stele):
+        place(id),live(std::make_unique<Garden>(id==Place::Islet?0:id==Place::Grove?defaultCount:count,&stele)){
+        wind.reset(world().layout.flowers);
+    }
+};
+static_assert(std::is_nothrow_swappable_v<Visit>);
+struct Session : Visit {
     Options opt;
+    InputTrack track;
+    int mark=-1;
     GLFWwindow* window;
     Mesh stele;
-    // Keep the artistic world and its particle pool alive during a scale test.
-    // The layout includes internal field references, so only transfer ownership.
-    std::unique_ptr<Garden> live;
-    Garden& world()const{return *live;}
-    struct Retreat {
-        std::unique_ptr<Garden> island;
-        Wind wind;
-        Clock clock;
-        Seasons seasons;
-        bool queued;
-    };
-    std::unique_ptr<Retreat> parked;
-    Wind wind;
+    std::array<std::unique_ptr<Visit>,3> rooms;
+    Place rangeOrigin=Place::Islet;
+    std::uint64_t epoch=1;
+    Passage crossing;
+    ShortPress pressCandidate;
+    Frame presented;
+    int logicalWidth=0,logicalHeight=0;
+    bool inside=false,recheckOrigin=false,transitionStart=false,responsePending=false;
+    double pointerX=-1,pointerY=-1;
     Renderer renderer;
     Overlay overlay;
     Audio audio;
-    Seasons seasons;
-    Controls controls;
     Display display;
-    Clock clock;
-    Frame frame;
     Tour route;
-    bool qualityToggle=false,shoreline=false,touring=false,discontinuity=true,autoRun=false;
+    bool qualityToggle=false,shoreline=false,touring=false,discontinuity=true;
     int requested=-1;
-    bool bloomPending=false,savePhoto=false,focusOn=false,armed=false,drawn=false;
-    float focusPlane=1.f;
-    double pressTime=0,originX=0,originY=0,notifyUntil=0;
+    bool savePhoto=false,drawn=false;
+    double notifyUntil=0;
     std::u32string note;
     void notify(std::u32string message,double seconds=2.6){
         note=std::move(message);notifyUntil=glfwGetTime()+seconds;
@@ -107,23 +122,26 @@ struct Session {
         vec3 p=controls.camera.eye;
         return world().island&&distance(vec2(p.x,p.z),hall)<1.69f&&p.y>deck+.32f&&p.y<deck+2.26f;
     }
-    int preset=1;
     double lastSwitch=0,tourTime=0,resetAt=0;
     vec3 smokeBefore{};bool dollyPending=false;
     std::size_t captured=0;
     std::ofstream events,tracking;
     bool pointerLocked=false,firstRelative=false;
+    // These vetoes outlive a reset of camera input. They never restart a
+    // previous gesture when a modal page, pause or passage ends.
+    unsigned heldShift=0;
+    bool heldRight=false;
 
-    Session(Options o,GLFWwindow* win,const fs::path& dir):
-        opt(std::move(o)),window(win),stele(makeStone(dir)),live(std::make_unique<Garden>(opt.trees,&stele)),wind(4096),
-        renderer(dir,world(),stele,opt.eco,opt.cache,opt.msaa),overlay(dir),
+    Session(Options o,GLFWwindow* win,const fs::path& dir,Mesh stone):
+        Visit(o.trees?Place::Stress:Place::Islet,o.trees,stone),
+        opt(std::move(o)),track(opt.track),window(win),stele(std::move(stone)),
+        renderer(dir,world(),stele,opt.eco,opt.cache,opt.msaa),overlay(dir,stele),
         audio(opt.sound&&!opt.hidden&&opt.snapshots.empty(),waveFile(opt)){
         seasons.set(world().island?opt.season:0,true);
-        autoRun=opt.hidden||opt.smoke||opt.tour||!opt.snapshots.empty()||!opt.record.empty()||!opt.capture.empty()||opt.scenario!="live";
         frame.pigment=opt.pigment;frame.transmission=opt.transmission;display.lighting=opt.light;
         display.clean=opt.clean;
         if(opt.open)clock.bloom=world().layout.lastBloom+2;
-        wind.reset(world().layout.flowers);
+        firstVisit=false;
         choose(opt.view);
         if(opt.tour)startTour(opt.scenario=="shore");
         glfwGetWindowSize(window,&controls.width,&controls.height);
@@ -149,10 +167,19 @@ struct Session {
             std::cout<<"prototype="<<i<<" flowers="<<a.flowers.size()<<" leaves="<<a.leaves.size()
                      <<" wood="<<a.wood[0].indices.size()/3<<','<<a.wood[1].indices.size()/3<<','<<a.wood[2].indices.size()/3<<'\n';
         }
+        // The valley is small and fixed. Its CPU layout, spatial index and
+        // terrain VBO are staged once during launch, before the first click.
+        if(place==Place::Islet)preload();
         install();
+        if(!opt.hidden&&glfwGetWindowAttrib(window,GLFW_HOVERED)){
+            double x,y;glfwGetCursorPos(window,&x,&y);point(x,y);
+        }
     }
     void event(const std::string& label){
-        if(events.is_open())events<<std::fixed<<std::setprecision(6)<<glfwGetTime()<<" "<<label<<'\n';
+        if(events.is_open()){
+            events<<std::fixed<<std::setprecision(6)<<glfwGetTime()<<" "<<label<<'\n';
+            if(label.find("settled")!=std::string::npos)events.flush();
+        }
     }
     void cursor(bool lock){
         if(pointerLocked==lock)return;
@@ -163,18 +190,18 @@ struct Session {
     }
     void choose(int id){
         cursor(false);
-        preset=id;armed=false;focusOn=false;
+        preset=id;invalidate();focusOn=false;
         controls.closeUp=id==3||id==4||(id>=8&&id<=11);
         controls.camera=viewFor(id,world(),float(clock.time),wind.userWind());
         controls.mode=Controls::Mode::Flight;
         if(world().island&&id==1)controls.setOrbit();
+        else if(place==Place::Grove&&id==1)enterView();
         controls.clearPointer();event("camera "+std::to_string(id));
     }
     void startTour(bool walk=false){
-        boundary();
-        // A queued F3 and F4/F9 can arrive in one poll on a slow driver.
-        // Every route requires an island, even if it has not been parked yet.
-        requested=world().island?-1:0;
+        if(place!=Place::Islet){notify(U"请在桃花屿开启导览");return;}
+        boundary();invalidate();
+        requested=-1;
         route={};tourTime=0;touring=true;controls.paused=false;
         shoreline=walk;focusOn=false;
         if(!walk){bloomPending=false;seasons.set(0,true);}
@@ -193,46 +220,76 @@ struct Session {
         notify(U"已接管镜头    ·    1 回到全景");
     }
     void boundary(bool freeze=false){
-        cursor(false);armed=false;controls.cancelAll();wind.clearGesture(freeze||controls.paused);discontinuity=true;
+        cursor(false);pressCandidate.cancel();controls.cancelAll();wind.clearGesture(freeze||controls.paused);discontinuity=true;
     }
     void replay(){
         cursor(false);
         clock.bloom=0;wind.reset(world().layout.flowers);controls.paused=false;
         controls.clearPointer();discontinuity=true;event("reset");
     }
+#include "Visits.inl"
 #include "Visitor.inl"
     static Session& get(GLFWwindow* w){return *static_cast<Session*>(glfwGetWindowUserPointer(w));}
+    void focusChanged(bool active){
+        controls.focused=active;
+        heldRight=false;heldShift=0;
+        boundary();invalidate();inside=false;
+        if(active&&glfwGetWindowAttrib(window,GLFW_HOVERED)){
+            double x,y;glfwGetCursorPos(window,&x,&y);point(x,y);
+        }
+        event("focus "+std::to_string(int(active)));
+    }
+    bool visitorMode()const{
+        // Guided tours support take-over. Fixed benchmarking cases and the
+        // automated regression scripts own their scene and input sequence.
+        return !opt.smoke&&opt.snapshots.empty()&&(opt.scenario=="live"||opt.tour);
+    }
     void install(){
         glfwSetWindowUserPointer(window,this);
-        glfwSetKeyCallback(window,[](GLFWwindow*w,int key,int,int action,int){get(w).key(key,action);});
-        glfwSetMouseButtonCallback(window,[](GLFWwindow*w,int b,int action,int){
-            double x,y;glfwGetCursorPos(w,&x,&y);get(w).button(b,action,x,y);
+        glfwSetKeyCallback(window,[](GLFWwindow*w,int key,int,int action,int){
+            if(get(w).visitorMode()||key==GLFW_KEY_ESCAPE)get(w).key(key,action);
         });
-        glfwSetCursorPosCallback(window,[](GLFWwindow*w,double x,double y){get(w).motion(x,y);});
-        glfwSetScrollCallback(window,[](GLFWwindow*w,double,double value){get(w).wheel(value);});
+        glfwSetMouseButtonCallback(window,[](GLFWwindow*w,int b,int action,int mods){
+            auto& s=get(w);
+            if(!s.visitorMode())return;
+            // Preserve event order. A fresh OS query can already be at the
+            // release location when several motion events await dispatch.
+            double x=s.pointerX,y=s.pointerY;
+            if(!s.inside||s.pointerLocked)glfwGetCursorPos(w,&x,&y);
+            if(b==GLFW_MOUSE_BUTTON_LEFT)s.heldRight=glfwGetMouseButton(w,GLFW_MOUSE_BUTTON_RIGHT)==GLFW_PRESS;
+            s.button(b,action,x,y,(mods&GLFW_MOD_SHIFT)!=0);
+        });
+        glfwSetCursorPosCallback(window,[](GLFWwindow*w,double x,double y){if(get(w).visitorMode())get(w).motion(x,y);});
+        glfwSetScrollCallback(window,[](GLFWwindow*w,double,double value){if(get(w).visitorMode())get(w).wheel(value);});
         glfwSetWindowFocusCallback(window,[](GLFWwindow*w,int yes){
             auto& s=get(w);
-            if(!s.autoRun||(s.opt.tour&&!s.touring&&!s.opt.hidden)){
-                s.controls.focused=yes!=0;s.boundary();s.event("focus "+std::to_string(yes));
-            }
+            if(!s.opt.hidden)s.focusChanged(yes!=0);
         });
-        glfwSetCursorEnterCallback(window,[](GLFWwindow*w,int){
+        glfwSetCursorEnterCallback(window,[](GLFWwindow*w,int yes){
             auto& s=get(w);
-            if(!s.touring&&!s.pointerLocked){
+            if(!s.pointerLocked){
+                s.inside=false;
+                if(yes){double x,y;glfwGetCursorPos(w,&x,&y);s.point(x,y);}
                 // Restoring the cursor can emit enter/leave after button-up.
                 // Discard just the old rotation anchor and let the gust decay.
                 auto& c=s.controls;
-                s.armed=false;c.left=c.sampled=false;c.dx=c.dy=0;
+                s.pressCandidate.cancel();c.left=c.sampled=false;c.dx=c.dy=0;
             }
         });
         glfwSetWindowIconifyCallback(window,[](GLFWwindow*w,int yes){
-            auto& s=get(w);s.boundary();s.event("iconify "+std::to_string(yes));
+            auto& s=get(w);s.boundary();s.invalidate();s.event("iconify "+std::to_string(yes));
+        });
+        glfwSetWindowPosCallback(window,[](GLFWwindow*w,int,int){
+            auto& s=get(w);
+            if(!s.opt.hidden&&!s.pointerLocked&&s.controls.focused){
+                double x,y;glfwGetCursorPos(w,&x,&y);s.point(x,y);s.pressCandidate.cancel();
+            }
         });
         glfwSetWindowSizeCallback(window,[](GLFWwindow*w,int width,int height){
-            auto& s=get(w);s.controls.width=width;s.controls.height=height;s.boundary();s.event("window "+std::to_string(width)+" "+std::to_string(height));
+            auto& s=get(w);s.controls.width=width;s.controls.height=height;s.boundary();s.invalidate();s.event("window "+std::to_string(width)+" "+std::to_string(height));
         });
         glfwSetFramebufferSizeCallback(window,[](GLFWwindow*w,int width,int height){
-            auto& s=get(w);s.frame.width=width;s.frame.height=height;s.boundary();s.event("framebuffer "+std::to_string(width)+" "+std::to_string(height));
+            auto& s=get(w);s.frame.width=width;s.frame.height=height;s.boundary();s.invalidate();s.recheckOrigin=s.crossing.busy();s.event("framebuffer "+std::to_string(width)+" "+std::to_string(height));
         });
     }
     void tracePetal(double t,const Inst& body){
@@ -258,37 +315,6 @@ struct Session {
                 <<e.pose.posScale.x<<','<<e.pose.posScale.y<<','<<e.pose.posScale.z<<','
                 <<centre.x<<','<<centre.y<<','<<centre.z<<','<<wind.floatingAge(e.id)<<','
                 <<centre.y-lake<<','<<centre.y-solid<<','<<splashes<<','<<clock.time-8.<<'\n';
-    }
-    void resizeGrove(){
-        if(requested<0)return;
-        double begin=glfwGetTime();
-        if(requested>0){
-            bool open=clock.bloom>=world().layout.lastBloom;
-            if(world().island){
-                parked.reset(new Retreat{std::move(live),std::move(wind),clock,seasons,bloomPending});
-                live=std::make_unique<Garden>(unsigned(requested));
-                wind=Wind(4096);
-                clock={};seasons={};bloomPending=false;
-            }else world().plant(unsigned(requested));
-            wind.reset(world().layout.flowers);
-            if(open)clock.bloom=world().layout.lastBloom+1;
-        }else if(parked){
-            live=std::move(parked->island);wind=std::move(parked->wind);
-            clock=parked->clock;seasons=parked->seasons;bloomPending=parked->queued;
-            parked.reset();event("restored preserved island");
-        }else{
-            live=std::make_unique<Garden>(0,&stele);
-            wind.reset(world().layout.flowers);
-            seasons.set(0,true);bloomPending=false;clock={};
-        }
-        renderer.reloadTerrain(world());
-        display.lighting=0;frame.pigment=true;frame.transmission=true;
-        choose(requested?7:1);
-        if(!requested&&!touring)notify(U"一屿四时",1.25);
-        boundary();
-        lastSwitch=(glfwGetTime()-begin)*1000;
-        event("scale "+std::to_string(requested)+" cpu_ms "+std::to_string(lastSwitch));
-        requested=-1;
     }
     // Run a short, deterministic input exercise in a real GL window. No assumptions
     // about OS-level devices are made by this path.
@@ -404,8 +430,8 @@ struct Session {
         if((t>=10.8&&t<23.)||(t>=87.5&&t<93.5))
             exercise("wind",t,dt,controls,clock,world(),display,requested);
         if(at(23.)||at(93.5))controls.button(true,false,controls.x,controls.y);
-        if(at(24.)){boundary();controls.stepOn(*world().island);event("walk from cove");}
-        if(t>=24.&&t<61.)ascent(controls,*world().island,float(t-24.));
+        if(at(24.)&&world().island){boundary();controls.stepOn(*world().island);event("walk from cove");}
+        if(t>=24.&&t<61.&&world().island)ascent(controls,*world().island,float(t-24.));
         press(28.,GLFW_KEY_F6);press(36.,GLFW_KEY_F7);
         press(45.,GLFW_KEY_F8);press(54.,GLFW_KEY_F5);
         press(61.,GLFW_KEY_I);press(61.8,GLFW_KEY_F);
@@ -472,6 +498,34 @@ struct Session {
         return view.label;
     }
 
+    void composeFrame(double dt,double elapsed){
+        frame.place=place;frame.sceneEpoch=epoch;frame.passage=crossing.visual();
+        frame.uiSeconds=float(dt);frame.pixelScale=float(frame.height)/controls.height;
+        frame.hideSelection=savePhoto;frame.resetSelection=!drawn;
+        bool hover=visitorMode()&&inside&&controls.focused&&!pointerLocked&&!controls.right&&!display.help&&
+            (!controls.left||pressCandidate.pending())&&!crossing.busy()&&place!=Place::Stress;
+        frame.pointer=hover?mapCursor(pointerX,pointerY,controls.width,controls.height,frame.width,frame.height):Pixel{};
+        frame.camera=controls.camera;frame.seconds=float(clock.time);frame.bloom=float(clock.bloom);
+        frame.season=seasons.weights;frame.hand=wind.userWind();frame.inspection=display.lighting;
+        frame.sun=world().island&&!display.lighting?daylight(frame.season).sun:keyLight(display.lighting,world());
+        frame.focus=controls.mode==Controls::Mode::Orbit?length(controls.orbitTarget-controls.camera.eye):0;
+        frame.aperture=frame.focus>0?1.f:0.f;
+        if(touring){frame.focus=route.focus;frame.aperture=route.aperture;}
+        if(focusOn){frame.focus=focusPlane;frame.aperture=1.12f;}
+        display.paused=controls.paused;display.initialHint=epoch==1&&!touring&&elapsed<8&&!opt.open;
+        display.canRest=canRest();display.mode=controls.mode;display.season=seasons.destination;
+        display.pickedFocus=focusOn;display.touring=touring;display.eco=opt.eco;
+        display.notice=glfwGetTime()<notifyUntil?note:U"";
+        display.volume=audio.volume();display.muted=audio.muted();display.device=audio.ready();
+    }
+    void presentedNow(){
+        crossing.presented();
+        drawn=!crossing.busy()&&!display.help&&frame.passage.x<0;
+        presented=frame;logicalWidth=controls.width;logicalHeight=controls.height;
+    }
+#ifdef CG_PORTAL_TEST
+#include "../tests/passage_gl.inl"
+#endif
     void loop(Timer::time_point init) {
 #ifdef CG_MAC_INPUT_TEST
         startWindowTest(!opt.record.empty());
@@ -510,15 +564,17 @@ struct Session {
             // stale inertia, never the new key and pointer events we are about
             // to pump. Focus loss and minimize still release every held input.
             double raw=start-previous;
-            if(raw>1.){armed=false;wind.clearGesture(controls.paused);}
+            if(raw>1.){pressCandidate.cancel();wind.clearGesture(controls.paused);}
             glfwPollEvents();
-            if(frame.width<=0||frame.height<=0||(!autoRun&&!controls.focused)||glfwGetWindowAttrib(window,GLFW_ICONIFIED)){
+            if(frame.width<=0||frame.height<=0||controls.width<=0||controls.height<=0||!controls.focused||glfwGetWindowAttrib(window,GLFW_ICONIFIED)){
                 boundary();glfwWaitEventsTimeout(.08);previous=glfwGetTime();continue;
             }
             double dt=Clock::timestep(raw,discontinuity);
             discontinuity=false;previous=start;
             std::string label;
-            if(!opt.snapshots.empty()){label=inspection();dt=0;}
+            if(!track.cues.empty())track.update(elapsed,*this);
+            if(crossing.busy())advancePassage(dt);
+            else if(!opt.snapshots.empty()){label=inspection();dt=0;}
             else {
                 if(opt.smoke)smoke(elapsed,dt);
                 else if(opt.scenario=="visit")visit(elapsed,dt);
@@ -542,19 +598,20 @@ struct Session {
             }
             resizeGrove();
             if(qualityToggle){
-                qualityToggle=false;opt.eco=!opt.eco;
+                qualityToggle=false;opt.eco=!opt.eco;invalidate();
                 renderer.setQuality(opt.eco,opt.msaa?opt.msaa:4);
                 samples=renderer.samples();
                 event(std::string("quality ")+(opt.eco?"eco":"full")+" samples "+std::to_string(samples));
                 notify(opt.eco?U"兼容档    ·    K 恢复艺术档":U"艺术档    ·    K 切换兼容档");
             }
             bool physical=!touring&&!opt.smoke&&opt.scenario=="live";
-            auto input=controls.step(dt,world().field,physical?raw:dt,world().island.get());
+            auto input=crossing.busy()?WindInput{}:
+                controls.step(dt,world().field,physical?raw:dt,world().island.get(),place==Place::Grove?&world():nullptr);
             if(dollyPending){
                 if(distance(smokeBefore,controls.camera.eye)<.3f)throw std::runtime_error("Wheel did not dolly");
                 dollyPending=false;event("wheel displacement verified");
             }
-            if(!controls.paused){
+            if(!controls.paused&&!crossing.busy()){
                 seasons.advance(dt);
                 if(bloomPending&&seasons.transition>=1){
                     clock.start();bloomPending=false;event("bloom resumed");
@@ -569,28 +626,19 @@ struct Session {
                 }
                 route.focus=route.petal.focus;route.aperture=1.f;
             }
-            frame.camera=controls.camera;frame.seconds=float(clock.time);frame.bloom=float(clock.bloom);
-            frame.season=seasons.weights;frame.hand=wind.userWind();frame.inspection=display.lighting;
-            frame.sun=world().island&&!display.lighting?daylight(frame.season).sun:keyLight(display.lighting,world());
-            frame.focus=controls.mode==Controls::Mode::Orbit?length(controls.orbitTarget-controls.camera.eye):0;
-            frame.aperture=frame.focus>0?1.f:0.f;
-            if(touring){frame.focus=route.focus;frame.aperture=route.aperture;}
-            if(focusOn){frame.focus=focusPlane;frame.aperture=1.12f;}
-            display.paused=controls.paused;display.initialHint=!touring&&elapsed<8&&!opt.open;
-            display.canRest=canRest();display.mode=controls.mode;display.season=seasons.destination;
-            display.pickedFocus=focusOn;display.touring=touring;display.eco=opt.eco;
-            display.notice=glfwGetTime()<notifyUntil?note:U"";
-            display.volume=audio.volume();display.muted=audio.muted();display.device=audio.ready();
-            if(opt.sound&&(audio.ready()||!opt.record.empty())){
+            composeFrame(dt,elapsed);
+            if(opt.sound&&(audio.ready()||!opt.record.empty()||!opt.wave.empty())){
                 const auto& c=frame.camera;
                 vec3 shore=world().island?world().island->closestWater(c.eye):vec3(0);
                 audio.update(elapsed,{c.eye,c.right(),shore,frame.season,controls.paused,
-                    controls.mode==Controls::Mode::Walk,bool(world().island)},wind);
+                    controls.mode==Controls::Mode::Walk,bool(world().island),epoch,
+                    crossing.busy()?crossing.serial:0,float(crossing.time)},wind);
             }
             display.frameMs=float(average*1000);
             const unsigned* queries=meter.begin();
             Work r=renderer.draw(frame,world(),wind,queries);
-            drawn=true;
+            resolveOrigin();
+            display.selection=renderer.selectionMap();
             if(savePhoto){
                 savePhoto=false;
                 try{
@@ -603,8 +651,23 @@ struct Session {
                     if(opt.smoke)throw;
                 }
             }
-            unsigned ui=overlay.draw(frame,r,wind,world(),display);r.draws+=ui>0;r.triangles+=ui;
+            display.pointer=opt.pointer&&inside&&!pointerLocked?
+                vec2(pointerX/controls.width,pointerY/controls.height):vec2(-1);
+            display.pressing=controls.left;
+            unsigned ui=overlay.draw(frame,r,wind,world(),display);
+            r.draws+=display.batches;r.triangles+=ui;
             meter.end();
+            if(mark>=0){
+                if(!opt.stills.empty()){
+                    fs::create_directories(opt.stills);
+                    auto stem=std::to_string(mark);
+                    saveFrame(opt.stills/(stem+".ppm"),frame.width,frame.height);
+                    auto state=renderer.selectionSample();
+                    event("still "+stem+" world "+placeName(place)+" amount "+std::to_string(state.r)+
+                          " hit "+std::to_string(state.a)+" mist "+std::to_string(frame.passage.x));
+                }
+                mark=-1;
+            }
             if(!label.empty()){
                 saveFrame(opt.snapshots/(label+".ppm"),frame.width,frame.height);
                 auto e=frame.camera.eye,d=frame.camera.forward();
@@ -639,7 +702,16 @@ struct Session {
             meter.add({elapsed,(end-last)*1000,(swap-start)*1000,(end-swap)*1000,clock.time,clock.bloom,
                        -1,frame.width,frame.height,int(world().layout.trees.size()),r,frame.hand,frame.camera.eye,wind.stats(),
                        frame.season,int(controls.mode),audio.active(),audio.events(),cpu,frame.camera.forward(),
-                       frame.camera.fov,frame.focus,frame.aperture,controls.paused,frame.transmission,frame.pigment,display.lighting});
+                       frame.camera.fov,frame.focus,frame.aperture,controls.paused,frame.transmission,frame.pigment,display.lighting,
+                       place,epoch,crossing.busy()?crossing.serial:0,frame.passage.x,renderer.meshArrays(),renderer.residentBlocks(),
+                       frame.pointer.x,frame.pointer.y,seasons.transition,bloomPending});
+            if(responsePending){
+                event("passage "+std::to_string(crossing.serial)+" first response swap");
+                responsePending=false;
+            }
+            if(crossing.phase==Passage::Phase::Landing)
+                event("passage "+std::to_string(crossing.serial)+" first target swap");
+            presentedNow();
             last=end;
             if(count%120==0&&opt.smoke)event("smoke draw "+std::to_string(count));
             ++count;
@@ -689,8 +761,13 @@ int run(int argc,char** argv){
     glfwGetWindowSize(w,&width,&height);
     std::cout<<glGetString(GL_VENDOR)<<" | "<<glGetString(GL_RENDERER)<<" | "<<glGetString(GL_VERSION)
              <<" | logical "<<width<<"x"<<height<<" -> framebuffer "<<fw<<"x"<<fh<<std::endl;
-    Session app(options,w,root);
+    Session app(options,w,root,makeStone(root));
+#ifdef CG_PORTAL_TEST
+    (void)init;
+    app.portalChecks();
+#else
     app.loop(init);
+#endif
     return 0;
 }
 }

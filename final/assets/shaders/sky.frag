@@ -3,6 +3,7 @@ in vec3 ray;
 uniform sampler2D panorama;
 uniform vec3 sun, eye;
 uniform float seconds;
+uniform bool groveArt;
 out vec4 color;
 #include "day.glsl"
 void main(){
@@ -39,5 +40,10 @@ void main(){
     }
     float facing=sat(dot(r,sun));
     firmament+=scatter*(.57*pow(facing,63.)+6.5*smoothstep(.999875,.999957,facing));
+    if(groveArt){
+        vec3 pale=mix(vec3(.89,.85,.753),vec3(.056,.219,.382),smoothstep(.045,.49,h));
+        firmament=mix(pale,firmament,.29);
+        firmament+=pow(sat(density+.124),4.)*vec3(.65,.55,.37);
+    }
     color=vec4(firmament,1.);
 }

@@ -35,6 +35,9 @@ struct Frustum {
     }
 };
 
+// The application owns one GL context. Count actual live mesh VAOs, including
+// lazily allocated per-view instance arrays and the scale-test blocks.
+unsigned meshArrays=0;
 struct Batch {
     GLuint vao=0,vertices=0,indices=0,stream=0;
     // Main, shadow and reflected frusta have different membership. A VAO
@@ -45,7 +48,7 @@ struct Batch {
         GLuint vao=0,buffer=0;
         std::vector<Inst> previous;
         ~Resident(){
-            if(vao)glDeleteVertexArrays(1,&vao);
+            if(vao){glDeleteVertexArrays(1,&vao);--meshArrays;}
             if(buffer)glDeleteBuffers(1,&buffer);
         }
     };
@@ -54,6 +57,7 @@ struct Batch {
     Batch()=default;
     Batch(const Batch&)=delete;
     ~Batch(){
+        if(vao)--meshArrays;
         glDeleteVertexArrays(1,&vao);
         GLuint names[]{vertices,indices,stream};
         glDeleteBuffers(3,names);
@@ -61,7 +65,7 @@ struct Batch {
     void load(const Mesh& m) {
         if(m.indices.empty()||m.indices.size()%3)throw std::runtime_error("Invalid mesh");
         if(!vao) {
-            glGenVertexArrays(1,&vao);
+            glGenVertexArrays(1,&vao);++meshArrays;
             glGenBuffers(1,&vertices);glGenBuffers(1,&indices);glGenBuffers(1,&stream);
         }
         glBindVertexArray(vao);
@@ -98,7 +102,7 @@ struct Batch {
         if(slot<0){draw(w,data);return;}
         auto& s=views[slot];
         if(!s.vao){
-            glGenVertexArrays(1,&s.vao);
+            glGenVertexArrays(1,&s.vao);++meshArrays;
             glGenBuffers(1,&s.buffer);
             describe(s.vao,s.buffer);
         }
@@ -194,8 +198,16 @@ GLuint texture(const Path& p){
 float dist2(vec3 a,vec3 b){auto d=a-b;return dot(d,d);}
 }
 struct Renderer::Impl {
-    Shader surface,depth,sky,water,glow,finish;
-    Target hdr,scene,mirror,veil;
+    Shader surface,depth,sky,water,glow,finish,pickShader;
+    Target hdr,scene,mirror,veil,selection[2];
+    int cursorIndex=0;
+    bool hasSelection=false,groveReady=false,isletReady=false;
+    std::uint64_t selectedEpoch=0;
+    Place active=Place::Islet;
+    Batch groveSoil;
+#ifdef CG_PORTAL_TEST
+    bool failStage=false;
+#endif
     LakeGrid lake;
     int msaa;
     Batch arbor[plantKinds],distant[plantKinds],flush[3],architecture,cliffs,islandSoil;
@@ -242,14 +254,19 @@ struct Renderer::Impl {
         sky(folder/"shaders/sky.vert",folder/"shaders/sky.frag"),
         water(folder/"shaders/lake.vert",folder/"shaders/lake.frag"),
         glow(folder/"shaders/screen.vert",folder/"shaders/veil.frag"),
-        finish(folder/"shaders/screen.vert",folder/"shaders/finish.frag"),msaa(samples),
+        finish(folder/"shaders/screen.vert",folder/"shaders/finish.frag"),
+        pickShader(folder/"shaders/screen.vert",folder/"shaders/selection.frag"),msaa(samples),
         size(economical?1536:3072),eco(economical),reuse(cacheEnabled) {
         GLint limit=0;glGetIntegerv(GL_MAX_SAMPLES,&limit);
         msaa=std::min(int(limit),samples);
+        active=g.island?Place::Islet:Place::Stress;
+        glClearColor(0,0,0,1);
+        for(auto& p:selection)p.init(1,1,0,true,false);
+        pickShader.use();pickShader.setInt("hdr",5);pickShader.setInt("history",9);
         lake.build(eco);
         water.use();water.setInt("behind",5);water.setInt("zBuffer",6);water.setInt("mirror",7);water.setInt("shadowMap",4);
         glow.use();glow.setInt("hdr",5);
-        finish.use();finish.setInt("hdr",5);finish.setInt("zBuffer",6);finish.setInt("veil",7);
+        finish.use();finish.setInt("hdr",5);finish.setInt("zBuffer",6);finish.setInt("veil",7);finish.setInt("selection",9);
         for(int i=0;i<3;++i){
             for(unsigned j=0;j<prototypes;++j)wood[j][i].load(g.shapes[j].wood[i]);
             blossom[i].load(makeFlower(i));blade[i].load(makeLeaf(i));flush[i].load(makeFlush(i));
@@ -290,6 +307,8 @@ struct Renderer::Impl {
         sky.use();sky.setInt("panorama",0);
         glDisable(GL_CULL_FACE);glEnable(GL_DEPTH_TEST);glDepthFunc(GL_LEQUAL);
         glEnable(GL_MULTISAMPLE);
+        if(glGetError()!=GL_NO_ERROR)throw std::runtime_error("Unable to stage initial landscape");
+        isletReady=bool(g.island);
     }
     ~Impl(){
         glDeleteVertexArrays(1,&empty);glDeleteTextures(4,maps);glDeleteTextures(1,&shelter);glDeleteTextures(1,&shadow);
@@ -455,7 +474,7 @@ struct Renderer::Impl {
         // testing to reject hidden soil before evaluating the texture blend.
         if(!casting||g.island){
             s.setInt("mode",0);
-            (g.island?islandSoil:soil).draw(w,&identity,1);
+            (g.island?islandSoil:active==Place::Grove?groveSoil:soil).draw(w,&identity,1);
         }
     }
     void prepareTargets(const Frame& f,bool island){
@@ -469,13 +488,17 @@ struct Renderer::Impl {
         glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT|GL_STENCIL_BUFFER_BIT);
         surface.use();
         surface.setVec3("eye",f.camera.eye);surface.setMat4("sunlight",light);
+        // Only the brief incision response is world-space (also reflected).
+        float t=f.passage.x;
+        float pulse=t<0.f?0.f:(.34f+.66f*smoothstep(0.f,.115f,t))*(1.f-smoothstep(.13f,.61f,t));
+        surface.setFloat("stonePulse",pulse);surface.setBool("groveArt",f.place==Place::Grove);
         surface.setBool("pigment",f.pigment);surface.setBool("transmission",f.transmission);
         environment(surface,f,day,bool(g.island));
         if(mirrored){glFrontFace(GL_CW);glEnable(GL_CLIP_DISTANCE0);}
         pass(f,g,wind,view,w,false,mirrored);
         if(mirrored){glFrontFace(GL_CCW);glDisable(GL_CLIP_DISTANCE0);}
         sky.use();sky.setMat4("inverseVP",inverse(view));sky.setVec3("eye",f.camera.eye);
-        environment(sky,f,day,bool(g.island));
+        environment(sky,f,day,bool(g.island));sky.setBool("groveArt",f.place==Place::Grove);
         glBindVertexArray(empty);glDrawArrays(GL_TRIANGLES,0,3);w.draws++;w.triangles++;
     }
     void drawLake(const Frame& f,const Wind& wind,const Daylight& day,const mat4& view,const mat4& reflect,const mat4& light,Work& w){
@@ -502,6 +525,18 @@ struct Renderer::Impl {
         glDisable(GL_DEPTH_TEST);
         glBindVertexArray(empty);
         bindMap(5,scene.image);bindMap(6,scene.depth);
+        bool selecting=f.pointer&&f.place!=Place::Stress&&!f.hideSelection&&f.passage.x<0;
+        if(selecting){
+            int next=1-cursorIndex;
+            selection[next].bind();pickShader.use();
+            bindMap(9,selection[cursorIndex].image);
+            bool carry=hasSelection&&!f.resetSelection&&selectedEpoch==f.sceneEpoch;
+            set4(pickShader,"probe",{float(f.pointer.x),float(f.pointer.y),f.uiSeconds,carry?1.f:0.f});
+            glDrawArrays(GL_TRIANGLES,0,3);++w.draws;++w.triangles;
+            cursorIndex=next;selectedEpoch=f.sceneEpoch;
+        }
+        hasSelection=selecting;
+        bindMap(9,selection[cursorIndex].image);
         if(!eco){
             veil.bind();glow.use();
             glDrawArrays(GL_TRIANGLES,0,3);++w.draws;++w.triangles;
@@ -517,8 +552,12 @@ struct Renderer::Impl {
         finish.setBool("economical",eco);finish.setFloat("focus",f.focus);finish.setFloat("aperture",f.aperture);
         finish.setFloat("nearD",f.camera.eye.y>18?.16f:.018f);finish.setFloat("farD",std::max(430.f,f.camera.eye.y*4.6f));
         set4(finish,"season",f.season);
+        set4(finish,"passage",f.passage);
+        finish.setBool("allowHover",selecting);
+        finish.setBool("showCinnabar",f.pigment);
+        finish.setFloat("pixelScale",f.pixelScale);
         glDrawArrays(GL_TRIANGLES,0,3);++w.draws;++w.triangles;
-        bindMap(5,0);bindMap(6,0);bindMap(7,0);glActiveTexture(GL_TEXTURE0);
+        bindMap(9,0);bindMap(5,0);bindMap(6,0);bindMap(7,0);glActiveTexture(GL_TEXTURE0);
         glBindVertexArray(0);glEnable(GL_DEPTH_TEST);
     }
     Work render(const Frame& f,const Garden& g,const Wind& wind,const unsigned* queries) {
@@ -606,17 +645,78 @@ struct Renderer::Impl {
 Renderer::Renderer(const Path& p,const Garden& g,const Mesh& stele,bool economical,bool cache,int samples):impl(std::make_unique<Impl>(p,g,stele,economical,cache,samples)){}
 Renderer::~Renderer()=default;
 Work Renderer::draw(const Frame& f,const Garden& g,const Wind& w,const unsigned* query){return impl->render(f,g,w,query);}
-void Renderer::reloadTerrain(const Garden& g){
-    impl->setupBlocks(g);
-    if(!g.island){impl->soil.load(g.soil);return;}
-    if(!impl->islandSoil.vao){
-        glActiveTexture(GL_TEXTURE0);bakeShelter(impl->shelter,g.island.get());
-        impl->islandSoil.load(g.soil);
-        impl->architecture.load(g.island->pavilion);impl->cliffs.load(g.island->granite);
+#ifdef CG_PORTAL_TEST
+void Renderer::failNextGroveStage(){impl->groveReady=false;impl->failStage=true;}
+#endif
+void Renderer::prepareWorld(const Garden& g,Place place){
+    auto& r=*impl;
+    // A generated VAO name alone does not prove that its storage was
+    // uploaded. A failed allocation must not make a later retry skip work.
+    if(place==Place::Stress)r.soil.load(g.soil);
+    else if(place==Place::Grove){
+        if(!r.groveReady)r.groveSoil.load(g.soil);
+#ifdef CG_PORTAL_TEST
+        if(r.failStage){r.failStage=false;throw std::runtime_error("Injected failure after staging terrain");}
+#endif
+    }else if(!r.isletReady){
+        glActiveTexture(GL_TEXTURE0);bakeShelter(r.shelter,g.island.get());
+        r.islandSoil.load(g.soil);
+        r.architecture.load(g.island->pavilion);r.cliffs.load(g.island->granite);
     }
+    if(glGetError()!=GL_NO_ERROR){
+        while(glGetError()!=GL_NO_ERROR){}
+        throw std::runtime_error("Unable to stage landscape");
+    }
+    if(place==Place::Islet)r.isletReady=true;
+    if(place==Place::Grove)r.groveReady=true;
+}
+void Renderer::activate(const Garden& g,Place place){
+    auto& r=*impl;
+    if((place==Place::Grove&&!r.groveReady)||(place==Place::Islet&&!r.isletReady))
+        throw std::logic_error("Unprepared landscape");
+    // Both art worlds need exactly one block. Scale sweeps own their
+    // temporary extra blocks only while active. No reallocation on return.
+    const auto n=(g.layout.trees.size()+blockSize-1)/blockSize;
+    if(r.cache[0].size()!=n)r.setupBlocks(g);
+    else for(auto& list:r.cache)for(auto& block:list){
+        block->saved=block->visible=block->epoch=0;
+    }
+    for(auto& view:r.ground)view.ready=false;
+    r.active=place;r.hasSelection=false;
+}
+unsigned Renderer::residentBlocks()const{
+    unsigned n=0;for(const auto& list:impl->cache)n+=unsigned(list.size());return n;
+}
+unsigned Renderer::meshArrays()const{return grove::meshArrays;}
+unsigned Renderer::selectionMap()const{
+    return impl->hasSelection?impl->selection[impl->cursorIndex].image:0;
+}
+glm::vec4 Renderer::selectionSample()const{
+    vec4 p(0);
+    if(selectionMap()){
+        glBindFramebuffer(GL_READ_FRAMEBUFFER,impl->selection[impl->cursorIndex].fbo);
+        glReadPixels(0,0,1,1,GL_RGBA,GL_FLOAT,&p.x);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER,0);
+    }
+    return p;
+}
+Pick Renderer::pick(Pixel p)const{
+    const auto& t=impl->scene;
+    if(!p||p.x>=t.w||p.y>=t.h||!t.fbo)return Pick::None;
+    glBindFramebuffer(GL_READ_FRAMEBUFFER,t.fbo);
+    // Only a discrete press/release requests a CPU result. Use the exact
+    // pixel and the same half-coverage rule as the GPU hover probe.
+    vec4 v(1);
+    glReadPixels(p.x,p.y,1,1,GL_RGBA,GL_FLOAT,&v.x);
+    GLubyte water=0;
+    if(v.a>.5f&&impl->active==Place::Islet)
+        glReadPixels(p.x,p.y,1,1,GL_STENCIL_INDEX,GL_UNSIGNED_BYTE,&water);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER,0);
+    return v.a<=.5f&&impl->active!=Place::Stress?Pick::Stone:water==1?Pick::Lake:Pick::Sky;
 }
 void Renderer::setQuality(bool economical,int samples){
     auto& r=*impl;
+    r.hasSelection=false;
     GLint limit=0;glGetIntegerv(GL_MAX_SAMPLES,&limit);
     int count=economical?0:std::min(samples,int(limit));
     if(r.eco==economical&&count==r.msaa)return;

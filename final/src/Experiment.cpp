@@ -53,6 +53,7 @@ Options::Options(int argc,char** argv){
         else if(key=="--height")height=std::stoi(grab());
         else if(key=="--season")season=std::stoi(grab());
         else if(key=="--album")album=fs::u8path(grab());
+        else if(key=="--wave")wave=fs::u8path(grab());
         else if(key=="--silent")sound=false;
         else if(key=="--samples")msaa=std::stoi(grab());
         else if(key=="--case")scenario=grab();
@@ -69,6 +70,9 @@ Options::Options(int argc,char** argv){
         else if(key=="--full")open=true;
         else if(key=="--clean")clean=true;
         else if(key=="--smoke")smoke=true;
+        else if(key=="--replay")track=fs::u8path(grab());
+        else if(key=="--stills")stills=fs::u8path(grab());
+        else if(key=="--show-pointer")pointer=true;
         else if(key=="--hidden")hidden=true;
         else if(key=="--tour")tour=true;
         else if(key=="--no-transmission")transmission=false;
@@ -82,6 +86,10 @@ Options::Options(int argc,char** argv){
        scenario!="shore"&&scenario!="proof"&&scenario!="journey"&&scenario!="water"&&scenario!="climate"&&scenario!="visit"&&
        scenario!="circuit"&&scenario!="ascent"&&scenario!="mixed"&&scenario!="wide"&&scenario!="scale"&&scenario!="cycles")
         throw std::invalid_argument("Unsupported experiment: "+scenario);
+    if(!wave.empty()&&(!sound||!record.empty()))
+        throw std::invalid_argument("--wave is for audio-only capture. Movies already contain their own PCM sidecar.");
+    if(!track.empty()&&(scenario!="live"||tour||smoke||!snapshots.empty()))
+        throw std::invalid_argument("Visitor input playback requires a live session");
     if(scenario=="shore"||scenario=="proof"||scenario=="journey")tour=true;
     if((tour||scenario=="visit")&&trees)throw std::invalid_argument("Tours require the island layout");
     if(scenario=="visit"&&(tour||smoke))throw std::invalid_argument("Run the visit itinerary independently");
@@ -134,7 +142,7 @@ struct Meter::Impl {
                 <<"\nsamples="<<samples<<"\nvsync_requested="<<int(o.vsync)<<"\ncase="<<o.scenario
                 <<"\ntrees="<<g.layout.trees.size()<<"\nscene="<<(g.island?"island":"range")
                 <<"\nlaunch_view="<<o.view<<"\nlaunch_season="<<o.season
-                <<"\ngpu_queries="<<(o.passes?"sections":"whole_frame")<<"\nrecording="<<!o.record.empty()<<"\ntour="<<o.tour
+                <<"\ngpu_queries="<<(o.passes?"sections":"whole_frame")<<"\nrecording="<<!o.record.empty()<<"\nwave_capture="<<!o.wave.empty()<<"\ntour="<<o.tour
                 <<"\ntree_request="<<o.trees<<"\nflowers="<<g.layout.flowers.size()<<"\nleaves="<<g.layout.leaves.size()
                 <<"\nboot_ms="<<boot*1000<<"\nquery_bits="<<bits<<"\ncache="<<int(opt.cache)<<"\n";
             if(!meta)throw std::runtime_error("Cannot write render conditions");
@@ -199,7 +207,8 @@ void Meter::save(){
         for(auto field:{"draws","triangles","instance_bytes","instances","visible","tree0","tree1","tree2","flower0","flower1","flower2","leaf0","leaf1","leaf2","flush0","flush1","flush2","foliage0","foliage1"})
             out<<','<<pass<<'_'<<field;
     for(auto domain:{"submit","gpu"})for(auto pass:{"shadow","mirror","main","water","post"})out<<','<<domain<<'_'<<pass<<"_ms";
-    out<<",dir_x,dir_y,dir_z,fov,focus,aperture,paused,transmission,pigment,inspection_light,msaa,shadow_size\n";
+    out<<",dir_x,dir_y,dir_z,fov,focus,aperture,paused,transmission,pigment,inspection_light,msaa,shadow_size";
+    out<<",world,epoch,passage,passage_time,mesh_vaos,crown_blocks,pointer_x,pointer_y,season_progress,queued_bloom\n";
     out<<std::fixed<<std::setprecision(5);
     std::size_t i=0;
     for(auto& s:a.frames){
@@ -225,7 +234,9 @@ void Meter::save(){
         for(auto j:r.stages)out<<','<<j;
         for(auto j:s.section)out<<','<<j;
         out<<','<<m.direction.x<<','<<m.direction.y<<','<<m.direction.z<<','<<m.fov<<','<<m.focus<<','<<m.aperture
-           <<','<<m.paused<<','<<m.transmission<<','<<m.pigment<<','<<m.lighting<<','<<r.samples<<','<<r.shadowSize<<'\n';
+           <<','<<m.paused<<','<<m.transmission<<','<<m.pigment<<','<<m.lighting<<','<<r.samples<<','<<r.shadowSize
+           <<','<<int(m.place)<<','<<m.epoch<<','<<m.passage<<','<<m.passageTime<<','<<m.meshArrays<<','<<m.blocks
+           <<','<<m.mouseX<<','<<m.mouseY<<','<<m.seasonProgress<<','<<m.pendingBloom<<'\n';
     }
     if(!out)throw std::runtime_error("Failed writing measurements");
 }

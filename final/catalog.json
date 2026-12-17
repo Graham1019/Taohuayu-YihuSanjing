@@ -1,9 +1,9 @@
 {
-  "edition": "桃花源 · 一屿四时",
+  "edition": "桃花源 · 一屿四时 / 一石通幽",
   "manifest": "final/assets.json",
   "root": "source paths relative to repository, runtime paths relative to assets/",
   "runtime": [
-    {"role":"气象、植被、湖面、色彩、投影、深度、成像和界面", "files":["shaders/*"], "origin":"项目 GLSL，含多通道共享的着色函数"},
+    {"role":"气象、植被、湖面、色彩、投影、深度、成像、拾取、云气和界面", "files":["shaders/*"], "origin":"项目 GLSL，含多通道共享的着色函数"},
     {"role":"桃花源阴刻岩石", "files":["stone/spring.stone"], "origin":"项目手绘矢量轮廓与离线高度场", "sources":["final/tools/stone/lettering.py","final/tools/stone/bake.py","final/tools/stone/evidence.py","final/src/Stone.cpp"]},
     {"role":"中英文、标点与数字", "files":["type.png","type.txt","OFL-NotoSansSC.txt"], "origin":"Noto Sans SC，SIL OFL 1.1，字形映射逐行列出 Unicode 十进制码位、图集位置和进宽", "sources":["final/tools/atlas.py","final/src/Overlay.cpp","final/vendor/README.md"]},
     {"role":"硬地与草地微纹理、天光底图", "files":["textures/grass/*.jpg","textures/sky/*.jpg","ATTRIBUTION.md"], "origin":"沿用 HW2 四张 CC0 照片，来源见 ATTRIBUTION.md。历史清单中的 GLB 未加载"}
@@ -17,6 +17,7 @@
     {"role":"日光、云层、四时、雾与覆盖、落叶与积雪", "sources":["final/include/Environment.hpp","final/assets/shaders/day.glsl","final/assets/shaders/sky.frag","final/assets/shaders/garden.frag","final/src/Drift.inl"]},
     {"role":"水面网格、倒影、浅滩、脉冲和漂瓣", "sources":["final/src/Lake.cpp","final/assets/shaders/lake.glsl","final/assets/shaders/lake.frag","final/src/Wind.cpp","final/src/PetalJourney.cpp","final/src/GardenTargets.inl"]},
     {"role":"原创实时合成音景，未使用外部采样或曲目", "sources":["final/src/Audio.cpp","final/include/Audio.hpp"]},
+    {"role":"两境驻留、可见面归属、题石微光、目的地文字与云气过渡", "sources":["final/include/Portal.hpp","final/src/Visits.inl","final/src/InputTrack.inl","final/assets/shaders/selection.frag","final/assets/shaders/finish.frag","final/assets/shaders/overlay.vert","final/src/Overlay.cpp"]},
     {"role":"相机、导览、留影、交互、后处理与测量", "sources":["final/src/Main.cpp","final/src/Visitor.inl","final/src/Tour.cpp","final/src/Controls.cpp","final/src/Photo.cpp","final/src/Renderer.cpp","final/src/Experiment.cpp"]}
   ]
 }
