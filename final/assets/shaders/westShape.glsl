@@ -19,10 +19,35 @@ flat out vec2 id;
 flat out vec4 objectInfo;
 vec3 rotateBy(vec3 p){return p+2.*cross(rotate.xyz,cross(rotate.xyz,p)+rotate.w*p);}
 out vec3 coat;
+uniform vec3 lakeViewer,drift;
+uniform bool chart;
+#include "westWave.glsl"
+#include "waterline.glsl"
+// Locate the exact non-uniform grid triangle under this vertex. An
+// analytic wave evaluated directly at the leaf diverges from the mesh on
+// the coarse outer rings. The diagonal here follows RippleGrid's a--c.
+vec3 waterline(vec2 p){
+    vec2 d=p-lakeViewer.xz;
+    if(chart||lakeViewer.y>=58.||dot(d,d)>=37.75*37.75)return vec3(0.);
+    vec2 lo=vec2(0.),hi=vec2(88.);
+    for(int j=0;j<7;++j){
+        vec2 q=floor((lo+hi)*.5);
+        bvec2 low=lessThanEqual(knot(q),abs(d));
+        lo=mix(lo,q,low);
+        hi=mix(q,hi,low);
+    }
+    vec2 a=mix(-hi,lo,greaterThanEqual(d,vec2(0.)));
+    vec2 x=lakeViewer.xz+knot(a);
+    vec2 y=lakeViewer.xz+knot(a+1.);
+    vec2 s=clamp((p-x)/(y-x),0.,1.);
+    vec2 z=s.x>=s.y?vec2(y.x,x.y):vec2(x.x,y.y);
+    float top=min(s.x,s.y),baseWeight=1.-max(s.x,s.y);
+    return waves(x,lakeViewer)*baseWeight+waves(y,lakeViewer)*top+
+           waves(z,lakeViewer)*abs(s.x-s.y);
+}
 #ifdef GARDEN
 #include "plantVertex.glsl"
 #else
-uniform vec3 lakeViewer;
 uniform sampler2D rooftops;
 uniform vec4 roofBounds;
 // Displace a welded point equally across every split normal or UV seam.
@@ -238,6 +263,11 @@ void main(){
 #ifdef GARDEN
     plantVertex(p,n,col,coord,skin.x,skin.y,info,base);
 #else
+    if(k==22&&info.w<0.){
+        vec3 w=waterline(p.xz);
+        p.y-=info.w*w.x;
+        n.xz-=info.w*w.yz*n.y;
+    }
     if(k==26){
         // The wind-polished edge disappears into the real slat below it.
         float depth=smoothstep(.014,.953,snow);

@@ -770,7 +770,7 @@ void main(){
             float pattern=ink(q*.233);
             float cap=top*top*(k==32?.81:1.);
             if(spray)cap*=.62;
-            if(k==22&&objectInfo.w>0.)cap=0.;
+            if((k==22&&objectInfo.w!=0.)||k==49)cap=0.;
             if(k==7)cap=sqrt(top);
             // The bench has separate snow geometry. Darken the wet
             // timber below it instead of repeating stripes on the bevels.

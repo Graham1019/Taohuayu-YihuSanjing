@@ -104,8 +104,8 @@
     "size": 4095
   },
   "shaders/plantVertex.glsl": {
-    "sha256": "e1e5db320549dc366faf68b2d35ee8347eabd2600da350c3efb3caf10e4a2854",
-    "size": 10001
+    "sha256": "9d625af4ce47c9c372ab5d7caa1c5f4e89498f47d5f97cd3bd2a09b9786a7420",
+    "size": 10103
   },
   "shaders/pondFlux.frag": {
     "sha256": "5020c4b8e23597a7733085f0179a93fc2be416d7df9c5e9d605247ac20154cdc",
@@ -159,6 +159,10 @@
     "sha256": "012ce5d9431f1191c137ced5a4338b907fd14feba745a3c197bebd312b206a27",
     "size": 451
   },
+  "shaders/waterline.glsl": {
+    "sha256": "db30359c408391fc6c93318b837e8afb81b6be8396882d327514c9f08b504c69",
+    "size": 2218
+  },
   "shaders/west.frag": {
     "sha256": "d88f214abca97eef8dc6873adcba8f25af12018846985dd272c8ccfbf941c172",
     "size": 46
@@ -184,16 +188,16 @@
     "size": 21986
   },
   "shaders/westLake.vert": {
-    "sha256": "79fda80c3d6a07d406841053c6ccb9fc9e424dfd7c759f4822cecc1a5425010d",
-    "size": 2895
+    "sha256": "b8fde27f6d15c6c0e1c469804b2e073c824f84cab5125faa8d982478450ba7d2",
+    "size": 899
   },
   "shaders/westPuddles.frag": {
     "sha256": "7bfa611c8a376d68e5a958fc68627f0cdc07c5bd013f8b9d98becb1dd09a03fb",
     "size": 3132
   },
   "shaders/westShape.glsl": {
-    "sha256": "52f17e50bf1039d609986a3d03ed1cc6fadc788fa6db8b4d617d746b2921b694",
-    "size": 11684
+    "sha256": "c57c41284343d523cdbd04687b5c44789339fb87335044e2dc09e4849c716ac0",
+    "size": 12800
   },
   "shaders/westSky.frag": {
     "sha256": "ffcfed7e03fbefc084b91d935d8d94f24eafa784c2d0ecca774270de26fc10f6",
@@ -204,8 +208,8 @@
     "size": 211
   },
   "shaders/westSurface.glsl": {
-    "sha256": "0392cf410236b86e29b13b4fdbc54b89558a81cfe059d8906512d22b32d00a96",
-    "size": 57535
+    "sha256": "767ab921bdd9ffbb5178a5caf81e5a09639be0d98594d9d845c162c6f593a6d1",
+    "size": 57545
   },
   "shaders/westTea.glsl": {
     "sha256": "e4a481c5b43af29800214de0d5611ccdc5b2c135ee8d759c57e52e9406270bd4",

@@ -420,6 +420,16 @@ struct WestGPU {
         s.setFloat("biasNear",biasNear);s.setFloat("biasFar",biasFar);
         set4(s,"ridgeBasis",ridge.basis);
         s.setVec3("lakeViewer",eye);
+        // Surface contacts use identical knot heights during the colour,
+        // mirror and depth passes. Keep wake and ring ages in one place.
+        if(&s==solid.get()||&s==foliage.get()||&s==depth.get()||&s==leafDepth.get()||&s==water.get()){
+            auto& room=*f.west;
+            set4(s,"hull",room.boatWake);
+            s.setFloat("speed",room.cruise.aboard?room.cruise.speed:0);
+            s.setInt("rippleCount",int(room.rings.size()));
+            if(!room.rings.empty())glUniform4fv(glGetUniformLocation(s.handle(),"ripples[0]"),
+                 GLsizei(room.rings.size()),&room.rings[0].x);
+        }
         s.setFloat("poolEnergy",caustics.energy);
         s.setFloat("stepShadow",1.f/float(shadowSize));set4(s,"roofBounds",roofBounds);
         auto strike=wl::strike(f.west->bellAge);
@@ -621,8 +631,6 @@ struct WestGPU {
         water->setMat4("vp",view);
         water->setVec3("axisX",right);water->setVec3("axisY",up);
         water->setFloat("nearClip",wl::nearClip(eye.y));water->setFloat("farClip",wl::farClip);
-        set4(*water,"hull",room.boatWake);
-        water->setFloat("speed",room.cruise.aboard?room.cruise.speed:0);
         auto array=[&](const char* name,const char* counter,int count,const vec4* data){
             water->setInt(counter,count);
             if(count)glUniform4fv(glGetUniformLocation(water->handle(),name),count,&data->x);
@@ -644,7 +652,6 @@ struct WestGPU {
             array("passing[0]","boats",n,nearby.data());
             array("stroke[0]","boats",n,stroke.data());
         }
-        array("ripples[0]","rippleCount",int(room.rings.size()),room.rings.data());
         std::array<vec4,16> koi{};
         int count=0;
         if(distance(wl::xz(eye),room.shoal)<54)

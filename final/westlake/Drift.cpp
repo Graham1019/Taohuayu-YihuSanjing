@@ -137,7 +137,7 @@ void World::flutter(vec3 eye,float t,vec4 season,vec3 gust){
                     smoothstep(0.f,.163f,age)*smoothstep(0.f,1.216f,period-age)*smoothstep(0.f,.103f,keep)*
                     (1.f-smoothstep(33.f,43.f,d));
                 if(size<.004f)continue;
-                y=max(y,contact+.008f+size*.062f);
+                y=max(y,contact+(afloatHere?.0012f:.008f)+size*.062f);
                 float yaw=unit(s+7)*tau+airTime*(.31f+.52f*color);
                 float pitch=flight*(.91f*sin(2.81f*phase)+.376f*cos(3.78f*phase));
                 float roll=flight*(.782f+cos(phase*2.87f)*1.769f);
@@ -147,7 +147,10 @@ void World::flutter(vec3 eye,float t,vec4 season,vec3 gust){
                 if(style==1)paint*=vec3(1.11f,.48f,.64f);
                 if(!bloom)paint=mix(paint,vec3(.498f,.654f,.17f),season.y);
                 if(delay<0)++aloft;else if(afloatHere)++afloat;else ++down;
-                list.push_back({vec4(at(p,y),size),{orientation.x,orientation.y,orientation.z,orientation.w},{paint,flight}});
+                // Negative contact weight selects the water triangle.
+                // Landed leaves retain the original footprint and snow rule.
+                float contactWeight=afloatHere?flight-1.f:flight;
+                list.push_back({vec4(at(p,y),size),{orientation.x,orientation.y,orientation.z,orientation.w},{paint,contactWeight}});
             }
         }
     }

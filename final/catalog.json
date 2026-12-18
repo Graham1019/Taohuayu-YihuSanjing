@@ -316,6 +316,7 @@
         "final/assets/shaders/pondFlux.frag",
         "final/assets/shaders/sunprint.glsl",
         "final/assets/shaders/westWave.glsl",
+        "final/assets/shaders/waterline.glsl",
         "final/assets/shaders/westLake.frag",
         "final/assets/shaders/westLake.vert",
         "final/assets/shaders/westPuddles.frag",

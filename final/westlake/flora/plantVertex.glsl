@@ -167,8 +167,10 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
     float wave=sin(dot(p.xz,vec2(-.16,.53))+2.21*seconds-1.7*phase);
     vec2 air=wind.xz*(.84+.163*wave)+vec2(.42,.31)*(gust+.36*wave);
     if(form==49) {
-        p.y+=.009*wave;
         p.xz+=.016*air+.026*vec2(wave,gust);
+        vec3 crest=waterline(p.xz);
+        p.y=crest.x+.0019+base.w*(.0015+.081*(local.y-.024));
+        n.xz+=n.y*crest.yz;
     } else if(form<=43||form==51||form==53||form==55) {
         float height=max(0.,local.y);
         float bend=smoothstep(.41,9.1,height);
