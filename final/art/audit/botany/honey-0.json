@@ -1,6 +1,6 @@
 {
   "axis": "E,U,S",
-  "bytes": 1766748,
+  "bytes": 2235468,
   "coincident_triangles": 0,
   "degenerate_rejected": 0,
   "id": "botany/honey-0",
@@ -40,24 +40,24 @@
     }
   },
   "max": [
-    4.713310241699219,
-    10.671820640563965,
-    4.920431137084961
+    4.56445837020874,
+    10.88337516784668,
+    4.857288360595703
   ],
-  "mikk_loops": 100626,
+  "mikk_loops": 120156,
   "min": [
-    -4.048407077789307,
+    -3.983180284500122,
     -0.7360000014305115,
-    -4.356788635253906
+    -4.225837230682373
   ],
   "mirrored_objects": 0,
   "opposed_normals": 0,
-  "sha256": "77e88c3df89fc589091062cb28b689f0d0a0f2a1e4e6ff4b49ed5b0d64485ad8",
+  "sha256": "088f5d3147a8bdf208aa70042cada0934ad69111c99f4b079036c637b950f63a",
   "source": "Grove.blend",
-  "source_sha256": "0a5d781d82efdbe57f0c9324873aa332772493629108a084331a18f0d9665e47",
-  "triangles": 33542,
+  "source_sha256": "cb88de8d8a482bac2d5ada9ef8f68e8764b4dc416bec4f66000f7332628dc052",
+  "triangles": 40052,
   "unit": "m",
   "uv_flat": 0,
   "uv_repaired": 0,
-  "vertex_count": 34105
+  "vertex_count": 43870
 }

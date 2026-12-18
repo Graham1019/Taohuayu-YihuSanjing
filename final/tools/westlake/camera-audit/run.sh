@@ -13,9 +13,12 @@ test -s "$build/liborchard.a" && test -f final/assets/shaders/plantVertex.glsl |
 }
 mkdir -p "$out"
 shasum -a 256 "$build/liborchard.a" final/westlake/CameraRails.inl final/westlake/FramePlates.hpp \
+  final/assets/shaders/westWave.glsl final/assets/shaders/waterline.glsl final/westlake/Studio.cpp \
   final/assets/shaders/plantVertex.glsl final/assets/shaders/westShape.glsl final/westlake/Model.hpp \
   final/assets/WestLake.bin final/westlake/West.hpp final/westlake/West.cpp final/westlake/architecture/*.cpp final/westlake/architecture/*.inl \
-  final/westlake/flora/*.cpp final/westlake/flora/*.inl final/westlake/Overlooks.inl >"$out/input.sha256"
+  final/westlake/flora/*.cpp final/westlake/flora/*.inl final/westlake/Overlooks.inl \
+  final/assets/studio/*/*.wlm final/assets/studio/daylight.bin "$src"/*.hpp "$src"/*.cpp "$src"/*.py \
+  "$here/run.sh" >"$out/input.sha256"
 python3 "$src/vertices.py" "$out"
 build_probe(){
     "${CXX:-clang++}" -std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic \

@@ -1,6 +1,6 @@
 {
   "axis": "E,U,S",
-  "bytes": 3966196,
+  "bytes": 4717236,
   "coincident_triangles": 0,
   "degenerate_rejected": 0,
   "id": "botany/shelter-0",
@@ -40,24 +40,24 @@
     }
   },
   "max": [
-    7.3393635749816895,
-    13.430075645446777,
-    6.494095325469971
+    7.456620693206787,
+    13.241182327270508,
+    6.548448085784912
   ],
-  "mikk_loops": 221148,
+  "mikk_loops": 253488,
   "min": [
-    -5.860134601593018,
+    -5.889569282531738,
     -0.8190000057220459,
-    -5.842733860015869
+    -5.655457496643066
   ],
   "mirrored_objects": 0,
   "opposed_normals": 0,
-  "sha256": "37f9997ece7082b0f363b3cc3a1dbc30c9ebd278ad024f5d06e63ab029117726",
+  "sha256": "0a3e36f711b153da10e412fe3763a96346a5d10497303ac49601f5002b5c27c5",
   "source": "Grove.blend",
-  "source_sha256": "0a5d781d82efdbe57f0c9324873aa332772493629108a084331a18f0d9665e47",
-  "triangles": 73716,
+  "source_sha256": "cb88de8d8a482bac2d5ada9ef8f68e8764b4dc416bec4f66000f7332628dc052",
+  "triangles": 84496,
   "unit": "m",
   "uv_flat": 0,
   "uv_repaired": 0,
-  "vertex_count": 77039
+  "vertex_count": 92581
 }

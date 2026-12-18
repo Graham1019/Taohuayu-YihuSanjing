@@ -529,7 +529,7 @@ void entrance(Site& h,Frame a){
     float y=courtY;
     auto f=a.move(6.45f,21.414f);
     // FuxingCourts.blend uses the original level and precinct axes. Preserve
-    // platform() and both stair paths. Only the paving dress, eaves and
+    // platform() and both stair paths. The paving, guardians, eaves and
     // roof are in the new, separately culled court package.
     Site courtTile(h.world);
     auto origin=a(0,courtY,0);
@@ -555,9 +555,8 @@ void entrance(Site& h,Frame a){
         auto flank=f.move(k*8.729f,0).rotate(-k*pi*.5f);
         piercedRoundel(h,flank,y+2.048f,.825f);
         auto lionFrame=a.move(6.45f+k*3.044f,26.258f);
-        box(h.m,lionFrame,y-.208f,1.087f,.885f,1.056f,ash);
-        box(h.d,lionFrame,y+.159f,1.149f,.125f,1.108f,marble);
-        lion(h,lionFrame,y+.247f,3.159f,granite);
+        // The paired stone lions and their carved plinths are now part of
+        // FuxingCourts.blend. Keep the original circular blockers in place.
         h.wall(lionFrame.p,lionFrame.p,.554f,230.55f,y+1.6f);
     }
     auto front=f.move(0,3.194f);

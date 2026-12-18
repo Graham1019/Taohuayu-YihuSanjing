@@ -27,7 +27,7 @@ def arc(a, b, count):
 
 
 def intrados(shell, spring, radius, side, a, b, za, zb, face, joint,
-             tint=1., loops=3, gap=.0028, bevel=.0038):
+             tint=1., loops=3, gap=.0028, bevel=.0038, radial_caps=False):
     """One solid barrel stone with a rolled return into each mortar joint.
 
     The inner face retains the runtime convention u = transverse / half width,
@@ -47,8 +47,20 @@ def intrados(shell, spring, radius, side, a, b, za, zb, face, joint,
     tracks = [section(za,bevel),section(za+bevel,0.),
               section(zb-bevel,0.),section(zb,bevel)]
     rings = [shell.line([radial(t,r,spring,z) for t,r,z in track], tint) for track in tracks]
-    shell.face(rings[0],joint)
-    shell.face(rings[-1],joint)
+    for ring in (rings[0], rings[-1]):
+        if not radial_caps:
+            shell.face(ring,joint)
+            continue
+        # Arc samples 2..5 form a concave return. A generic n-gon cut
+        # leaves a nearly collinear ear on Suolan in world-space floats.
+        # Join each half to the rear corner, keeping all eight boundary
+        # samples, both chamfers and exactly the same triangle count.
+        assert len(ring)==8
+        for i,j,k in ((0,1,2),(0,2,3),(0,3,7),(7,3,4),(7,4,5),(7,5,6)):
+            a0,b0,c0=[shell.v[ring[u]] for u in (i,j,k)]
+            area2=(b0[0]-a0[0])*(c0[1]-a0[1])-(b0[1]-a0[1])*(c0[0]-a0[0])
+            assert area2>.0001
+            shell.face((ring[i],ring[j],ring[k]),joint)
     for k, (r0,r1) in enumerate(zip(rings, rings[1:])):
         for i in range(len(r0)):
             j = (i+1) % len(r0)

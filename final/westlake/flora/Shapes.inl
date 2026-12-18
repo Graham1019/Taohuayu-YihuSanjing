@@ -16,6 +16,9 @@ struct Pen {
     }
     void tri(uint32_t a,uint32_t b,uint32_t c,bool orient=true) {
         const auto& x=mesh.vertices[a]; const auto& y=mesh.vertices[b]; const auto& z=mesh.vertices[c];
+        // Polar fans can have equal endpoints but different UVs. Reject
+        // before the cross product, which may use fused arithmetic.
+        if(x.p==y.p||x.p==z.p||y.p==z.p)return;
         vec3 n=cross(y.p-x.p,z.p-x.p);
         if(dot(n,n)<1.e-21f)return;
         if(orient && dot(n,x.n+y.n+z.n)<0)std::swap(b,c);

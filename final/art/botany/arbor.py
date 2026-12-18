@@ -10,10 +10,12 @@ from atelier import V,X,Y,Z,Sheet,gold,unit,orient,smooth,ip
 from sprays import Nursery,Sprays
 
 LABELS={'spire':'落叶杉 · 直干铜梢','laurel':'樟木 · 托檐','salix':'垂柳 · 南汀',
-        'honey':'金叶 · 隙光','shelter':'樟木 · 贴水长枝','bronze':'落叶杉 · 偏锋'}
+        'honey':'金叶 · 隙光','shelter':'樟木 · 贴水长枝','bronze':'落叶杉 · 偏锋',
+        'twin-spire':'落叶杉 · 双梢'}
 KEYS=tuple(LABELS)
-SURFACES={'spire':38,'bronze':38,'laurel':33,'salix':36,'honey':34,'shelter':33}
-WOOD={'spire':(.361,.276,.219),'bronze':(.332,.268,.216),'laurel':(.329,.291,.241),'salix':(.374,.319,.203),
+SURFACES={'spire':38,'bronze':38,'twin-spire':38,'laurel':33,'salix':36,'honey':34,'shelter':33}
+WOOD={'spire':(.361,.276,.219),'bronze':(.332,.268,.216),'twin-spire':(.332,.268,.216),
+      'laurel':(.329,.291,.241),'salix':(.374,.319,.203),
       'honey':(.378,.342,.297),'shelter':(.273,.248,.211)}
 nursery=None
 
@@ -205,6 +207,134 @@ class Tree:
            (6.54, .84,-1.21,8.57,.061),(6.97,1.48,.62,8.91,.053),
            (7.19,-.47,.72,8.97,.049))
 
+    def mantle(self,attach,crook,root,radial,seed,over,golden):
+        # Boughs from the old wood carry sheets of last season's smaller
+        # leaves below the new flush. Keep these forks attached when the
+        # intermediate wooden elbow is simplified away.
+        lod=self.lod
+        if lod==4:return
+        side=Z.cross(radial)
+        rng=Random(seed+28571)
+        pivot=crook if lod<=1 else attach.lerp(root,.493)
+        if golden:
+            tint=V((.841,.941,.926))
+        elif over:
+            tint=V((.954,.882,.846))
+        else:
+            tint=V((.978,.904,.919))
+        rank=smooth(2.71,10.913,root.z)
+        leg=unit(root-pivot)
+        bend=unit(leg*.659+radial*.516+Z*(-.487 if over else -.372))
+        scale=(.521+.175*rank)*(.817 if golden else 1.)*rng.uniform(.881,1.137)
+        for m in range(3 if lod<2 else 2):
+            cross=side*(1. if m%2 else -1.)
+            tip=unit(bend*.688+cross*rng.uniform(.422,1.18)+Z*rng.uniform(-.447,.683))
+            axis=tip*scale*rng.uniform(.988,1.624)
+            axis.z=max(.444-pivot.z if over else 2.48-pivot.z,axis.z)
+            if axis.length<.071:continue
+            broad=unit(Z.cross(tip),side)+Z*rng.uniform(-.841,.75)
+            dye=tint*rng.uniform(.693,.879)*(.833+.186*rank)
+            tile=rng.choice((0,8,9,8,1))
+            profile='cupped' if not lod else 'sway' if lod<3 else 'flat'
+            self.cluster(tile,profile,pivot,axis,scale*rng.uniform(.937,1.454),
+                         radial*.692+cross*.25+Z*.584,dye,rng.random(),broad)
+            if lod<=1:self.pencil(pivot,pivot+.716*axis,.0081)
+
+    def edges(self,root,radial,direction,seed,over,golden):
+        # A ragged row of short shoots continues sideways through the
+        # mature leaves. The low, partially bare crown has finer wood and
+        # tighter sprays. Independent forks stay visible after leaf fall.
+        lod=self.lod
+        if lod==4:return
+        rng=Random(seed+801175)
+        count=(5,4,4,3)[lod] if golden else (3,3,2,2)[lod]
+        if not golden and seed%17<3:return
+        span=rng.uniform(.391,.807) if golden else rng.uniform(.514,.996)
+        rank=smooth(2.15,8.61,root.z)
+        tint=V((.911,.892,.837)) if golden else V((.981,.926,.907))
+        tone=tint*(.763+.131*rank)*rng.uniform(.872,1.061)
+        wave=Z.cross(radial)
+        fork=unit(direction*.614+radial*.377+wave*rng.uniform(-.921,.838)
+                  +Z*(rng.uniform(-.374,.287) if over else rng.uniform(-.197,.534)))
+        joint=root+fork*span*.527+Z*span*.138
+        joint.z=max(joint.z,.471 if over else 2.51)
+        self.pencil(root,joint,.011 if golden else .009)
+        for j in range(count):
+            tip=Random(seed*137+17*j+285)
+            sign=1. if j%2 else -1.
+            twig=unit(.426*fork+wave*sign*tip.uniform(.517,.977)+Z*tip.uniform(-.531,1.097))
+            if golden:twig=unit(twig+Z*.57+sign*wave*.146)
+            extent=span*tip.uniform(.43,.984)*(1.084 if lod>=2 else 1.)
+            wood=joint if j<2 else root.lerp(joint,.487)
+            point=wood+twig*.517*extent
+            point.z=max(point.z,.456 if over else 2.71)
+            if (point-wood).length<.034:continue
+            if golden or lod<2:self.pencil(wood,point,.0065)
+            spray=unit(twig+fork*.42+Z*tip.uniform(-.31,.363))
+            across=unit(Z.cross(spray),wave)+Z*tip.uniform(-.61,.493)
+            tile=tip.choice((0,1,9,8)) if not golden else tip.choice((0,3,1,9))
+            shape='sway' if not lod else 'flat'
+            start=point if golden or lod<2 else wood
+            self.cluster(tile,shape,start,spray*extent,tip.uniform(.87,1.136)*extent,
+                         radial*.681+spray*.414+Z*.742,tone*tip.uniform(.819,1.127),
+                         tip.random(),across)
+
+    def lower_shoulder(self,end):
+        # The lowest lake-side scaffold carries a weeping spray. Keep
+        # a separate arch of small twigs around its elbow and leave the
+        # underside clear over the paths of the smaller specimens.
+        lod=self.lod
+        arm=[end,xyz(3.597,.113,4.287),xyz(3.747,-.548,4.093),
+             xyz(3.657,-1.027,3.74),xyz(3.391,-1.593,3.469)]
+        self.member(arm,.035,.011)
+        plan=((1,3.823,.364,3.953),(1,3.291,.251,3.523),
+              (2,3.854,-.172,3.365),(2,3.375,-.733,3.324),
+              (3,3.992,-.879,3.336),(3,3.982,-1.518,3.683),
+              (4,3.417,-2.131,3.497),(4,3.148,-1.769,3.354),
+              (1,3.687,.864,3.794),(2,3.814,-.639,3.738),
+              (3,3.291,-1.444,4.08),(2,3.274,-.121,3.686))
+        for i,(a,x,d,h) in enumerate(plan):
+            if lod==4 and i%2:continue
+            start=arm[a]
+            point=xyz(x,d,h)
+            elbow=start.lerp(point,.472)+Z*.123+X*(.046*cos(3.171*i))
+            self.member([start,elbow,point],.0181,.0073,2)
+            radial=unit(point-start)
+            side=unit(radial.cross(Z),Y)
+            for j in range((5,5,5,4,2)[lod]):
+                rng=Random(173*a+i*349+1791*j)
+                left=1 if j%2 else -1
+                anchor=point if j<2 else elbow
+                ray=unit(radial*.361+side*(left*.611)+X*.431+Z*rng.uniform(-.34,.38))
+                lift=rng.uniform(-.158,.369)
+                along=unit(ray+Z*lift)
+                n=unit(X*.673+Y*.653+side*(left*.351)+Z*rng.uniform(.237,.796))
+                extent=rng.uniform(.419,.683)
+                if lod==4:extent*=1.344
+                across=unit(along.cross(n),side)
+                age=rng.random()
+                hue=V((1.,.914,.921))*rng.uniform(.647,.887)
+                self.pencil(anchor,anchor+along*(.719*extent),.0069)
+                for k in range((4,3,3,3,1)[lod]):
+                    upper=(k%2==1)
+                    tilt=(.086,.572,-.362,.241)[k]
+                    s=unit(along+side*(.312*left if upper else -.236*left)+Z*tilt)
+                    length=extent*(1. if not k else .714)
+                    root=anchor+along*(extent*(.184 if upper else .057))
+                    margin=3.491 if lod==4 else 3.361
+                    if root.z+s.z*length<margin:
+                        s.z=(margin-root.z)/length
+                    tile=rng.choice((8,9,8,0)) if lod<2 else rng.choice((8,9,8))
+                    if not lod:
+                        shape='whorl'
+                    elif lod<3 or (lod==3 and k==0):
+                        shape='awning'
+                    else:
+                        shape='fold' if lod<4 else 'flat'
+                    self.cluster(tile,shape,root,s*length,length*rng.uniform(1.,1.321),
+                                 n+Z*(.268 if upper else -.071),hue*(1.084 if upper else .936),
+                                 age,across+Z*rng.uniform(-.351,.18))
+
     def broadleaf(self):
         old=self.name=='shelter'
         golden=self.name=='honey'
@@ -249,6 +379,8 @@ class Tree:
             spur=start.lerp(end,.773)+bend*.88+lift*.61
             fork=[start,elbow,middle,spur,end]
             self.member(fork,thick,.026 if golden else .036)
+            if self.name=='laurel' and i==len(self.CAMPHOR):
+                self.lower_shoulder(end)
             count=7 if golden else 8
             for j in range(count):
                 if lod==4 and j%2:continue
@@ -265,12 +397,14 @@ class Tree:
                     self.member([attach,crook,point],.047 if golden else .062,.011,2)
                 else:
                     self.pencil(attach,point,.034 if golden else .047)
-                self.clusterlet(point,direction,radial,turn,seed+j*233,over,golden)
+                self.clusterlet(point,direction,radial,turn,seed+j*233,over,golden,bank=True)
+                self.mantle(attach,crook,point,radial,seed+j*233,over,golden)
+                self.edges(point,radial,direction,seed+j*233,over,golden)
                 if (not lod and j%2==0) or (lod in (1,2,3) and j==3 and not golden):
-                    self.clusterlet(crook,direction,radial,turn+.419,seed+j*2791,over,golden,True)
+                    self.clusterlet(crook,direction,radial,turn+.419,seed+j*2791,over,golden,True,bank=True)
 
     def clusterlet(self,root,direction,radial,turn,seed,over,golden,interior=False,
-                   spread=1.,luminance=1.):
+                   spread=1.,luminance=1.,bank=False):
         # The terminal crown sits around its woody tip. Layer curved leaf
         # whorls tangentially about it, rather than radiating blades from
         # one point. Height, age and exposure vary at the branch scale.
@@ -279,12 +413,19 @@ class Tree:
         count=(8,8,7,5,3)[lod] if not interior else 3
         if golden and lod<4:
             count-=1
+            if bank and not interior and lod>=2:count-=1
+        elif bank and not golden and not interior and lod in (2,3):
+            count-=1
         rank=smooth(2.67,10.811,root.z)
         scale=(1.,1.017,1.041,1.114,1.357)[lod]
         if golden:scale*=.87
         if over:scale*=.913
         if interior:scale*=.673
         length=spread*scale*rng.uniform(.791,1.413)
+        if bank and not golden:
+            length*=.898+.093*sin(1.919*root.z+.734*root.y)
+        elif bank and golden:
+            length*=.883
         cloud=length*(.744+.177*rank)
         center=root+.159*direction*length+orient(turn+.261)*(.064*length)
         center.z+=(-.19 if over else .096)*length
@@ -309,6 +450,14 @@ class Tree:
             # The tip settles under its own weight. Do not let sprays fall
             # through the surface on the two low overhanging branches.
             midpoint.z=max(.578 if over else 2.673 if golden else 3.381,midpoint.z)
+            if bank and lod:
+                # The fresh growth extends along a broad branch. Stagger
+                # new twigs about the mature wood, with a flatter underside.
+                cross=Z.cross(radial)
+                midpoint+=cross*cloud*(.196*sin(a*2.33+turn)+.13*cap.dot(cross))
+                midpoint.z-=.23*depth*cap.z
+                broad*=1.088+.213*sin(a+turn)
+                long*=1.077-.121*cos(2.*a)
             start=midpoint-axis*(long*.481)
             exposure=(.953+.116*cap.z+.048*cap.dot(radial))*cut.uniform(.934,1.093)
             hue=V((1.,.971,.873)).lerp(V((.923,.953,1.)),cut.random())
@@ -320,8 +469,39 @@ class Tree:
                 profile='round'
             else:
                 profile='flat'
+            if bank:
+                if 0<lod<4:profile='awning'
+                if golden and lod==3 and m%2:profile='sway'
+                if lod:normal=unit(cap*.531+radial*.594+Z*(.339+.119*rank)+direction*.223)
+                if golden:tone*=V((.977,.948,.972))
+                else:
+                    tone*=V((1.085,.972,.981))
+                    tone*=.93+.193*(1.-rank)-.083*cap.z
             tile=cut.choice((0,1,8,9)) if lod==0 else cut.choice((8,9,9,8,8,8,0,1))
             identity=cut.random()
+            if bank and lod>0:
+                if tile in (0,1):tile=8
+                if golden and m%2:tile=10
+            if bank and 0<lod<4:
+                # Break the largest tips into two slightly offset, folded
+                # sprays on the same twig. The back leaves are dimmer.
+                scale=max(long,broad)
+                if profile=='awning' and (scale>1.631 or (m%2 and scale>1.27)):
+                    spread=Random(seed+9953*m+3923)
+                    pivot=midpoint-axis*.134*long
+                    for j in (-1,1):
+                        blade=unit(axis+side*(.26*j)+cap*spread.uniform(-.358,.331))
+                        lateral=unit(side+cap*(.287*j)+axis*spread.uniform(-.281,.382))
+                        leg=long*spread.uniform(.653,.893)
+                        size=min(1.114,broad*spread.uniform(.579,.763))
+                        eye=pivot+side*(.169*broad*j)-blade*(leg*.336)
+                        bend=unit(normal+cap*.233+side*(.263*j))
+                        pigment2=tone*(1.041 if j==1 else .863)
+                        leaf=tile if j==1 else spread.choice((8,9,9))
+                        self.cluster(leaf,'fold',eye,leg*blade,size,bend,pigment2,identity,lateral)
+                    if lod<3:
+                        self.pencil(root,pivot,.0098)
+                    continue
             if lod<3:
                 self.pencil(root,start+.171*long*axis,.0089)
             self.cluster(tile,profile,start,axis*long,broad,normal,tone,identity,side)
@@ -352,10 +532,140 @@ class Tree:
                 if lod<=1:
                     self.pencil(p,p+.712*span*ray,.0038)
 
+    def needles(self,start,bend,wrist,radial,t,seed):
+        # Inside the live whorl the smaller second-year shoots turn back
+        # towards the stem. Scattered sprays on the underside droop between
+        # successive boughs. Leave the bare stubs and the leading tip open.
+        lod=self.lod
+        if lod==4 or t>.896:return
+        side=radial.cross(Z)
+        rng=Random(seed+45581)
+        strength=(.54+.46*smooth(0.,.247,t))*(1.-.849*smooth(.603,.948,t))
+        for m in range(4 if lod==0 else 3 if lod<=2 else 2):
+            inside=m==1 or m==3
+            if inside:
+                pivot=start.lerp(bend,rng.uniform(.321,.926))
+            else:
+                pivot=bend.lerp(wrist,rng.uniform(.03,.218) if m==0 else rng.uniform(.421,.834))
+            sign=(-1 if seed%2 else 1)*(1 if m in (0,3) else -1)
+            direction=unit(radial*rng.uniform(-.64 if inside else -.072,.341 if inside else .946)
+                           +side*sign*rng.uniform(.677,1.34)+Z*rng.uniform(-1.154,.288))
+            span=strength*rng.uniform(.716,1.067)*(1.,1.,1.106,1.193)[lod]
+            end=pivot+direction*span
+            age=rng.random()
+            dye=V((.984,.964,.941))*(.687+.112*age+.018*t)
+            if lod<3:self.pencil(pivot,end,.0117-.0031*t)
+            if lod==3 and t>.687 and (seed+m)%3==1:continue
+            normal=unit(Z*1.21+direction*.211+.381*radial)
+            up=unit(direction.cross(Z),side)+Z*rng.uniform(-.657,.917)
+            self.cluster(rng.choice((7,6)) if lod==0 else rng.choice((9,14,8,8)),
+                         'sway' if lod<2 else 'flat',pivot,end-pivot,
+                         span*rng.uniform(.897,1.247),normal,dye,rng.random(),up)
+            for k in range(2 if lod<2 else 1):
+                ray=unit(direction*.131+(1 if k else -1)*up-Z*rng.uniform(.493,1.64))
+                sway=pivot.lerp(end,rng.uniform(.127,.806))
+                extent=span*rng.uniform(.682,.971)
+                self.cluster(6 if lod<2 else rng.choice((14,8,9)),'flat',
+                             sway,ray*extent,extent*.91,normal+ray*.17,
+                             dye*rng.uniform(.876,1.116),rng.random(),side)
+
+    def wings(self,end,radial,side,t,seed):
+        # A few of the laterals carry an outward overhang before the tips
+        # turn skyward. Develop several unequal forks at those elbows,
+        # leaving the fine upper leader and the old lower limbs intact.
+        if t<.127 or t>.674 or self.lod==4:return
+        rng=Random(seed+170539)
+        length=rng.uniform(.407,.717)*(1.-.507*smooth(.423,.719,t))
+        if self.name!='spire':length*=1.091
+        axis=unit(radial+side*rng.uniform(-.597,.681)+Z*rng.uniform(-.233,.541))
+        elbow=end+axis*length*.856-Z*length*.118
+        tip=end+axis*length+Z*length*.112
+        self.pencil(end,elbow,.0194-.0067*t)
+        self.pencil(elbow,tip,.0114)
+        cap=unit(.373*radial+1.173*Z)
+        for j in range((6,6,5,5)[self.lod]):
+            pick=Random(135*seed+j*251)
+            root=tip if j<2 else elbow if j==2 else end.lerp(elbow,.543)
+            sign=1 if j%2 else -1
+            ray=unit(.411*axis+sign*side*pick.uniform(.531,.973)+Z*pick.uniform(-.887,.641))
+            spread=pick.uniform(.396,.733)*(.739+.261*length)
+            across=unit(ray.cross(Z),side)+Z*pick.uniform(-.792,.736)
+            dye=V((.971,.942,1.02))*pick.uniform(.623,.86)
+            if self.name!='spire':dye*=1.113
+            if self.lod<=1:self.pencil(root,root+.73*spread*ray,.0051)
+            self.cluster(pick.choice((6,8,9,14)), 'sway' if not self.lod else 'flat',
+                         root,ray*spread,spread*pick.uniform(.837,1.186),
+                         cap+.217*ray,dye,pick.random(),across)
+
+    def fork(self):
+        # A subordinate leader, older than the lateral branches, shares the
+        # lower bole with the windward form. The shallow crook remains visible
+        # when the needles fall. Never move the tree's registered root or tip.
+        lod=self.lod
+        shaft=[self.at(5.79),xyz(-.284,.451,6.57),xyz(-.401,.788,7.28),
+               xyz(-.574,1.158,8.83),xyz(-.642,1.477,10.61),
+               xyz(-.563,1.518,12.38),xyz(.103,1.458,13.352),
+               xyz(.277,1.315,15.04),xyz(.429,1.114,16.21),xyz(.392,1.117,17.42)]
+        self.wood.strand(shaft,[.103,.095,.089,.075,.068,.052,.048,.039,.022,.0044],
+                         (11,8,5,3,2)[lod],self.bark*.887,steps=2 if lod<2 else 1,
+                         grain=.41 if lod<2 else 0.)
+        # Weaker branches on the crowded side of the fork, larger whorls
+        # over the opening. The strongest hanging sprays sit below mid-height.
+        for i in range(46):
+            seed=133721+341*i
+            rng=Random(seed)
+            t=(i+rng.uniform(.05,.946))/46.
+            h=7.068+10.286*t
+            for a,b in zip(shaft,shaft[1:]):
+                if b.z>=h:
+                    pivot=a.lerp(b,(h-a.z)/(b.z-a.z))
+                    break
+            psi=gold*i+rng.uniform(-.256,.353)
+            v=orient(psi)
+            side=v.cross(Z)
+            l=ip((.65,1.04,1.71,1.87,1.75,1.824,1.683,1.387,1.117,.723,.132),t)
+            l*=rng.uniform(.778,1.169)*(1.-.327*smooth(-.093,.916,v.y+.37*v.x))
+            end=pivot+l*(v+side*rng.uniform(-.245,.254)+Z*rng.uniform(.084,.672))
+            elbow=pivot.lerp(end,.57)+Z*l*rng.uniform(-.256,-.09)+side*l*rng.uniform(-.115,.161)
+            if lod<3:
+                self.member([pivot,elbow,end],.038-.026*t,.0047,2)
+            elif lod==3:
+                self.wood.strand([pivot,elbow,end],[.042-.023*t,.026-.013*t,.0117],2,self.bark*.862)
+            else:
+                self.pencil(pivot,end,.045-.019*t)
+            if (i%4==1 and t<.41) or (v.y>.65 and i%7==4):
+                continue
+            for j in range((6,6,5,5,3)[lod]):
+                random=Random(seed+19841+191*j)
+                anchor=end if j<2 else elbow if j in (2,3) else pivot.lerp(elbow,.611)
+                sign=1 if j%2 else -1
+                lift=random.uniform(-.972,.736)+.557*smooth(.528,.925,t)
+                ray=unit(v*random.uniform(.241,1.023)+sign*side*random.uniform(.557,1.02)+Z*lift)
+                span=random.uniform(.573,.976)*(1.-.562*smooth(.768,.994,t))
+                spread=span*(1.,1.,1.076,1.14,1.46)[lod]
+                tip=anchor+ray*spread
+                twig=unit(ray.cross(Z),side)+Z*random.uniform(-.653,.735)
+                tone=V((.919,.676,.807))*random.uniform(.723,.956)
+                cap=unit(.329*ray+Z*1.137+.411*v)
+                if lod<3:
+                    self.pencil(anchor,tip,.012-.007*t)
+                tile=random.choice((6,7,14)) if lod<2 else random.choice((8,8,9,14))
+                self.cluster(tile,'cypress' if not lod else 'sway' if lod==1 else 'flat',
+                             anchor,tip-anchor,spread*random.uniform(.832,1.185),cap,
+                             tone,random.random(),twig)
+                for m in range((3,3,2,2 if j<3 else 1,0)[lod]):
+                    inward=unit(twig*(1. if m%2 else -1.)+.156*v+Z*random.uniform(-1.51,.436))
+                    attach=anchor.lerp(tip,(.384,.682,.753)[m])
+                    scale=spread*random.uniform(.628,.972)
+                    across=unit(inward.cross(v),side)+v*random.uniform(-.82,.94)
+                    self.cluster(random.choice((6,6,9,14)), 'sway' if lod==0 else 'flat',
+                                 attach,inward*scale,scale*random.uniform(.657,.996),cap+inward*.291,
+                                 tone*random.uniform(.82,1.079),random.random(),across)
+
     def copper(self):
         # The windward leader is straighter and taller. Its companion has
         # an offset tip and a retrenched lower crown with more sky between.
-        lean=self.name=='bronze'
+        lean=self.name in ('bronze','twin-spire')
         lod=self.lod
         line=[(0,0,-.751),(0,0,.137),(.026,-.034,.787),(.068,-.016,2.68),
               (-.055,.037,5.94),(-.092,.071,8.71),(-.017,-.021,11.46),
@@ -392,6 +702,10 @@ class Tree:
             elif lod==2:
                 for k in range(3):
                     self.pencil(arm[k],arm[k+1],thickness*(1.-.318*k))
+            elif lod==3 and .276<t<.927:
+                # Use a continuous pair of tapered strips for the elbow.
+                # A single triangle breaks when the light grazes the whorl.
+                self.wood.strand(arm,[thickness*r for r in (1.06,.861,.623,.367)],2,self.bark*.871)
             else:
                 self.pencil(start,bend,thickness)
                 self.pencil(bend,wrist,thickness*.721)
@@ -402,6 +716,8 @@ class Tree:
                 if lod<4:
                     self.pencil(wrist,wrist+.32*side+.172*radial,.012)
                 continue
+            self.needles(start,bend,wrist,radial,t,seed)
+            if i%3!=1:self.wings(end,radial,side,t,seed)
             members=(8,8,7,7,4)[lod]
             for j in range(members):
                 pick=Random(seed+2357*j+13)
@@ -419,34 +735,45 @@ class Tree:
                 tip.z=min(tip.z,17.794-.19*abs(d.x))
                 reach=tip-root
                 if reach.length<.074:continue
-                if lod<4:
+                if (lod==2 or lod==3 and .347<t<.897) and j<2:
+                    # Outer shoots carry two lateral sprays. Preserve that
+                    # 3D junction even if the terminal card turns edge-on.
+                    self.wood.strand([root,tip],[.0161-.0029*t,.0062],2,self.bark*.903)
+                elif lod<4:
                     self.pencil(root,tip,.0127-.0057*t)
                 # A small tangent fan grows on each side of a woody shoot.
                 # The profile exposed to the lake has more drooping sprays.
                 side2=unit(d.cross(Z),side)
-                cap=unit(.22*d+.382*radial+Z*1.13)
+                cap=unit(.161*d+.324*radial+Z*1.28)
                 shade=(.721+.069*t+.054*cos(a*.68))*pick.uniform(.879,1.126)
-                tone=V((1.,.903,.961))*shade
+                tone=V((.993,.963,1.027))*shade*(1.197-.241*smooth(.034,.767,t))
+                if lean:tone*=1.104
+                tone*=V((1.,.941,.943))*(1.039+.053*smooth(.315,.811,t))
                 profile='cypress' if lod==0 else 'sway' if lod==1 else 'flat'
-                tile=pick.choice((6,7,14,6,9)) if lod<=1 else pick.choice((10,8,9,14))
-                width=length*pick.uniform(.66,.913)
-                self.cluster(tile,profile,root,reach,width,cap,tone,pick.random(),side2+Z*pick.uniform(-.51,.47))
+                tile=pick.choice((6,7,14,6,9)) if lod<=1 else pick.choice((6,8,9,14))
+                width=length*pick.uniform(.66,.913)*(1.-.278*smooth(.516,.787,t))
+                if j>=2:
+                    width*=1.217-.149*smooth(.713,.974,t)
+                    if lod>1 and j in (2,5,6):tile=8
+                age=pick.random()
+                self.cluster(tile,profile,root,reach,width,cap,tone,age,side2+Z*pick.uniform(-.51,.47))
                 if lod==4:continue
                 n=(4,3,3,2)[lod]
                 for k in range(n):
+                    if lod==3 and k==1 and j>=4: continue
                     twig=Random(seed+21271*j+k*429+97)
                     point=root.lerp(tip,(.326,.664,.49,.831)[k])
                     low=k==0 and t<.841
                     dy=twig.uniform(-1.79,-.71) if low else twig.uniform(-.63,1.67)
                     ray=unit(.317*d+side2*(1 if k%2 else -1)+Z*dy)
-                    run=length*twig.uniform(.547,1.016)*(1.131 if low else .941)
+                    run=length*twig.uniform(.547,1.016)*(1.131 if low else .941)*(1.-.139*smooth(.548,.799,t))
                     across=unit(ray.cross(side2),radial)+Z*twig.uniform(-.812,.643)
                     if not lod and k<2:
                         self.pencil(point,point+ray*(run*.89),.0046)
-                    tile=twig.choice((6,6,14)) if lod<2 else twig.choice((6,10,14,9))
+                    tile=twig.choice((6,6,14)) if lod<2 else twig.choice((6,8,14,9))
                     self.cluster(tile,'sway' if not lod else 'flat',point,ray*run,
                                  run*twig.uniform(.539,.963),cap+.216*ray,
-                                 tone*twig.uniform(.831,1.062),twig.random(),across)
+                                 tone*twig.uniform(.831,1.062),age,across)
 
     # An older willow, with lower limbs projecting towards water. The
     # sheltered and exposed sides deliberately bear different drop lengths.
@@ -570,8 +897,10 @@ def create(name,lod,root,materials):
     tree=Tree(name,lod)
     if name in ('laurel','shelter','honey'):
         tree.broadleaf()
-    elif name in ('spire','bronze'):
+    elif name in ('spire','bronze','twin-spire'):
         tree.copper()
+        if name=='twin-spire':
+            tree.fork()
     elif name=='salix':
         tree.willow()
     else:

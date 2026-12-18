@@ -59,10 +59,25 @@ def wall(p,col):
             hi=xz(c*r,H+s*r)
         return lo,hi
     outline=[(xz(CLEAR,0),xz(WIDTH,0))]+list(map(limits,angles))+[(xz(-CLEAR,0),xz(-WIDTH,0))]
+    # Edge vertices hidden behind the architrave and end trim must not
+    # interpolate their full contact shadow across metres of plaster.
+    # The new quads also carry the broad, trowelled surface. Tighten the
+    # grid around the return without changing the joint or clear width.
+    n=24
+    weights=[.5-.5*cos(pi*i/n) for i in range(n+1)]
+    for sign in (-1,1):
+        grid=[]
+        for a,b in outline:
+            row=[]
+            for s in weights:
+                point=a.lerp(b,s)
+                x,z=point.x,point.z
+                mask=ease(min(1.,s*7.,(1.-s)*7.,max(z,0.)*6.))
+                swell=.0018*sin(4.7*x+.81*z)*cos(2.9*z+.6*x)+.00072*sin(4.39*z+9.95*x)
+                row.append(point+sign*(THICK+mask*swell)*Y)
+            grid.append(row)
+        shell.patch(grid,CHALK,soft=True,flip=sign==1,uv=[[(v.x,v.z) for v in row] for row in grid])
     for i,((a,b),(f,g)) in enumerate(zip(outline,outline[1:])):
-        for sign in (-1,1):
-            ps=[v+sign*THICK*Y for v in (a,b,g,f)]
-            panel(shell,ps,[(v.x,v.z) for v in ps],CHALK,sign==1)
         for j,(v,u) in enumerate([(a,f),(g,b)]):
             d=(u-v).length
             ps=[v+q*THICK*Y for q in (-1,1)]+[u+q*THICK*Y for q in (1,-1)]
@@ -80,7 +95,9 @@ def wall(p,col):
     for i,v in list(enumerate(shell.vertices)):
         s=(1.-ease(min(1.,max(0.,v.z/.71))))
         shell.tints[i]=(1-.23*s,1-.246*s,1-.258*s)
-    shell.make('10 · 粉墙与踢脚','lakeside/imprint-s',col,parent=p)
+    plaster=shell.make('10 · 粉墙与踢脚','lakeside/imprint-s',col,parent=p)
+    plaster['surface_intervals']=n
+    plaster['finish_note']='粉墙抹平的次级起伏与受光采样。圈口、沿脚与外边界不变。'
 
     c=Clay()
     # The entire reveal is stone. Section goes around the front and rear
@@ -218,7 +235,8 @@ def flagging(p,col):
                 wear=.065*exp(-.39*v.x*v.x)
                 stain=.074*wet
                 c.tints[k]=tuple(1.+wear*q-stain for q in (1.,1.12,1.158))
-    c.make('21 · 青石地坪 | 错缝','lakeside/imprint-m',col,parent=p)
+    paving=c.make('21 · 青石地坪 | 错缝','lakeside/imprint-m',col,parent=p)
+    paving['slab_count']=sum(10+j%2 for j in range(11))
     d=Clay()
     # Short inner apron under the main girder. At grazing angles the old
     # exposed end-grain had no soffit behind it.

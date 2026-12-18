@@ -1,2 +1,3 @@
 #version 330 core
-void main(){}
+in float detailField;
+void main(){if(detailField<0.)discard;}

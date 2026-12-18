@@ -104,7 +104,9 @@ int main(int argc,char** argv){
     wl::Model model;
     wl::geography(model,"final/assets");
     int first=int(model.batches.size());
+    const auto studio=model.studioRoot;
     model=wl::Model{};
+    model.studioRoot=studio;
     wl::architecture(model);
     wl::villaArchitecture(model);
     return check::inspect(model,first,argc>1?argv[1]:"model")?0:1;

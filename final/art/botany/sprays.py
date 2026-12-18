@@ -29,7 +29,39 @@ class Nursery:
         # A six-sided domed cap keeps a rounded leaf outline even at
         # grazing incidence. A tapering willow strip uses a separate
         # normal scale driven by the lateral reach of this actual branch.
-        if profile=='round':
+        if profile=='awning':
+            # On the old camphors, mature sprays overlap like shelves on
+            # either side of the fork. Hand-trim a shallow, asymmetric lip.
+            bend=.094+.013*cos(tile*1.71)
+            blade.v(V((.043*sin(tile),.371+.049*sin(tile),bend)),V((1,1,1)),
+                    (1.+(tile%4+.51)*.25,(tile//4+.391)*.25))
+            contour=((.228,.033),(.793,.084),(.986,.409),(.784,.934),(.327,.966),(.018,.592))
+            for i,(s,t) in enumerate(contour):
+                u=s-.5
+                pos=V((u*1.011+.059*sin(t*4.94+tile),t+.097*u,
+                       .049*sin(tile+i*1.714)-.11*t*t+.067*u))
+                uv=(1.+(tile%4+s)*.25,(tile//4+t)*.25)
+                blade.v(pos,V((1,1,1)),uv)
+            for j in range(6):
+                blade.face(0,j+1,(j+1)%6+1)
+            rows,cols,rise,curl=-1,0,0.,0.
+        elif profile=='fold':
+            # Broad side of a shallow forked branch. Split the upper and
+            # lower tiers at the shoulders, keeping the full atlas mapping.
+            contour=((.287,.038),(.761,.063),(.982,.537),(.693,.947),(.221,.911),(.023,.465))
+            for i,(s,t) in enumerate(contour):
+                arch=.091 if i in (2,5) else -.057
+                u=s-.5
+                pos=V((u+.077*sin(4.317*t),t+.073*u,
+                       arch+.057*cos(.817*tile+1.841*i)+.037*u))
+                uv=(1.+(tile%4+s)*.25,(tile//4+t)*.25)
+                blade.v(pos,V((1,1,1)),uv)
+            blade.face(0,1,2)
+            blade.face(0,2,5)
+            blade.face(5,2,3)
+            blade.face(5,3,4)
+            rows,cols,rise,curl=-1,0,0.,0.
+        elif profile=='round':
             blade.v(V((.024*sin(tile),.484,.176+.039*cos(2.238*tile))),V((1,1,1)),(1.+(tile%4+.5)*.25,(tile//4+.5)*.25))
             contour=((.238,.059),(.778,.071),(.988,.481),(.726,.932),(.281,.951),(.012,.543))
             for i,(s,t) in enumerate(contour):

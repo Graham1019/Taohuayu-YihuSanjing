@@ -180,6 +180,8 @@ def apron(asset):
 def make():
     b=Building('fuxing','福星观 · 山门与院心',REF,shots=('peak-front','peak-gate','peak-hall','peak-walk','peak-Fsun'))
     apron(b)
+    from guardians import pair
+    pair(b)
     center=V((6.45,-21.414,4.684))
     gable(b,'山门',center,(10.81,4.7385),2.846,.72,.536,pitch=.249,wall=WALL,finish=BEAM,sweep=.337)
     p=b.part('山门 · 月梁与脊托')

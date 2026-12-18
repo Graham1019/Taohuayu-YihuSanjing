@@ -3,8 +3,12 @@
 in vec3 world, normalW, pigment;
 #ifndef GARDEN
 in vec4 tangentW,contactLight;
+#ifdef CUT_LAYER
+in float detailField;
+#endif
 #endif
 uniform int studioView;
+uniform bool throughWater;
 in float spill;
 in vec2 tex;
 flat in vec2 id;
@@ -237,10 +241,16 @@ float innerScreen(vec2 p,vec3 v,float end,float pitch){
 }
 #endif
 void main(){
+#if defined(GARDEN) || defined(CUT_LAYER)
+    if(throughWater&&world.y<.002)discard;
+#endif
     int k=int(id.x+.5);
     vec3 c=pigment;
     vec3 n=normalize(normalW);
 #ifndef GARDEN
+#ifdef CUT_LAYER
+    if(detailField<0.)discard;
+#endif
     bool studio=dot(tangentW.xyz,tangentW.xyz)>.5;
     int layer=studio?finishIndex(k):-1;
     vec4 surfaceData=vec4(.5,.5,.7,.5);
@@ -393,6 +403,11 @@ void main(){
                 c=mix(c,vec3(.166,.183,.103),.63*stain*smoothstep(.466,.68,.31*oil+.69*rake));
                 float wet=1.-smoothstep(.004,.04,world.y-.011*brush);
                 reflection+=.214*rail*top+.17*wet;
+                // The oil film on exposed strakes reflects the vaulted sky
+                // at grazing angles. Fibres break the lobe into short runs.
+                float ribbon=(.039+.173*rail)*(.419+.581*top);
+                reflection+=ribbon*(.421+.59*oil+.734*moisture)*(.32+.68*night);
+                gloss+=.137*ribbon;
                 c*=1.-.25*wet;
             }
         }
@@ -1120,7 +1135,10 @@ void main(){
     float opening=skyOpening(world,n,distanceToEye);
     float hazeSpring=blossomAir();
     skyTerm*=mix(vec3(1.),vec3(1.041,1.06,1.454),hazeSpring);
-    float bounceLight=.116+.183*night;
+    // At night, light scattered back by a cloud layer reaches even
+    // the areas which are in the geometric shadow of the moon.
+    skyTerm+=night*(.72+.76*obscured)*diffuseSky*vec3(1.164,1.006,.872)*bounce;
+    float bounceLight=.126+.244*night;
     if(k==9||k==10)bounceLight+=.191;
     // Warm fill returned by the lacquered upper belfry.
     bounceLight+=.089*(1.-smoothstep(3.1,7.6,distance(world,bellCentre)));
@@ -1129,6 +1147,15 @@ void main(){
     skyTerm*=mix(1.,.143+.857*opening*opening,silverMist());
     float shield=1.;
 #ifndef GARDEN
+    // Painted walls and split timber in older, unbaked courtyards.
+    // Estimate light from the ground-facing hemisphere. Fall off into
+    // closed interiors, in rain, and on upward-facing edges.
+    if((k==5||k==6||k==8||k==14||k==21)&&!studio){
+        float openGround=(.204+.796*opening)*(1.-.733*opening);
+        float facing=sat(.853-.841*n.y);
+        vec3 sunFloor=solar*sat(sun.y)*vec3(.305,.259,.198);
+        skyTerm+=(sunFloor+.258*diffuseSky)*facing*openGround;
+    }
     // Local transfer resolves 2-30 cm occlusion and open sightlines which
     // the half-metre sky lattice cannot represent. Values are independent
     // of the sun and of the current time and season.
@@ -1149,7 +1176,12 @@ void main(){
         float sunlight=dot(solar,vec3(.23,.61,.16))*(.28+.72*sat(sun.y));
         reflected*=daylight*(.55*skyY+.686*sunlight);
         vec3 lateral=vec3(.069,.0427,.03)*timber*(.31+.69*window)*diffuse*daylight;
-        skyTerm=mix(skyTerm,broad,.683)+reflected+lateral;
+        // The front hemisphere near a canopy or eave is often filled
+        // by sunlit paving. Local sky transfer retains the contact gradient.
+        vec3 paving=vec3(1.05,.938,.78)*sunlight*max(.0,.41-.37*n.y);
+        paving*=openFloor*(.218+.263*returnFlux)*daylight;
+        broad*=1.+night*(.69+.52*obscured);
+        skyTerm=mix(skyTerm,broad,.683)+reflected+lateral+paving;
         skyTerm*=.711+.289*cavity;
         occlusion*=.814+.186*cavity;
         // A low indirect floor fades in crevices. The visibility term is
@@ -1248,7 +1280,7 @@ void main(){
 #ifndef GARDEN
         if(studio&&contactLight.r>.0001){
             float finish=(k==5||k==6||k==14||k==7)?1.:.25;
-            float nearBulb=1.-.415*smoothstep(.18,.694,spill);
+            float nearBulb=1.39-.777*smoothstep(.062,.656,spill);
             if(id.y== -18.||id.y== -19.)finish*=.133;
             energy*=mix(1.,4.91,finish)*nearBulb*vec3(1.048,.988,.896);
         }

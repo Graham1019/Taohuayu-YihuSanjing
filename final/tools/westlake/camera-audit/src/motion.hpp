@@ -29,7 +29,13 @@ void plants(World& w,const Path& path,Report& r){
         auto p=cases[j];
         Weather weather;weather.set(p.climate,0,true);
         vec4 season(0);season[p.season]=1;
-        setups[j]={p.offset,weather.snow,season,weather.wind(vec3(0))};
+        auto& sample=setups[j];
+        sample={p.offset,weather.snow,season,weather.wind(vec3(0))};
+        sample.lakeViewer=vec3(path.frames.front().eye);
+        sample.climate={weather.cover.y,weather.cover.z,weather.cover.w,weather.wet};
+        sample.drift=vec3(vec2(weather.gust),float(weather.fetch));
+        // The launch is moored in this test. No hand impulse or rain rings.
+        sample.hull=vec4(w.cruise.position,w.cruise.heading);
     }
     for(unsigned id=w.visitorEnd;id<w.driftBase;id++){
         const Group& g=w.model.groups[id];
@@ -88,6 +94,7 @@ void plants(World& w,const Path& path,Report& r){
                 for(int k=0;k<=ticks;k++){
                     auto& c=path.frames[k];
                     params.seconds=cases[mode].offset+k/float(RATE);
+                    params.lakeViewer=vec3(c.eye);
                     for(auto& f:use){
                         double reach=std::max(r.eye.best,c.diag+r.rect.best);
                         if(f.volume.distance2(c.eye)>reach*reach)continue;

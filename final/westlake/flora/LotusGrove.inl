@@ -38,14 +38,22 @@
     // The court has a succession of crowns along both approaches to the
     // eastern arch. Keep the planted forms local to the garden without
     // changing the global catalogue or the autumn leaf emitter indices.
-    enum CourtTree {Copper,Laurel,Curtain,Lime,Weeping,Windward,CourtCount};
+    enum CourtTree {Copper,Laurel,Curtain,Lime,Weeping,Windward,Forked,CourtCount};
     std::array<Group,CourtCount> gallery;
     static Form reference(CourtTree kind) {
-        return kind==Copper||kind==Windward?Redwood:kind==Laurel||kind==Weeping?LakeCamphor:kind==Curtain?Willow:Avenue;
+        return kind==Copper||kind==Windward||kind==Forked?Redwood:kind==Laurel||kind==Weeping?LakeCamphor:kind==Curtain?Willow:Avenue;
+    }
+    // The three old cypresses in the rear stand keep the negative
+    // ambient occlusion radius registered by Garden::sow.
+    static bool oldCypress(vec2 p) {
+        return distance(p,vec2(-1882.804f,-923.452f))<.071f||
+               distance(p,vec2(-1774.62f,-910.586f))<.071f||
+               distance(p,vec2(-1795.509f,-907.468f))<.071f;
     }
     // These trees already have surveyed ground heights, lime wash and
     // collision cylinders. Retain the trunk diameter through a species
-    // change. The small maples warm to amber as their green fades.
+    // change. Keep both low maples on the same autumn schedule as the
+    // adjacent golden trees. Their fine forks show through the last leaves.
     void gardenColour() {
         // Turn the two existing broad crowns towards the woodland,
         // keeping the lower eaves out of their longest branches.
@@ -69,9 +77,15 @@
         for(auto& i:groups[Maple].instances) {
             vec2 p{i.posScale.x,i.posScale.z};
             if(p.x> -1675&&p.x< -1658&&p.y> -896&&p.y< -887) {
-                i.info.z=-1.f;
+                i.info.z=-3.f;
                 i.info.x=.368f;
             }
+        }
+        // The older willow on the north abutment sheds its long switches
+        // at the same time as the curtain across the pond.
+        for(auto& i:groups[Willow].instances) {
+            vec2 p{i.posScale.x,i.posScale.z};
+            if(i.info.z==0.f&&distance(p,vec2(-1675.601f,-892.797f))<.095f)i.info.z=-3.f;
         }
         auto& planted=groups[Cypress].instances;
         planted.erase(std::remove_if(planted.begin(),planted.end(),[&](Instance i) {
@@ -81,8 +95,12 @@
             bool west=p.x> -1744&&p.x< -1707&&p.y> -907&&p.y< -886;
             bool east=p.x> -1676&&p.x< -1654&&p.y> -903&&p.y< -886;
             bool grove=p.x> -1745&&p.x< -1711&&p.y> -932&&p.y<= -907;
-            if(!spit&&!west&&!east&&!grove)return false;
-            CourtTree kind=bend?Curtain:grove||(!spit&&i.posScale.w<.873f)?Copper:Laurel;
+            // K1A1558. Three remaining pointed cypresses on the west bank
+            // use the same five copper meshes as their neighbours. Both
+            // cultivars have the same registered height and trunk radius.
+            bool outer=oldCypress(p);
+            if(!spit&&!west&&!east&&!grove&&!outer)return false;
+            CourtTree kind=bend?Curtain:outer||grove||(!spit&&i.posScale.w<.873f)?Copper:Laurel;
             const auto& s=shapeOf(reference(kind));
             i.posScale.w*=cypress.trunk/s.trunk;
             i.info.w=float(s.material);
@@ -132,19 +150,21 @@
         wetTree(Copper,{-1638.322f,-916.41f},1.247f,1.383f,.583f);
         wetTree(Copper,{-1696.761f,-903.77f},1.341f,.243f,.439f);
         wetTree(Copper,{-1782.75f,-923.f},1.344f,.835f,.42f);
-        wetTree(Copper,{-1777.f,-922.5f},1.238f,-2.814f,.233f);
+        wetTree(Forked,{-1777.f,-922.5f},1.238f,-2.814f,.233f);
         wetTree(Copper,{-1727.5f,-894.25f},1.044f,.432f,.394f);
 
         // The farther spires show through the shoulder of the pavilion.
         wetTree(Copper,{-1784.25f,-919.f},1.196f,-.541f,.436f);
         wetTree(Copper,{-1770.f,-915.25f},1.202f,-1.772f,.712f);
         wetTree(Copper,{-1767.5f,-916.25f},1.108f,1.57f,.253f);
-        wetTree(Copper,{-1724.25f,-899.75f},1.014f,2.823f,.323f);
+        // Three old slender trees of the rear stand carry a secondary
+        // leader. Their basal girth, root, turn and seasonal phase remain.
+        wetTree(Forked,{-1724.25f,-899.75f},1.014f,2.823f,.323f);
         wetTree(Copper,{-1772.75f,-925.75f},1.103f,-1.719f,.244f);
         wetTree(Copper,{-1733.186f,-908.257f},1.362f,-2.916f,.93f);
         wetTree(Copper,{-1728.5f,-907.5f},1.197f,1.461f,.538f);
         wetTree(Copper,{-1726.23f,-909.f},1.214f,2.881f,.519f);
-        wetTree(Copper,{-1720.f,-909.75f},1.143f,.39f,.331f);
+        wetTree(Forked,{-1720.f,-909.75f},1.143f,.39f,.331f);
         wetTree(Copper,{-1722.25f,-913.75f},1.135f,-2.98f,.749f);
         wetTree(Copper,{-1713.23f,-909.46f},1.072f,-.53f,.661f);
 
@@ -182,7 +202,7 @@
             gallery[Windward].instances.push_back(inst);
             return true;
         }),row.end());
-        constexpr const char* keys[]={"spire","laurel","salix","honey","shelter","bronze"};
+        constexpr const char* keys[]={"spire","laurel","salix","honey","shelter","bronze","twin-spire"};
         static_assert(sizeof(keys)/sizeof(*keys)==CourtCount);
         constexpr float ranges[]={5.3f,14.f,31.f,119.f,1106.f};
         for(int k=0;k<CourtCount;++k) {
@@ -206,7 +226,8 @@
                 // autumn phenology, without changing wind or drift species.
                 if(i.info.z==0.f)i.info.z=-3.f;
                 auto p=i.posScale;
-                world.roots.emplace_back(p.x,p.z,p.w*s.trunk,p.w*s.radius*(type==LakeCamphor?-1.f:1.f));
+                bool evergreen=type==LakeCamphor||oldCypress({p.x,p.z});
+                world.roots.emplace_back(p.x,p.z,p.w*s.trunk,p.w*s.radius*(evergreen?-1.f:1.f));
             }
             world.groups.push_back(std::move(group));
         }

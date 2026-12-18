@@ -64,7 +64,17 @@
                 west=incoming.get();
                 event("westlake cpu ready "+std::to_string(glfwGetTime()-lakeStart));
             }
-            if(!renderer.stageWest(*west,immediate?(64u<<20):(4u<<20)))return;
+            // Keep approach frames cheap. Once fully veiled the dormant lake
+            // can use several small uploads per frame. One slow driver call
+            // ends the slice; never spin through the whole model on a click.
+            const bool covered=crossing.phase==Passage::Phase::Covered&&
+                               crossing.destination==Place::WestLake;
+            const auto begin=Timer::now();
+            const unsigned pieces=covered&&!immediate?8u:1u;
+            for(unsigned i=0;;++i){
+                if(renderer.stageWest(*west,immediate?(64u<<20):(4u<<20)))break;
+                if(i+1==pieces||Timer::now()-begin>=std::chrono::milliseconds(3))return;
+            }
             prepare(Place::WestLake);
             auto& next=*rooms[unsigned(Place::WestLake)];
             next.seasons.set(2,true);next.frame.west=west.get();next.frame.place=Place::WestLake;

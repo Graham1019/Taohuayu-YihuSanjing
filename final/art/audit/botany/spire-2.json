@@ -1,6 +1,6 @@
 {
   "axis": "E,U,S",
-  "bytes": 665112,
+  "bytes": 880208,
   "coincident_triangles": 0,
   "degenerate_rejected": 0,
   "id": "botany/spire-2",
@@ -29,24 +29,24 @@
     }
   },
   "max": [
-    2.9534010887145996,
-    17.7524471282959,
-    3.616816520690918
+    3.3584585189819336,
+    17.727489471435547,
+    3.7631735801696777
   ],
-  "mikk_loops": 22197,
+  "mikk_loops": 29211,
   "min": [
     -3.5849127769470215,
     -0.7509999871253967,
-    -3.2600183486938477
+    -3.410017490386963
   ],
   "mirrored_objects": 0,
   "opposed_normals": 0,
-  "sha256": "a81775d248584270f900218c596a52072dabbc8c667178dea3c7f7d5daba4e52",
+  "sha256": "a23827f06e45ea526b6e396d6d741183de56c26cd428dda2a93de48864e4f8f4",
   "source": "Grove.blend",
-  "source_sha256": "0a5d781d82efdbe57f0c9324873aa332772493629108a084331a18f0d9665e47",
-  "triangles": 7399,
+  "source_sha256": "cb88de8d8a482bac2d5ada9ef8f68e8764b4dc416bec4f66000f7332628dc052",
+  "triangles": 9737,
   "unit": "m",
   "uv_flat": 0,
   "uv_repaired": 0,
-  "vertex_count": 14407
+  "vertex_count": 19083
 }

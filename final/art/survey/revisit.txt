@@ -1,0 +1,14 @@
+# Off-axis views supplement the original cameras. Each view is matched in the first release.
+# Filled shadows and refraction remain diagnostic only when the study flag is set.
+QY-WestPiles @ 1 0 0 0 5 -1706.22 1.09 -888.97 -1701.85 1.51 -890.72 49 empty
+QY-WestPiles-clay @ 1 0 0 1 5 -1706.22 1.09 -888.97 -1701.85 1.51 -890.72 49 empty
+QY-WestSteps @ 1 0 0 0 5 -1704.03 2.44 -893.98 -1701.09 1.859 -891.8 55 empty
+QY-WestSteps-clay @ 1 0 0 1 5 -1704.03 2.44 -893.98 -1701.09 1.859 -891.8 55 empty
+facade-entry @ 2 0 0 0 5.0 -1337.4 4.08 -916.7 -1344.987749 5.18 -910.39 61 empty
+facade-entry-clay @ 2 0 0 1 5.0 -1337.4 4.08 -916.7 -1344.987749 5.18 -910.39 61 empty
+SF-night-plan @ 0 1 2 0 2.0 -474.503593 14 -124.073869 -474.5981 0 -123.8056 55 empty
+SF-night-board @ 0 1 2 0 2.0 -469.629665 0.946 -122.152586 -469.912178 0.158 -122.593932 49 empty
+SF-night-bow @ 0 1 2 0 2.0 -467.013324 0.382 -121.917512 -469.027512 0.302 -122.792846 41 empty
+LH-bow-rain @ 1 1 2 0 4.3 -501.928009030 1.350000024 542.489074710 -503.317489561 0.461174518 552.352103236 61 empty
+LL-walk-rain @ 1 1 2 0 4.3 825.362731930 3.324441433 352.775299070 815.478690382 4.026410997 354.121761290 39 empty
+QY-walk-rain @ 1 1 2 0 4.3 -1684.771362300 2.789999962 -890.759643550 -1694.364599938 4.836960256 -892.703799839 51 empty

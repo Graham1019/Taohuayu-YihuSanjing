@@ -1,6 +1,6 @@
 {
   "axis": "E,U,S",
-  "bytes": 100668,
+  "bytes": 396908,
   "coincident_triangles": 0,
   "degenerate_rejected": 0,
   "id": "lakeside/imprint-s",
@@ -63,12 +63,12 @@
   ],
   "mirrored_objects": 0,
   "opposed_normals": 0,
-  "sha256": "2fb75cec515c4c0eb7d28dd71cd25371346b7dc957995b5b477e65ecb9ef1b62",
+  "sha256": "d445210f17b3e13b6c6b3ae801ce98c89056787bc4f3b1438c8002e2e476c8f2",
   "source": "Imprint.blend",
-  "source_sha256": "821621d1bbda145b64e98b39984a2e037027fb08c8d17073c6f791d7c2c4b86a",
-  "triangles": 1332,
+  "source_sha256": "b5ee06826b0f98593d51fef03f220e140848bc214d8de2c8158076d955f3d6b4",
+  "triangles": 10532,
   "unit": "m",
   "uv_flat": 0,
   "uv_repaired": 0,
-  "vertex_count": 2116
+  "vertex_count": 6762
 }

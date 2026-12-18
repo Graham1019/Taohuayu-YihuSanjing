@@ -10,7 +10,7 @@
 
 原片 O10 和 D06、D07、D08 的水位不同。塔腹直径约 0.92 m、五孔的方位与层次参考[杭州档案](https://www.hzarchives.org.cn/info/6741)、[浙江在线的三潭报道](https://zjnews.zjol.com.cn/system/2011/09/29/017883651.shtml)和[景区资料图](https://z.hangzhou.com.cn/2021/syjy/content/content_8149418.html)。盘唇、内孔直径、烛台布置和入水长度保留为场景估计，水面以 WL1 的零高程为准。
 
-[Imprint.blend](Imprint.blend) 将可穿过的月洞、压边、门足、题额、栏板和 19 块铺地分开。参考补图 4 的门内框景和补图 7 的门框厚度。匾字根据可辨字形重构，未贴入原图。首次阴影遮住题额，第二轮门边挤到石塔，最后一道口按 T10 检查三塔同时可见。组内对照为 ST/v03 的 64 对、STgate/v03 的 54 对。接入点为 [Islands.inl](../../westlake/architecture/Islands.inl)、[石灯着色](../../assets/shaders/stoneFlame.glsl)和 [westSurface.glsl](../../assets/shaders/westSurface.glsl)。
+[Imprint.blend](Imprint.blend) 将可穿过的月洞、压边、门足、题额、栏板、19 块券脸石和 115 块铺地分开。参考补图 4 的门内框景和补图 7 的门框厚度。匾字根据可辨字形重构，未贴入原图。首次阴影遮住题额，第二轮门边挤到石塔，最后一道口按 T10 检查三塔同时可见。复查发现粉墙只从洞口、墙角与压脚插值光照，整面墙被压暗。沿墙与洞口之间加入疏密不同的内点，保留近框的渐暗带，再烘焙接触光和天空可见度。组内对照为 ST/v03 的 64 对、STgate/v03 的 54 对。接入点为 [Islands.inl](../../westlake/architecture/Islands.inl)、[石灯着色](../../assets/shaders/stoneFlame.glsl)和 [westSurface.glsl](../../assets/shaders/westSurface.glsl)。
 
 ## 断桥　DQ-01 与 DQ-03 的岸侧
 

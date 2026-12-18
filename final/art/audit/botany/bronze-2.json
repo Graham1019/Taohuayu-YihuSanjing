@@ -1,6 +1,6 @@
 {
   "axis": "E,U,S",
-  "bytes": 531528,
+  "bytes": 703752,
   "coincident_triangles": 0,
   "degenerate_rejected": 0,
   "id": "botany/bronze-2",
@@ -29,24 +29,24 @@
     }
   },
   "max": [
-    3.5967984199523926,
-    17.744970321655273,
-    3.5202181339263916
+    3.6197831630706787,
+    17.723520278930664,
+    3.5504884719848633
   ],
-  "mikk_loops": 17841,
+  "mikk_loops": 23457,
   "min": [
-    -3.1689376831054688,
+    -3.2947819232940674,
     -0.7509999871253967,
-    -3.0056443214416504
+    -3.1341614723205566
   ],
   "mirrored_objects": 0,
   "opposed_normals": 0,
-  "sha256": "10b4eb88047c7832df500f8a51baf17939c4350055b902809e87a6b1366ecd9d",
+  "sha256": "df38b8f7fe2ce768afbf75cbff2594b76b491aa6ea6cb7415d7c9965bc717ad3",
   "source": "Grove.blend",
-  "source_sha256": "0a5d781d82efdbe57f0c9324873aa332772493629108a084331a18f0d9665e47",
-  "triangles": 5947,
+  "source_sha256": "cb88de8d8a482bac2d5ada9ef8f68e8764b4dc416bec4f66000f7332628dc052",
+  "triangles": 7819,
   "unit": "m",
   "uv_flat": 0,
   "uv_repaired": 0,
-  "vertex_count": 11503
+  "vertex_count": 15247
 }

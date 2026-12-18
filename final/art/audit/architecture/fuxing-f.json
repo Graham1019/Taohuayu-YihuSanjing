@@ -1,10 +1,21 @@
 {
   "axis": "E,U,S",
-  "bytes": 2275932,
+  "bytes": 2657940,
   "coincident_triangles": 0,
   "degenerate_rejected": 0,
   "id": "architecture/fuxing-f",
   "materials": {
+    "Aperture | 凹槽": {
+      "kind": 4,
+      "name": "Aperture | 凹槽",
+      "part": -1.0,
+      "rough_preview": 0.8399999737739563,
+      "srgb": [
+        0.3568627450980392,
+        0.38823529411764707,
+        0.34509803921568627
+      ]
+    },
     "Court 2 | 青灰地铺": {
       "kind": 4,
       "name": "Court 2 | 青灰地铺",
@@ -25,6 +36,28 @@
         0.3254901960784314,
         0.33725490196078434,
         0.2980392156862745
+      ]
+    },
+    "Patina | 旧石": {
+      "kind": 4,
+      "name": "Patina | 旧石",
+      "part": -1.0,
+      "rough_preview": 0.8399999737739563,
+      "srgb": [
+        0.47058823529411764,
+        0.5058823529411764,
+        0.4588235294117647
+      ]
+    },
+    "Pedestal | 石座": {
+      "kind": 4,
+      "name": "Pedestal | 石座",
+      "part": -1.0,
+      "rough_preview": 0.8600000143051147,
+      "srgb": [
+        0.5372549019607843,
+        0.5450980392156862,
+        0.5019607843137255
       ]
     },
     "Tile 1 | 覆瓦": {
@@ -92,6 +125,17 @@
         0.34901960784313724,
         0.33725490196078434
       ]
+    },
+    "Wear | 石筋": {
+      "kind": 4,
+      "name": "Wear | 石筋",
+      "part": -1.0,
+      "rough_preview": 0.7699999809265137,
+      "srgb": [
+        0.5450980392156862,
+        0.5764705882352941,
+        0.5333333333333333
+      ]
     }
   },
   "max": [
@@ -99,7 +143,7 @@
     5.392636775970459,
     27.280500411987305
   ],
-  "mikk_loops": 59616,
+  "mikk_loops": 70164,
   "min": [
     -4.4730730056762695,
     -0.5699999928474426,
@@ -107,12 +151,12 @@
   ],
   "mirrored_objects": 0,
   "opposed_normals": 0,
-  "sha256": "1c2f4b304b1fb46854f175f0f3b1dac5aff9c727e738edc42e78e8a3b2ab774f",
+  "sha256": "83e5d65bef10bfe20c3a16f5dd7d709966f90a912b95edc387013222e33c8076",
   "source": "FuxingCourts.blend",
-  "source_sha256": "a8d933607a12c45031c881b9fb6dfd66974148ef39401dbabddebe64a905c0e1",
-  "triangles": 33984,
+  "source_sha256": "7a74e9f9f6a888d6afe2947feb77e3caafdd70fcb638e5161289b6b3ee1ed630",
+  "triangles": 38068,
   "unit": "m",
   "uv_flat": 0,
   "uv_repaired": 0,
-  "vertex_count": 46702
+  "vertex_count": 55027
 }

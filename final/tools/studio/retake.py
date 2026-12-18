@@ -2,8 +2,6 @@
 import argparse,csv,hashlib,subprocess,os,sys,time
 from pathlib import Path
 from collections import defaultdict
-from PIL import Image
-import numpy as np
 source=Path(__file__).resolve().parents[2]/'art/survey'
 def read(path):
     return list(csv.DictReader(path.read_text(encoding='utf-8-sig').splitlines()))
@@ -12,11 +10,15 @@ def save(path,rows):
         w=csv.DictWriter(out,list(rows[0]));w.writeheader();w.writerows(rows)
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def main():
+    from PIL import Image
+    import numpy as np
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('exe',type=Path);parser.add_argument('output',type=Path)
     parser.add_argument('keys',nargs='*')
     parser.add_argument('--slate',type=Path);parser.add_argument('--size',default='1920x1080')
     parser.add_argument('--eco',action='store_true')
+    parser.add_argument('--detail',action='store_true',help='Use the documented extra controls, with their recorded sizes')
+    parser.add_argument('--all-stations',action='store_true',help='Base survey plus selected supplementary views')
     parser.add_argument('--old',action='store_true',help='Disable lens promotion only')
     parser.add_argument('--trace',action='store_true')
     parser.add_argument('--keep-ppm',action='store_true')
@@ -24,12 +26,20 @@ def main():
     exe=a.exe.resolve()
     out=a.output.resolve();out.mkdir(parents=True,exist_ok=True)
     cameras={r['frame']:r for r in read(source/'baseline.csv')}
+    extra={}
+    if a.detail or a.all_stations:
+        from catalogue import prepare
+        extra=prepare()[2]
+    if a.all_stations and (a.keys or a.slate or a.detail):
+        parser.error('Use --all-stations by itself to select cameras')
     jobs=defaultdict(list)
     if a.slate:
         wh=tuple(map(int,a.size.split('x')))
         jobs[wh]=[r for r in a.slate.read_text().splitlines() if r and not r.startswith('#')]
-    for k in a.keys or ([] if a.slate else cameras):
-        b=cameras[k];jobs[int(b['width']),int(b['height'])].append(b['input'])
+    full={**cameras,**extra}
+    selected=a.keys or ([] if a.slate else extra if a.detail else full)
+    for k in selected:
+        b=full[k];jobs[int(b['width']),int(b['height'])].append(b['input'])
     # A mixed survey can include hand-authored and catalogue stations.
     # Catch collisions before the runtime creates any image (case-insensitive
     # filesystems on macOS and Windows, and canonically equivalent names).
@@ -42,7 +52,10 @@ def main():
             if folded in seen:
                 parser.error(f"Conflicting capture names {seen[folded]} and {key}")
             seen[folded]=key
+    if not seen:parser.error("No camera rows to capture")
     records=[];env=os.environ.copy()
+    if not exe.is_file():parser.error('Executable does not exist')
+    binary=sha(exe)
     if a.old:env['WL_DISTANCE_ONLY']='1'
     if a.trace:env['WL_TRACE_DETAILS']='1'
     for (w,h),pool in jobs.items():
@@ -70,9 +83,10 @@ def main():
                     assert im.size==(w,h) and im.mode=='RGB' and np.array(im).std()>1
                     im.save(png,compress_level=2)
                     with Image.open(png) as check:assert im.tobytes()==check.tobytes()
-                x.update(slate=line,sha256=sha(png),ppm=sha(path),binary=sha(exe))
+                x.update(slate=line,sha256=sha(png),ppm=sha(path),binary=binary)
                 if not a.keep_ppm:path.unlink()
                 records.append(x)
             print(batch,len(r),len(records),flush=True)
+    if binary!=sha(exe):raise RuntimeError('Executable changed during survey')
     save(out/'stations.csv',records)
 if __name__=='__main__':main()

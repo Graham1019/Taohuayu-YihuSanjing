@@ -189,7 +189,9 @@ void staticTest(const World& w,const std::vector<BatchInfo>& bounds,const Path& 
     for(int k=0;k<=path.ticks;k++){
         auto& c=path.frames[k];
         report.water.see(c.lowPoint(),"lake level",-1,-1,k,-1,c.eye);
-        if(c.lowPoint()<=0)report.event("BELOW_WATER","water",0,-1,k,0,c.eye);
+        // Height across the projected wave grid is bounded by clamp in
+        // waterline.glsl. Retain the absolute height in rails.csv.
+        if(c.lowPoint()<=.042)report.event("POSSIBLE_CREST_CONTACT","water",0,-1,k,0,c.eye);
     }
 }
 }

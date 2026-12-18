@@ -249,6 +249,18 @@ Mesh companion(){
             t.m.indices.insert(t.m.indices.end(),{j,j+1,j+2});
         }
     }
+    // Consume the same brush samples as the original coat. Cull collapsed
+    // faces only after sampling, without reordering or renumbering vertices.
+    auto& indices=t.m.indices;
+    auto position=[&](size_t i){return dvec3(t.m.vertices[indices[i]].p);};
+    size_t used=0;
+    for(size_t j=0;j<indices.size();j+=3){
+        dvec3 a=position(j),b=position(j+1),c=position(j+2);
+        dvec3 area=cross(b-a,c-a);
+        if(dot(area,area)<=1.e-22)continue;
+        for(int k=0;k<3;k++)indices[used++]=indices[j+k];
+    }
+    indices.resize(used);
     return std::move(t.m);
 }
 void byTheWindow(World& w){

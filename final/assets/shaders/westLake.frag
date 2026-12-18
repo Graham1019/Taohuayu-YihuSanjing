@@ -464,7 +464,14 @@ void main(){
     }
     result+=vec3(.33,.53,.54)*foam*diffuseSky;
     result+=wickSpill(world,n,r);
-    if(study)result=mix(vec3(.187,.26,.28),reflected,.4);
+    if(study){
+        // Neutral inspection of submerged meshes. Use the same camera
+        // sample for colour and path length to preserve thin silhouettes.
+        vec3 clayWater=mix(vec3(.135,.213,.245),reflected,.34);
+        vec3 clayBed=texture(behind,uv).rgb*vec3(.86,.938,.975);
+        float span=(1.-smoothstep(1.35,4.2,gap))*smoothstep(.0,.23,v.y);
+        result=mix(clayWater,clayBed,span*(.96-.46*smoothstep(.03,1.31,depth)));
+    }
     if(chart){
         float fleck=ink(p*.000312);
         result=mix(vec3(.018,.121,.146),vec3(.042,.184,.191),fleck);

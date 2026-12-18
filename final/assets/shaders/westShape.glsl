@@ -13,6 +13,7 @@ layout(location=10) in vec4 transfer;
 out vec4 tangentW;
 out vec4 contactLight;
 uniform float detailWeight;
+out float detailField;
 #endif
 out float spill;
 uniform mat4 vp;
@@ -336,16 +337,14 @@ void main(){
     }
 #endif
     gl_Position=vp*vec4(p-origin,1.);
-    gl_ClipDistance[0]=p.y-.002;
 #ifndef GARDEN
     tangentW=vec4(instanced?rotateBy(fibre):fibre,grain.w);
     contactLight=transfer;
-    // World-locked sub-feature fade. Matching endpoints make UV seams and
-    // the mirror agree, without disabling early Z on the rest of the scene.
+    // Shared endpoints use the same fade field, also in the mirror and depth maps.
     uvec3 ix=floatBitsToUint(floor(vertex*128.)+vec3(1.));
     uint h=ix.x*1664525u^ix.y*22695477u^ix.z*1103515245u;
     h=(h^(h>>15u))*2246822519u;
-    gl_ClipDistance[1]=detailWeight-(float((h^(h>>13u))&65535u)+.5)/65536.;
+    detailField=detailWeight-(float((h^(h>>13u))&65535u)+.5)/65536.;
 #endif
     spill=instanced?0.:lamp;
 #ifdef GARDEN

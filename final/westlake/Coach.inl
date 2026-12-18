@@ -299,7 +299,8 @@ struct LakesideCoach : SkiffTool {
                     };
                     tri(a,b,c);tri(a,c,d);
                 }
-                if(fine)rod(start+tip*.038f-.003f*Z,start+tip*size-.003f*Z,.012f,.003f,j<0?teal:gilt,6);
+                // One shared rib along the seam of the two painted halves.
+                if(fine&&j<0)rod(start+tip*.038f-.003f*Z,start+tip*size-.003f*Z,.012f,.003f,teal,6);
             }
         }
         if(!fine)return;

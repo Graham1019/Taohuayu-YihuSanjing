@@ -1,6 +1,6 @@
 {
   "axis": "E,U,S",
-  "bytes": 1991340,
+  "bytes": 6080684,
   "coincident_triangles": 0,
   "degenerate_rejected": 0,
   "id": "bridges/suolan-f",
@@ -77,7 +77,7 @@
     5.059000015258789,
     3.3919999599456787
   ],
-  "mikk_loops": 66624,
+  "mikk_loops": 271680,
   "min": [
     -8.52400016784668,
     2.6002554893493652,
@@ -85,12 +85,12 @@
   ],
   "mirrored_objects": 0,
   "opposed_normals": 0,
-  "sha256": "3072176309627d70ed91fce548b0602048f3eb73fa1c48b0b00bd3341e0f0b59",
+  "sha256": "ac1026970eadcb5a568b1ff17d085b21e8779251848188fb6662c0aca020216b",
   "source": "suolan.blend",
-  "source_sha256": "a2eb23baa1c7a2aa681ee42fcdf2508dec6eced378c18131197942b9d9164431",
-  "triangles": 26528,
+  "source_sha256": "037f1e3e01a77faf58f6748c4382a405f12c9812320b24c906d2e180f97ef3e6",
+  "triangles": 94880,
   "unit": "m",
   "uv_flat": 0,
   "uv_repaired": 0,
-  "vertex_count": 41824
+  "vertex_count": 123552
 }

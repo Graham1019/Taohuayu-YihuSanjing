@@ -46,7 +46,12 @@ struct Tool {
                 float u=float(j)/N;
                 vec3 r(cos(a)*cos(u*tau),sin(a),cos(a)*sin(u*tau));
                 auto k=vertex(p+size*r,normalize(r/size),color,{u,v});
-                if(i&&j)quad(k-N-2,k-1,k,k-N-1);
+                // Keep a single fan triangle at each pole. The fur sampler
+                // needs the old sequence until it has placed its last hair.
+                if(!i||!j)continue;
+                if(kind==Tabby|| (i!=1 && i!=M))quad(k-N-2,k-1,k,k-N-1);
+                else if(i==1)m.indices.insert(m.indices.end(),{k-N-2,k-1,k});
+                else m.indices.insert(m.indices.end(),{k,k-N-1,k-N-2});
             }
         }
     }

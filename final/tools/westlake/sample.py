@@ -21,7 +21,7 @@ def track(*events):
             actions.extend([(t,'key',key,1),(t+(args[0] if args else .044),'key',key,0)])
     return ''.join(f"{t:.4f} {action} {a} {b}\n" for t,action,a,b in sorted(actions))
 
-def matrix():
+def matrix(paced=False):
     # title, label, duration, discards (wall time), args, raw events, expected place
     island=(.56,'click',.375,.5)
     for name,key,sec,cut,script,zone in (('islet','桃花屿',26,2,'',0),('grove','桃花林',28,4,track(island),1)):
@@ -30,8 +30,15 @@ def matrix():
     route=track((.35,'Y'),(.57,'click',.56,.5),(3.49,'click',.572,.706),
                 (6.48,'click',.56,.5),(9.43,'click',.572,.706),
                 (12.45,'click',.56,.5),(15.54,'click',.572,.706))
+    # Match the historical 延后回程 probe. The first click is unchanged.
+    # Report the actual event timings, including cold preparation. Schedule the
+    # next press after opening, since buttons during the wipe are ignored.
+    if paced:
+        route=track((.35,'Y'),(.57,'click',.56,.5),(10.6,'click',.572,.706),
+                    (14.2,'click',.56,.5),(17.8,'click',.572,.706),
+                    (21.4,'click',.56,.5),(25.0,'click',.572,.706))
     for quality in ('art','eco'):
-        yield ('door-'+quality,'冷、热入湖与回屿',18.59,0,'--eco' if quality=='eco' else '',route,None)
+        yield ('door-'+quality,'冷、热入湖与回屿'+('（延后回程）' if paced else ''),29.2 if paced else 18.59,0,'--eco' if quality=='eco' else '',route,None)
     move=track((.47,298))
     walk=track((.22,'J'),(.86,340,26.4),(.89,'W',26.3))
     # Start at 409m above the north shore, fly south to near water level.
@@ -66,15 +73,17 @@ def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--exe',type=Path,required=True)
     ap.add_argument('--base',type=Path)
+    ap.add_argument('--base-revision',help='optional identity check for the baseline executable')
     ap.add_argument('--out',type=Path,required=True)
     ap.add_argument('--revision',required=True)
     ap.add_argument('--only',nargs='+',default=[])
     ap.add_argument('--resume',action='store_true')
+    ap.add_argument('--paced',action='store_true',help='Use the archived 29.2s door route, all other routes unchanged')
     a=ap.parse_args()
     a.out=a.out.resolve()
     a.out.mkdir(exist_ok=True,parents=True)
     print('Captures in',a.out,flush=True)
-    plan=list(matrix())
+    plan=list(matrix(True) if a.paced else matrix())
     if a.only:
         unknown=set(a.only)-{r[0] for r in plan}
         if unknown:ap.error(f'unknown profile {unknown}')
@@ -88,6 +97,9 @@ def main():
         if a.resume and record.exists():
             meta=json.loads(record.read_text(encoding='utf-8'))
             if meta['sha256']!=digest(program):raise RuntimeError(f'Binary mismatch at {name}')
+            previous=(d/'track.txt').read_text(encoding='utf8') if (d/'track.txt').is_file() else ''
+            if previous!=script or sec!=meta['seconds']:
+                raise RuntimeError(f'Input route mismatch at {name}')
             continue
         d.mkdir(exist_ok=False)
         args=['--hidden','--no-vsync','--width','1920','--height','1080','--seconds',str(sec),
@@ -108,9 +120,11 @@ def main():
             size={(r['width'],r['height']) for r in csv.DictReader(f)}
         assert size=={('1920','1080')},size
         assert settings['recording']=='0' and settings['vsync_requested']=='0'
-        assert isbase or a.revision==settings['revision']
+        expected_revision=a.base_revision if isbase else a.revision
+        if expected_revision and expected_revision!=settings['revision']:
+            raise RuntimeError(f"{name} expected {expected_revision}, launched {settings['revision']}")
         meta=dict(test=name,caption=label,seconds=sec,skip=cut,world=expected,binary=program.name,arguments=args,
-                  source='d7dc433d2e88d29e635520eba9e1dbe9962d93b2' if isbase else a.revision,
+                  source=settings['revision'],
                   sha256=digest(program),started=time.strftime('%Y-%m-%dT%H:%M:%S%z',time.localtime(begun)),
                   process_seconds=time.time()-begun,pcm_bytes=wave.stat().st_size,settings=settings)
         wave.unlink()  # Temporary local sink from this new directory only

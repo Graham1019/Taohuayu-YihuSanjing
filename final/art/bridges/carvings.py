@@ -152,26 +152,35 @@ def stud(s,u,v,w,r,depth,q,mat,shade=.979,n=6):
     for j in ix[0]:s.col[j]=(shade*.693,)*3
 
 
-def curl(s,u,v,w,r,k,q,mat,seed):
-    # Roll into a turned, slightly elliptical tip. The outer third returns
-    # under the stone face. The open end of each turn meets its own rib.
-    n=10
-    points=[]
-    for j in range(n):
-        t=j/n
-        a=t*tau+.22*sin(seed)+(.37 if k<0 else -.31)
-        rr=r*(.976+.13*sin(a-1.))
-        points.append(quarter(q,u+rr*cos(a),v+rr*k*sin(a),w-.003+.003*sin(a+.18)))
-    ring=s.line(points,.916)
-    crest=s.line([quarter(q,u+.003,v-.004*k,w+.0046)],1.07)[0]
-    s.face(ring,mat)
-    for j,i in enumerate(ring):
-        s.col[i]=(.79+.239*j/n,)*3
-        s.face((ring[j-1],i,crest),mat,soft=True)
+def curl(s,u,v,r,k,q,mat,seed,surface):
+    """A shallow coiled crest, with both sides buried in the carved rib."""
+    rings=[]
+    for j in range(13):
+        t=j/12
+        a=(.72+2.16*t)*pi+.035*sin(seed)
+        radius=r*(.217+.783*t)
+        width=.00165+.00355*t
+        path=[]
+        # Ray-project the path onto the rolled face. A planar coil
+        # would stand clear of its parent when seen from the next face.
+        start=quarter(q,u+radius*cos(a),v+k*radius*sin(a),.16)
+        direction=quarter(q,0.,0.,-1.)
+        hit,_,_,distance=surface.ray_cast(start,direction,.08)
+        assert hit is not None
+        for d,z in ((-width,-.006),(0.,.003-.002*t**8),(width,-.0062)):
+            rr=radius+d
+            x,y=u+rr*cos(a),v+k*rr*sin(a)
+            path.append(quarter(q,x,y,.16-distance+z))
+        ring=s.line(path,1.047)
+        s.col[ring[0]]=(.635,.643,.627)
+        s.col[ring[-1]]=(.788,.797,.782)
+        rings.append(ring)
+    for a,b in zip(rings,rings[1:]):s.stitch(a,b,mat,soft=True)
+    for ring in (rings[0],rings[-1]):s.face(ring,mat)
 
 
 def ripples(B):
-    """P09-30. Six curled ridges across each face of the stone.
+    """P09-30. Six pitches across each face, including the corner return.
     The upper and lower waists curve in opposing directions.
     """
     a,b,c=Shell(),Shell(),Shell()
@@ -181,33 +190,39 @@ def ripples(B):
           (.193,.252,.252),(.197,.225,.225),(.222,.196,.196),(.269,.163,.163),
           (.311,.17,.17),(.362,.229,.229),(.374,.254,.254),(.381,.254,.254),
           (.415,.21,.21),(.418,.206,.206)],mat,.901,.006)
-    levels=[(.004,.116,.011),(.022,.13,.012),(.043,.126,.012),(.073,.107,.009),
-            (.107,.098,.008),(.137,.113,.011),(.158,.128,.012),
-            (.178,.123,.011),(.185,.113,.011)]
+    # P09-30 and 10141520712, front, quarter and from the lake. Each side
+    # has five complete turns and one plain roll shared across the corner.
+    # Radius, undercut and offset in pitches are deliberately separate.
+    levels=[(.004,.116,.011,.861),(.022,.130,.012,.894),
+            (.043,.126,.012,.792),(.073,.107,.009,.501),(.092,.099,.008,.355),
+            (.107,.098,.008,.267),(.121,.102,.009,.201),(.137,.113,.011,.164),
+            (.158,.128,.012,.094),(.178,.123,.011,.074),(.185,.113,.011,.072)]
     for k in (1,-1):
         sections=[]
         def yy(y):
             return y if k>0 else .379-y
-        for y,w,d in levels:
+        for y,w,d,offset in levels:
             row=[]
-            shift=.184*sin(1.69*pi*y/.19-.52)
-            for q in range(4):
-                for j in range(18):
-                    t=(j//3+(.0,.313,.707)[j%3])/6
-                    radius=w-d*(1.0 if j%3==0 else .074)
-                    x=radius*(2*t-1+shift*sin(pi*t))
-                    row.append(quarter(q,x,yy(y),radius))
+            for j in range(24):
+                for t,groove in ((0.,1.),(.255,.14),(.50,0.),(.745,.14)):
+                    i=j+t+offset
+                    q=int(i//6)
+                    radius=w-d*groove
+                    x=radius*((i-6*q)/3-1)
+                    # The next side starts at the preceding side's right
+                    # corner. Passing +q here would cross the shaft.
+                    row.append(quarter(-q,x,yy(y),radius))
             sections.append(row)
         rings=lobed(b,sections,mat,.988)
         for row in rings:
-            for v in row[::3]:b.col[v]=(.746,.776,.759)
-        for y,w in ((.024,.13),(.16,.128)):
-            shift=.184*sin(1.69*pi*y/.19-.52)
+            for v in row[::4]:b.col[v]=(.733,.752,.735)
+        from mathutils.bvhtree import BVHTree
+        surface=BVHTree.FromPolygons(b.v,b.f)
+        for y,w,d,offset in (levels[1],levels[-3]):
             for q in range(4):
-                for j in range(6):
-                    t=(j+.5)/6.
-                    x=w*(2*t-1+shift*sin(t*pi))
-                    curl(c,x,yy(y),w,.0168,k if y>.1 else -k,q,mat,j+q)
+                for j in range(5):
+                    x=w*((j+.5+offset)/3-1)
+                    curl(c,x,yy(y),.0146,k if y<.1 else -k,-q,mat,j+q,surface)
     return a,b,c
 
 

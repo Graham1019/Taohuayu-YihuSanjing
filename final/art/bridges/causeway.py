@@ -306,7 +306,8 @@ class Crossing:
         shell=Shell()
         for a,b in bands:
             intrados(shell,self.foot,self.r+.0026,self.w,a,b,-self.w+.054,self.w-.054,
-                      self.vault,self.mortar,.853,loops=3,gap=.0045,bevel=.0048)
+                      self.vault,self.mortar,.853,loops=3,gap=.0045,bevel=.0048,
+                      radial_caps=self.key=='suolan')
         self.put(self.col0,shell,'拱内底 · 水光','s')
         barrel=Shell()
         rows=max(3,int(2*self.w/.85))

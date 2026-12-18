@@ -199,7 +199,7 @@ struct WestGPU {
     Target glowHalf,glowFull;
     std::unique_ptr<Shader> diffusion;
     Path assets;
-    std::unique_ptr<Shader> solid,foliage,depth,leafDepth,sky,water,rain,aerosol,puddles;
+    std::unique_ptr<Shader> solid,boundary,foliage,depth,leafDepth,sky,water,rain,aerosol,puddles;
     Target atmosphere;
     std::vector<std::unique_ptr<WestUnit>> units;
     struct GroupInfo {
@@ -373,6 +373,7 @@ struct WestGPU {
         case 19:
             programs(caustics.program,"pondFlux.vert","pondFlux.frag");
             caustics.build();break;
+        case 20:programs(boundary,"west.vert","westCut.frag");break;
         default:
             const size_t initial=budget;
             if(!swatches.transfer(w.swatches,budget)||budget==0){uploaded+=initial-budget;break;}
@@ -486,7 +487,11 @@ struct WestGPU {
     }
     void set(Shader& s,const Frame& f,const WestLight& d,vec3 from,bool mirror){
         s.use();
-        if(&s==solid.get()||&s==foliage.get())s.setInt("studioView",studioView);
+        const bool isSurface=&s==solid.get()||&s==boundary.get()||&s==foliage.get();
+        if(isSurface){
+            s.setInt("studioView",studioView);
+            s.setBool("throughWater",mirror);
+        }
         s.setVec3("eye",from);s.setVec3("sun",d.sun);s.setVec3("wind",d.wind);
         s.setVec3("dayAxis",d.weather.dayAxis(f.season));s.setVec3("moonAxis",d.weather.moonAxis());
         s.setVec3("zenith",d.zenith);s.setVec3("horizon",d.horizon);s.setVec3("diffuseSky",d.sky);
@@ -500,7 +505,7 @@ struct WestGPU {
         s.setVec3("walkTile",rootField.nearGround);
         s.setVec3("heelTile",rootField.printTile);
         s.setBool("hasTrail",rootField.hasPrints);
-        if(rootField.hasPrints&&(&s==solid.get()||&s==foliage.get())){
+        if(rootField.hasPrints&&isSurface){
             auto& steps=rootField.footprints;
             glUniform4fv(glGetUniformLocation(s.handle(),"shoe[0]"),GLsizei(steps.size()),&steps.front().x);
         }
@@ -511,7 +516,7 @@ struct WestGPU {
         s.setVec3("lakeViewer",eye);
         // Surface contacts use identical knot heights during the colour,
         // mirror and depth passes. Keep wake and ring ages in one place.
-        if(&s==solid.get()||&s==foliage.get()||&s==depth.get()||&s==leafDepth.get()||&s==water.get()){
+        if(isSurface||&s==depth.get()||&s==leafDepth.get()||&s==water.get()){
             auto& room=*f.west;
             set4(s,"hull",room.boatWake);
             s.setFloat("speed",room.cruise.aboard?room.cruise.speed:0);
@@ -604,7 +609,7 @@ struct WestGPU {
         auto& model=frame.west->model;
         if(!casting)glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT|GL_STENCIL_BUFFER_BIT);
         else glClear(GL_DEPTH_BUFFER_BIT);
-        if(flip)glEnable(GL_CLIP_DISTANCE0);
+
         if(!roofPass){
             // Reuse only the identical cut of fixed instance transforms.
             // All shaders still run, including wind, lighting and seasons.
@@ -657,13 +662,20 @@ struct WestGPU {
         // Transfer no per-object uniforms. One program per family, with the
         // exact same level of detail in the mirror and depth passes.
         for(int family=0;family<(roofPass?1:2);++family){
-            Shader& shader=*(family?(casting?leafDepth:foliage):(casting?depth:solid));
-            set(shader,frame,d,origin,flip);
-            shader.setMat4("vp",vp);shader.setVec3("origin",origin);
-            shader.setBool("instanced",false);
-            if(roofPass)shader.setFloat("snow",0);
-            // Only fading additive layers need a clip field. Nothing on the
-            // opaque silhouettes or on plant programs takes this path.
+            Shader& shader=*(family?(casting?leafDepth:foliage):(casting?depth:(flip?boundary:solid)));
+            auto prepare=[&](Shader& program){
+                set(program,frame,d,origin,flip);
+                program.setMat4("vp",vp);program.setVec3("origin",origin);
+                program.setBool("instanced",false);
+                if(!family)program.setFloat("detailWeight",1.f);
+                if(roofPass)program.setFloat("snow",0);
+            };
+            prepare(shader);
+            // Keep the opaque main pass free of discard. Use one copy of
+            // the exact same material and light code on the reflection
+            // plane and on partial detail batches. Preserve draw order.
+            bool prepared=false;
+            Shader* bound=&shader;
             float coverage=1;
             for(size_t j=0;j<model.batches.size();++j){
                 WestUnit& u=*units[j];
@@ -684,14 +696,18 @@ struct WestGPU {
                 if(check&&!receivers.possible(u.center,length(u.halfBox)))continue;
                 if(!family&&u.detail.coverage!=coverage){
                     coverage=u.detail.coverage;
-                    if(coverage<1){
-                        shader.setFloat("detailWeight",coverage);
-                        glEnable(GL_CLIP_DISTANCE1);
-                    }else glDisable(GL_CLIP_DISTANCE1);
+                    auto* wanted=(!casting&&!flip&&coverage<1)?boundary.get():&shader;
+                    if(bound!=wanted){
+                        if(wanted!=&shader&&!prepared){prepare(*wanted);prepared=true;}
+                        else wanted->use();
+                        bound=wanted;
+                    }
+                    bound->setFloat("detailWeight",coverage);
                 }
                 u.draw(stats,pass,false);
             }
-            if(coverage<1)glDisable(GL_CLIP_DISTANCE1);
+            if(bound!=&shader)shader.use();
+            else if(coverage<1)shader.setFloat("detailWeight",1.f);
             if(roofPass){
                 // The cached rain depth rectangle is wider than the camera
                 // frustum and remains valid across lens changes. Use the
@@ -737,7 +753,7 @@ struct WestGPU {
                 }
             }
         }
-        if(flip)glDisable(GL_CLIP_DISTANCE0);
+
         if(!casting){
             set(*sky,frame,d,origin,flip);
             glBindVertexArray(empty);glDrawArrays(GL_TRIANGLES,0,3);
@@ -748,7 +764,7 @@ struct WestGPU {
                 // radiance only, never the two independent picking channels.
                 auto& glazing=*units[panes];
                 stats.visible+=unsigned(glazing.active(pass));
-                solid->use();
+                (flip?boundary:solid)->use();
                 glEnablei(GL_BLEND,0);
                 glBlendFuncSeparate(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA,GL_ONE,GL_ZERO);
                 glEnable(GL_CULL_FACE);

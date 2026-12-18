@@ -1,6 +1,6 @@
 {
   "axis": "E,U,S",
-  "bytes": 1383056,
+  "bytes": 2130540,
   "coincident_triangles": 0,
   "degenerate_rejected": 0,
   "id": "botany/laurel-1",
@@ -29,24 +29,24 @@
     }
   },
   "max": [
-    5.871009826660156,
-    13.966078758239746,
-    5.284189224243164
+    6.442066669464111,
+    13.675642967224121,
+    5.6111297607421875
   ],
-  "mikk_loops": 65163,
+  "mikk_loops": 91734,
   "min": [
-    -5.5184006690979,
+    -5.45028829574585,
     -0.8190000057220459,
-    -6.023615837097168
+    -5.898846626281738
   ],
   "mirrored_objects": 0,
   "opposed_normals": 0,
-  "sha256": "cda397387bd7e8a60b787e42e8fbf303d58ef46c470cf1e5a8cc35111326f18a",
+  "sha256": "8a3e0a34b4e139bff901ad86b7c111d719b12b8902ac9cbaced565740a49875d",
   "source": "Grove.blend",
-  "source_sha256": "0a5d781d82efdbe57f0c9324873aa332772493629108a084331a18f0d9665e47",
-  "triangles": 21721,
+  "source_sha256": "cb88de8d8a482bac2d5ada9ef8f68e8764b4dc416bec4f66000f7332628dc052",
+  "triangles": 30578,
   "unit": "m",
   "uv_flat": 0,
   "uv_repaired": 0,
-  "vertex_count": 28059
+  "vertex_count": 44089
 }

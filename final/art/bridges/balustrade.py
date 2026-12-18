@@ -114,6 +114,55 @@ def post_inlay(shell,B,x,y,z,k):
     shell.face(loops[-1],B.echo)
 
 
+def chain_field(shell,B,pt,half,contour):
+    """Walkway photographs 10118423515 / 10157191557, full and end bays.
+    Five pairs of elongated links flank the central coiled relief. Heights
+    on the interlacing and the tight centre curves are adjustable estimates.
+    """
+    edge=half-.031
+    pitch=(edge-.153)/5
+    for side in (-1,1):
+        for i in range(5):
+            x=side*(edge-(i+.5)*pitch)
+            for row in (-1,1):
+                # One rounded loop. The two vertical links overlap slightly
+                # and the crest changes height to carry the interlacing.
+                rings=[]
+                for end in (1,-1):
+                    for j in range(6):
+                        a=(j/5+(end<0))*math.pi
+                        centre=.068+end*.058
+                        high=.011+.0029*row*math.cos(a)
+                        u=x+row*.007+.006*side*end
+                        points=[]
+                        for r,h in ((.046,-.002),(.039,high),(.024,.008),(.019,-.0027)):
+                            points.append(pt(u+r*math.cos(a),row*(centre+r*math.sin(a)),h))
+                        ring=shell.line(points,.978)
+                        shell.col[ring[0]]=(.725,.747,.739)
+                        shell.col[ring[-1]]=(.644,.671,.663)
+                        rings.append(ring)
+                for a,b in zip(rings,rings[1:]+rings[:1]):
+                    shell.stitch(a,b,B.rail,soft=True)
+                if i!=4:
+                    p=x-side*.5*pitch
+                    contour(shell,[(p+side*.028,row*.104),(p+side*.013,row*.079),
+                            (p-side*.016,row*.064),(p-side*.025,row*.078)],
+                            [.004,.021,.017,.005],.011,.948)
+        # Keep the opposing curls distinct without assigning an iconographic
+        # interpretation to the unresolved centre of the photograph.
+        def curl(pts,widths,relief=.015):
+            contour(shell,[(side*x,side*y) for x,y in pts],widths,relief*.80,.994)
+        curl([(-.179,.076),(-.169,.063),(-.137,.088),(-.106,.125),(-.054,.152),
+              (-.008,.149),(.024,.121),(.034,.083),(.011,.047),(-.02,.038),
+              (-.05,.059),(-.042,.092),(-.018,.102)],
+             [.008,.016,.021,.023,.02,.021,.022,.025,.024,.018,.017,.012,.005],.019)
+        curl([(-.091,.126),(-.133,.045),(-.135,-.019),(-.112,-.077),
+              (-.066,-.087),(-.043,-.044),(-.065,-.017),(-.089,-.028)],
+             [.005,.014,.021,.023,.016,.015,.013,.007],.014)
+        curl([(-.117,.037),(-.084,.008),(-.037,-.007),(.001,.004),(.053,.041)],
+             [.004,.013,.018,.012,.005],.012)
+
+
 def panels(shell,B,x,v,y,t,z):
     # P09 resolves enough of the walker-facing friezes to distinguish the
     # motifs. The full repeats, depths and far side are provisional.
@@ -163,15 +212,7 @@ def panels(shell,B,x,v,y,t,z):
                         contour(shell,[(start+.029*k,.316*h),(start+.1*k,.352*h),
                                 (start+.15*k,.637*h)], [.005,.027,.007],.017)
         elif B.key=='suolan':
-            for i in range(6):
-                start=half*(-.81+.324*i)
-                contour(shell,[(start-.032,-.051),(start-.091,-.009),
-                        (start-.083,.119),(start-.059,.157),(start-.013,.142),
-                        (start+.013,.042),(start+.025,-.084),(start+.048,-.135),
-                        (start+.089,-.121),(start+.098,-.059)],
-                        [.009,.023,.017,.013,.017,.026,.018,.012,.009,.004],.019,.972)
-                contour(shell,[(start-.046,.096),(start+.007,.071),(start+.068,.086),
-                        (start+.101,.146)],[.008,.021,.013,.004],.013)
+            chain_field(shell,B,pt,half,contour)
         elif B.key=='dongpu':
             for i in range(5):
                 start=half*(i-2)*.368

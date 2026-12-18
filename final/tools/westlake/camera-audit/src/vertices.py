@@ -1,7 +1,7 @@
 """Translate the project's position kernels for the independent CPU audit.
 
 This is a narrow source adapter for the two accompanying GLSL files, not
-a general GLSL compiler. Fail explicitly if an extraction boundary moves.
+a general GLSL compiler. Water displacement is included for floating leaves. Fail explicitly if an extraction boundary moves.
 """
 from pathlib import Path
 import re
@@ -11,6 +11,14 @@ out = Path(sys.argv[1])
 shader = Path('final/assets/shaders')
 plant = (shader/'plantVertex.glsl').read_text(encoding='utf-8')
 scene = (shader/'westShape.glsl').read_text(encoding='utf-8')
+inlet = (shader/'westWave.glsl').read_text(encoding='utf-8')
+waves = (shader/'waterline.glsl').read_text(encoding='utf-8').replace('uniform ', '')
+surface = scene[scene.index('vec3 waterline('):scene.index('#ifdef GARDEN\n#include "plantVertex.glsl"')]
+if "value.x=clamp(value.x,-.042,.042);" not in waves:
+    raise SystemExit("Water crest bound changed, update the near-plane test.")
+for uniform in ('vec4 hull', 'float speed', 'vec4 ripples[8]', 'int rippleCount'):
+    if uniform+';' not in waves:raise SystemExit(f'Water input changed: {uniform}')
+    waves = waves.replace(uniform+';', uniform+'{};')
 plant = plant[plant.index('vec3 botanicalTint'):]
 plant = plant.replace('void plantVertex(', 'void mimicPlant(').replace('inout vec3 ', 'vec3& ')
 body = scene[scene.index('void main()'):]
@@ -35,7 +43,7 @@ def cxx(s):
         return f'vec{len(letters)}(' + ','.join(v + '.' + i for i in letters) + ')'
     s = re.sub(r'\b([pn])\.([xyzw]{2})\s*([+*\-/]?)=(?!=)([^;]+);', assign, s)
     s = re.sub(r'\b([a-zA-Z_]\w*)\.([xyzw]{2,3})\b', swizzle, s)
-    for fn in ('cos','sin','abs','sign','pow','mod','min','max','clamp','mix','fract','smoothstep','step'):
+    for fn in ('cos','sin','abs','sign','sqrt','exp','floor','pow','mod','min','max','clamp','mix','fract','smoothstep','step'):
         s = re.sub(r'(?<![\w:])' + fn + r'\(', r'glm::' + fn + '(', s)
     s = s.replace('||form==43&&species==39','||(form==43&&species==39)')
     return s.replace('info.rgb','vec3(info)')
@@ -47,7 +55,10 @@ struct Plant {
     float seconds,snow;
     vec4 season;
     vec3 wind;
-'''
+    vec3 lakeViewer{},drift{};
+    bool chart=false;
+    vec4 climate{};
+''' + cxx(inlet+waves+surface)
 actor = '''
 void mimicActor(vec3& p,vec3 normal,vec2 coord,vec3 col,float partID,int k,vec4 info,
                 float seconds,vec3 wind,vec4 climate,vec4 base,vec4 rotate){

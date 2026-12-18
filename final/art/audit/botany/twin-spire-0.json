@@ -1,0 +1,52 @@
+{
+  "axis": "E,U,S",
+  "bytes": 2208612,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/twin-spire-0",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "38 · 杉": {
+      "kind": 38,
+      "name": "38 · 杉",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    3.556382656097412,
+    17.723674774169922,
+    3.8689632415771484
+  ],
+  "mikk_loops": 99402,
+  "min": [
+    -3.2823381423950195,
+    -0.7509999871253967,
+    -3.116194248199463
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "1d8ced6bb59fad11e619c35041f86f722a4d15a9551a3cdc9efac48993a7f8de",
+  "source": "Grove.blend",
+  "source_sha256": "fc422c95ec1d9799e9981c12d87ff73dd2e3d2a7fd077048a9b8cfd2a889aeb3",
+  "triangles": 33134,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 45274
+}

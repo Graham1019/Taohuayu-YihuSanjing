@@ -37,12 +37,13 @@
             for(unsigned i=k-9;i<k-1;++i)rail.tri(k,i,i+1);
             rail.branch<2>({lift(p,.008f),lift(p,.115f)},r*1.19f,r*1.135f,7,wet,Timber,-1);
         };
-        auto panel=[&](vec3 a,vec3 b,float radius,vec3 col){
+        auto panel=[&](vec3 a,vec3 b,float radius,vec3 col,bool sharedStart=false){
             rail.branch<2>({a,b},radius,radius,8,col,Timber,-1);
             int n=int(std::ceil(distance(a,b)/.134f));
             // Retain an open mesh through to the waterline and a slack
             // lacing below each span. The bottom ends are under water.
-            for(int j=0;j<n;++j){
+            // Two rails share the eastern corner. Tie its drop wire once.
+            for(int j=sharedStart?1:0;j<n;++j){
                 vec3 p=mix(a,b,float(j)/n);
                 wire.stem(p,{p.x,-.069f,p.z},.0027f,.0021f,rope,Timber,-1,1);
             }
@@ -68,7 +69,7 @@
             for(int i=1;i<=n;++i){
                 vec3 p=mix(a,b,float(i-1)/n),q=mix(a,b,float(i)/n);
                 if(i<n)stake(flat(q),q.y+.178f+.061f*std::sin(i*1.697f),.051f,tone);
-                panel(p,q,.032f,stain);
+                panel(p,q,.032f,stain,i==1&&flat(a)==east);
             }
         };
         vec3 farEast=lift(se,.487f),farWest=lift(sw,.392f),nearWest=lift(west,.315f);

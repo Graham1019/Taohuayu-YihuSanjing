@@ -9,6 +9,9 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <stdexcept>
+#if defined(__aarch64__) && defined(__ARM_FEATURE_CRC32) && !defined(WL_PORTABLE_CRC)
+#include <arm_acle.h>
+#endif
 
 // Cooked local prototypes, little endian on the macOS arm64 and Win64 targets.
 // Stored data contains no native pointers, paths, padding or GL object names.
@@ -28,18 +31,43 @@ struct Cooked {
     int8_t tangent[4];
 };
 static_assert(sizeof(Header)==44 && sizeof(Cooked)==40);
+// WLM, WLT and WLB use the same reflected IEEE CRC-32 as the cooker.
+// These files total hundreds of MiB. Process complete little-endian words
+// on the scenery worker. memcpy is intentional: offsets can be unaligned.
 uint32_t digest(const unsigned char* bytes,size_t length){
+    uint32_t c=~0u;
+#if defined(__aarch64__) && defined(__ARM_FEATURE_CRC32) && !defined(WL_PORTABLE_CRC)
+    while(length>=8){
+        uint64_t block;
+        std::memcpy(&block,bytes,8);
+        c=__crc32d(c,block);
+        bytes+=8;length-=8;
+    }
+    for(size_t i=0;i<length;++i)c=__crc32b(c,bytes[i]);
+#else
+    // x86's SSE4.2 instruction uses CRC-32C. Keep the IEEE polynomial
+    // and advance eight bytes at once with a small table on those systems.
     static const auto lut=[](){
-        std::array<uint32_t,256> table{};
+        std::array<std::array<uint32_t,256>,8> table{};
         for(uint32_t i=0;i<256;++i){
-            uint32_t c=i;
-            for(int j=0;j<8;++j)c=(c>>1)^((c&1)?0xedb88320u:0u);
-            table[i]=c;
+            uint32_t next=i;
+            for(auto& block:table){
+                for(int j=0;j<8;++j)next=(next>>1)^((next&1)?0xedb88320u:0u);
+                block[i]=next;
+            }
         }
         return table;
     }();
-    uint32_t c=~0u;
-    for(size_t i=0;i<length;++i)c=lut[(c^bytes[i])&255]^(c>>8);
+    while(length>=8){
+        uint32_t a,b;
+        std::memcpy(&a,bytes,4);std::memcpy(&b,bytes+4,4);
+        a^=c;
+        c=lut[7][a&255]^lut[6][(a>>8)&255]^lut[5][(a>>16)&255]^lut[4][a>>24]^
+          lut[3][b&255]^lut[2][(b>>8)&255]^lut[1][(b>>16)&255]^lut[0][b>>24];
+        bytes+=8;length-=8;
+    }
+    for(size_t i=0;i<length;++i)c=lut[0][(c^bytes[i])&255]^(c>>8);
+#endif
     return ~c;
 }
 }

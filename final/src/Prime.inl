@@ -54,6 +54,7 @@ void Renderer::primePipelines(const Frame& first,const Garden& garden,const Wind
         if(glGetError()!=GL_NO_ERROR)throw std::runtime_error("invalid graphics pipeline probe");
         auto cache=std::make_unique<WestGPU>(r.directory);
         cache->solid=std::move(sample.solid);
+        cache->boundary=std::move(sample.boundary);
         cache->foliage=std::move(sample.foliage);
         cache->depth=std::move(sample.depth);
         cache->leafDepth=std::move(sample.leafDepth);

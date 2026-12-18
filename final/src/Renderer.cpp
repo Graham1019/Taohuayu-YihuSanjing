@@ -611,6 +611,7 @@ struct Renderer::Impl {
         bindMap(12,0);bindMap(10,0);bindMap(9,0);bindMap(5,0);bindMap(6,0);bindMap(7,0);glActiveTexture(GL_TEXTURE0);
         glBindVertexArray(0);glEnable(GL_DEPTH_TEST);
     }
+#include "LakeInventory.inl"
     Work render(const Frame& f,const Garden& g,const Wind& wind,const unsigned* queries) {
         using timer=std::chrono::steady_clock;
         Work w;w.samples=msaa;w.shadowSize=size;
@@ -637,6 +638,7 @@ struct Renderer::Impl {
             west->draw(f,w,mark,hdr,scene,mirror,fbo,shadow,empty,maps,eco,size);
             day.exposure=1;
             display(f,day,w);mark(4);
+            if(auditLake&&!west->priming&&++auditFrames==8)snapshotLake();
             return w;
         }
         drift.prepare(f,g);

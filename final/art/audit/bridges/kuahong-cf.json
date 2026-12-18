@@ -1,6 +1,6 @@
 {
   "axis": "E,U,S",
-  "bytes": 185180,
+  "bytes": 403084,
   "coincident_triangles": 0,
   "degenerate_rejected": 0,
   "id": "bridges/kuahong-cf",
@@ -18,24 +18,24 @@
     }
   },
   "max": [
-    0.13459999859333038,
-    0.3726392388343811,
-    0.13459999859333038
+    0.1323690414428711,
+    0.3674147427082062,
+    0.13236835598945618
   ],
-  "mikk_loops": 0,
+  "mikk_loops": 17760,
   "min": [
-    -0.13459999859333038,
-    0.006335043348371983,
-    -0.13459999859333038
+    -0.13236436247825623,
+    0.01158526074141264,
+    -0.1323668211698532
   ],
   "mirrored_objects": 0,
   "opposed_normals": 0,
-  "sha256": "f9e9225f74767fe5f4b593d7de5f4cdf81c566fd1fef70e23063fd627acdae68",
+  "sha256": "c0ebad2f8eb0497f90d95c264706610931076318fdba046fefd7f3cf5320f007",
   "source": "kuahong.blend",
-  "source_sha256": "c8bb8f909d6e0b4453ed06263cd4ce2abb87b1ee8dae984626ac53278d1c2a93",
-  "triangles": 1728,
+  "source_sha256": "ef357d3b014d62f59360092d84d5b3d705d79a8344c0a410c1b1aef6cf44f8d2",
+  "triangles": 5920,
   "unit": "m",
   "uv_flat": 0,
   "uv_repaired": 0,
-  "vertex_count": 4110
+  "vertex_count": 8300
 }

@@ -86,11 +86,20 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
     } else if(form<=43) {
         float hue=clamp(.83*info.x+.51*fract(part)-.14,0.,1.);
         if(part>=1.)chosen=.22+.407*chosen;
-        color*=botanicalTint(family,hue,info.x);
+        vec3 tint=botanicalTint(family,hue,info.x);
+        if(info.z== -3.&&(family==34||family==35)) {
+            // The last autumn shoots along the north bank lighten in
+            // uneven patches. Expose the old wood below the crown.
+            float edge=smoothstep(2.18,7.24,local.y);
+            float age=clamp(.271*hue+.538*fract(part)+.208*edge,0.,1.);
+            vec3 straw=mix(vec3(.434,.409,.221),vec3(.811,.734,.413),age);
+            tint=mix(tint,straw,season.z);
+        }
+        color*=tint;
         if(species==57) {
             color*=mix(vec3(1.),mix(vec3(.936,.602,.771),vec3(1.48,1.678,1.491),fract(part)),season.z);
         }
-        if(species==35&&info.z<0.)
+        if(species==35&&info.z<0.&&info.z!= -3.)
             color*=mix(vec3(1.),vec3(1.112,1.79,1.42),season.z);
         if(species==58) {
             float honey=fract(part*3.927);
@@ -127,12 +136,18 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
                 color*=mix(vec3(1.),vec3(.943,.886,.981),season.z);
             }
             if(family==34) {
-                keep=dot(season,vec4(.82,.984,.237,0.));
-                color*=mix(vec3(1.),vec3(.737,.918,.978),season.z);
+                keep=dot(season,vec4(.82,.984,.418,0.));
+            }
+            if(family==35) {
+                // The two smaller crowns shed in stages, retaining
+                // different amounts of last season's upper leaves.
+                keep=dot(season,vec4(.95,1.,mix(.232,.104,info.y),0.));
             }
             if(family==38) {
                 keep=dot(season,vec4(.941,.986,.868,.006));
-                color*=mix(vec3(1.),vec3(.923,.901,.984),season.z);
+                // Faded copper needles turn tawny in the pale variant.
+                float young=smoothstep(.31,.854,info.x);
+                color*=mix(vec3(1.),mix(vec3(1.187,1.248,1.408),vec3(.947,.889,1.053),young),season.z);
             }
             if(family==33){
                 float chroma=dot(color,vec3(.268,.618,.114));
