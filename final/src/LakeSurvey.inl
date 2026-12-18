@@ -5,7 +5,7 @@
         fs::create_directories(opt.survey);
         std::ofstream csv(opt.survey/"stations.csv");
         csv.exceptions(std::ios::badbit|std::ios::failbit);
-        csv<<"frame,bookmark,seed,spring,summer,autumn,winter,weather,hour,study,sim_s,width,height,msaa,quality,eye_x,eye_y,eye_z,longitude,latitude,dir_x,dir_y,dir_z,fov_y,near,far,draws,instances,triangles,shadow_size,reflection_width,reflection_height,hour_from,light_elapsed_s,light_noon,light_sunset,light_night,light_dawn,focus_m,aperture,bridge_visitors,evening_target,snow_clearing,extinction_scale\n";
+        csv<<"frame,bookmark,seed,spring,summer,autumn,winter,weather,hour,study,sim_s,width,height,msaa,quality,eye_x,eye_y,eye_z,longitude,latitude,dir_x,dir_y,dir_z,fov_y,near,far,draws,instances,triangles,shadow_size,reflection_width,reflection_height,hour_from,light_elapsed_s,light_noon,light_sunset,light_night,light_dawn,focus_m,aperture,bridge_visitors,evening_target,snow_clearing,extinction_scale,sun_x,sun_y,sun_z\n";
         csv<<std::setprecision(11);
         auto& w=*west;
         struct Shot {std::string name,id;int season=-1,sky=-1,hour=-1,study=0,toHour=-1;float time=3.125f,track=0,lightTime=0,focus=0,evening=-1,haze=-1;bool visitors=true,clearing=false;wl::View custom;};
@@ -107,7 +107,8 @@
                 <<stat.draws<<','<<stat.mainPass.instances<<','<<stat.triangles<<','<<stat.shadowSize<<','
                 <<stat.reflectW<<','<<stat.reflectH<<','<<from<<','<<shot.lightTime;
             for(int i=0;i<4;++i)csv<<','<<w.weather.light[i];
-            csv<<','<<frame.focus<<','<<frame.aperture<<','<<w.visitors<<','<<w.weather.twilight<<','<<w.weather.clearing<<','<<w.weather.visibility<<'\n';
+            csv<<','<<frame.focus<<','<<frame.aperture<<','<<w.visitors<<','<<w.weather.twilight<<','<<w.weather.clearing<<','<<w.weather.visibility
+                <<','<<frame.sun.x<<','<<frame.sun.y<<','<<frame.sun.z<<'\n';
             saveFrame(opt.survey/(shot.name+".ppm"),frame.width,frame.height);
             if(glGetError()!=GL_NO_ERROR)throw std::runtime_error("Lake survey failed "+shot.name);
             glfwSwapBuffers(window);

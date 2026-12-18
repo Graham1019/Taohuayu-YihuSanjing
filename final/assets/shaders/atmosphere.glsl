@@ -30,6 +30,14 @@ uniform bool study,chart;
 float morningMist(){return climate.y*(hours.w+.84*hours.x);}
 float silverMist(){return climate.y*hours.x;}
 float quietSnow(){return silverMist()*smoothstep(.27,.84,snow);}
+// A bright summer shower under the edge of an illuminated cloud deck.
+// Wet leaves, the geometric horizon, mist and reflections share this light.
+float warmRain(){return climate.x*(.29+.71*season.y)*(hours.x+.28*hours.w);}
+// A pale aerosol layer over the spring islands, weighted by the
+// same visibility control as the volumetric air over the lake.
+float blossomAir(){
+    return season.x*hours.x*(1.-obscured)*smoothstep(.651,2.526,haze);
+}
 float sat(float x){return clamp(x,0.,1.);}
 float ink(vec2 q){return texture(paper,q).r;}
 // During a time change the sky passes through a short blue hour.
@@ -48,6 +56,11 @@ float afterglow(){
 }
 // Low amber light travels through a longer atmospheric path. Its
 // strongest ochres come before the violet anti-twilight band.
+// The last band of colour narrows towards the skyline as the
+// solar limb drops out of view. The upper sky cools first.
+float blueHour(){
+    return (1.-obscured)*smoothstep(.44,.73,night)*(1.-smoothstep(.729,.974,night));
+}
 float amberArc(vec3 d){
     float flank=1.-smoothstep(.33,.93,dot(d,dayAxis));
     return flank*hours.y*(1.-obscured)*(1.-smoothstep(.18,.54,night));
@@ -76,7 +89,10 @@ vec3 horizonColor(vec3 d){
     hue=mix(hue,vec3(.431,.762,1.075),morningMist()*(1.-.51*along));
     hue=mix(hue,vec3(1.263,1.412,1.847),silverMist()*.938);
     hue+=vec3(.062,.027,.008)*cityGlow(d);
+    hue=mix(hue,vec3(2.657,2.113,2.047),blossomAir());
+    hue+=vec3(1.723,1.947,2.287)*warmRain()*(.672+.572*along);
     hue=mix(hue,vec3(1.625,.716,.845),.723*afterglow()*(.28+.72*along)*(1.-.93*amberArc(d)));
+    hue=mix(hue,vec3(.363,.197,.181)+vec3(.184,.051,.012)*along,blueHour());
     return hue+glow*(vec3(.528,.208,.071)*tint+vec3(.143,.113,.063)*hours.x+
         vec3(.057,.073,.084)*night);
 }
@@ -86,12 +102,16 @@ vec3 baseSky(vec3 d){
     vec3 upper=mix(zenith,vec3(.027,.341,.347),hours.y*.928*(1.-obscured)*(1.-.892*sat(dot(d,dayAxis))));
     upper=mix(upper,vec3(.192,.441,.749),morningMist());
     upper=mix(upper,vec3(.541,.659,.923),silverMist());
+    upper+=vec3(.368,.432,.502)*warmRain();
     float amber=amberArc(d);
     upper=mix(upper,vec3(.021,.203,.224),amber);
     float blue=hours.x*(1.-obscured)*(1.-smoothstep(-.245,.279,dot(d,dayAxis)));
     upper=mix(upper,vec3(.026,.249,.468),hours.x*(1.-obscured));
     upper=mix(upper,vec3(.006,.278,.302),blue);
     float depth=4.9+hours.y*1.33+2.16*amber+blue*10.83;
+    float pollen=blossomAir();
+    upper=mix(upper,vec3(1.41,1.005,.918),pollen);
+    depth=mix(depth,4.25,pollen);
     vec3 result=mix(upper,low,exp(-h*depth));
     float aureole=pow(sat(dot(d,dayAxis)),18.)*(1.-obscured*.94);
     float rose=afterglow()*(1.-.90*amber)*(.23+.77*sat(dot(d,dayAxis)));
@@ -100,6 +120,14 @@ vec3 baseSky(vec3 d){
     result+=vec3(.38,.26,.115)*aureole*(hours.w+.38*hours.x);
     result+=vec3(.38,.113,.049)*(hours.y+.48*hours.w)*(1.-.91*obscured)*
         exp(-abs(h-.152)*8.)*(.063+.937*aureole);
+    float az=sat(.5+.5*dot(d,dayAxis));
+    vec3 blueHourSky=mix(vec3(.027,.067,.167),vec3(.041,.087,.248),az);
+    float waist=.071+(1.-night)*.142;
+    vec3 pink=mix(vec3(.298,.204,.241),vec3(.546,.244,.181),az*az);
+    vec3 band=mix(low,pink,smoothstep(.019,.089,h));
+    band=mix(band,blueHourSky,smoothstep(waist-.041,waist+.129,h));
+    band+=vec3(.061,.018,.007)*az*exp(-40.*abs(h-waist));
+    result=mix(result,band,blueHour());
     return result;
 }
 vec3 atmosphere(vec3 result,vec3 position,bool additive){
@@ -133,6 +161,11 @@ vec3 atmosphere(vec3 result,vec3 position,bool additive){
     tau+=.00362*earlyBank*min(32.,max(0.,z-5.))*lakeLength;
     tau+=.006*earlyBank*season.y*min(43.,max(0.,z-22.))*lakeLength;
     tau+=.00127*hours.x*season.z*max(.015,haze-.844)*(1.-obscured)*max(0.,z-268.)*airLength;
+    float shower=warmRain();
+    float bankWet=shower*smoothstep(24.,206.,z);
+    tau+=bankWet*.144*lakeLength;
+    float spring=blossomAir();
+    tau+=spring*.71*(1.-exp(-.013*max(0.,z-24.)))*lakeLength;
     float vis=exp(-tau);
     float sunlit=pow(scatterCosine(d),7.);
     vec3 ambientHaze=mix(hazeColor,vec3(.061,.105,.13),hours.y*(1.-sunlit)*(1.-obscured));
@@ -159,6 +192,10 @@ vec3 atmosphere(vec3 result,vec3 position,bool additive){
         scatter=mix(scatter,vec3(.178,.312,.529),quietSnow()*.375);
     }
     scatter=mix(scatter,vec3(.205,.191,.351),.458*afterglow());
+    scatter=mix(scatter,vec3(.171,.236,.412),.813*spring);
+    scatter=mix(scatter,vec3(.223,.368,.679),.721*shower);
+    scatter+=vec3(.07,.104,.162)*bankWet;
+    scatter=mix(scatter,vec3(.061,.096,.181),blueHour()*.721);
     vec3 attenuated=additive?result*vis:mix(scatter,result,vis);
     // The outer DEM ring dissolves into the same horizon as the sky
     // hemisphere. Use absolute survey limits as well as ray length so

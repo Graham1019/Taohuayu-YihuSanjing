@@ -115,21 +115,34 @@ void Weather::step(double seconds,vec4 season){
 static vec3 sourceAxis(float yaw,float alt){
     return vec3(sin(yaw)*cos(alt),sin(alt),cos(yaw)*cos(alt));
 }
-vec3 Weather::dayAxis()const{
-    float day=std::max(.0001f,light.x+light.y+light.w);
-    float yaw=dot(light,vec4(-.36f,-1.82f,0,1.68f))/day;
-    float high=dot(light,vec4(.88f,.121f,0,.137f))/day;
-    // The lower limb reaches the actual skyline before blue hour.
-    // Keep its bearing, so the sun cannot slide across the horizon.
-    float descend=smoothstep(.009f,.214f,light.z);
-    return sourceAxis(yaw,mix(high,.0258f,descend));
+vec3 Weather::dayAxis(vec4 season)const{
+    // Representative days 95, 190, 339, 22 (non-leap year), 12:40 UTC+8.
+    // NOAA solar declination and hour angle for 120.145 E. The location
+    // of the high sun is physical. Visitors can retime the evening arc.
+    constexpr float lat=radians(30.245f);
+    const float delta=dot(season,vec4(.10100025f,.39209932f,-.38882552f,-.34660948f));
+    const float noon=dot(season,vec4(.16345805f,.15552884f,.21713029f,.12952118f));
+    float sd=sin(delta),cd=cos(delta),sl=sin(lat),cl=cos(lat);
+    auto angle=[&](float elevation){
+        return acos(clamp((sin(elevation)-sl*sd)/(cl*cd),-1.f,1.f));
+    };
+    const float phase=(noon*light.x+angle(.121f)*light.y-angle(.137f)*light.w)
+                        /std::max(.0001f,light.x+light.y+light.w);
+    // Hour angle west-positive. World axes are east, up, south.
+    float meridian=cd*cos(phase);
+    vec3 axis{-cd*sin(phase),sl*sd+cl*meridian,sl*meridian-cl*sd};
+    if(light.z<=.009f)return axis;
+    // The disc sinks behind the actual distant skyline. Hold the bearing
+    // through the remaining authored twilight to avoid a rotating glint.
+    float high=asin(clamp(axis.y,-1.f,1.f));
+    return sourceAxis(atan2(axis.x,axis.z),mix(high,.0258f,smoothstep(.009f,.214f,light.z)));
 }
 vec3 Weather::moonAxis()const{
     return sourceAxis(.81f,mix(.133f,.19f,smoothstep(.63f,.989f,light.z)));
 }
-vec3 Weather::sun()const{
+vec3 Weather::sun(vec4 season)const{
     float shift=smoothstep(.302f,.722f,light.z);
-    return normalize(mix(dayAxis(),moonAxis(),shift));
+    return normalize(mix(dayAxis(season),moonAxis(),shift));
 }
 vec3 Weather::wind(vec3 gust)const{return windSpeed*vec3(.91f,0,.42f)+gust;}
 

@@ -72,7 +72,7 @@
             next.frame.width=frame.width;next.frame.height=frame.height;
             next.frame.season=next.seasons.weights;
             next.frame.camera=next.controls.camera;
-            next.frame.sun=west->weather.sun();
+            next.frame.sun=west->weather.sun(next.frame.season);
             // Submit a real incoming image while still parked. It is never
             // swapped; the live visit draws the presented backbuffer next.
             renderer.draw(next.frame,next.world(),next.wind);

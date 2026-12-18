@@ -250,7 +250,7 @@ void variations(World& w){
         for(int k=0;k<450;k++){
             a.step(dt,s.weights);
             check(a.wet>=0&&a.wet<=1&&a.snow>=0&&a.snow<=1,"surface reservoir overflow");
-            check(std::abs(dot(a.cover+a.light,vec4(1))-2)<2e-5f&&std::abs(length(a.sun())-1)<1e-5f,"bad light or weather blend");
+            check(std::abs(dot(a.cover+a.light,vec4(1))-2)<2e-5f&&std::abs(length(a.sun(s.weights))-1)<1e-5f,"bad light or weather blend");
         }
         check(a.cover[sky]>.998f&&a.light[hour]>.998f,"target not reached");
         check(s.destination==2&&s.weights.z==1&&c.camera.eye==start,"independent season or pose changed");
@@ -262,7 +262,7 @@ void variations(World& w){
     for(int i=0;i<25000;++i){
         a.set((i/35)%4,(i/23)%4);auto before=a.fetch;a.step(dt,s.weights);
         check(a.fetch>before&&a.fetch-before<.09,"cloud motion discontinuity");
-        auto key=a.sun();
+        auto key=a.sun(s.weights);
         check(std::abs(length(key)-1)<.00001f&&key.y>.02f&&key.y<.99f,
               "invalid shadow basis on rapid day change");
     }
@@ -272,12 +272,12 @@ void variations(World& w){
     // while they still contribute a visible disc or a reflected highlight.
     for(int source:{1,3,0})for(int dir:{0,1}){
         a.set(0,source,true);
-        auto solar=normalize(xz(a.dayAxis())),lunar=normalize(xz(a.moonAxis()));
+        auto solar=normalize(xz(a.dayAxis(s.weights))),lunar=normalize(xz(a.moonAxis()));
         a.set(0,dir?2:source,true);
         a.set(0,dir?source:2);
         for(int i=0;i<650;++i){
             a.step(dt,s.weights);
-            auto key=normalize(xz(a.sun()));
+            auto key=normalize(xz(a.sun(s.weights)));
             if(a.light.z<.294f)check(distance(key,solar)<.0001f,"sunset drift");
             if(a.light.z>.736f)check(distance(key,lunar)<.0001f,"moon drift");
         }
@@ -407,10 +407,44 @@ void promenade(World& w){
     // The dressed pavers themselves are up to 8 mm above the floor.
     check(people>=24&&bikes==2&&error<.012f,"visitor foot or stand detached");
 }
+void almanac(){
+    // Independent reference vectors, from the solar geometry worksheet.
+    const vec3 expected[]={
+        {-.16190182f,.89880776f,.40734802f},{-.14314684f,.98116075f,.12974036f},
+        {-.19934754f,.58967201f,.78265413f},{-.12147823f,.63458693f,.76324470f}};
+    float worst=0,closest=10;
+    Weather w;
+    for(int d=0;d<4;++d){
+        vec4 season(0);season[d]=1;
+        w.set(0,0,true);
+        worst=std::max(worst,distance(expected[d],w.dayAxis(season)));
+        check(distance(w.sun(season),expected[d])<.000004f,"wrong seasonal noon geometry");
+        for(int j=0;j<=60;j++){
+            auto s=mix(season,vec4(d==3,d==0,d==1,d==2),float(j)/60);
+            for(int h=0;h<4;h++){
+                w.set(0,h,true);
+                auto base=w.sun(s);
+                if(h==1||h==3){
+                    check((h==1?base.x<0:base.x>0),"highlights switched sides");
+                    check(abs(base.y-sin(h==1?.121f:.137f))<.000004f,"wrong horizon elevation");
+                }
+                for(int k=0;k<4;k++)for(int q=0;q<=90;q++){
+                    vec4 a(0),b(0);a[h]=1;b[k]=1;
+                    w.light=mix(a,b,float(q)/90.f);
+                    auto key=w.sun(s);
+                    closest=std::min(closest,length(xz(key)));
+                    check(abs(length(key)-1)<.00001f&&key.y>.02f&&length(xz(key))>.016f,
+                          "seasonal interpolant singular for shadows");
+                }
+            }
+        }
+    }
+    std::cout<<"noon_direction_error="<<worst<<" min_horizontal_component="<<closest<<'\n';
+}
 void evening(World& w){
     Weather a;
     RidgeShadow ridge;
-    check(!ridge.advance(w.relief,a.sun()),"midday needs a skyline");
+    check(!ridge.advance(w.relief,a.sun(vec4(0,0,1,0))),"midday needs a skyline");
     a.set(0,1,true);
     auto initial=a.light;
     a.evening(.153f);
@@ -424,8 +458,8 @@ void evening(World& w){
     float worst=0;int tests=0;
     for(int j=0;j<=16;j++){
         a.evening(j*.012f,true);
-        ridge.advance(w.relief,a.sun());
-        check(!ridge.advance(w.relief,a.sun()),"unnecessary horizon update");
+        ridge.advance(w.relief,a.sun(vec4(0,0,1,0)));
+        check(!ridge.advance(w.relief,a.sun(vec4(0,0,1,0))),"unnecessary horizon update");
         // Compare the prefix sweep to an exhaustive ray at texel centres.
         for(auto name:{"yudai","sudi","jingci","xiling","leifeng","quyuan","south","north","baochu","pinghu"}){
             const vec2 size{ridge.width,ridge.rows};
@@ -473,7 +507,7 @@ void life(World& w){
 }
 int main(int argc,char** argv)try{
     auto w=wl::create(argc>1?std::filesystem::u8path(argv[1]):"final/assets");
-    courtyard(*w);pendulum(*w);quietWater(*w);survey(*w);boats(*w);variations(*w);life(*w);promenade(*w);evening(*w);tracks(*w);
+    courtyard(*w);pendulum(*w);quietWater(*w);survey(*w);boats(*w);variations(*w);life(*w);promenade(*w);almanac();evening(*w);tracks(*w);
     std::cout<<"West Lake checks passed\n";
     return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

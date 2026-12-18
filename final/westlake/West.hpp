@@ -47,8 +47,8 @@ struct Weather {
     vec4 light{1,0,0,0}; // day, sunset, night, sunrise
     void set(int weather,int time,bool snap=false);
     void step(double dt,vec4 season);
-    vec3 sun()const;       // shadow key
-    vec3 dayAxis()const;
+    vec3 sun(vec4 season)const;       // shadow key
+    vec3 dayAxis(vec4 season)const;
     vec3 moonAxis()const;
     vec3 wind(vec3 gust)const;
 };

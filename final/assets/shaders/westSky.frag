@@ -80,6 +80,11 @@ vec3 sunlightCloud(vec3 r,vec3 d,float cosine,float high,float sunSet){
     warm=mix(warm,vec3(.067,.122,.213),night);
     lower=mix(lower,horizon*.272,obscured);
     upper=mix(upper,horizon*.846,obscured);
+    lower+=vec3(.224,.264,.322)*warmRain();
+    upper+=vec3(.653,.753,.937)*warmRain();
+    float blossom=blossomAir();
+    lower+=vec3(.914,.561,.53)*blossom;
+    upper+=vec3(1.224,.943,.698)*blossom;
     float amber=amberArc(d);
     lower=mix(lower,vec3(.068,.065,.063),.86*amber);
     upper=mix(upper,vec3(.329,.249,.184),.882*amber);
@@ -108,8 +113,9 @@ vec3 sunlightCloud(vec3 r,vec3 d,float cosine,float high,float sunSet){
     }
     sum+=r*transparency;
     float contrast=.916-.457*(1.-smoothstep(.053,.262,high));
+    contrast*=1.-.73*blueHour();
     float aureole=1.-.764*pow(cosine,92.)*sourceVisibility()*(1.-obscured);
-    contrast*=1.-.32*hours.x*(1.-obscured);
+    contrast*=1.-(.32+.256*blossom)*hours.x*(1.-obscured);
     return mix(r,sum,deck*contrast*aureole);
 }
 void main(){
@@ -174,6 +180,7 @@ void main(){
     vapor=mix(vapor,vec3(.016,.033,.065)+vec3(.108,.134,.154)*rim*pow(cosine,7.),night);
     vapor=mix(vapor,horizon*(.369+.67*rim),obscured*.938);
     vapor+=vec3(.038,.018,.007)*cityGlow(d)*(.61+rim);
+    vapor+=vec3(.615,.696,.792)*(.617+.602*rim)*warmRain();
     float greySky=climate.y*(1.-.916*night);
     vapor+=vec3(.242,.264,.277)*greySky*(1.-smoothstep(.068,.42,high));
     float mistDay=morningMist();
@@ -182,6 +189,8 @@ void main(){
     vapor+=mistDay*(.124+tufts*.417)*vec3(.898,.949,.98)*smoothstep(.041,.246,high);
     density*=1.-mistDay*(.65-.47*tufts);
     density*=1.-.65*afterglow();
+    density*=1.-.65*blueHour();
+    density*=1.-.614*blossomAir();
     density*=1.-hours.x*.64*(1.-obscured);
     density*=smoothstep(.003,.102,high);
     density*=.387+.477*obscured+.473*sunSet*pow(cosine,5.);

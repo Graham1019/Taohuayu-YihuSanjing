@@ -113,7 +113,7 @@ struct WestLight {
         auto w=weather.cover;
         hours=weather.light;
         wind=weather.wind(f.hand);
-        sun=weather.sun();
+        sun=weather.sun(f.season);
         climate={w.y,w.z,w.w,weather.wet};
         obscured=dot(w,vec4(0,.994f,.816f,.961f));
         float night=hours.z;
@@ -399,7 +399,7 @@ struct WestGPU {
     void set(Shader& s,const Frame& f,const WestLight& d,vec3 from,bool mirror){
         s.use();
         s.setVec3("eye",from);s.setVec3("sun",d.sun);s.setVec3("wind",d.wind);
-        s.setVec3("dayAxis",d.weather.dayAxis());s.setVec3("moonAxis",d.weather.moonAxis());
+        s.setVec3("dayAxis",d.weather.dayAxis(f.season));s.setVec3("moonAxis",d.weather.moonAxis());
         s.setVec3("zenith",d.zenith);s.setVec3("horizon",d.horizon);s.setVec3("diffuseSky",d.sky);
         s.setVec3("solar",d.solar);s.setVec3("hazeColor",d.scattering);
         set4(s,"season",f.season);set4(s,"hours",d.hours);set4(s,"climate",d.climate);

@@ -590,6 +590,12 @@ struct Renderer::Impl {
         finish.setFloat("nearD",f.west?wl::nearClip(f.camera.eye.y):f.camera.eye.y>18?.16f:.018f);
         finish.setFloat("farD",f.west?wl::farClip:std::max(430.f,f.camera.eye.y*4.6f));
         set4(finish,"season",f.season);
+        if(f.west){
+            const auto& sky=f.west->weather;
+            set4(finish,"lakeLight",sky.light);
+            set4(finish,"lakeCover",sky.cover);
+            finish.setBool("neutral",f.west->grey||f.west->chart);
+        }
         set4(finish,"passage",f.passage);
         finish.setBool("lakeBloom",f.west!=nullptr);
         finish.setBool("hasAir",localAir);

@@ -776,8 +776,11 @@ void main(){
     float bounce=.71+.29*n.y;
     vec3 skyTerm=diffuseSky*mix(.57,1.,bounce);
     skyTerm*=mix(vec3(1.),vec3(.802,.892,1.166),quietSnow());
+    skyTerm*=vec3(1.)+warmRain()*(vec3(.382,.531,.562)+vec3(.23,.279,.372)*max(n.y,0.));
     skyTerm*=mix(vec3(1.),vec3(.394,.481,.783),afterglow()*.659);
     float opening=skyOpening(world,n,distanceToEye);
+    float hazeSpring=blossomAir();
+    skyTerm*=mix(vec3(1.),vec3(1.041,1.06,1.454),hazeSpring);
     float bounceLight=.116+.183*night;
     if(k==9||k==10)bounceLight+=.191;
     // Warm fill returned by the lacquered upper belfry.
@@ -806,7 +809,11 @@ void main(){
         skyTerm*=1.-.72*contact;
         shade*=1.-.38*contact;
     }
-    vec3 light=skyTerm+solar*(direct*occlusion)*shade;
+    vec3 light=skyTerm+solar*(direct*occlusion)*shade*mix(vec3(1.),vec3(.74,.726,.894),hazeSpring);
+    if(k==3)light+=hazeSpring*skyTerm*vec3(.593,.542,.756);
+    if(k==4&&id.y==61.)light+=hazeSpring*skyTerm*vec3(.213,.161,.378);
+    if(k>=33&&k<=39)
+        light*=mix(vec3(1.),vec3(1.03,.951,1.186),hazeSpring);
     if(k==4&&id.y==46.){
         rgb*=vec3(.812,.827,.957);
         // The near sunlit plane of water returns a dancing band of
@@ -828,6 +835,20 @@ void main(){
         vec3 fogLight=vec3(.377,.717,.626);
         if(k>=40)fogLight=vec3(.271,.791,.87);
         light+=softness*fogLight;
+    }
+    if(k==44||k==45){
+        float shower=warmRain();
+        if(k==44){
+            // Downturned lotus margins transmit the diffuse dome. The
+            // overlapping blades below them keep a cool shadow pocket.
+            float facing=smoothstep(.028,.984,n.y);
+            float curl=smoothstep(.846,.999,tex.x);
+            float dapple=smoothstep(.178,.762,ink(world.xz*.237));
+            float height=smoothstep(.16,.69,world.y);
+            light*=mix(vec3(1.),(vec3(.198,.204,.18)+facing*vec3(.693,.586,.522))*(.579+.326*height+.295*dapple),shower);
+            light+=vec3(1.51,1.02,1.73)*shower*curl*(.028+.91*facing)*(.388+.69*dapple);
+            light+=max(0.,nl)*shower*vec3(.272,.276,.119);
+        }else light+=shower*opening*vec3(.726,.53,.56);
     }
     vec3 result=rgb*light+metalLight;
     // Buildings and coping already carry per-vertex lamp irradiance.

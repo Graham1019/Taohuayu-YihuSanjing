@@ -589,7 +589,7 @@ struct Session : Visit {
         frame.pointer=hover&&display.panelHover<0?lakeUI::mapped(frame,pointerX,pointerY,controls.width,controls.height):Pixel{};
         frame.camera=previewCamera();frame.seconds=float(clock.time);frame.bloom=float(clock.bloom);
         frame.season=seasons.weights;frame.hand=wind.userWind();frame.inspection=display.lighting;
-        frame.sun=frame.west?west->weather.sun():world().island&&!display.lighting?daylight(frame.season).sun:keyLight(display.lighting,world());
+        frame.sun=frame.west?west->weather.sun(frame.season):world().island&&!display.lighting?daylight(frame.season).sun:keyLight(display.lighting,world());
         frame.focus=controls.mode==Controls::Mode::Orbit?length(controls.orbitTarget-controls.camera.eye):0;
         frame.aperture=frame.focus>0?1.f:0.f;
         if(touring){frame.focus=route.focus;frame.aperture=route.aperture;}

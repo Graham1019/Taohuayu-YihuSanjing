@@ -260,6 +260,7 @@ void main(){
     vec3 twilight=mix(vec3(1.19,1.128,.985),vec3(1.096,.964,.883),sunsetHue);
     reflected*=mix(vec3(1.),twilight,dusk);
     reflected*=mix(vec3(1.),vec3(1.346,1.221,1.73),afterglow());
+    reflected*=mix(vec3(1.),vec3(.753,.941,1.112),blueHour());
     vec3 scattered=mix(horizonColor(-v)*vec3(.332,.562,.584),vec3(.019,.142,.141),.644*day);
     float amber=amberArc(-v);
     float fetch=(1.-.96*inlets)*smoothstep(.47,1.48,windSpeed);
@@ -282,6 +283,12 @@ void main(){
     reflected*=mix(vec3(1.),vec3(1.041,.738,.836),day*(1.-away));
     reflected*=mix(vec3(1.),vec3(.62,.678,.815),quietSnow());
     reflected*=1.-.128*(1.-openWater);
+    // Under rain, the dark lower cloud base is spread over the
+    // reflection lobe. A wet, rough surface loses the bright horizon.
+    float shower=warmRain();
+    vec3 rainSurface=reflected*vec3(.557,.431,.487);
+    rainSurface=mix(rainSurface,vec3(.084,.141,.204),.112+.185*graze);
+    reflected=mix(reflected,rainSurface,shower);
     float shade=sunprint(world,sun.y)*cloudShade(world);
     vec2 refraction=uv-distort*(.155*edge+pond*.267);
     float zend=depthOf(refraction);
@@ -307,6 +314,7 @@ void main(){
         immersed*=1.+pond*(.126*dazzle-.044);
     }
     vec3 body=mix(aerial(deep,world),immersed,transfer);
+    body*=mix(vec3(1.),vec3(.798,.691,.724),shower*.62);
     vec3 result=mix(body,reflected,fresnel);
     // Contrasting dark faces of capillary waves and sunward crests.
     // Damp the effect beyond the ray footprint and in lee water.

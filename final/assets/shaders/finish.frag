@@ -7,6 +7,8 @@ uniform bool economical,hasAir,lakeBloom;
 uniform sampler2D shafts;
 uniform float tangentY;
 uniform vec4 season;
+uniform vec4 lakeLight,lakeCover;
+uniform bool neutral;
 uniform sampler2D selection,coverage;
 uniform bool tea,stoneOnly;
 uniform bool allowHover,showCinnabar;
@@ -27,8 +29,21 @@ float linearZ(vec2 uv){
     return nearD*farD/max(nearD,farD+z*(nearD-farD));
 }
 float luminance(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+// Film toe and shoulder are driven by scene luminance. Use one
+// gain for all three channels before rolling the highlights.
+vec3 negativeDensity(vec3 v){
+    float Y=luminance(v);
+    float day=lakeLight.x+.86*lakeLight.w+.697*lakeLight.y;
+    float amount=day*(1.-.507*lakeCover.w-.272*lakeCover.z);
+    float response=Y*(Y+.052);
+    float density=.256+1.161*response/(.0084+response);
+    // Keep the very last stop of the lantern and the moon legible.
+    density=mix(.61,density,smoothstep(.001,.025,Y));
+    return v*mix(1.,density,amount);
+}
 vec3 displayColor(vec3 linear){
     vec3 v=max(vec3(0),linear*exposure);
+    if(lakeBloom&&!neutral)v=negativeDensity(v);
     vec3 extra=max(vec3(0),v-.50);
     vec3 rolled=min(v,vec3(.50))+extra/(1.+extra*1.93);
     vec3 c=mix(vec3(luminance(rolled)),rolled,1.056);
