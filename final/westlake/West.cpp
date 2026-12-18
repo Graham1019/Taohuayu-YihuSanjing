@@ -1,6 +1,7 @@
 #include "West.hpp"
 #include "flora/Flora.hpp"
 #include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
 #include <algorithm>
 #include <stdexcept>
 #include <iostream>
@@ -263,13 +264,20 @@ float World::obstruction(vec3 source,vec3 listener)const{
 }
 bool World::observerSpace(vec2 p,float floor)const{
     // Use the same instances as colour, shadow and mirror passes. The
-    // parasol reaches a little farther at head height than the other two.
+    // parasol reaches a little farther at head height than a bare head.
     if(!observerBase)return true;
-    for(unsigned i=0;observerBase+i<visitorEnd;i++){
+    for(unsigned i=0;observerBase+i<windowGroup;i++){
         for(const auto& actor:model.groups[observerBase+i].instances){
             const auto& a=actor.posScale;
             if(a.y>floor+1.77f||a.y+1.76f*a.w<floor+.09f)continue;
-            if(i>=3){
+            if(observerBase+i==coachGroup){
+                auto r=actor.rotation;
+                vec3 v=inverse(glm::quat(r.w,r.x,r.y,r.z))*(at(p,floor+.811f)-vec3(a));
+                vec2 q=max(abs(xz(v))-vec2(4.104f,1.09f),vec2(0));
+                if(v.y>-.894f&&v.y<3.877f&&sq(q)<.284f*.284f)return false;
+                continue;
+            }
+            if(i>=observerKinds){
                 float y=actor.rotation.y;
                 vec2 dir(1-2*y*y,-2*y*actor.rotation.w);
                 vec2 v=p-vec2(a.x,a.z);
@@ -279,7 +287,7 @@ bool World::observerSpace(vec2 p,float floor)const{
                    sq(v-.44f*dir)<.482f*.482f)return false;
                 continue;
             }
-            float r=.195f+a.w*(i==2?.435f:.243f);
+            float r=.195f+a.w*(i==2?.435f:i==3?.453f:i==4?.398f:.243f);
             if(sq(p-vec2(a.x,a.z))<r*r)return false;
         }
     }

@@ -58,27 +58,40 @@ void main(){
         int slot=int(skin.y+.5)-10*type;
         float beat=seconds*(1.+.039*info.w)+info.w;
         if(slot==6||slot==7){
-            vec3 baseCoat=type==0?vec3(.895,.371,.155):type==1?
+            vec3 baseCoat=type==0?vec3(.895,.371,.155):(type==1||type==3)?
                 vec3(.196,.293,.389):vec3(.975,.872,.724);
             col=clamp(col/baseCoat*info.rgb,.002,.985);
         }
         // The photographer's head, hands, lens and sleeves share a
         // pivot. The shutter never slips between the eye and the camera.
         if(slot==2||(type==0&&(slot==3||slot==7))){
-            vec3 pivot=type==0?vec3(0.,1.422,0.):type==1?
+            vec3 pivot=type==0?vec3(0.,1.422,0.):(type==1||type==3)?
                 vec3(-.0436,1.447,.005):vec3(-.0279,1.403,-.0096);
             float yaw=type==0?.041*sin(.994*beat)+.016*sin(.397*beat):
                 .142*sin(.739*beat)+.074*cos(.393*beat);
             float pitch=type==0?.024+.032*sin(.49*beat):.028*sin(.517*beat+.5);
+            if(type==3){
+                // A glance at the view, then back to the sketch.
+                float glance=smoothstep(.42,.91,cos(.673*beat));
+                pitch+=mix(-.113,.341,glance);
+                yaw*=mix(.271,1.09,glance);
+            }
             mat2 turn=mat2(cos(yaw),sin(yaw),-sin(yaw),cos(yaw));
             mat2 tilt=mat2(cos(pitch),sin(pitch),-sin(pitch),cos(pitch));
             p-=pivot;p.xy=tilt*p.xy;p.xz=turn*p.xz;p+=pivot;
             n.xy=tilt*n.xy;n.xz=turn*n.xz;
         }
         float gust=min(1.,length(wind.xz)*.247);
+        if(type==3&&slot==8){
+            // Pivot the pencil about the fingers. Fades out on the upstroke.
+            float stroke=.124*sin(beat*7.11)+.084*cos(beat*3.37);
+            p.z+=stroke*(1.209-p.y);
+            n.y+=stroke*n.z;
+        }
         if(slot==4){
             vec3 pivot=vec3(.177785,1.14359,.183551);
             float tilt=.023*sin(1.57*beat)+.029*gust*cos(4.16*beat);
+            if(type==4)tilt+=.071*sin(3.171*beat);
             mat2 lean=mat2(cos(tilt),sin(tilt),-sin(tilt),cos(tilt));
             p-=pivot;p.zy=lean*p.zy;p+=pivot;n.zy=lean*n.zy;
         }
@@ -87,6 +100,12 @@ void main(){
             p.z+=hem*hem*(.004+gust*.017)*sin(2.42*beat-6.95*p.y+6.*p.x);
         }
         p.y+=.0042*sin(2.093*beat)*smoothstep(.925,1.427,p.y);
+    }else if(k==27&&(skin.y==11.||skin.y==12.)){
+        vec2 centre=vec2(.986,skin.y==11.?-.338:.562);
+        float swing=.411*(1.-cos(seconds*4.638))*smoothstep(.011,.271,climate.x);
+        mat2 sweep=mat2(cos(swing),sin(swing),-sin(swing),cos(swing));
+        p.yz=centre+sweep*(p.yz-centre);
+        n.yz=sweep*n.yz;
     }else if(k==23){
         float t=seconds;
         float hello=smoothstep(.0,.176,info.x)*(1.-smoothstep(.66,1.51,info.x));

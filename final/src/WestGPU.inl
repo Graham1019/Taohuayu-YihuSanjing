@@ -1,20 +1,20 @@
 // Included inside Renderer.cpp's anonymous namespace. All ownership and GL
 // submission stay on this context, even when the model is built on another thread.
 struct WestUnit {
-    GLuint vao=0,vbo=0,ebo=0,lights=0,streams[4]{},views[4]{};
+    GLuint vao=0,vbo=0,ebo=0,lights=0,streams[5]{},views[5]{};
     GLsizei count=0;
     vec3 center{},halfBox{};
     float nearD=0,farD=0;
     bool casts=false,plants=false,kinetic=false,used=false,reuse=false;
     size_t cursor=0;
-    std::vector<wl::Instance> visible,previous[4];
+    std::vector<wl::Instance> visible,previous[5];
     WestUnit()=default;
     WestUnit(const WestUnit&)=delete;
     ~WestUnit(){
         if(vao)--meshArrays;
         for(GLuint name:views)if(name)--meshArrays;
-        glDeleteVertexArrays(1,&vao);glDeleteVertexArrays(4,views);
-        glDeleteBuffers(1,&vbo);glDeleteBuffers(1,&ebo);glDeleteBuffers(1,&lights);glDeleteBuffers(4,streams);
+        glDeleteVertexArrays(1,&vao);glDeleteVertexArrays(5,views);
+        glDeleteBuffers(1,&vbo);glDeleteBuffers(1,&ebo);glDeleteBuffers(1,&lights);glDeleteBuffers(5,streams);
     }
     void describe(GLuint name,GLuint stream){
         glBindVertexArray(name);
@@ -189,6 +189,7 @@ struct WestGPU {
     GLuint farShadow=0,farFBO=0,moon=0,clouds=0;
     static constexpr int farMapSize=2304;
     static constexpr int roofSize=1024;
+    bool trafficRoof=false;
     vec4 roofBounds{1e6,1e6,1.f/112.f,0};
     int stage=0;
     bool ready=false,priming=false;
@@ -498,6 +499,7 @@ struct WestGPU {
                 }
             }
         }
+        const size_t panes=frame.west->windowGroup?prototypes.at(frame.west->windowGroup).first:units.size();
         // Transfer no per-object uniforms. One program per family, with the
         // exact same level of detail in the mirror and depth passes.
         for(int family=0;family<(roofPass?1:2);++family){
@@ -522,11 +524,23 @@ struct WestGPU {
                 }
                 if(intersects)u.draw(stats,pass,false);
             }
+            if(roofPass&&trafficRoof){
+                // The windscreen and wheels fit below this opaque shell. It
+                // participates in precipitation occlusion while visible.
+                auto bus=frame.west->coachGroup;
+                const auto& g=model.groups[bus];
+                if(cut.intersects(vec3(g.instances.front().posScale)+g.center-origin,g.radius)){
+                    auto& body=*units[prototypes.at(bus).first+1];
+                    body.reuse=false;body.visible=g.instances;
+                    shader.setBool("instanced",true);
+                    body.draw(stats,pass,true);
+                }
+            }
             if(!roofPass){
                 shader.setBool("instanced",true);
                 for(size_t j=model.batches.size();j<units.size();++j){
                     WestUnit& u=*units[j];
-                    if(int(u.plants)!=family)continue;
+                    if(int(u.plants)!=family||j==panes)continue;
                     if(!u.active(pass)){u.previous[pass].clear();continue;}
                     stats.visible+=unsigned(u.active(pass));
                     u.draw(stats,pass,true);
@@ -538,6 +552,23 @@ struct WestGPU {
             set(*sky,frame,d,origin,flip);
             glBindVertexArray(empty);glDrawArrays(GL_TRIANGLES,0,3);
             ++stats.draws;++stats.triangles;
+            if(panes<units.size()&&units[panes]->active(pass)){
+                // A convex shell. Paint the exiting ray first, followed by the
+                // entrance. The reflection has the opposite winding. Blend
+                // radiance only, never the two independent picking channels.
+                auto& glazing=*units[panes];
+                stats.visible+=unsigned(glazing.active(pass));
+                solid->use();
+                glEnablei(GL_BLEND,0);
+                glBlendFuncSeparate(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA,GL_ONE,GL_ZERO);
+                glEnable(GL_CULL_FACE);
+                glCullFace(flip?GL_BACK:GL_FRONT);glazing.draw(stats,pass,true);
+                glCullFace(flip?GL_FRONT:GL_BACK);glazing.draw(stats,pass,true);
+                glCullFace(GL_BACK);glDisable(GL_CULL_FACE);
+                glDisablei(GL_BLEND,0);
+                glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+                glBindVertexArray(empty);
+            }
             if(lamps.count&&!frame.west->grey&&!frame.west->chart&&(d.hours.x<.9999f||priming)){
                 set(*lamps.program,frame,d,origin,flip);
                 int width=flip?(eco?frame.width/3:frame.width*2/3):frame.width;
@@ -683,8 +714,10 @@ struct WestGPU {
         // The top-down depth pass suppresses displacement. Keep a
         // complete, non-feedback texture bound for its vertex sampler.
         bindMap(4,0);bindMap(8,ink);bindMap(9,leaves);bindMap(10,plaques?plaques:ink);
+        bool shelter=frame.west->coachGroup&&frame.west->visitors&&!frame.west->chart;
         if((day.climate.w>.002f||day.climate.x>.002f||day.climate.z>.002f||day.weather.snow>.002f)&&
-           distance(vec2(roofBounds),wl::xz(eye))>18){
+           (distance(vec2(roofBounds),wl::xz(eye))>18||trafficRoof!=shelter)){
+            trafficRoof=shelter;
             // 96 complete height texels per step. At the old 12 m step
             // the data would slide by a fraction of a texel when rebuilt.
             constexpr float jump=112.f*96.f/roofSize;

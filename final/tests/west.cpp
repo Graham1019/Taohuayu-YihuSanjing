@@ -247,11 +247,12 @@ void variations(World& w){
 void promenade(World& w){
     Controls walk;
     walk.mode=Controls::Mode::Walk;
-    check(w.visitors&&w.visitorEnd==w.observerBase+5,"missing promenade prototypes");
+    check(w.visitors&&w.coachGroup==w.observerBase+World::observerKinds+2&&
+          w.windowGroup==w.coachGroup+1&&w.visitorEnd==w.windowGroup+1,"missing promenade prototypes");
     float error=0;int people=0,bikes=0,soles=0;
-    for(auto j=w.observerBase;j<w.visitorEnd;++j){
+    for(auto j=w.observerBase;j<w.coachGroup;++j){
         const auto& model=w.model.groups[j];
-        bool cycling=j>=w.observerBase+3;
+        bool cycling=j>=w.observerBase+World::observerKinds;
         check(model.levels.size()==2,"missing visitor LOD");
         for(const auto& instance:model.instances){
             cycling?++bikes:++people;
@@ -284,6 +285,36 @@ void promenade(World& w){
             }
         }
     }
+    const Group& coach=w.model.groups.at(w.coachGroup);
+    const Group& panes=w.model.groups.at(w.windowGroup);
+    auto bus=coach.instances.at(0),glass=panes.instances.at(0);
+    check(glass.posScale==bus.posScale&&glass.rotation==bus.rotation,"window envelope detached");
+    auto frame=quat(bus.rotation.w,bus.rotation.x,bus.rotation.y,bus.rotation.z);
+    auto p=[&](vec3 v){return vec3(bus.posScale)+frame*v;};
+    for(auto& lod:coach.levels){
+        unsigned mask=0;
+        for(auto& v:lod.mesh.vertices){
+            check(std::isfinite(length(v.p))&&std::isfinite(length(v.n)),"invalid coach mesh");
+            if(v.p.y>.0002f)continue;
+            auto nearGround=p(v.p);
+            error=std::max(error,std::abs(w.surface(xz(nearGround))-nearGround.y));
+            mask|=1u<<((v.p.x<0?2:0)+(v.p.z<0?1:0));
+        }
+        check(mask==15,"missing coach wheel contact");
+    }
+    for(auto& v:panes.levels.front().mesh.vertices)
+        check(v.kind==Glazing&&dot(v.p,v.n)>1.f,"inverted window");
+    for(int i=-4;i<=4;++i){
+        auto edge=xz(p({float(i),.72f,-1.16f}));
+        auto lane=xz(p({float(i),.72f,-2.28f}));
+        check(!w.clear(edge,w.surface(edge))&&w.clear(lane,w.surface(lane)),"lost lane at coach");
+    }
+    auto mid=xz(p({0,0,0}));
+    walk.approach=w.surface(mid);walk.camera.eye=at(mid,walk.approach+1.57f);
+    check(w.visitorsShown(false,walk)&&w.clear(mid,walk.approach),"ghost coach collision");
+    check(!w.visitorsShown(true,walk),"coach appeared over a walker");
+    walk.camera.eye=at(anchor("yudai"),6.045f);walk.approach=4.475f;
+    check(w.visitorsShown(true,walk),"coach could not be restored");
     std::cout<<"visitors="<<people<<" cycles="<<bikes<<" ground_samples="<<soles<<" worst_deck_delta_m="<<error<<'\n';
     // The dressed pavers themselves are up to 8 mm above the floor.
     check(people>=24&&bikes==2&&error<.012f,"visitor foot or stand detached");

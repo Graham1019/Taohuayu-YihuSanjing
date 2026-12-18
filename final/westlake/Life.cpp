@@ -151,6 +151,7 @@ Mesh ferry(){
 #include "ReedShade.inl"
 #include "Watchers.inl"
 #include "LandingCycle.inl"
+#include "Coach.inl"
 #include "Overlooks.inl"
 #include "LakeTraffic.inl"
 #include "Tabby.inl"

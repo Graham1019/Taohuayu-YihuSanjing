@@ -192,8 +192,8 @@
     "size": 3132
   },
   "shaders/westShape.glsl": {
-    "sha256": "474f2fc6f70c4afe653c4a92bb5e270d1f0e1f4dc2e6ee2c5f9d8e2bfe6dddcc",
-    "size": 10655
+    "sha256": "112d91d358966af1204ed4152f35f77c9404adc0146e00950545539716e959b9",
+    "size": 11562
   },
   "shaders/westSky.frag": {
     "sha256": "9222bc581e2185c688891ac2fdcef596e733d0bf1dd15ae6a68164bc1bcaca16",
@@ -204,8 +204,8 @@
     "size": 211
   },
   "shaders/westSurface.glsl": {
-    "sha256": "d97f1b19691d2a14b46a9285398d0279ab7d2db9f3c5a8cc8309e232bd3b4d66",
-    "size": 42149
+    "sha256": "80ca549babdbb5eaab43b2bd580a676ebf40267a805dbc17370dd10744675611",
+    "size": 42551
   },
   "shaders/westTea.glsl": {
     "sha256": "e4a481c5b43af29800214de0d5611ccdc5b2c135ee8d759c57e52e9406270bd4",

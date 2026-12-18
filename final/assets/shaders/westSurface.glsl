@@ -203,7 +203,16 @@ void main(){
             float thread=.897+.159*ink(coat.xy*1.36+coat.z*.377);
             c*=mix(1.,thread,1.-smoothstep(1.,6.,distanceToEye));
         }
-        if(id.y==24.)thin=true;
+        if(id.y==24.||id.y==44.)thin=true;
+    }else if(k==27){
+        bool bright=max(c.x,max(c.y,c.z))>.49;
+        reflection=bright?.116:.025;
+        gloss=bright?.361:.091;
+        if(abs(coat.z)<1.11&&coat.y>1.161&&coat.y<2.44&&abs(coat.x)<3.89)
+            emissive=(.286+.174*c.y)*night;
+    }else if(k==28){
+        reflection=.298;
+        gloss=.64;
     }else if(k==23){
         c=tabby(c,coat,id.y,tex);
         if(id.y==5.){gloss=.462;reflection=.091;radiance=.109;}
@@ -822,6 +831,7 @@ void main(){
     if(study)result=vec3(.211+.302*direct*occlusion+.066*n.y);
     film*=1.-cover;
     scene=vec4(aerial(result,world),film>.004?-film:1.);
+    if(k==28&&!study)scene.a=mix(.516,.872,pow(1.-sat(abs(back)),3.));
     if(chart){
         // Contours use the displayed mesh. Distinguish recent buildings
         // from wooded slopes while keeping the chart legible at night.

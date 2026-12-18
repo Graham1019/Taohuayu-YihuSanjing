@@ -1,7 +1,7 @@
-// Three quiet moments along the lake. All measurements here are in millimetres.
+// Five quiet moments along the lake. All measurements here are in millimetres.
 // +X follows the gaze, +Z is the visitor's right. The origin lies between soles.
 // Part tens select the visitor, units select shoes/trousers (0), torso (1),
-// head (2), hands/props (3), parasol (4), loose fabric (5), coat and sleeves (6,7).
+// head (2), hands/props (3), parasol or fan (4), loose fabric (5), coat and sleeves (6,7), pen (8).
 struct LakesideFigure : SkiffTool {
     const int who;
     const bool fine, photographer, lady;
@@ -10,10 +10,10 @@ struct LakesideFigure : SkiffTool {
         chestnut{.464f,.239f,.148f},jade{.189f,.449f,.434f},silk{.722f,.844f,.738f};
     const vec3 skin,hair,pants,coat;
     LakesideFigure(int type,bool detail)
-        : who(type),fine(detail),photographer(type==0),lady(type==2),
+        : who(type),fine(detail),photographer(type==0),lady(type==2||type==4),
           skin(lady?vec3(.971f,.728f,.595f):photographer?vec3(.869f,.583f,.407f):vec3(.916f,.646f,.487f)),
-          hair(lady?vec3(.157f,.107f,.101f):photographer?vec3(.129f,.101f,.093f):vec3(.196f,.17f,.156f)),
-          pants(lady?jade:photographer?vec3(.227f,.266f,.287f):vec3(.692f,.606f,.448f)),
+          hair(type==3?vec3(.107f,.081f,.07f):type==4?vec3(.21f,.126f,.096f):lady?vec3(.157f,.107f,.101f):photographer?vec3(.129f,.101f,.093f):vec3(.196f,.17f,.156f)),
+          pants(type==3?vec3(.196f,.225f,.218f):lady?jade:photographer?vec3(.227f,.266f,.287f):vec3(.692f,.606f,.448f)),
           coat(lady?vec3(.975f,.872f,.724f):photographer?vec3(.895f,.371f,.155f):vec3(.196f,.293f,.389f)){
         kind=Kind(25);
         m.vertices.reserve(fine?10600:2000);
@@ -121,7 +121,7 @@ struct LakesideFigure : SkiffTool {
 
     // Feet are set apart, with weight through the back heel and one toe out.
     vec3 foot(float s)const{
-        return {s*(photographer?-99.f:lady?46.f:-52.f),0,s*(photographer?148.f:lady?91.f:114.f)};
+        return {s*(who==3?58.f:who==4?-23.f:photographer?-99.f:lady?46.f:-52.f),0,s*(photographer?148.f:lady?91.f:114.f)};
     }
     vec3 shoeAxis(float s)const{
         float toeOut=photographer?.21f+.115f*s:lady?.09f-.035f*s:.176f+.091f*s;
@@ -177,7 +177,7 @@ struct LakesideFigure : SkiffTool {
             shoe(s);
             vec3 a=ankle(s);
             vec3 knee(photographer?-3.f:lady?-27.f:-34.f,487,s*(photographer?125.f:104.f));
-            knee.x-=s*(photographer?56.f:lady?-25.f:29.f);
+            knee.x-=s*(who==3?-33.f:who==4?13.f:photographer?56.f:lady?-25.f:29.f);
             vec3 hip(photographer?-51.f:-63.f,903,s*75.f+(photographer?3.f:18.f));
             auto rise=[&](float h){
                 return h<knee.y?mix(a,knee,(h-a.y)/(knee.y-a.y)):mix(knee,hip,(h-knee.y)/(hip.y-knee.y));
@@ -250,6 +250,7 @@ struct LakesideFigure : SkiffTool {
             float tuck=(.37f+.63f*l)*(.055f*fold+fluting+.053f*std::sin(3*a+.9f*l));
             Row row={{-52.f-16*l,b.h+14*l*std::sin(a*3)+31*l*std::cos(a),-18.f+19*l*l},b.depth,b.width,1};
             auto c=k==3?brass:k==5?mix(silk,jade,.68f):jade;
+            if(who==4)c=k==3?brass:k==5?silk:vec3(.246f,.296f,.438f);
             return Stitch{cut(row,a,.137f,tuck),c*(b.tone+.079f*fold)};
         });
     }
@@ -606,11 +607,11 @@ struct LakesideFigure : SkiffTool {
             return Stitch{face(-63+u*u*2.471f+i*(4.07f-2*u*u),21*u,2.107f),lip*.83f};
         });
         coiffure();
-        if(photographer)cap();
+        if(photographer||who==3)cap();
         else if(!lady)glasses();
         vec3 pivot=photographer?vec3(75,1567,0):lady?vec3(-2,1575,-12):vec3(-12,1570,4);
-        float yaw=photographer?0.f:lady?-.126f:.182f;
-        float pitch=photographer?-.044f:lady?.003f:.016f;
+        float yaw=who==3?-.074f:who==4?.222f:photographer?0.f:lady?-.126f:.182f;
+        float pitch=who==3?-.332f:who==4?-.06f:photographer?-.044f:lady?.003f:.016f;
         vec3 facing(std::cos(yaw),0,std::sin(yaw)),lateral=cross(facing,Y);
         auto transform=[&](vec3 v){
             return facing*(v.x*std::cos(pitch)-v.y*std::sin(pitch))
@@ -655,7 +656,7 @@ struct LakesideFigure : SkiffTool {
                 line+=s*front*15+3.7f*std::cos(5*a+.691f)+1.f;
             }
             auto flow=std::sin(f*3.14159f);
-            float crest=photographer?0.f:front*(1-parting*.926f)*(1.f-.181f*s)*flow;
+            float crest=(photographer||who==3)?0.f:front*(1-parting*.926f)*(1.f-.181f*s)*flow;
             float y=mix(line,126.85f,1-(1-f)*(1-f));
             float r=std::sqrt(std::max(0.f,1-(y-5)*(y-5)/14884.f));
             float ripple=std::sin(19*a+3.3f*f)+.653f*std::cos(12*a+1.89f*f);
@@ -717,6 +718,7 @@ struct LakesideFigure : SkiffTool {
     }
     void cap(){
         vec3 canvas(.134f,.259f,.243f),ribbon(.52f,.593f,.517f);
+        if(who==3)canvas=vec3(.654f,.438f,.262f);
         cloth({{{-9,34,0},X*111.f,Z*91.f,canvas*.739f},{{-9,43,0},X*114.f,Z*94.f,canvas*.961f},
                {{-9,89,0},X*102.f,Z*87.f,canvas},{{-9,116,0},X*77.f,Z*73.f,canvas},
                {{-9,132,0},X*39.f,Z*41.f,canvas*.837f},{{-9,135,0},X*12.f,Z*12.f,canvas}},
@@ -747,11 +749,13 @@ struct LakesideFigure : SkiffTool {
         }
     }
     vec3 wrist(float s)const{
+        if(who==3)return s>0?vec3(214,1177,123):vec3(257,1082,-172);
         if(photographer)return s>0?vec3(182,1490,111):vec3(254,1462,-28);
         if(lady)return s>0?vec3(129,1167,220):vec3(-22,843,-237);
         return s>0?vec3(-236,910,28):vec3(-261,960,-82);
     }
     vec3 elbow(float s)const{
+        if(who==3)return s>0?vec3(30,1074,252):vec3(3,1073,-224);
         if(photographer)return s>0?vec3(242,1324,299):vec3(247,1263,-174);
         if(lady)return s>0?vec3(-110,1116,237):vec3(-50,1079,-221);
         return s>0?vec3(-184,1071,196):vec3(-214,1117,-219);
@@ -1024,11 +1028,10 @@ struct LakesideFigure : SkiffTool {
             for(float x:{-87.f,71.f})rod({x,643,-268},{x,654,-268},10,10,brass,7);
         }
     }
-    void parasol(){
+    void handle(vec3 grip,vec3 a){
         wear(3);
         // The hand and the runner share this point. A shallow cant carries
         // the crown towards the middle of the shoulders, clear of the hair.
-        const vec3 grip(185,1190,191),a=normalize(vec3(-.238f,1,-.188f));
         const vec3 u=normalize(cross(a,Z)),v=cross(u,a);
         auto shaft=[&](float h){return grip+a*h;};
         cloth({
@@ -1049,6 +1052,12 @@ struct LakesideFigure : SkiffTool {
                    shaft(22)-u*21.f-v*14.f,a,{15,20,9},.837f,skin*.986f,4,6);
             digit(shaft(16)-u*28.f-v*7.f,shaft(30)-u*21.f-v*24.f,shaft(25)-v*17.f+u*4.f,9.88f);
         }else rounded(grip+u*11.f,{19,32,19},skin,6);
+    }
+    void parasol(){
+        const vec3 grip(185,1190,191),a=normalize(vec3(-.238f,1,-.188f));
+        const vec3 u=normalize(cross(a,Z)),v=cross(u,a);
+        auto shaft=[&](float h){return grip+a*h;};
+        handle(grip,a);
         wear(4);
         const vec3 lacquer(.541f,.155f,.091f),bamboo(.744f,.435f,.212f),
                    paper(.921f,.254f,.176f),gilt(.998f,.764f,.401f);
@@ -1135,6 +1144,7 @@ struct LakesideFigure : SkiffTool {
             for(unsigned j=0;j<20;++j)m.indices.insert(m.indices.end(),{root,root+1+(j+1)%20,root+1+j});
         }
     }
+#include "Sketchers.inl"
     Mesh finish(){
         lower();
         if(lady)skirt();
@@ -1142,6 +1152,8 @@ struct LakesideFigure : SkiffTool {
         portrait();
         for(float s:{-1.f,1.f})sleeve(s);
         if(photographer){camera();cameraBag();}
+        else if(who==3)sketch();
+        else if(who==4){satchel();fan();}
         else if(lady){satchel();parasol();}
         else guidebook();
         float k=photographer?.001036f:lady?.000961f:.000991f;

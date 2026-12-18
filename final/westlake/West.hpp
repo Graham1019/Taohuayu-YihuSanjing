@@ -99,7 +99,8 @@ struct World {
     std::vector<std::vector<vec3>> shoots;
     unsigned driftBase=0,aloft=0,down=0,afloat=0;
     std::vector<vec4> contacts;
-    unsigned observerBase=0,visitorEnd=0;
+    static constexpr int observerKinds=5;
+    unsigned observerBase=0,coachGroup=0,windowGroup=0,visitorEnd=0;
     bool visitors=true;
     bool studio=false,frameLines=true;
     bool observerSpace(vec2 p,float floor)const;
