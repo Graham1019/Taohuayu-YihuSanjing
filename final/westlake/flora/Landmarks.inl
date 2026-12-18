@@ -1,4 +1,18 @@
     static float yaw(vec2 d) {return std::atan2(d.y,d.x);}
+    Group climbingRoses;
+    void transplantRoses() {
+        auto& g=climbingRoses;
+        const float cuts[]={0,7.4f,22.f,115.f};
+        g.center=Y*.57f;
+        for(int j=0;j<3;++j){
+            Border plant(Rosebush,j);
+            plant.roses(true);
+            for(auto& vertex:plant.mesh.vertices)
+                g.radius=std::max(g.radius,length(vertex.p-g.center)+.28f);
+            g.levels.push_back({std::move(plant.mesh),cuts[j],cuts[j+1],true});
+        }
+        world.groups.push_back(std::move(g));
+    }
     void terraces() {
         // Winter overhang, T04, along the north-bank plane-tree avenue.
         place(Overhang,{108,-1865.4f},1.053f,.925f,1.393f,.181f,0.f);
@@ -21,7 +35,7 @@
         // Huagang T06. First three branches reach over the western coping.
         // The south pots remain below the eyeline of a walking visitor.
         vec2 rim(-871.37f,1351.6f),ex=unit(vec2(.986f,-.166f)),ez=perp(ex);
-        const float size[]={1.31f,1.58f,1.18f,1.201f,.839f,.816f,.918f,.823f};
+        const float size[]={1.31f,1.58f,1.18f,1.516f,.839f,.816f,.918f,.823f};
         const float interval[]={-2.74f,-1.11f,.958f,-4.08f,-2.627f,-1.29f,-.081f,.854f};
         for(int i=0;i<8;++i) {
             // Use the axes of the masonry, including the .14 m skew
@@ -29,7 +43,12 @@
             float spin=dice(-.164f,.164f),dist=.237f*size[i];
             vec2 p=i<3?rim-ex*(4.485f-dist)+ez*interval[i]:rim+ex*interval[i]+ez*(4.907f-dist);
             float angle=yaw(i<3?-ex:ez)+spin;
-            place(Rosebush,p,1.04f,size[i],i==3?1.96f:angle,i<3?.829f:dice(.133f,.817f));
+            place(Rosebush,p,1.04f,size[i],i==3?1.727f:angle,i<3?.829f:dice(.133f,.817f));
+            if(i==1||i==3) {
+                auto& pots=groups[Rosebush].instances;
+                climbingRoses.instances.push_back(pots.back());
+                pots.pop_back();
+            }
         }
         // Leave an open bay between the rose and the corner pot for
         // the pedestrian looking down at the shoal from the coping.
@@ -45,6 +64,29 @@
             float s=k%2?.692f:.834f;
             place(Rosebush,vec2(-864.676f,1366.465f)-(2.602f-.222f*s)*ex+(-2.89f+1.14f*k)*ez,
                   1.096f,s,yaw(-ex)-k*.021f,.152f+.081f*k);
+        }
+        // Finish the low white pots in the last bay. Keep clear of its
+        // projecting hexagonal post at the midpoint of the western face.
+        vec2 end(-863.421f,1372.301f),axis=unit(vec2(.982f,-.188f));
+        for(float v:{-2.38f,-1.143f,1.092f,2.304f}){
+            float scale=v<0?.783f:.704f;
+            place(Rosebush,end-(3.2235f-.237f*scale)*axis+v*perp(axis),
+                  1.122f,scale,yaw(-axis)+v*.087f,v<0?.771f:.428f);
+        }
+        // Rock and sedge fringe in the exposed pocket between masonry
+        // platforms. Each basal clump follows the submerged terrain.
+        Seed pocket{73168};
+        for(int j=0;j<41;++j) {
+            vec2 q{-871.21f+2.53f*pocket(),1356.41f+1.54f*pocket()};
+            float h=ground(q),a=pocket(0,tau);
+            if(h<-.13f||h>.89f||occupied(q,.036f))continue;
+            if(h<.194f&&j%2==0){
+                float size=pocket(.416f,.818f);
+                place(j%6==0?Cairn:MossRock,q,h-size*.113f,size,a);
+            }else if(h>.026f){
+                place(h<.29f&&j%3==1?Rush:Tussock,q,h-.017f,pocket(.63f,1.087f),a);
+                if(j%4==3)place(Hedge,q,h-.063f,pocket(.569f,.943f),a);
+            }
         }
         // Giant evergreen reaching over the gate at Jingci, O09.
         vec2 court(-70.55f,1484.96f),east=unit(vec2(.992f,-.126f)),north=-perp(east);

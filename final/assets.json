@@ -36,7 +36,7 @@
     "size": 317619
   },
   "shaders/atmosphere.glsl": {
-    "sha256": "3b404af0f0e1a675dc5ec3974a2fc18501780de52cd0fa9214c6496b9f30da0d",
+    "sha256": "d305a1ae3c63bc752aebe8f54536519a82da280ceacc80636bdd36bf1c99e6f3",
     "size": 10950
   },
   "shaders/day.glsl": {
@@ -192,8 +192,8 @@
     "size": 3132
   },
   "shaders/westShape.glsl": {
-    "sha256": "112d91d358966af1204ed4152f35f77c9404adc0146e00950545539716e959b9",
-    "size": 11562
+    "sha256": "4863d5da935492b7395ead2d0a7c0d52e106aea66513318c4e4c9e498b61bebe",
+    "size": 11582
   },
   "shaders/westSky.frag": {
     "sha256": "0a2b29f64825e5e84a8b4ae9597a27e0fad18cf9ef5beb8b865b8cb70188dbce",
@@ -204,8 +204,8 @@
     "size": 211
   },
   "shaders/westSurface.glsl": {
-    "sha256": "cc26450991e9f125357a0cb5c99ec4c285b88a21ded01372ec72b92f84dc564e",
-    "size": 48880
+    "sha256": "e781e756582d0d5d4fd528da402c055a3aa28e031f7c98324478c112f82b1b01",
+    "size": 52098
   },
   "shaders/westTea.glsl": {
     "sha256": "e4a481c5b43af29800214de0d5611ccdc5b2c135ee8d759c57e52e9406270bd4",

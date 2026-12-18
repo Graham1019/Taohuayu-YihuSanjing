@@ -121,11 +121,11 @@ vec3 baseSky(vec3 d){
     result+=vec3(.38,.113,.049)*(hours.y+.48*hours.w)*(1.-.91*obscured)*
         exp(-abs(h-.152)*8.)*(.063+.937*aureole);
     float az=sat(.5+.5*dot(d,dayAxis));
-    vec3 blueHourSky=mix(vec3(.027,.067,.167),vec3(.041,.087,.248),az);
-    float waist=.071+(1.-night)*.142;
-    vec3 pink=mix(vec3(.298,.204,.241),vec3(.546,.244,.181),az*az);
+    vec3 blueHourSky=mix(vec3(.027,.067,.167),vec3(.066,.135,.302),az);
+    float waist=.054+(1.-night)*.127;
+    vec3 pink=mix(vec3(.298,.204,.241),vec3(.521,.214,.156),az*az);
     vec3 band=mix(low,pink,smoothstep(.019,.089,h));
-    band=mix(band,blueHourSky,smoothstep(waist-.041,waist+.129,h));
+    band=mix(band,blueHourSky,smoothstep(waist-.018,waist+.094,h));
     band+=vec3(.061,.018,.007)*az*exp(-40.*abs(h-waist));
     result=mix(result,band,blueHour());
     return result;

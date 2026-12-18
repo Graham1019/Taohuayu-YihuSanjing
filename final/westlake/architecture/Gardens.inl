@@ -190,17 +190,40 @@ void autumnMoon(Model& model){
     xieshan(h,arch,4.09f,5.92f,2.15f,.623f,{tile,ridge,beams,.312f,.711f,false,false});
     // Upper viewing floor. A full three-bay lower passage opens from the shore onto the lake.
     auto hall=f.move(0,.5f);
-    openHall(h,hall,y,14.72f,9.55f,4.16f,3,2,beams,1.163f,true);
-    interior(h,hall,y,12.51f,7.19f,4,3,2,teak,Paint(0x8a8074,Window,2.21f),true,true);
+    openHall(h,hall,y,14.72f,9.55f,3.91f,3,2,beams,1.163f,true);
+    interior(h,hall,y,12.51f,7.19f,3.898f,3,2,teak,Paint(0x8a8074,Window,2.21f),true,true);
     const auto finish=RoofFinish{tile,ridge,beams,.814f,1.095f,true,true,true};
-    xieshan(h,hall,y+4.137f,17.6f,12.223f,1.13f,finish,.437f,beams);
+    xieshan(h,hall,y+4.047f,17.6f,12.223f,2.128f,finish,.602f,beams);
     ledge(h,hall,y+4.72f,13.83f,8.479f,beams,.342f,false);
     box(h.s,hall,y+5,13.623f,1.55f,8.88f,beams,15);
     box(h.m,hall,y+5.09f,13.846f,.246f,9.155f,cedar);
     box(h.d,hall,y+5.21f,13.894f,.048f,9.167f,brass);
-    openHall(h,hall,y+5.08f,13.343f,8.58f,2.64f,3,2,cedar,1);
+    // Glazed clerestory behind a second carved screen, with warm
+    // lines sheltered under the plinth of the upper storey.
+    for(float k:{-1.f,1.f}){
+        auto end=Frame(hall(k*7.082f,0),-k*hall.v);
+        for(int i=-1;i<=1;++i){
+            auto panel=end.move(i*2.879f,0);
+            box(h.m,panel.move(0,-.041f),6.094f,2.804f,.327f,.034f,Paint(0xf7ab46,Lantern,218),3);
+            fret(h,panel,5.932f,2.84f,.326f,beams,1,true);
+            for(float sign:{-1.f,1.f})
+                box(h.m,panel.move(sign*1.413f,0),6.096f,.081f,.337f,.116f,teak);
+        }
+        box(h.m,end,5.906f,8.83f,.083f,.122f,cedar);
+        box(h.m,end.move(0,.096f),6.21f,8.74f,.041f,.042f,lamp);
+        box(h.m,end.move(0,.079f),6.274f,8.93f,.091f,.217f,brass);
+    }
+    openHall(h,hall,y+5.239f,13.343f,8.58f,2.386f,3,2,cedar,1,false,false,teak);
     interior(h,hall,y+5.272f,13.015f,8.063f,2.411f,3,2,teak,paper,false,true);
-    xieshan(h,hall,y+7.611f,15.81f,10.92f,2.78f,finish,.475f,Paint(0xf6eddc,Wall,211));
+    // The end windows read across the lake. Recessed lighting is
+    // different in the two rooms, even within one paper screen.
+    for(auto& a:h.s.vertices)if(a.kind==Window){
+        float along=glm::dot(xz(a.p)-hall.p,hall.u);
+        if(std::abs(along)>6.16f&&std::abs(glm::dot(xz(a.n),hall.u))>.996f){
+            a.part=a.p.y<5.3f?213.f:214.f;
+        }
+    }
+    xieshan(h,hall,y+7.572f,15.81f,10.92f,2.82f,finish,.582f,Paint(0xf6eddc,Wall,211));
     for(float k:{-1.f,1.f}){
         for(int i=-1;i<=1;i++)for(float j:{-1.f,1.f}){
             auto p=hall(4.91f*i+j*1.931f,k*4.802f);
@@ -479,6 +502,15 @@ void carpGarden(Model& model){
     quay(h,a,10.16f,11.738f,y+.026f);
     quay(h,b,7.72f,10.91f,y+.064f);
     quay(h,c,6.447f,7.017f,y+.081f);
+    auto court=Frame({-864.676f,1366.465f},align);
+    quay(h,court,5.204f,7.277f,y+.056f);
+    // Damp stone courses under the coping, with the same streaks used
+    // on other waterside masonry. The upper paving keeps its dry tone.
+    for(Mesh* m:{&h.s,&h.m,&h.d})for(auto& v:m->vertices) {
+        if(v.kind!=Stone&&v.kind!=Moss)continue;
+        if(v.kind==Stone)v.part=60.f;
+        v.color*=vec3(.78f,.828f,.795f);
+    }
     watersideHall(h,a.rotate(pi*.5f),y+.026f,11.01f,9.25f,5.797f,cedar);
     // Narrow gallery follows the measured bend of W1151912727.
     auto link=Frame({-871.578f,1350.461f},align).rotate(pi*.5f);
@@ -497,15 +529,77 @@ void carpGarden(Model& model){
     xieshan(h,b.rotate(pi*.5f),y+3.283f,10.474f,6.651f,1.731f,{tile,ridge,cedar,.783f,.907f});
     auto bay=study.rotate(pi*.5f);
     belvedere(h,bay,y+.064f,2.567f,6,3.209f,1.031f,1.864f,cedar);
+    // Matching lime-plastered side bays: square windows with through
+    // openings, recessed stiles, and a stepped border on both faces.
+    // Retain the original low sill footprint and the lit middle screen.
+    auto sideWindow=[&](Frame f,bool byPost){
+        constexpr float z=.164f,H=3.058f,w=2.887f;
+        // The south opening fits between the gallery post and the corner.
+        float x=byPost?.362f:0.f,u=byPost?.612f:.735f,low=1.597f-u,high=1.597f+u;
+        auto opening=f.move(x,0);
+        constexpr float floor=y+.062f;
+        Paint lime(0xf4f1e8,Wall);
+        const auto first=h.s.vertices.size();
+        box(h.s,f,floor+low*.5f,w,low,z,lime);
+        box(h.s,f,floor+(H+high)*.5f,w,H-high,z,lime);
+        for(float sign:{-1.f,1.f}){
+            float width=w*.5f-u-sign*x;
+            auto pier=f.move(sign*(w-width)*.5f,0);
+            box(h.s,pier,floor+(low+high)*.5f,width,high-low,z,lime);
+            box(h.m,opening.move(sign*u,0),floor+low+u,.074f,2*u,.206f,cedar);
+        }
+        // Continuous plaster across the joints of the lintel and piers.
+        for(auto i=first;i<h.s.vertices.size();++i){
+            auto& v=h.s.vertices[i];
+            v.color=lime.c*(.934f+.066f*(v.p.y-floor)/H);
+        }
+        box(h.m,f,floor+.063f,w,.126f,.211f,ash);
+        for(float level:{low,high})box(h.m,opening,floor+level,2*u+.083f,.084f,.216f,cedar);
+        for(float face:{-1.f,1.f})for(float sign:{-1.f,1.f}){
+            auto trim=f.move(0,face*.094f);
+            float middle=floor+low+u;
+            box(h.d,trim.move(sign*1.107f,0),middle,.028f,2.19f,.031f,pine);
+            box(h.d,trim,middle+sign*1.095f,2.236f,.028f,.031f,pine);
+            for(float opposite:{-1.f,1.f}){
+                auto corner=trim.move(sign*.976f,0);
+                box(h.d,corner,middle+opposite*.879f,.246f,.029f,.035f,pine);
+                box(h.d,corner.move(-sign*.116f,0),middle+opposite*.987f,.029f,.217f,.036f,pine);
+            }
+        }
+        fret(h,opening,floor+low+.015f,2*u-.029f,.26f,oak,1);
+        fret(h,opening,floor+high-.275f,2*u-.029f,.26f,oak,1);
+        for(int i=-2;i<=2;++i)
+            box(h.d,opening.move(i*u*.32f,0),floor+low+u,.034f,2*u-.489f,.058f,oak);
+        h.wall(f(-w*.5f,0),f(w*.5f,0),.081f,floor,floor+H);
+    };
     for(int k=0;k<6;k++){
         auto faceFrame=bay.rotate(k*pi/3).move(0,2.562f);
-        if(k<2||k==5)screenWall(h,faceFrame,y+.062f,2.887f,3.058f,oak,paper,false,false,2);
+        if(k==0)screenWall(h,faceFrame,y+.062f,2.887f,3.058f,oak,paper,false,false,2);
+        if(k==1||k==5)sideWindow(faceFrame,k==5);
     }
-    auto court=Frame({-864.676f,1366.465f},align);
-    quay(h,court,5.204f,7.277f,y+.056f);
     openHall(h,court,y+.056f,4.298f,6.548f,2.744f,1,2,cedar,.777f);
     xieshan(h,court.rotate(pi*.5f),y+2.84f,7.746f,5.734f,1.291f,{tile,ridge,cedar,.623f,.796f});
     belvedere(h,c,y+.082f,2.491f,6,3.218f,.864f,1.712f,cedar);
+    // Openwork below the west eaves, above the visitor's head.
+    // Each fillet returns into a column, leaving the lower bays open.
+    auto valance=[&](Frame panel,float sill,float span){
+        fret(h,panel,sill,span,.391f,oak,1);
+        box(h.m,panel,sill-.022f,span+.073f,.063f,.113f,teak);
+        for(float sign:{-1.f,1.f}){
+            auto end=panel.move(sign*(span*.5f-.023f),0);
+            box(h.m,end,sill+.168f,.064f,.48f,.109f,cedar);
+            beam(h.d,end(0,sill-.176f,0),end(-sign*.227f,sill,0),
+                 .063f,.069f,oak);
+        }
+    };
+    for(float dz:{-1.637f,1.637f})
+        valance(court.move(-2.149f,dz).rotate(pi*.5f),y+.056f+2.153f,3.15f);
+    for(int side=0;side<6;++side){
+        auto panel=c.rotate(side*pi/3).move(0,2.491f);
+        auto end=panel.move(-2.491f*tanf(pi/6),0);
+        for(float h0:{.239f,2.43f})
+            drum(h.d,end.p,y+.082f+h0,y+.114f+h0,.153f,.154f,12,brass);
+    }
     h.finish(1281,327,72,28);
 
     Site paths(model);

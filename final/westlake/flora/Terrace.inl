@@ -3,10 +3,17 @@
     // There is no dense winter canopy mask on these three exposed specimens.
     void terraceMaple() {
         bark={.397f,.306f,.231f};
-        const std::array<vec3,10> trunk{vec3(-.046f,-.227f,.006f),
+        // Extend the upper crown without stretching the leaves, tree pit,
+        // low forks, or the scaffold branch beside the eastern lantern.
+        auto reach=[](vec3 p){
+            p.y+=1.927f*glm::smoothstep(2.71f,5.86f,p.y);
+            return p;
+        };
+        std::array<vec3,10> trunk{vec3(-.046f,-.227f,.006f),
             {.013f,.079f,.004f},{.032f,.542f,.006f},{.024f,1.181f,-.021f},
             {.164f,1.822f,-.073f},{.283f,2.239f,.011f},{.28f,2.668f,.103f},
             {.393f,3.095f,.034f},{.648f,3.588f,.073f},{.713f,4.027f,.094f}};
+        for(auto& p:trunk)p=reach(p);
         if(lod==0)
             branch(smoothPath(smoothPath(trunk)),.189f,.041f,15,bark,Trunk,-1,true);
         else if(lod==1)
@@ -20,7 +27,7 @@
                    .282f*d+.034f*Y,.489f*d-.034f*Y}},.087f,.017f,6,bark);
         }
         struct Arm {int fork;vec3 knee,shoulder,elbow,hand;float width;};
-        const Arm arms[]={
+        Arm arms[]={
             {4,{-.241f,2.084f,-.104f},{-.463f,2.57f,-.196f},{-.491f,2.969f,-.174f},{-.889f,3.534f,-.206f},.137f},
             {5,{.74f,2.517f,-.114f},{1.113f,2.448f,-.297f},{1.542f,2.543f,-.244f},{2.069f,2.788f,-.377f},.096f},
             {5,{.308f,2.743f,-.393f},{.157f,3.178f,-.672f},{.134f,3.78f,-.811f},{.004f,4.266f,-1.033f},.081f},
@@ -32,6 +39,10 @@
             {-1,{-.994f,2.701f,.031f},{-1.564f,2.768f,.151f},{-1.96f,3.048f,.068f},{-2.262f,3.451f,.081f},.079f},
             {-1,{-.739f,3.084f,.376f},{-.991f,3.394f,.918f},{-1.102f,3.85f,1.206f},{-1.499f,4.277f,1.225f},.068f}
         };
+        for(auto& a:arms){
+            a.knee=reach(a.knee);a.shoulder=reach(a.shoulder);
+            a.elbow=reach(a.elbow);a.hand=reach(a.hand);
+        }
         Seed rootSeed(743710);
         for(int k=0;k<10;++k) {
             auto& a=arms[k];
@@ -56,7 +67,7 @@
                 if(lod>=3&&i>1)continue;
                 if(lod<=1)branch(smoothPath(std::array<vec3,3>{p,m,q}),.029f,.005f,lod==0?5:3,bark);
                 else stem(p,q,.029f,.006f,bark,Trunk,-1,lod==2?2:1);
-                int n=lod==0?6:lod==1?5:lod==2?3:1;
+                int n=lod==0?6:lod==1?5:lod==2?4:1;
                 for(int j=0;j<n;++j) {
                     vec3 d=unit(v*.862f+direction(phyllo*j+k)+Y*tip(-.268f,1.034f));
                     vec3 u=j%3==1?m:q;

@@ -68,6 +68,7 @@ void flora(Model& model) {
     // Existing groups own flower and leaf sources by index. Append the
     // new lotus cultivars after those groups have their permanent slots.
     garden.lotusCrowns();
+    garden.transplantRoses();
     islandSedges(model);
     // Western arm of Red Fish Pond. A composed view inspired by the
     // photographic series, without asserting a surveyed camera location.

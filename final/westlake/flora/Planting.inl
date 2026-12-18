@@ -194,7 +194,7 @@ struct Garden {
             // Keep the three sparse terrace silhouettes legible through a
             // telephoto lens, even across the lake. No solid winter crowns.
             else if(f==WindowMaple)ranges={10.f,23.f,70.f,282.f};
-            else if(f==Terrace)ranges={10.f,29.f,92.f,1480.f};
+            else if(f==Terrace)ranges={10.f,33.f,161.f,1480.f};
             else if(bankForm(f)||spireForm(f))ranges={7.2f,22.f,69.f,176.f,1860.f};
             else if(f<Terrace)ranges={5.9f,24.f,74.f,210.f,3980.f};
             else if(f==Rosebush)ranges={7.f,23.f,115.f};

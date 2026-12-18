@@ -85,7 +85,7 @@ void tileFan(Site& h,Surface point,float span,float rise,float run,RoofFinish st
             float centre=.5f*(x0+x1);
             if(glm::dot(normal,xz(point(centre,.19f)-point(centre,0)))>0)normal=-normal;
             vec3 shift=at(normal*.065f*s,-.151f*s);
-            auto glow=style.outline?Paint(0xffdc92,Lantern,211):lamp;
+            auto glow=style.outline?brass:lamp;
             plank(h.m,a+shift,b+shift,.021f*s,(style.outline?.046f:.026f)*s,glow,51);
         }
         for(int j=0;j<ny;j++){
@@ -112,6 +112,15 @@ void tileFan(Site& h,Surface point,float span,float rise,float run,RoofFinish st
         auto c=a+up*.013f*s-tangent*.085f*s;
         auto tint=style.edge.shade(.878f+.152f*noise(i));
         tube(h.d,c,c+tangent*(.236f*s),.071f*s,.055f*s,7,tint,1);
+        if(style.outline&&i%2==1){
+            // Low-voltage grazers on the underside of the drip tiles.
+            // Sample the same biased eave as the fascia, not a straight strip.
+            float u=glm::clamp((x+1.f)*.5f*nx,0.f,nx-.0001f);
+            auto eave=glm::mix(point(gridS(int(u)),0),point(gridS(int(u)+1),0),u-int(u));
+            vec3 base=eave-up*(.179f*s)-tangent*(.118f*s);
+            tube(h.m,base+tangent*(.082f*s),base,.057f*s,.062f*s,6,bronze,1);
+            tube(h.m,base,base-tangent*(.014f*s),.051f*s,.048f*s,6,Paint(0xffdc97,Lantern,213),2);
+        }
         // A raised central bead on the eave tile.
         if(primary&&i%2==0)tube(h.f,c-tangent*(.018f*s),c,.029f*s,.043f*s,6,
             style.lit?brass:tint.shade(1.12f),1);
@@ -125,9 +134,23 @@ void tileFan(Site& h,Surface point,float span,float rise,float run,RoofFinish st
             auto p=point(x,t0),q=point(x,t1);
             float r0=r*(1-.395f*t0),r1=r*(1-.395f*t1);
             auto u=p+up*(1.21f*r0),v=q+up*(1.21f*r1);
-            // Triangular barrel sections are only visible from the roof side.
-            face(h.d,p-side*r0,u,v,q-side*r1,tint);
-            face(h.d,u,p+side*r0,q+side*r1,v,tint.shade(.91f));
+            // For the lit hall keep the paired real barrel faces beyond
+            // the terrace. Carry slope fraction and lamp offset on both
+            // sides so light plays across the adjacent half round tiles.
+            auto& skin=style.outline?h.m:h.d;
+            size_t start=skin.vertices.size();
+            if(style.outline)tint.t=215;
+            face(skin,p-side*r0,u,v,q-side*r1,tint);
+            face(skin,u,p+side*r0,q+side*r1,v,tint.shade(.91f));
+            if(style.outline){
+                for(auto k=start;k<skin.vertices.size();++k){
+                    auto& uv=skin.vertices[k].uv;
+                    bool right=k>=start+4;
+                    float lamp=i%2?1.f:(right?.293f:.764f);
+                    float facet=right?.653f:1.f;
+                    uv={lamp*facet*(.831f+.31f*noise(i+937)),glm::mix(t0,t1,uv.y)};
+                }
+            }
         }
     }
     (void)rise;
@@ -199,7 +222,8 @@ void xieshan(Site& h,Frame f,float eave,float w,float depth,float rise,RoofFinis
     float cut=std::max(.24f,std::min(.72f,gable-.15f));
     auto widthAt=[&](float t){return W+(G-W)*std::min(1.f,t/cut);};
     auto hAt=[&](float u,float t){
-        return eave+rise*pitchProfile(t)+style.curl*endRise(u)*sq(std::max(0.f,1-t/cut));};
+        float slope=style.outline?t*(.814f+.186f*t):pitchProfile(t);
+        return eave+rise*slope+style.curl*endRise(u)*sq(std::max(0.f,1-t/cut));};
     for(float k:{-1.f,1.f}){
         auto mainPoint=[&](float u,float t){
             return f(k*u*widthAt(t),hAt(u,t),k*D*(1-t));
@@ -225,9 +249,17 @@ void xieshan(Site& h,Frame f,float eave,float w,float depth,float rise,RoofFinis
                 beam(h.m,f(k*G,hAt(0,t0)-.055f*s,z),f(k*G,hAt(0,t1)-.055f*s,q),
                     .214f*s,.14f*s,style.wood,51);
                 if(style.outline){
-                    auto topLight=Paint(0xffdb91,Lantern,211);
-                    beam(h.m,f(k*(G+.104f*s),hAt(0,t0)-.083f*s,z),
-                        f(k*(G+.104f*s),hAt(0,t1)-.083f*s,q),.024f*s,.046f*s,topLight,51);
+                    // Painted bargeboard with alternating recessed lights,
+                    // bronze fillets, and dark end caps over the white gable.
+                    vec3 outer=at(f.u)*k;
+                    auto a=f(k*(G+.104f*s),hAt(0,t0)+.046f*s,z);
+                    auto b=f(k*(G+.104f*s),hAt(0,t1)+.046f*s,q);
+                    auto off=[&](float t,float d){return glm::mix(a,b,t)+outer*d*s;};
+                    beam(h.m,off(0,0),off(1,0),.122f*s,.224f*s,Paint(0x354244,Lacquer),51);
+                    beam(h.m,off(.08f,.07f),off(.92f,.07f),.028f*s,.143f*s,brass);
+                    beam(h.m,off(.14f,.09f),off(.86f,.09f),.019f*s,.102f*s,Paint(0xe8a546,Lantern,218));
+                    for(float t:{.08f,.5f,.92f})
+                        beam(h.d,off(t-.019f,.112f),off(t+.019f,.112f),.017f*s,.184f*s,patina);
                 }
             }
         }

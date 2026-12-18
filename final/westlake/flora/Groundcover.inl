@@ -61,70 +61,7 @@ struct Border : Nelumbo {
             prev=row;
         }
     }
-    void roses() {
-        bowl();
-        const vec3 deep(.337f,.441f,.172f),stalk(.241f,.316f,.131f);
-        const vec3 base(0,.243f,0);
-        // Flowering shoots drape over the coping on the pond side.
-        for(int i=0;i<26;++i) {
-            float t=i/25.f,theta=phyllo*i;
-            vec3 d=direction(theta),side=cross(d,Y);
-            float r=.613f-.448f*t;
-            float h=rng(.168f,.716f)+.677f*t;
-            vec3 tip=d*r+h*Y;
-            if(i<9) {
-                tip=vec3(.706f-.015f*i+.104f*std::cos(theta),
-                         -.429f+.097f*i,.369f*std::sin(theta));
-                d=unit(vec3(.751f+.53f*d.x,.0f,d.z));
-                side=cross(d,Y);
-            }
-            auto curve=[&](float u) {
-                if(i<9) {
-                    // A long cane, initially upright, turns over the rim.
-                    return mix(base,tip,u)+vec3(.124f,.649f-.023f*i,.081f*std::sin(theta))*std::sin(pi*u);
-                }
-                return mix(base,tip,u)+Y*(.114f*std::sin(pi*u));
-            };
-            vec3 mid=curve(.5f);
-            if(lod==0) {
-                branch(std::array<vec3,5>{base,curve(.25f),mid,curve(.75f),tip},.009f,.0037f,4,stalk);
-            }else {
-                stem(base,mid,.009f,.005f,stalk,Trunk,-1,1);
-                stem(mid,tip,.005f,.003f,stalk,Trunk,-1,1);
-            }
-            float shade=rng(.645f,1.064f);
-            float identity=rng();
-            Seed roll(rng.next());
-            {
-                auto a=curve(lod==2?.046f:.193f);
-                vec3 b=curve(.866f);
-                spray(a,b,unit(side+Y*roll(-.51f,.51f))*(lod==2?.535f:.42f),.132f*Y,unit(d+Y),vec3(shade),Shrub,
-                      lod==2?8:i%2,roll(),lod==0?2:1,lod==0?2:1);
-                if(i<9&&lod<2) {
-                    spray(mid,tip-Y*.016f,side*.41f,Y*.049f,unit(d-Y*.346f),
-                          vec3(shade)*vec3(.853f,.972f,1.107f),Shrub,1-i%2,roll(),2,2);
-                }
-                if(lod==0)for(int j=1;j<10;++j) {
-                    vec3 at=curve(j*.09f);
-                    vec3 run=unit(direction(phyllo*j+theta)+Y*roll(-.77f,.72f));
-                    blade(at,at+run*roll(.119f,.19f),cross(run,Y)*.039f,Y+run*.53f,deep*shade,Sedge,roll());
-                }
-            }
-            vec3 axis=unit(d+Y*(i<9?.068f:.616f)),a=tangent(axis),b=cross(axis,a);
-            vec3 petalColor=mix(vec3(.968f,.093f,.173f),vec3(1.12f,.363f,.571f),identity);
-            int count=lod==0?19:lod==1?9:4;
-            float size=rng(.871f,1.34f);
-            for(int j=0;j<count;++j) {
-                float layer=(j+.26f)/count;
-                vec3 ray=a*std::cos(phyllo*j)+b*std::sin(phyllo*j);
-                float u=std::max(.0f,1.f-layer);
-                vec3 c=mix(petalColor*.813f,petalColor,u);
-                petal(tip,axis,ray,(.011f+.024f*u)*size,(.029f+.023f*layer)*size,
-                      size*(.008f+.045f*u),c*.502f,c*1.213f,RosePetal,
-                      lod==0?3:2,lod==0?3:1,identity);
-            }
-        }
-    }
+#include "ClimbingRose.inl"
     void grass() {
         bool plume=form==Plume;
         bool reed=form==Rush||plume;

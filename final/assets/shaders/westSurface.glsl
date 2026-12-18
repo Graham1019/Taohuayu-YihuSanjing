@@ -210,6 +210,35 @@ vec3 stampAt(vec4 stamp,float pixel,inout vec3 n){
     }
     return vec3(max(0.,press)*m*stamp.zw,max(-press,0.)*ice);
 }
+// Light through the two screened end bays. Trace to a second lattice and
+// a hanging light at different depths. The near mullions are real joinery.
+// Keep both virtual planes inside the hall and fade at oblique angles.
+float innerScreen(vec2 p,vec3 v,float end,float pitch){
+    float head=dot(v.xz,vec2(.70710678,-.70710678))*sign(end);
+    vec2 travel=vec2(dot(v.xz,vec2(.70710678)),v.y)/max(abs(head),.18);
+    vec2 back=p-1.648*travel;
+    vec2 mid=p-.881*travel;
+    float blur=clamp(.011+.31*length(fwidth(back)),.017,.166);
+    float trim=smoothstep(.027,.116,abs(fract((back.x-.153)/.631)-.5));
+    float frame=abs(fract(back.y/.626)-.5);
+    trim*=smoothstep(.039,.138,frame);
+    float rim=max(abs(back.x)-3.421,abs(back.y-1.944)-1.544);
+    float inside=1.-smoothstep(-blur,blur,rim);
+    float light=.541+.458*cos(2.476*back.x+.425*back.y);
+    float bottom=1.-smoothstep(.612,.761,back.y);
+    float curtain=smoothstep(.645,1.117,abs(back.x+.153));
+    float uneven=.171+.839*pow(.509+.491*sin(1.884*back.y+.711),3.);
+    float glass=(.094+.952*light*light)*(1.-bottom)*(.126+.881*trim)*uneven;
+    glass=mix(glass*1.4,glass*.491,curtain);
+    vec2 centre=vec2(abs(mid.x-.155)-.711,mid.y-2.816);
+    float disk=dot(centre,centre);
+    float pendant=exp(-9.8*disk)*.887+(1.-smoothstep(.007,.036,disk))*4.873;
+    vec2 panel=abs(fract(vec2((p.x-.31)/pitch,p.y/1.31))-.5);
+    float edge=mix(.008,1.,(1.-smoothstep(.426,.514,max(panel.x,panel.y))));
+    float paper=.074+.132*pow(.5+.5*cos(3.216*p.x+.127*p.y),4.);
+    float lit=(glass*inside+pendant)*smoothstep(.112,.598,abs(head));
+    return .026+paper*.4+(.066+.934*edge)*lit*2.7;
+}
 #endif
 void main(){
     int k=int(id.x+.5);
@@ -469,7 +498,9 @@ void main(){
         if(k==8&&id.y==211.){
             // White lime over the reading room is wall-washed from the
             // recessed lamp at its base. The timber frame interrupts it.
-            float wash=1.-.767*smoothstep(.14,1.,tex.y);
+            float wash=(.62+.527*(1.-smoothstep(.088,.951,tex.y)));
+            float lent=dot(world.xz-vec2(-342.56,-1039.71),vec2(.70710678))-.5;
+            wash*=.227+1.511*exp(-.536*lent*lent);
             metalLight+=vec3(1.092,.724,.314)*wash*(night+.424*hours.y+.089*hours.w);
         }
         if(k==8 && id.y<=-2.){
@@ -514,6 +545,13 @@ void main(){
     }else if(k==7){
         c*=.834+.331*ink(q*.116);
         gloss=.105;
+        if(id.y==215.){
+            float wash=(.044+2.847*tex.x*tex.x)*exp(-2.611*tex.y);
+            float joint=abs(fract(10.*tex.y+.361)-.5);
+            float scale=fwidth(tex.y)*10.;
+            float tile=1.-.39*(1.-smoothstep(.063,.107,joint))*(1.-smoothstep(.07,.63,scale));
+            metalLight+=vec3(.982,.695,.275)*wash*tile*(night+.354*hours.y+.174*hours.w);
+        }
     }else if(k==9||k==10){
         gloss=k==9?.274:.523;
         c*=.858+.284*ink(q*.319);
@@ -584,10 +622,28 @@ void main(){
         emissive=light*(night*1.716+hours.y*.421+hours.w*.162+.009);
         if(k==12&&id.y==211.)emissive*=2.512;
         emissive*=.829+.154*sin(0.83*world.x+0.341*world.z)+.166*ink(world.xy*.241);
+        if(k==12&&id.y==213.)emissive*=7.4;
+        if(k==12&&id.y==218.)emissive*=.279;
         if(k==11){
             reflection=.24;
             float occupied=id.y>0.?.113+1.036*sqrt(id.y):1.;
             float lamp=.76+.245*sin(world.y*1.517+1.71)+.183*ink(q*.035);
+            if(id.y==213.||id.y==214.){
+                // Reading room. A row of recessed lights beyond alternating
+                // paper and clear bays, in the frame of the east/west walls.
+                vec2 a=world.xz-vec2(-342.56,-1039.71);
+                float u=dot(a,vec2(.70710678))-.5;
+                float d=dot(a,vec2(.70710678,-.70710678));
+                float level=world.y-(id.y==213.?1.15:6.422);
+                if(id.y==213.){
+                    occupied=innerScreen(vec2(u,level),v,d,.719);
+                }else{
+                    float rib=abs(fract(u/.6719)-.5);
+                    float pane=1.-smoothstep(.389,.479,rib);
+                    float glow=.5+.5*cos(u*2.61+level*.45+d*.53);
+                    occupied=(.12+.543*glow*glow+.773*(1.-smoothstep(.173,1.31,level)))*(.53+.47*pane);
+                }
+            }
             emissive*=occupied*lamp;
         }
     }else if(k==13||k==16||k==20){
@@ -860,7 +916,10 @@ void main(){
         vec3 energy=vec3(1.58,.719,.207)*lampPower*spill;
         // Marble parapets receive the upward grazing wash from
         // the segmented strip beneath them, including their lake face.
-        if(k==4&&id.y==212.)energy*=1.+vec3(3.16,2.96,2.21)*(1.-.62*smoothstep(1.21,2.,world.y));
+        if(k==4&&id.y==212.)energy*=1.+vec3(8.43,8.52,1.34)*(1.-.72*smoothstep(1.21,2.,world.y));
+#ifdef GARDEN
+        if(objectInfo.z == -2.)energy*=vec3(1.,1.57,2.16);
+#endif
         result+=energy*(rgb+.028);
     }
     if(thin){
@@ -900,7 +959,7 @@ void main(){
     }
     result*=footOcclusion;
     if(emissive>0.){
-        vec3 tint=k==11&&id.y>2.?vec3(1.816,1.183,.531):vec3(1.568,.662,.195);
+        vec3 tint=k==11&&id.y>2.&&id.y!=214.?vec3(1.816,1.183,.531):vec3(1.568,.662,.195);
         result+=emissive*tint*pow(max(c,vec3(.012)),vec3(1.14));
     }
     if(radiance>0.)result+=radiance*c;

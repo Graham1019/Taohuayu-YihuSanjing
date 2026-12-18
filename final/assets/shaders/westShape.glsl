@@ -261,9 +261,9 @@ void main(){
             vec3 light=spot-p;
             float radius=dot(light,light);
             vec3 l=light*inversesqrt(.00001+radius);
-            float beam=smoothstep(.38,.903,-l.y);
-            float sight=.052+.948*max(0.,dot(n,l));
-            spill+=beam*sight*26.7/(2.8+radius);
+            float beam=smoothstep(.48,.934,-l.y);
+            float sight=.004+.996*max(0.,dot(n,l)-.025);
+            spill+=beam*sight*(side==1?178.:53.)/(13.7+radius);
         }
     }
 #endif
