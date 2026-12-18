@@ -196,7 +196,7 @@ struct Garden {
             else if(f==WindowMaple)ranges={10.f,23.f,70.f,282.f};
             else if(f==Terrace)ranges={10.f,33.f,161.f,1480.f};
             else if(bankForm(f)||spireForm(f))ranges={7.2f,22.f,69.f,176.f,1860.f};
-            else if(f<Terrace)ranges={5.9f,24.f,74.f,210.f,3980.f};
+            else if(f<Terrace)ranges={5.9f,24.f,74.f,210.f,6480.f};
             else if(f==Rosebush)ranges={7.f,23.f,115.f};
             else if(f==ClippedBush||f==TemplePine)ranges={7.8f,19.f,63.f,252.f};
             else if(f==BankShrub)ranges={6.f,21.f,62.f,465.f};
@@ -234,6 +234,7 @@ struct Garden {
 
 #include "Landmarks.inl"
 #include "Shore.inl"
+#include "RidgeGrove.inl"
 #include "Ponds.inl"
 #include "Woodland.inl"
 #include "Landings.inl"
@@ -256,6 +257,7 @@ struct Garden {
         verges();
         lakeBanks();
         willowEdges();
+        ridgeGrove();
         // Use final, culled planting positions, including the terrace
         // exclusions and independent scale of each specimen.
         for(int code=0;code<FormCount;++code){
