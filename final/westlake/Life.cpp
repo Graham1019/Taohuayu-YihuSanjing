@@ -585,7 +585,10 @@ void World::stepFish(float dt,float time){
             float need=.363f*(f.length+other.length);
             if(a<need*need)avoid+=d*(inversesqrt(.0002f+a)-1.f/need);
         }
-        vec2 aim=shoal+(i<36?.31f:3.8f)*radial(time*.19f+f.phase);
+        // Looser outer ranks pass the turning centre at different radii.
+        // Keep one shoal, with a few individuals moving out to forage.
+        float orbit=i<36?.48f+.23f*(i%6):3.8f;
+        vec2 aim=shoal+orbit*radial(time*.19f+f.phase);
         vec2 d=aim-f.p;
         vec2 turn=perpendicular(unit(d))*(i%8==0?-.26f:.283f);
         float hard=smoothstep(.68f,1.96f,length(d));
