@@ -2,16 +2,16 @@
 #include "sunprint.glsl"
 in vec3 world, normalW, pigment;
 #ifndef GARDEN
-in vec4 tangentW;
-uniform int studioView;
+in vec4 tangentW,contactLight;
 #endif
+uniform int studioView;
 in float spill;
 in vec2 tex;
 flat in vec2 id;
 flat in vec4 objectInfo;
 layout(location=0) out vec4 scene;
 layout(location=1) out vec2 identity;
-uniform sampler2D foliageMap,epigraphy,meadow,dust,moss;
+uniform sampler2D epigraphy,meadow,dust,moss;
 uniform float bellTime;
 uniform vec3 bellCentre;
 uniform sampler2DArray groundShade;
@@ -20,8 +20,10 @@ uniform vec3 rootTile,walkTile,heelTile;
 uniform bool hasTrail;
 in vec3 coat;
 #ifdef GARDEN
+uniform sampler2D foliageMap;
 #include "plantFragment.glsl"
 #else
+#include "relief.glsl"
 // Markings are in bind coordinates. They stay on the cat in the shadow,
 // colour and mirror passes as the muzzle turns or a paw moves.
 vec3 tabby(vec3 c,vec3 p,float part,vec2 uv){
@@ -249,11 +251,16 @@ void main(){
     int k=int(id.x+.5);
     vec3 c=pigment;
     vec3 n=normalize(normalW);
+#ifndef GARDEN
+    bool studio=dot(tangentW.xyz,tangentW.xyz)>.5;
+    int layer=studio?finishIndex(k):-1;
+    vec4 surfaceData=vec4(.5,.5,.7,.5);
+#endif
     vec3 v=eye-world;
     float distanceToEye=max(.001,length(v));
     v/=distanceToEye;
     bool spray=k>=33&&k<=42;
-    bool thin=k==24||k==22||(k>=33&&k!=44&&k!=46&&k!=50&&k!=53);
+    bool thin=k==24||k==22||(k>=33&&k!=46&&k!=50&&k!=53)||(k==46&&id.y>.6);
     float back=dot(v,n);
     if(back<0.&&!spray)n=-n;
     vec3 nearTea=world-teaCentre;
@@ -267,7 +274,7 @@ void main(){
     float textureNear=1.-smoothstep(39.,116.,distanceToEye);
     vec2 q=surfaceCoord(world,n);
 #ifdef GARDEN
-    plantFragment(c,tex,id.x,id.y,world);
+    plantFragment(c,tex,id.x,id.y,world,objectInfo.xy);
     if(k==49&&objectInfo.w>=65.){
         vec2 blade=tex-.5;
         float core=abs(blade.y+.056*blade.x*blade.x);
@@ -278,7 +285,14 @@ void main(){
         c*=1.+fine*(.477*midrib+.178*veins);
         gloss=.064;
     }
-    if(k==44||k==43||k==45||k==51)gloss=.18;
+    if(k==43||k==45||k==51)gloss=.18;
+    if(k==44){
+        // A waxy upper face, paler vein network on the underside. Keep
+        // the backlighting, but do not turn every drooping rim to white.
+        float underside=1.-smoothstep(-.087,.149,back);
+        c*=mix(vec3(1.),vec3(1.146,1.107,.967),underside);
+        gloss=mix(.156+.069*climate.x,.063,underside);
+    }
     if(spray||k==53)gloss=.006;
 #else
     if(k==21){
@@ -387,6 +401,7 @@ void main(){
             }
         }
     }else if(k<=4||k==15||k==8){
+        if(!studio){
         float s=k==8?.063:k==2?.219:.41;
         vec3 grit=texture(dust,q*s).rgb;
         float patina=.69+.54*ink(q*.044);
@@ -397,7 +412,8 @@ void main(){
             c=mix(c,vec3(.327,.357,.236)*(.51+texture(moss,q*.546).y),
                   .36*age*(1.-smoothstep(.14,2.56,world.y)));
         }
-        if(k==15&&id.y==241.){
+        }
+        if(k==15&&id.y==241.&&!studio){
             // Fine lamination follows the watercourse. Moss grows into
             // crevices above the persistent stain of capillary moisture.
             vec2 rock=vec2(world.x+.689*world.z,world.y);
@@ -414,7 +430,7 @@ void main(){
             reflection+=.119*wetness;
             n=normalize(n+textureNear*.163*(grain.gba-.5));
         }
-        if(k==3&&id.y<64.&&textureNear>.01){
+        if(k==3&&id.y<64.&&textureNear>.01&&!studio){
             bool aligned=id.y<=-31.;
             vec2 loc=aligned?tex:q;
             vec2 dims=aligned?vec2(.803,.527):vec2(.843,.453);
@@ -466,7 +482,7 @@ void main(){
             gloss+=.086*spray;
             n=normalize(n+(quarry.bag-vec3(.5))*.116*(1.-smoothstep(8.,37.,distanceToEye)));
         }
-        if(k==4&&(id.y==61.||id.y==62.)){
+        if(k==4&&!studio&&(id.y==61.||id.y==62.)){
             vec4 quarry=texture(paper,world.xz*1.472);
             float fine=texture(moss,world.xz*1.938).r;
             float groove=ink(world.xz*vec2(.656,.986));
@@ -481,7 +497,7 @@ void main(){
             c*=vec3(.956+.123*run,.943+.178*run,.901+.182*run);
             c*=.768+.23*smoothstep(.148,1.21,world.y-.51*run+.181*stain);
         }
-        if(k==4&&(id.y==58.||id.y==59.)){
+        if(k==4&&!studio&&(id.y==58.||id.y==59.)){
             // The four edges of each restored ashlar and each wedge in
             // the arch ring are mesh seams. Integrate the narrow mortar
             // shadow over the projected width, including telephoto views.
@@ -521,7 +537,7 @@ void main(){
             vec3 ridge=vec3(-n.z,0.,n.x)*(dots.a-.5)+vec3(0.,dots.b-.5,0.);
             n=normalize(n+ridge*(.218*textureNear));
         }
-        if(k==4&&id.y==46.&&textureNear>.002){
+        if(k==4&&!studio&&id.y==46.&&textureNear>.002){
             // Weathered limestone on the three lanterns. Blend over smooth
             // normals to carry each vein across the neck and carved ribs.
             vec3 t=abs(n);t*=t;t/=max(.001,t.x+t.y+t.z);
@@ -587,10 +603,10 @@ void main(){
     }else if(k==5||k==6||k==14||k==19){
         vec2 board=vec2(q.x+sin(q.y*1.51)*.018,q.y);
         float cut=ink(board*vec2(.72,.096));
-        c*=1.+(cut-.5)*textureNear*(k==6?.29:.62);
+        if(!studio)c*=1.+(cut-.5)*textureNear*(k==6?.29:.62);
         gloss=k==6?.114:.056;
     }else if(k==7){
-        c*=.834+.331*ink(q*.116);
+        if(!studio)c*=.834+.331*ink(q*.116);
         gloss=.105;
         if(id.y==235.){
             float wet=ink(q*.983);
@@ -729,6 +745,12 @@ void main(){
                 reflection=.283;gloss=.831;
             }
         }
+    }
+    if(layer>=0){
+        vec2 metric=tex;
+        if(k==9&&id.y==2.)metric.x*=6.214;
+        if(k==4&&(id.y==58.||id.y==59.))metric*=id.y==58.?vec2(.963,.324):vec2(.468,.417);
+        surfaceData=reliefAt(layer,k,metric,c,n,gloss,reflection);
     }
     if(dot(nearTea,nearTea)<.98&&abs(nearTea.y)<.21)
         footOcclusion=teaWork(c,gloss,nearTea,n,k);
@@ -943,6 +965,36 @@ void main(){
     if(k==4||k==5||k==6||k==8)bounceLight+=.034;
     skyTerm*=mix(bounceLight,1.,opening*(.29+.71*opening));
     skyTerm*=mix(1.,.143+.857*opening*opening,silverMist());
+    float shield=1.;
+#ifndef GARDEN
+    // Local transfer resolves 2-30 cm occlusion and open sightlines which
+    // the half-metre sky lattice cannot represent. Values are independent
+    // of the sun and of the current time and season.
+    if(contactLight.r>.0001&&studio){
+        float cavity=contactLight.r;
+        float window=contactLight.g;
+        float returnFlux=contactLight.b/2.2;
+        float openFloor=clamp(cavity-window,0.,1.);
+        float timber=float(k==5||k==6||k==14||k==19);
+        float diffuse=.49+.51*opening;
+        float ambient=(.125+.46*cavity+.647*window)*(.67+.33*opening);
+        vec3 broad=diffuseSky*vec3(.994,.907,.864)*ambient;
+        float daylight=1.-.908*night;
+        float nearGround=1.-smoothstep(.74,8.,world.y);
+        vec3 reflected=vec3(1.08,.915,.754)*(returnFlux*.64+.066*openFloor);
+        reflected+=nearGround*openFloor*vec3(.009,.025,.04);
+        float skyY=dot(diffuseSky,vec3(.23,.61,.16));
+        float sunlight=dot(solar,vec3(.23,.61,.16))*(.28+.72*sat(sun.y));
+        reflected*=daylight*(.55*skyY+.686*sunlight);
+        vec3 lateral=vec3(.069,.0427,.03)*timber*(.31+.69*window)*diffuse*daylight;
+        skyTerm=mix(skyTerm,broad,.683)+reflected+lateral;
+        skyTerm*=.711+.289*cavity;
+        occlusion*=.814+.186*cavity;
+        // A low indirect floor fades in crevices. The visibility term is
+        // derived from line-of-sight tests to actual luminous surfaces.
+        shield=.172*cavity+.828*contactLight.a;
+    }
+#endif
     float shade=cloudShade(world);
     shade=mix(shade,1.,night);
     // Hemispherical sky visibility follows planting, not view direction.
@@ -997,11 +1049,11 @@ void main(){
             // Downturned lotus margins transmit the diffuse dome. The
             // overlapping blades below them keep a cool shadow pocket.
             float facing=smoothstep(.028,.984,n.y);
-            float curl=smoothstep(.846,.999,tex.x);
+            float curl=smoothstep(.903,.996,tex.x);
             float dapple=smoothstep(.178,.762,ink(world.xz*.237));
             float height=smoothstep(.16,.69,world.y);
             light*=mix(vec3(1.),(vec3(.198,.204,.18)+facing*vec3(.693,.586,.522))*(.579+.326*height+.295*dapple),shower);
-            light+=vec3(1.51,1.02,1.73)*shower*curl*(.028+.91*facing)*(.388+.69*dapple);
+            light+=vec3(.713,.596,.819)*shower*curl*(.072+.76*facing)*(.378+.62*dapple);
             light+=max(0.,nl)*shower*vec3(.272,.276,.119);
         }else light+=shower*opening*vec3(.726,.53,.56);
     }
@@ -1019,7 +1071,14 @@ void main(){
 #ifdef GARDEN
         if(objectInfo.z == -2.)energy*=vec3(1.,1.57,2.16);
 #endif
-        result+=energy*(rgb+.028);
+#ifndef GARDEN
+        if(studio&&contactLight.r>.0001){
+            float finish=(k==5||k==6||k==14||k==7)?1.:.25;
+            float nearBulb=1.-.415*smoothstep(.18,.694,spill);
+            energy*=mix(1.,4.91,finish)*nearBulb*vec3(1.048,.988,.896);
+        }
+#endif
+        result+=energy*(rgb+.028)*shield;
     }
     if(thin){
         float translucent=pow(max(0.,dot(-v,sun)),2.);
@@ -1076,6 +1135,7 @@ void main(){
     bool sunken=(k==0||k==17)&&world.y<0.&&world.y>-2.81;
     if(poolEnergy>0.&&distanceToEye<62.&&(vault||rim||sunken)){
         float fade=poolEnergy*(1.-smoothstep(27.,62.,distanceToEye));
+        if(!studio||!vault)fade*=smoothstep(.25,.48,sun.y);
         if(sunken){
             vec3 through=refract(-sun,vec3(0,1,0),.75);
             vec2 incident=world.xz-world.y*through.xz/through.y;
@@ -1086,7 +1146,7 @@ void main(){
             result*=1.+vec3(1.121,1.272,1.422)*focus*depth*fade*illumination;
         }else{
             float y=max(.0,world.y);
-            vec2 incident=world.xz+y*sun.xz/max(.18,sun.y);
+            vec2 incident=world.xz+y*sun.xz/max(.085,sun.y);
             vec3 lightPath=vec3(incident.x,.039,incident.y);
             float sky=sunprint(lightPath,sun.y);
             vec3 flux=waveRays(incident);
@@ -1104,8 +1164,19 @@ void main(){
             float lift=smoothstep(.0,1.15,y);
             float diffuse=vault?.067*lift+.125*opening:.013;
             caustic*=vault?(.286+.714*opening):1.;
-            result+=rgb*vec3(.579,.942,1.201)*solar*(fade*spring*shade)*
-                    (diffuse+boost*view*caustic);
+            vec3 pool=vec3(.579,.942,1.201)*(diffuse+boost*view*caustic);
+            if(studio&&vault){
+                float low=1.-smoothstep(.114,.59,sun.y);
+                float flood=(.29+.71*opening)*(.103+.462*sky);
+                float strip=smoothstep(.823,2.69,raw);
+                float fire=.61*caustic+(.074+.58*sky)*strip;
+                // Open ends of the barrel receive grazing sun from the
+                // same projected water normal field visible from the boat.
+                vec3 tint=mix(vec3(.843,1.02,1.1),vec3(1.62,1.39,1.02),low);
+                pool=tint*(.55*diffuse+flood*(.118+.538*low)+
+                     fire*(.28+.69*view)*(.891+1.43*low));
+            }
+            result+=rgb*pool*solar*(fade*spring*shade);
         }
     }
 #endif
@@ -1149,10 +1220,23 @@ void main(){
         if(studioView==5)result=pow(pigment,vec3(2.2));
         if(studioView==6)result=vec3(opening);
         if(studioView==7&&edited)result=.5+.5*tangentW.xyz;
+        if(studioView==8&&edited)result=vec3(surfaceData.b);
+        if(studioView==10&&edited)result=.5+.5*n;
+        if(studioView==11&&edited)result=vec3(surfaceData.a);
+        if(studioView==12)result=contactLight.rgb;
+        if(studioView==13)result=vec3(shield);
+        if(studioView==14&&edited)result=surfaceData.rgb;
     }
 #endif
+    // Diagnostic swatch lighting retains the actual shadow direction.
+    // A white hemisphere and key replace the seasonal sky irradiance.
+    if(studioView==9){
+        result=rgb*((.365+.134*n.y)*(.56+.44*opening)+.91*direct*occlusion)
+              +vec3(.68*gloss*highlight*occlusion*sat(nl));
+        film=0.;
+    }
     film*=1.-cover;
-    scene=vec4(aerial(result,world),film>.004?-film:1.);
+    scene=vec4(studioView>0?result:aerial(result,world),film>.004?-film:1.);
     if(k==28&&!study)scene.a=mix(.516,.872,pow(1.-sat(abs(back)),3.));
     if(chart){
         // Contours use the displayed mesh. Distinguish recent buildings

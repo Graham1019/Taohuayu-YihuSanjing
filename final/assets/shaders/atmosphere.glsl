@@ -98,7 +98,7 @@ vec3 horizonColor(vec3 d){
     float duskSide=hours.y*(1.-smoothstep(.53,.972,along))*(1.-obscured);
     vec3 hue=mix(horizon,vec3(.798,.613,.317),duskSide*.94);
     hue=mix(hue,vec3(.972,.508,.151),amberArc(d)*.896);
-    hue=mix(hue,vec3(.723,.971,.897),hours.x*.87*(1.-obscured)*(1.-along*along));
+    hue=mix(hue,vec3(.708,.878,.937),hours.x*.87*(1.-obscured)*(1.-along*along));
     hue+=climate.y*vec3(.184,.176,.165)*(1.-.947*night);
     hue=mix(hue,vec3(.431,.762,1.075),morningMist()*(1.-.51*along));
     hue=mix(hue,vec3(1.263,1.412,1.847),silverMist()*.938);
@@ -107,7 +107,7 @@ vec3 horizonColor(vec3 d){
     hue+=vec3(1.723,1.947,2.287)*warmRain()*(.672+.572*along);
     hue=mix(hue,vec3(1.625,.716,.845),.723*afterglow()*(.28+.72*along)*(1.-.93*amberArc(d)));
     hue=mix(hue,vec3(.363,.197,.181)+vec3(.184,.051,.012)*along,blueHour());
-    hue=mix(hue,vec3(.489,.589,.438),antiSolar(d));
+    hue=mix(hue,vec3(.683,.544,.497),antiSolar(d));
     return hue+glow*(vec3(.528,.208,.071)*tint+vec3(.143,.113,.063)*hours.x+
         vec3(.057,.073,.084)*night);
 }
@@ -121,8 +121,8 @@ vec3 baseSky(vec3 d){
     float amber=amberArc(d);
     upper=mix(upper,vec3(.021,.203,.224),amber);
     float blue=hours.x*(1.-obscured)*(1.-smoothstep(-.245,.279,dot(d,dayAxis)));
-    upper=mix(upper,vec3(.026,.249,.468),hours.x*(1.-obscured));
-    upper=mix(upper,vec3(.006,.278,.302),blue);
+    upper=mix(upper,vec3(.044,.204,.402),hours.x*(1.-obscured));
+    upper=mix(upper,vec3(.021,.187,.311),blue);
     float depth=4.9+hours.y*1.33+2.16*amber+blue*10.83;
     float pollen=blossomAir();
     upper=mix(upper,vec3(1.41,1.005,.918),pollen);
@@ -143,15 +143,15 @@ vec3 baseSky(vec3 d){
     band=mix(band,blueHourSky,smoothstep(waist-.018,waist+.094,h));
     band+=vec3(.061,.018,.007)*az*exp(-40.*abs(h-waist));
     result=mix(result,band,blueHour());
-    // Blue-green upper sky seen across a short layer of amber aerosol.
-    vec3 jade=mix(vec3(.041,.267,.261),vec3(.289,.391,.283),exp(-9.*max(h-.173,0.)));
-    vec3 dye=mix(vec3(.573,.268,.075),vec3(.321,.306,.222),smoothstep(.033,.128,h));
+    // The cool anti-twilight arc sits above the amber aerosol layer.
+    vec3 jade=mix(vec3(.063,.102,.176),vec3(.336,.245,.317),exp(-9.*max(h-.173,0.)));
+    vec3 dye=mix(vec3(.739,.354,.173),vec3(.502,.318,.289),smoothstep(.033,.128,h));
     dye=mix(dye,jade,smoothstep(.091,.235,h));
     float aerosol=smoothstep(.078,.429,dot(d.xz,dayAxis.xz));
-    vec3 sunwash=mix(vec3(.472,.313,.113),vec3(.126,.196,.128),smoothstep(.059,.161,h));
+    vec3 sunwash=mix(vec3(.615,.291,.159),vec3(.168,.118,.187),smoothstep(.059,.161,h));
     dye=mix(dye,sunwash,aerosol*.804);
     result=mix(result,dye,copperSide(d));
-    vec3 cool=mix(vec3(.483,.445,.296),vec3(.016,.337,.316),smoothstep(.077,.226,h));
+    vec3 cool=mix(vec3(.705,.411,.326),vec3(.092,.18,.342),smoothstep(.077,.226,h));
     result=mix(result,cool,antiSolar(d));
     return result;
 }

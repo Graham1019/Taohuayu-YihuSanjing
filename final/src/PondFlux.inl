@@ -24,7 +24,7 @@ struct PondFlux {
             throw std::runtime_error("Cannot allocate caustic density map");
     }
     void render(vec3 sun,vec3 wind,float obscured,float height,float age,bool on,Work& stats,GLuint empty){
-        energy=on?(1.f-obscured)*smoothstep(.25f,.48f,sun.y)*(1.f-smoothstep(45.f,121.f,height)):0.f;
+        energy=on?(1.f-obscured)*smoothstep(.038f,.125f,sun.y)*(1.f-smoothstep(45.f,121.f,height)):0.f;
         if(energy<=.001f){energy=0;return;}
         glBindFramebuffer(GL_FRAMEBUFFER,fbo);
         glViewport(0,0,span,span);

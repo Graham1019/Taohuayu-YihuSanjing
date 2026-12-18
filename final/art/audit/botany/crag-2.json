@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 8756,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/crag-2",
+  "materials": {
+    "15 · 岸石": {
+      "kind": 15,
+      "name": "15 · 岸石",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.9218129515647888,
+    0.5447206497192383,
+    0.5020833611488342
+  ],
+  "mikk_loops": 468,
+  "min": [
+    -0.9444072246551514,
+    -0.5362928509712219,
+    -0.5483031272888184
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "76244fd7d15ac1e6d65c3ae5bf8f4a25463b19e1738b979c5390b8b0b4fd2e16",
+  "source": "Bank.blend",
+  "source_sha256": "fc8b0d9a2192a1f650abb0595207fed2122ae084eb37a782c633bb2ca450750b",
+  "triangles": 156,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 171
+}

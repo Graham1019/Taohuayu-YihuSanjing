@@ -1,0 +1,52 @@
+{
+  "axis": "E,U,S",
+  "bytes": 200460,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "bridges/east-f",
+  "materials": {
+    "内膛 · 槽底": {
+      "kind": 4,
+      "name": "内膛 · 槽底",
+      "part": -1.0,
+      "rough_preview": 0.7400000095367432,
+      "srgb": [
+        0.44313725490196076,
+        0.45098039215686275,
+        0.39215686274509803
+      ]
+    },
+    "积渍 · 底衬": {
+      "kind": 4,
+      "name": "积渍 · 底衬",
+      "part": -1.0,
+      "rough_preview": 0.7400000095367432,
+      "srgb": [
+        0.38823529411764707,
+        0.37254901960784315,
+        0.32941176470588235
+      ]
+    }
+  },
+  "max": [
+    19.99449920654297,
+    1.9220000505447388,
+    1.2940000295639038
+  ],
+  "mikk_loops": 4104,
+  "min": [
+    -20.813499450683594,
+    0.21299999952316284,
+    -1.2940000295639038
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "9b99404e7a24569dfee6783cb45b62cf6550a90ae2bc96eb7f6bb39cdeb3003a",
+  "source": "east.blend",
+  "source_sha256": "1d2a8166da086cc0eddd22cca6c257e3443571d47bf8511e089448b398b04f4a",
+  "triangles": 2248,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 4336
+}

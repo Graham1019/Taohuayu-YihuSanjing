@@ -346,7 +346,8 @@ void fret(Site& h,Frame f,float y,float width,float height,Paint color,int patte
 }
 
 void screenWall(Site& h,Frame f,float y,float w,float ht,Paint wood,Paint field=glass,
-                bool door=false,bool translucent=false,int density=1,bool handles=true){
+                bool door=false,bool translucent=false,int density=1,bool handles=true,
+                bool shareLeftStile=false){
     float threshold=door?.209f:std::min(.725f,ht*.27f);
     float transom=std::min(.51f,ht*.22f),upper=ht-transom;
     if(!translucent){
@@ -364,7 +365,7 @@ void screenWall(Site& h,Frame f,float y,float w,float ht,Paint wood,Paint field=
     int n=std::max(2,int(w/(door?.7f:.732f)+.5f));
     for(int i=0;i<=n;i++){
         float x=w*(float(i)/n-.5f);
-        box(h.m,f.move(x,0),y+ht*.5f,.066f,ht,.169f,wood,15);
+        if(i>0||!shareLeftStile)box(h.m,f.move(x,0),y+ht*.5f,.066f,ht,.169f,wood,15);
         if(i==n||density==0)continue;
         float dx=w/n;
         auto bay=f.move(x+.5f*dx,0);

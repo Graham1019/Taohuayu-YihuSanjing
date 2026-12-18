@@ -1,0 +1,52 @@
+{
+  "axis": "E,U,S",
+  "bytes": 2284,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/twist-2",
+  "materials": {
+    "44 · 荷面": {
+      "kind": 44,
+      "name": "44 · 荷面",
+      "part": 0.0,
+      "rough_preview": 0.4300000071525574,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "50 · 叶柄": {
+      "kind": 50,
+      "name": "50 · 叶柄",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.170314759016037,
+    0.6285780668258667,
+    0.40139663219451904
+  ],
+  "mikk_loops": 120,
+  "min": [
+    -0.4053514301776886,
+    -0.14177711308002472,
+    -0.14076554775238037
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "138603e625afcb569b995f8dc925efab8a112b2fdf1f6e1023c5d8a9c59a8593",
+  "source": "Marsh.blend",
+  "source_sha256": "df26762860a5b2deab8ea70534508863a4292af20e5e368835c833443b357aaa",
+  "triangles": 40,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 44
+}

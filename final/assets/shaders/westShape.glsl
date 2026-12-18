@@ -9,7 +9,10 @@ layout(location=7) in vec4 info;
 layout(location=8) in float lamp;
 #ifndef GARDEN
 layout(location=9) in vec4 grain;
+layout(location=10) in vec4 transfer;
 out vec4 tangentW;
+out vec4 contactLight;
+uniform float detailWeight;
 #endif
 out float spill;
 uniform mat4 vp;
@@ -288,6 +291,13 @@ void main(){
     gl_ClipDistance[0]=p.y-.002;
 #ifndef GARDEN
     tangentW=vec4(instanced?rotateBy(grain.xyz):grain.xyz,grain.w);
+    contactLight=transfer;
+    // World-locked sub-feature fade. Matching endpoints make UV seams and
+    // the mirror agree, without disabling early Z on the rest of the scene.
+    uvec3 ix=floatBitsToUint(floor(vertex*128.)+vec3(1.));
+    uint h=ix.x*1664525u^ix.y*22695477u^ix.z*1103515245u;
+    h=(h^(h>>15u))*2246822519u;
+    gl_ClipDistance[1]=detailWeight-(float((h^(h>>13u))&65535u)+.5)/65536.;
 #endif
     spill=instanced?0.:lamp;
 #ifdef GARDEN

@@ -1,0 +1,52 @@
+{
+  "axis": "E,U,S",
+  "bytes": 1152,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/bowl-4",
+  "materials": {
+    "44 · 荷面": {
+      "kind": 44,
+      "name": "44 · 荷面",
+      "part": 0.0,
+      "rough_preview": 0.4300000071525574,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "50 · 叶柄": {
+      "kind": 50,
+      "name": "50 · 叶柄",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.4530963599681854,
+    1.4187099933624268,
+    0.39450526237487793
+  ],
+  "mikk_loops": 27,
+  "min": [
+    -0.19457605481147766,
+    -0.1408448964357376,
+    -0.15948688983917236
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "fe5fb1f3a4a3458357d0346530aaf23afd005b0608e73fb34c286d49b9b7e556",
+  "source": "Marsh.blend",
+  "source_sha256": "df26762860a5b2deab8ea70534508863a4292af20e5e368835c833443b357aaa",
+  "triangles": 9,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 25
+}

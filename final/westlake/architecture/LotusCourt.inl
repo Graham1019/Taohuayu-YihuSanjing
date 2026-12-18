@@ -1,110 +1,128 @@
-// The timber pavilion turns a few degrees relative to the long waterside
-// paving. The western landing and the eastern tea terrace meet it at the
-// same two flights on the measured through axis.
-void teaHouse(Site& h,Frame a,float y){
-    const Paint teaWood(0x59392b,Timber),panel(0x594534,Window);
-    auto house=a.move(12.159f,-3.176f);
-    openHall(h,house,y,7.957f,4.842f,3.026f,3,2,teaWood,.864f);
-    for(int j=0;j<4;j++){
-        auto f=house.rotate(j*pi*.5f).move(0,j%2?3.8385f:2.297f);
-        int n=j%2?2:3;
-        float step=(j%2?4.594f:7.677f)/n;
-        for(int i=0;i<n;i++){
-            auto bay=f.move((i+.5f-.5f*n)*step,0);
-            if(n==3&&i==1){
-                fret(h,bay,y+2.31f,step,.485f,teaWood,2);
-                for(float k:{-1.f,1.f}){
-                    auto leaf=bay.move(k*step*.415f,-.249f).rotate(.655f*k);
-                    screenWall(h,leaf,y,.562f,2.279f,teaWood,panel,true);
-                }
-            }else screenWall(h,bay,y,step-.057f,2.896f,teaWood,panel,n==3);
-            box(h.m,bay.move(-.5f*step,0),y+1.448f,.137f,2.896f,.136f,teaWood,15);
-        }
-    }
-    xieshan(h,house,y+3.047f,9.612f,6.683f,1.767f,
-        {tile,ridge,teaWood,.496f,.787f,false,true,false,true},.548f);
-    for(float k:{-1.f,1.f}){
-        auto wing=house.move(k*2.628f,2.54f);
-        box(h.m,wing,y+.237f,2.483f,.456f,.231f,ivory);
-        box(h.m,wing,y+.498f,2.542f,.099f,.31f,teaWood);
-        h.wall(wing(-1.215f,0),wing(1.215f,0),.144f,y,y+.545f);
-    }
-    // A tiled, whitewashed screen with an open doorway onto the north path.
-    auto wall=a.move(5.951f,-1.717f);
-    gardenWall(h,wall.move(-1.951f,0),y,1.928f,2.781f,ivory);
-    gardenWall(h,wall.move(1.681f,0),y,1.389f,2.781f,ivory);
-    box(h.m,wall,y+2.569f,1.984f,.418f,.264f,ivory,51);
-    box(h.m,wall,y+2.764f,2.04f,.126f,.385f,ridge,51);
-    box(h.s,wall,y+2.852f,2.046f,.122f,.486f,tile,51);
-    for(int i=-4;i<=4;i++)
-        cord(h.d,wall(i*.221f,y+2.914f,-.275f),wall(i*.221f,y+2.914f,.275f),.048f,ridge,5);
-    box(h.m,wall,y+2.36f,2.071f,.154f,.318f,teaWood);
-    for(float k:{-1.f,1.f}){
-        auto side=wall.move(k*.949f,0);
-        box(h.m,side,y+1.169f,.124f,2.339f,.308f,teaWood,15);
-        box(h.m,side,y+.133f,.162f,.281f,.351f,ash);
-    }
-    h.roof(wall,2.226f,.441f,y+2.74f);
-}
-
-void lotusPlinth(Site& h,Frame a,Frame p,float y,float stage){
-    const Paint white(0xe4dfd5,Wall),elm(0x785135,Timber);
-    // The white apron overhangs two pairs of feet. Water and daylight remain
-    // visible under the centre of the south front, as in O02 and 1566.
-    ledge(h,p,stage,6.936f,7.063f,white,.945f);
-    box(h.m,p,stage-.032f,6.983f,.072f,7.121f,elm,15);
-    box(h.s,p,stage-.009f,6.923f,.021f,7.062f,elm.shade(.495f),16);
-    for(int i=0;i<17;i++){
-        auto plank=p.move(0,(i-8)*.411f);
-        box(h.m,plank,stage-.026f,6.903f,.063f,.405f,
-            elm.shade(.889f+.182f*noise(i+27)),16);
-    }
-    for(float side:{-1.f,1.f}){
-        for(float x:{-3.036f,-1.987f,1.987f,3.036f}){
-            auto foot=p.move(x,side*3.27f);
-            box(h.s,foot,.18f,.411f,1.858f,.411f,white,15);
-            box(h.d,foot,.021f,.419f,.263f,.419f,Paint(0x8b9381));
-            box(h.d,foot,.986f,.442f,.144f,.442f,white,15);
-        }
-    }
-    // Lower platform, slightly raked in plan relative to the timber frame.
-    quay(h,a.move(10.223f,-.752f),14.994f,11.59f,y,true);
-    auto west=p.move(-5.224f,-2.288f);
-    quay(h,west,3.511f,7.983f,y,true);
-    for(float k:{-1.f,1.f}){
-        const float low=5.16f,high=3.468f;
-        stairs(h,p(k*low,0),p(k*high,0),y,stage,2.208f,granite,true);
-        for(float s:{-1.f,1.f}){
-            float edge=s*1.203f;
-            auto top=p(k*high,edge),base=p(k*low,edge);
-            h.wall(top,base,.082f,y,stage+.172f);
-            Frame guard(p(k*3.325f,s*2.34f),p.v);
-            woodGuard(h,guard,stage,2.151f,.599f,elm,false);
-        }
-    }
-    woodGuard(h,p.move(-5.217f,1.627f),y,3.482f,.587f,elm);
-    woodGuard(h,Frame(p(-6.892f,.084f),p.v),y,3.127f,.586f,elm);
-    // An edging at the water side of the tea tables, low enough to leave a
-    // clear view of both the stone parapet and the terrace opposite.
-    auto edge=a.move(10.265f,4.923f);
-    box(h.m,edge,y+.089f,14.817f,.171f,.196f,ash);
-    box(h.d,edge,y+.184f,14.863f,.046f,.227f,granite);
-    h.wall(edge(-7.41f,0),edge(7.41f,0),.084f,y,y+.25f);
-    box(h.m,a.move(17.607f,2.817f),y+.089f,.19f,.171f,4.052f,ash);
-    h.wall(a(17.607f,.789f),a(17.607f,4.839f),.087f,y,y+.25f);
-    // Two continuous binders under the overhanging portion.
-    for(float x:{6.36f,14.83f})box(h.m,a.move(x,3.247f),y-.293f,.308f,.252f,3.247f,ash);
-}
-
+// The pavilion turns a few degrees relative to the long tea terrace.
+// Both editable roots are in metres. Their local north points along -frame.v.
 #include "TeaLanding.inl"
 
 void lotusBuildings(Model& model){
     Site h(model);
     const auto a=lotusIslet(),p=lotusPavilion();
     constexpr float y=1.218f,stage=2.005f;
-    lotusPlinth(h,a,p,y,stage);
-    yingxun(h,Frame(p.p,-p.v),stage);
-    teaHouse(h,a,y);
+    auto elements=[&](Frame axis,float level,const std::string& prefix){
+        auto base=axis(0,level,0);
+        appendStudio(h.world,h.s,prefix+"-s",base,axis.u);
+        appendStudio(h.world,h.m,prefix+"-m",base,axis.u);
+        appendStudio(h.world,h.d,prefix+"-d",base,axis.u);
+        appendStudio(h.world,h.f,prefix+"-f",base,axis.u);
+    };
+    elements(p,stage,"architecture/qy");
+    elements(a,y,"architecture/quay");
+
+    // Mirrors the wireframes in collection 80 of the two editable masters.
+    // Local coordinates derive from the existing registration. Decimal
+    // places below preserve alignment, not survey accuracy.
+    // BEGIN QY coverage from quyuan.py
+    // Pavilion / apron / west flights
+    h.floor(p.move(0,0),6.936f,7.063f,2.005f);
+    h.floor(p.move(-5.224f,-2.288f),3.511f,7.983f,1.218f);
+    h.floor(p.move(-4.314f,0),1.692f,2.208f,1.6115f,0.46513f);
+    h.wall(p(-5.16f,1.203f),p(-3.468f,1.203f),0.082f,1.218f,2.177f);
+    h.wall(p(-3.325f,1.269f),p(-3.325f,3.407f),0.073f,2.005f,2.62f);
+    h.wall(p(-5.16f,-1.203f),p(-3.468f,-1.203f),0.082f,1.218f,2.177f);
+    h.wall(p(-3.325f,-1.269f),p(-3.325f,-3.407f),0.073f,2.005f,2.62f);
+    h.floor(Frame(p(4.314f,0),-p.u),1.692f,2.208f,1.6115f,0.46513f);
+    h.wall(p(5.16f,1.203f),p(3.468f,1.203f),0.082f,1.218f,2.177f);
+    h.wall(p(3.325f,1.269f),p(3.325f,3.407f),0.073f,2.005f,2.62f);
+    h.wall(p(5.16f,-1.203f),p(3.468f,-1.203f),0.082f,1.218f,2.177f);
+    h.wall(p(3.325f,-1.269f),p(3.325f,-3.407f),0.073f,2.005f,2.62f);
+    h.wall(p(-6.932f,1.628f),p(-3.486f,1.628f),0.072f,1.218f,1.832f);
+    h.wall(p(-6.892f,1.627f),p(-6.892f,-1.456f),0.072f,1.218f,1.832f);
+    h.wall(p(-2.994f,3.307f),p(-2.994f,3.307f),0.129f,2.005f,5.536f);
+    h.wall(p(-2.923695f,3.172f),p(-1.375689f,3.172f),0.079f,2.005f,5.259f);
+    h.wall(p(-1.305384f,3.307f),p(-1.305384f,3.307f),0.129f,2.005f,5.536f);
+    h.wall(p(1.305384f,3.307f),p(1.305384f,3.307f),0.129f,2.005f,5.536f);
+    h.wall(p(1.375689f,3.172f),p(2.923695f,3.172f),0.079f,2.005f,5.259f);
+    h.wall(p(-3.381f,3.421f),p(3.381f,3.421f),0.082f,2.005f,2.622f);
+    h.wall(p(-0.932f,2.985f),p(0.932f,2.985f),0.195f,2.005f,2.436f);
+    h.wall(p(2.994f,3.307f),p(2.994f,3.307f),0.129f,2.005f,5.536f);
+    h.wall(p(2.859f,3.236695f),p(2.859f,1.389798f),0.079f,2.005f,5.259f);
+    h.wall(p(2.994f,1.319493f),p(2.994f,1.319493f),0.129f,2.005f,5.536f);
+    h.wall(p(2.994f,-1.319493f),p(2.994f,-1.319493f),0.129f,2.005f,5.536f);
+    h.wall(p(2.859f,-1.389798f),p(2.859f,-3.236695f),0.079f,2.005f,5.259f);
+    h.wall(p(2.994f,-3.307f),p(2.994f,-3.307f),0.129f,2.005f,5.536f);
+    h.wall(p(2.923695f,-3.172f),p(1.375689f,-3.172f),0.079f,2.005f,5.259f);
+    h.wall(p(1.305384f,-3.307f),p(1.305384f,-3.307f),0.129f,2.005f,5.536f);
+    h.wall(p(-1.305384f,-3.307f),p(-1.305384f,-3.307f),0.129f,2.005f,5.536f);
+    h.wall(p(-1.375689f,-3.172f),p(-2.923695f,-3.172f),0.079f,2.005f,5.259f);
+    h.wall(p(3.381f,-3.421f),p(-3.381f,-3.421f),0.082f,2.005f,2.622f);
+    h.wall(p(-2.994f,-3.307f),p(-2.994f,-3.307f),0.129f,2.005f,5.536f);
+    h.wall(p(-2.859f,-3.236695f),p(-2.859f,-2.313246f),0.079f,2.005f,5.259f);
+    h.wall(p(-2.777f,-2.313246f),p(-1.916112f,-2.647355f),0.061f,2.005f,5.259f);
+    h.wall(p(-2.994f,-1.319493f),p(-2.994f,-1.319493f),0.129f,2.005f,5.536f);
+    h.wall(p(-2.994f,1.319493f),p(-2.994f,1.319493f),0.129f,2.005f,5.536f);
+    h.wall(p(-2.859f,1.389798f),p(-2.859f,3.236695f),0.079f,2.005f,5.259f);
+    h.roof(p.move(0,0),9.26f,10.484f,5.92892f);
+    h.wall(p(-2.488f,2.596f),p(-2.488f,2.596f),0.106f,6.74f,8.716f);
+    h.wall(p(-2.43023f,2.461f),p(-1.142538f,2.461f),0.079f,6.74f,8.491f);
+    h.wall(p(-1.084768f,2.596f),p(-1.084768f,2.596f),0.106f,6.74f,8.716f);
+    h.wall(p(-1.026998f,2.461f),p(1.026998f,2.461f),0.087f,6.74f,6.88f);
+    h.wall(p(1.084768f,2.596f),p(1.084768f,2.596f),0.106f,6.74f,8.716f);
+    h.wall(p(1.142538f,2.461f),p(2.43023f,2.461f),0.079f,6.74f,8.491f);
+    h.wall(p(2.488f,2.596f),p(2.488f,2.596f),0.106f,6.74f,8.716f);
+    h.wall(p(2.353f,2.53823f),p(2.353f,1.093574f),0.079f,6.74f,8.491f);
+    h.wall(p(2.488f,1.035804f),p(2.488f,1.035804f),0.106f,6.74f,8.716f);
+    h.wall(p(2.353f,0.978034f),p(2.353f,-0.978034f),0.087f,6.74f,6.88f);
+    h.wall(p(2.488f,-1.035804f),p(2.488f,-1.035804f),0.106f,6.74f,8.716f);
+    h.wall(p(2.353f,-1.093574f),p(2.353f,-2.53823f),0.079f,6.74f,8.491f);
+    h.wall(p(2.488f,-2.596f),p(2.488f,-2.596f),0.106f,6.74f,8.716f);
+    h.wall(p(2.43023f,-2.461f),p(1.142538f,-2.461f),0.079f,6.74f,8.491f);
+    h.wall(p(1.084768f,-2.596f),p(1.084768f,-2.596f),0.106f,6.74f,8.716f);
+    h.wall(p(1.026998f,-2.461f),p(-1.026998f,-2.461f),0.087f,6.74f,6.88f);
+    h.wall(p(-1.084768f,-2.596f),p(-1.084768f,-2.596f),0.106f,6.74f,8.716f);
+    h.wall(p(-1.142538f,-2.461f),p(-2.43023f,-2.461f),0.079f,6.74f,8.491f);
+    h.wall(p(-2.488f,-2.596f),p(-2.488f,-2.596f),0.106f,6.74f,8.716f);
+    h.wall(p(-2.353f,-2.53823f),p(-2.353f,-1.815902f),0.079f,6.74f,8.491f);
+    h.wall(p(-2.271f,-1.815902f),p(-1.839865f,-2.395454f),0.061f,6.74f,8.491f);
+    h.wall(p(-2.488f,-1.035804f),p(-2.488f,-1.035804f),0.106f,6.74f,8.716f);
+    h.wall(p(-2.353f,-0.978034f),p(-2.353f,0.978034f),0.087f,6.74f,6.88f);
+    h.wall(p(-2.488f,1.035804f),p(-2.488f,1.035804f),0.106f,6.74f,8.716f);
+    h.wall(p(-2.353f,1.093574f),p(-2.353f,2.53823f),0.079f,6.74f,8.491f);
+    h.roof(p.move(0,0),7.96f,8.57f,9.59608f);
+    // Tea terrace / hall / garden wall
+    h.floor(a.move(10.223f,-0.752f),14.994f,11.59f,1.218f);
+    h.wall(a(2.855f,4.923f),a(17.674999f,4.923f),0.084f,1.218f,1.468f);
+    h.wall(a(17.607f,0.789f),a(17.607f,4.839f),0.087f,1.218f,1.468f);
+    h.wall(a(8.1805f,-0.755f),a(8.1805f,-0.755f),0.126f,1.218f,4.244f);
+    h.wall(a(8.254001f,-0.882f),a(10.759334f,-0.882f),0.081f,1.218f,3.97f);
+    h.wall(a(10.832834f,-0.755f),a(10.832834f,-0.755f),0.126f,1.218f,4.244f);
+    h.wall(a(10.996334f,-0.882f),a(11.178333f,-1.342f),0.069f,1.218f,3.501f);
+    h.wall(a(13.321667f,-0.882f),a(13.139668f,-1.342f),0.069f,1.218f,3.501f);
+    h.wall(a(13.485167f,-0.755f),a(13.485167f,-0.755f),0.126f,1.218f,4.244f);
+    h.wall(a(13.558667f,-0.882f),a(16.064001f,-0.882f),0.081f,1.218f,3.97f);
+    h.wall(a(16.137501f,-0.755f),a(16.137501f,-0.755f),0.126f,1.218f,4.244f);
+    h.wall(a(16.0105f,-0.8285f),a(16.0105f,-3.1025f),0.081f,1.218f,3.97f);
+    h.wall(a(16.137501f,-3.176f),a(16.137501f,-3.176f),0.126f,1.218f,4.244f);
+    h.wall(a(16.0105f,-3.2495f),a(16.0105f,-5.5235f),0.081f,1.218f,3.97f);
+    h.wall(a(16.137501f,-5.597f),a(16.137501f,-5.597f),0.126f,1.218f,4.244f);
+    h.wall(a(16.064001f,-5.47f),a(13.558667f,-5.47f),0.081f,1.218f,3.97f);
+    h.wall(a(13.485167f,-5.597f),a(13.485167f,-5.597f),0.126f,1.218f,4.244f);
+    h.wall(a(13.321667f,-5.47f),a(13.139668f,-5.01f),0.069f,1.218f,3.501f);
+    h.wall(a(10.996334f,-5.47f),a(11.178333f,-5.01f),0.069f,1.218f,3.501f);
+    h.wall(a(10.832834f,-5.597f),a(10.832834f,-5.597f),0.126f,1.218f,4.244f);
+    h.wall(a(10.759334f,-5.47f),a(8.254001f,-5.47f),0.081f,1.218f,3.97f);
+    h.wall(a(8.1805f,-5.597f),a(8.1805f,-5.597f),0.126f,1.218f,4.244f);
+    h.wall(a(8.3075f,-5.5235f),a(8.3075f,-3.2495f),0.081f,1.218f,3.97f);
+    h.wall(a(8.1805f,-3.176f),a(8.1805f,-3.176f),0.126f,1.218f,4.244f);
+    h.wall(a(8.3075f,-3.1025f),a(8.3075f,-0.8285f),0.081f,1.218f,3.97f);
+    h.wall(a(8.316f,-0.636f),a(10.746f,-0.636f),0.144f,1.218f,1.763f);
+    h.wall(a(13.572001f,-0.636f),a(16.002001f,-0.636f),0.144f,1.218f,1.763f);
+    h.roof(a.move(12.159f,-3.176f),9.612f,6.683f,4.892285f);
+    h.wall(a(3.036f,-1.717f),a(4.964f,-1.717f),0.128f,0.718f,3.999f);
+    h.wall(a(6.9375f,-1.717f),a(8.3265f,-1.717f),0.128f,0.718f,3.999f);
+    h.roof(a.move(5.951f,-1.717f),2.226f,0.441f,3.958f);
+    // END QY coverage from quyuan.py
+
+    // Retain the existing east inscription and table settings.
+    auto eastDoor=Frame(p.p,-p.v).move(0,2.994f+.356f);
+    gardenBoard(h,eastDoor,stage+3.585f-.561f,Paint(0x573b2b,Timber),25,1.787f,.456f);
     teaLanding(h,a,y);
     h.finish(2050,433,215,47,"qy.terrace");
 }

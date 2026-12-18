@@ -33,6 +33,8 @@ struct Group {
     std::vector<Instance> instances;
     vec3 center{};
     float radius=1; // prototype sphere in local space. LOD based on world distance to surface.
+    float lensReach=0; // opt-in metre cap for small plants/rocks resolved beyond the ordinary last ring
+    bool shelter=false; // opaque fixed solids also belong to the precipitation depth map
 };
 // Convex rectangular floor, possibly sloping along axis u. v=(-u.y,u.x).
 struct Deck {
@@ -72,9 +74,12 @@ struct Model {
         if(!mesh.indices.empty())batches.push_back({std::move(mesh),near,far,casts,{},feature,label});
     }
 };
+constexpr int swatchSide=512,swatchCount=8;
+std::vector<unsigned char> loadSwatches(const std::filesystem::path& root);
 Mesh loadStudioMesh(const Model&,const std::string& id);
 void appendStudio(const Model&,Mesh&,const std::string& id,vec3 origin,vec2 eastAxis={1,0});
 void geography(Model&,const std::filesystem::path& assetDir);
+void loadDaylight(Model&);
 void architecture(Model&);
 void villaArchitecture(Model&);
 void shoreLamps(Model&);

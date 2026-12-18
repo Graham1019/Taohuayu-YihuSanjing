@@ -1,0 +1,52 @@
+{
+  "axis": "E,U,S",
+  "bytes": 1534120,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/shelter-1",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "33 · 樟叶": {
+      "kind": 33,
+      "name": "33 · 樟叶",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    7.402804851531982,
+    13.38727855682373,
+    6.468264102935791
+  ],
+  "mikk_loops": 72099,
+  "min": [
+    -5.608177661895752,
+    -0.8190000057220459,
+    -5.696327209472656
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "88fcb31a81e04044cfafb2c8b58d09f9671733383f7aa780aec72abe58d4cddd",
+  "source": "Grove.blend",
+  "source_sha256": "0a5d781d82efdbe57f0c9324873aa332772493629108a084331a18f0d9665e47",
+  "triangles": 24033,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 31142
+}

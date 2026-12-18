@@ -1,0 +1,95 @@
+{
+  "QuyuanPavilion.blend": {
+    "objects": 295,
+    "triangles": 304910,
+    "emitting_area_m2": 0.4506188674706754,
+    "unobstructed_at_21mm_m2": 0.43521381575873774,
+    "cpp_wireframes": {
+      "floor": {
+        "proxies": 4,
+        "vertices": 32,
+        "max_difference_m": 4.76837158203125e-07
+      },
+      "wall": {
+        "proxies": 59,
+        "vertices": 664,
+        "max_difference_m": 5.331201577973843e-07
+      },
+      "roof": {
+        "proxies": 2,
+        "vertices": 16,
+        "max_difference_m": 0.0
+      }
+    },
+    "sightlines": {
+      "K1A1575.upper": {
+        "rays": 1053,
+        "through": 566,
+        "fraction": 0.53751
+      },
+      "K1A1575.lower": {
+        "rays": 1053,
+        "through": 563,
+        "fraction": 0.53466
+      },
+      "K1A1566.upper": {
+        "rays": 1053,
+        "through": 566,
+        "fraction": 0.53751
+      },
+      "K1A1566.lower": {
+        "rays": 1053,
+        "through": 563,
+        "fraction": 0.53466
+      },
+      "K1A1558.upper": {
+        "rays": 1053,
+        "through": 875,
+        "fraction": 0.83096
+      },
+      "K1A1558.lower": {
+        "rays": 1053,
+        "through": 891,
+        "fraction": 0.84615
+      },
+      "O02.upper": {
+        "rays": 1053,
+        "through": 696,
+        "fraction": 0.66097
+      },
+      "O02.lower": {
+        "rays": 1053,
+        "through": 866,
+        "fraction": 0.82241
+      }
+    },
+    "max_blade_control_m": 4.76837158203125e-07,
+    "under_apron_clear_of_405": 405,
+    "max_floor_sample_m": 0.0009638816118240356,
+    "max_treads_sample_m": 0.06558336289723704
+  },
+  "QuyuanTerrace.blend": {
+    "objects": 120,
+    "triangles": 145808,
+    "emitting_area_m2": 0.21890640702741004,
+    "unobstructed_at_21mm_m2": 0.20863641158718227,
+    "cpp_wireframes": {
+      "floor": {
+        "proxies": 1,
+        "vertices": 8,
+        "max_difference_m": 8.596304041930125e-07
+      },
+      "wall": {
+        "proxies": 28,
+        "vertices": 304,
+        "max_difference_m": 1.0662403155947686e-06
+      },
+      "roof": {
+        "proxies": 2,
+        "vertices": 16,
+        "max_difference_m": 4.76837158203125e-07
+      }
+    },
+    "max_floor_sample_m": 0.0009008496999740601
+  }
+}

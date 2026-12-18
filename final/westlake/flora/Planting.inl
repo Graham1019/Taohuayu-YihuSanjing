@@ -270,6 +270,7 @@ struct Garden {
         villaGround(firstTrunk);
         yueGrove();
         yueShore();
+        collectMargin();
         // Use final, culled planting positions, including the terrace
         // exclusions and independent scale of each specimen.
         for(int code=0;code<FormCount;++code){

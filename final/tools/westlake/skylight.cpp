@@ -6,6 +6,9 @@
 #include <chrono>
 #include <cmath>
 #include <iostream>
+#include <iomanip>
+#include <sstream>
+#include <unordered_map>
 #include <thread>
 #include <utility>
 
@@ -17,110 +20,7 @@ using Clock=std::chrono::steady_clock;
 constexpr int N=SkyVolume::cells;
 constexpr int L=SkyVolume::side;
 constexpr vec3 origin{SkyVolume::baseX,SkyVolume::baseY,SkyVolume::baseZ};
-struct Ray {vec3 dir,inv;float reach;};
-struct Triangle {
-    vec3 a,ab,ac;
-    vec3 center() const {return a+(ab+ac)*(1.f/3.f);}
-    bool crosses(vec3 o,const Ray& r)const{
-        // Double-sided triangle. Reject self-hits below 32 mm and end the
-        // ray on the first hit within its sampled local horizon.
-        vec3 p=glm::cross(r.dir,ac);
-        float det=glm::dot(ab,p);
-        if(std::abs(det)<1.e-9f)return false;
-        float inv=1.f/det;
-        vec3 s=o-a;
-        float u=glm::dot(s,p)*inv;
-        if(u<0.f||u>1.f)return false;
-        vec3 q=glm::cross(s,ab);
-        float v=glm::dot(r.dir,q)*inv;
-        if(v<0.f||u+v>1.f)return false;
-        float d=glm::dot(ac,q)*inv;
-        return d>.032f&&d<r.reach;
-    }
-};
-struct Bounds {
-    vec3 lo{1.e6f},hi{-1.e6f};
-    void fit(vec3 p){lo=glm::min(lo,p);hi=glm::max(hi,p);}
-    void fit(const Bounds& b){lo=glm::min(lo,b.lo);hi=glm::max(hi,b.hi);}
-    void fit(const Triangle& t){fit(t.a);fit(t.a+t.ab);fit(t.a+t.ac);}
-    float halfArea()const{
-        vec3 d=glm::max(hi-lo,vec3(0));
-        return d.x*(d.y+d.z)+d.y*d.z;
-    }
-    bool hit(vec3 o,const Ray& r)const{
-        vec3 a=(lo-o)*r.inv,b=(hi-o)*r.inv;
-        auto l=glm::min(a,b),h=glm::max(a,b);
-        float nearD=std::max(std::max(l.x,l.y),std::max(l.z,.031f));
-        float farD=std::min(std::min(h.x,h.y),std::min(h.z,r.reach));
-        return nearD<=farD;
-    }
-};
-struct Node:Bounds{
-    unsigned start=0,n=0,axis=0;
-};
-struct Tree {
-    std::vector<Triangle> faces;
-    std::vector<Node> nodes;
-    void split(unsigned cell,unsigned a,unsigned b){
-        Node part;
-        Bounds centers;
-        for(unsigned j=a;j<b;++j){
-            part.fit(faces[j]);centers.fit(faces[j].center());
-        }
-        part.lo-=vec3(.00046f);part.hi+=vec3(.00046f);
-        part.start=a;part.n=b-a;
-        if(part.n<=5){nodes[cell]=part;return;}
-        constexpr unsigned bands=14;
-        float best=part.halfArea()*float(part.n-1);
-        int dimension=-1;float cut=0;
-        for(int d=0;d<3;d++){
-            float low=centers.lo[d],size=centers.hi[d]-low;
-            if(size<.0001f)continue;
-            Bounds bins[bands],left;
-            unsigned counts[bands]{},n=0;
-            float scale=bands/size,cost[bands];
-            for(unsigned j=a;j<b;++j){
-                auto& t=faces[j];
-                unsigned s=std::min(bands-1,unsigned((t.center()[d]-low)*scale));
-                ++counts[s];bins[s].fit(t);
-            }
-            for(unsigned j=0;j<bands;j++){
-                left.fit(bins[j]);n+=counts[j];cost[j]=left.halfArea()*n;
-            }
-            Bounds right;n=0;
-            for(unsigned j=bands-1;j>0;j--){
-                right.fit(bins[j]);n+=counts[j];
-                float c=right.halfArea()*n+cost[j-1];
-                if(n&&n<part.n&&c<best){
-                    best=c;dimension=d;cut=low+float(j)/scale;
-                }
-            }
-        }
-        if(dimension<0){nodes[cell]=part;return;}
-        auto mid=std::partition(faces.begin()+a,faces.begin()+b,[&](const auto& t){
-            return t.center()[dimension]<cut;
-        });
-        auto j=unsigned(mid-faces.begin());
-        if(j==a||j==b){nodes[cell]=part;return;}
-        part.n=0;part.axis=unsigned(dimension);part.start=unsigned(nodes.size());
-        nodes.resize(part.start+2);nodes[cell]=part;
-        split(part.start,a,j);split(part.start+1,j,b);
-    }
-    bool anyHit(unsigned index,vec3 p,const Ray& ray)const{
-        const Node* node=&nodes[index];
-        for(;;){
-            if(!node->hit(p,ray))return false;
-            if(node->n){
-                for(unsigned i=node->start,e=i+node->n;i<e;i++)
-                    if(faces[i].crosses(p,ray))return true;
-                return false;
-            }
-            unsigned nearChild=ray.dir[node->axis]<0.f?1:0;
-            if(anyHit(node->start+nearChild,p,ray))return true;
-            node=&nodes[node->start+(1-nearChild)];
-        }
-    }
-};
+#include "Occlusion.inl"
 
 struct Brick {
     ivec3 index{};
@@ -139,7 +39,9 @@ std::vector<Ray> hemisphere(int count){
     }
     return result;
 }
+#include "ProbeCache.inl"
 struct Baker {
+    Cache cache;
     Tree tree;
     std::vector<Brick> bricks;
     std::vector<Ray> rays;
@@ -176,6 +78,7 @@ struct Baker {
                     if(k<0)throw std::runtime_error("Architectural bounds exceed probe grid at "+
                         std::to_string(x)+","+std::to_string(y)+","+std::to_string(z));
                     used[k]=1;
+                    cache.include(k,face);
                 }
             }
         }
@@ -187,6 +90,7 @@ struct Baker {
         if(bricks.empty()||bricks.size()>size_t(SkyVolume::cap))throw std::runtime_error("Brick capacity");
         std::cout<<"bricks "<<bricks.size()<<" triangles "<<tree.faces.size()
                  <<" samples "<<bricks.size()*L*L*L<<std::endl;
+        cache.index(*this);
         tree.nodes.reserve(tree.faces.size());
         tree.nodes.emplace_back();tree.split(0,0,unsigned(tree.faces.size()));
         std::cout<<"BVH nodes "<<tree.nodes.size()<<std::endl;
@@ -246,8 +150,8 @@ struct Baker {
 
 int main(int argc,char** argv){
     try{
-        if(argc<3||argc>5){
-            std::cerr<<"west_skylight <asset dir> <output> [directions 1024] [threads 8]\n";
+        if(argc<3||argc>6){
+            std::cerr<<"west_skylight <asset dir> <output> [directions 1024] [threads 8] [cache dir]\n";
             return 2;
         }
         auto start=Clock::now();
@@ -256,21 +160,29 @@ int main(int argc,char** argv){
         int threads=argc>=5?std::stoi(argv[4]):8;
         if(count<4||count>4096||threads<1||threads>64)throw std::invalid_argument("Out of range");
         Baker maker;
+        if(argc==6)maker.cache.folder=argv[5];
         maker.rays=hemisphere(count);
         maker.read(argv[1]);
         std::cout<<"build_s "<<elapsed()<<" directions "<<count<<" threads "<<threads<<std::endl;
-        std::atomic<size_t> queue{0},finished{0};
+        std::atomic<size_t> queue{0},finished{0},cached{0},errors{0};
         std::vector<std::thread> pool;
         for(int i=0;i<threads;i++)pool.emplace_back([&](){
             for(;;){
                 size_t j=queue.fetch_add(1);
                 if(j>=maker.bricks.size())break;
-                maker.bake(maker.bricks[j]);
+                if(maker.cache.load(j,maker.bricks[j]))++cached;
+                else{
+                    maker.bake(maker.bricks[j]);
+                    if(!maker.cache.save(j,maker.bricks[j]))++errors;
+                }
                 auto n=finished.fetch_add(1)+1;
                 if(n%128==0)std::cout<<n<<"/"<<maker.bricks.size()<<" elapsed_s "<<elapsed()<<std::endl;
             }
         });
         for(auto& t:pool)t.join();
+        std::cout<<"cache_hits "<<cached<<" computed "<<(finished-cached)
+                 <<" cache_write_errors "<<errors<<std::endl;
+        if(errors)throw std::runtime_error("Cannot store all sky pages");
         maker.write(argv[2]);
         std::cout<<"finished "<<finished<<" total_s "<<elapsed()<<std::endl;
     }catch(const std::exception& e){

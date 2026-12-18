@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 3580,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/crook-1",
+  "materials": {
+    "46 · 残荷": {
+      "kind": 46,
+      "name": "46 · 残荷",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.27358731627464294,
+    0.7020719647407532,
+    0.01793343760073185
+  ],
+  "mikk_loops": 204,
+  "min": [
+    -0.2514707148075104,
+    -0.13078893721103668,
+    -0.09514696151018143
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "ffe99d19eec421af0edf17d1b1e2fbfc16d04152efd72f495b4a5e5ba86ae642",
+  "source": "Marsh.blend",
+  "source_sha256": "df26762860a5b2deab8ea70534508863a4292af20e5e368835c833443b357aaa",
+  "triangles": 68,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 68
+}

@@ -95,9 +95,35 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
         if(family==41)keep=dot(season,vec4(.96,.67,.13,0.));
         if(family==42)keep=season.x*(1.-.381*snow);
         if(species==56)keep=dot(season,vec4(.864,1.,.092,0.));
+        if(info.z== -3.) {
+            // One shoreline willow frames the summer view through the
+            // arch. It is already losing long switches in the December
+            // surveys. Sparse lower branches open a window under the lime.
+            if(family==36) {
+                keep=dot(season,vec4(.72,.992,.027,0.));
+                color*=mix(vec3(1.),vec3(.943,.886,.981),season.z);
+            }
+            if(family==34) {
+                keep=dot(season,vec4(.82,.984,.237,0.));
+                color*=mix(vec3(1.),vec3(.737,.918,.978),season.z);
+            }
+            if(family==38) {
+                keep=dot(season,vec4(.941,.986,.868,.006));
+                color*=mix(vec3(1.),vec3(.923,.901,.984),season.z);
+            }
+            if(family==33){
+                float chroma=dot(color,vec3(.268,.618,.114));
+                color=mix(color,vec3(chroma),.126)*vec3(1.049,1.013,.968);
+            }
+        }
     } else if(form==44 || form==50) {
         keep=dot(season,vec4(.252,1.,.107,0.));
         chosen=info.y;
+        // Separate a blue-green wax bloom from the warmer new shoots.
+        // Vary whole leaves without moving markings through the surface.
+        float lustre=fract(.583*info.y+info.x*1.733);
+        vec3 variation=mix(vec3(.747,.849,.945),vec3(1.378,1.144,.843),lustre);
+        color*=mix(vec3(1.),variation,season.y);
         color*=season.x*vec3(1.07,1.12,.79)
               +season.y*mix(vec3(.712,.891,.931),vec3(1.088,1.11,1.042),info.x)
               +season.z*mix(vec3(1.612,1.082,.679),vec3(2.177,.81,.463),info.x)
@@ -105,7 +131,7 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
     } else if(form==45) {
         keep=season.y*(1.-.693*snow);
         chosen=info.y;
-        if(local.y>.79)color*=mix(vec3(.783,.781,.832),vec3(.936,.906,.908),info.x);
+        if(local.y>.79)color*=mix(vec3(.984,.939,.967),vec3(.963,.906,.908),info.x);
     } else if(form==46) {
         // A small scattering of bent stems still stands above the winter
         // water. The transition band below spans .154 of the population.
@@ -115,9 +141,11 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
         // stem, including its folded blade, share the same deformation.
         float bend=smoothstep(.06,.953,local.y);
         vec2 dir=vec2(cos(phase),sin(phase*2.));
-        p.xz+=base.w*bend*vec2(.196,.149)*dir;
+        float shoulder=sin(6.891*local.y+1.724*phase)*smoothstep(-.012,.31,local.y);
+        vec2 sideways=vec2(-dir.y,dir.x);
+        p.xz+=base.w*(bend*vec2(.176,.122)*dir+.048*shoulder*sideways);
         p.y=base.y+(p.y-base.y)*(.854+.257*info.x)+base.w*.333*dot(dir,local.xz)*bend;
-        vec3 ochre=mix(vec3(.579,.475,.477),vec3(1.167,1.123,1.091),info.x);
+        vec3 ochre=mix(vec3(.524,.499,.531),vec3(1.092,1.136,1.162),info.x);
         color*=mix(ochre,vec3(.594,.878,.563),smoothstep(.731,.982,info.x));
     } else if(form==47) {
         color*=season.x*vec3(1.1,1.08,.918)+season.y*vec3(.846,1.,.944)
@@ -222,7 +250,10 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
         p.xz+=air*flex*response;
         p.y+=radius*(tilt*(.009+.0036*speed)-.031*snow);
         n.xz+=radius*tilt*.083*vec2(1,.7);
-        if(form==44&&local.y<.09)p.y+=.006*gust;
+        // Shallow pads and petioles use the same vertical wave at their
+        // attachment. The lower stem remains rooted below the surface.
+        if(form==44||form==50)
+            p.y+=.006*gust*smoothstep(-.12,.01,local.y)*(1.-smoothstep(.04,.16,local.y));
         if(form==47)p.xz+=air*.041*flex*flex;
     }
 }

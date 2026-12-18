@@ -94,7 +94,7 @@ float reflectedDepth(vec2 uv){
 // Re-project the reflected ray, then correct its origin using the
 // mirror's first-hit distance. A piling at the point of contact hardly
 // moves, but the same local wave can break a cloud or tower reflection.
-vec3 lakeMirror(vec2 uv,float surface,vec3 r,float rough,float scale,out float openWater){
+vec3 lakeMirror(vec2 uv,float surface,vec3 r,float rough,float scale,out float openWater,out float skyFetch){
     // Rays that fold beneath the mean plane meet the facing slope
     // of the next crest, rather than the unrendered mirror sky below it.
     float height=max(r.y,.315*abs(r.y));
@@ -113,8 +113,13 @@ vec3 lakeMirror(vec2 uv,float surface,vec3 r,float rough,float scale,out float o
         shift=offset*mix(vertical,revised,.37*smoothstep(.0,.39,vertical));
         probe=uv+shift;
     }
-    float gap=reflectedDepth(probe)/max(.03,surface);
+    float hit=reflectedDepth(probe);
+    float gap=hit/max(.03,surface);
     float valid=smoothstep(.968,1.023,gap);
+    // Parallax is large even on the reflected roof of a nearby pavilion.
+    // Such a ray cannot see the horizon. Keep the positions of the tree
+    // line, the mirror of the eaves and the water contacts coherent.
+    skyFetch=smoothstep(59.,286.,mix(depth,hit,valid));
     vec3 rightHere=texture(mirror,uv).rgb;
     vec3 color=texture(mirror,probe).rgb;
     if(!economy){
@@ -298,8 +303,9 @@ void main(){
     sharp*=1.-.395*climate.y;
     sharp*=1.-.658*quietSnow();
     rough*=1.-.7*crossed;
-    float openWater;
-    vec3 reflected=lakeMirror(uv,surface,r,rough,.834*sharp,openWater);
+    float openWater,skyFetch;
+    vec3 reflected=lakeMirror(uv,surface,r,rough,.834*sharp,openWater,skyFetch);
+    float horizon=mix(.071,1.,skyFetch);
     float dusk=hours.y+.51*hours.w;
     float day=hours.x*(1.-obscured);
     float density=smoothstep(16.,364.,distanceToEye);
@@ -308,7 +314,8 @@ void main(){
     breakup*=mix(.98,.54,inlets);
     float mirrorMist=morningMist()*(1.-pond)*smoothstep(.11,.83,facing);
     breakup*=1.-.818*mirrorMist;
-    reflected*=mix(vec3(.694,.827,.90),vec3(.397,.712,.799),day);
+    reflected*=mix(vec3(.796,.895,.94),vec3(.69,.81,.843),day);
+    reflected*=mix(vec3(1.),mix(vec3(.872,.924,.957),vec3(.575,.879,.949),day),skyFetch);
     reflected*=mix(vec3(1.),vec3(1.072,1.046,1.134),mirrorMist);
     float sunsetHue=smoothstep(.623,.995,sat(dot(-v,dayAxis)));
     vec3 twilight=mix(vec3(1.19,1.128,.985),vec3(1.096,.964,.883),sunsetHue);
@@ -326,10 +333,10 @@ void main(){
     caustic*=openWater*(1.-.272*flurry);
     // Unresolved short waves broaden the specular lobe at a grazing
     // angle. Exposed reaches collect more sky than the sheltered ponds.
-    breakup*=(1.-.725*amber)*(.21+.79*openWater);
+    breakup*=(1.-.725*amber)*(.21+.79*openWater)*mix(.31,1.,skyFetch);
     reflected=mix(reflected,scattered,breakup);
     vec3 openSky=horizonColor(-v)*vec3(.429,.643,.817);
-    reflected=mix(reflected,openSky,graze*noonRake*caustic);
+    reflected=mix(reflected,openSky,graze*noonRake*caustic*horizon);
     float lagoon=noonRake*away*season.z;
     reflected*=mix(vec3(1.),vec3(.641,1.093,1.023),lagoon);
     reflected+=vec3(.01,.052,.057)*caustic*lagoon;
@@ -386,7 +393,7 @@ void main(){
     vec3 shine=mix(vec3(1.03,.92,.682),vec3(1.08,.417,.095),hours.y+.43*hours.w);
     shine=mix(shine,vec3(.67,.86,1.),night);
     result+=sourceVisibility()*shade*shine*glint*(2.04-1.28*night)*(1.-.985*obscured)*(.28+.72*fresnel);
-    float curtain=copperSide(-v)-anti;
+    float curtain=(copperSide(-v)-anti)*horizon;
     if(curtain>.001){
         float tint=smoothstep(.074,.257,v.y);
         float light=dot(result,vec3(.263,.592,.145));
@@ -440,12 +447,12 @@ void main(){
     }
     if(anti>.001){
         float clear=smoothstep(.009,.133,v.y);
-        float sky=openWater*smoothstep(.083,.278,r.y);
+        float sky=openWater*smoothstep(.083,.278,r.y)*horizon;
         vec3 tinted=mix(body,reflected,max(fresnel,.531-.198*clear));
         tinted*=mix(vec3(.656,.83,.927),vec3(1.298,1.682,1.703),sky);
         float luma=dot(tinted,vec3(.24,.626,.134));
         tinted*=mix(vec3(.408,.612,.592),vec3(1.648,1.48,1.257),smoothstep(.008,.143,luma));
-        result=mix(result,tinted,anti);
+        result=mix(result,tinted,anti*mix(.34,1.,skyFetch));
     }
     result+=vec3(.33,.53,.54)*foam*diffuseSky;
     if(study)result=mix(vec3(.187,.26,.28),reflected,.4);

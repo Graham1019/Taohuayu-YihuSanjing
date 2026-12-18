@@ -1,0 +1,63 @@
+{
+  "axis": "E,U,S",
+  "bytes": 3568868,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/laurel-0",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "33 · 樟叶": {
+      "kind": 33,
+      "name": "33 · 樟叶",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "43 · 单叶 · 樟叶": {
+      "kind": 43,
+      "name": "43 · 单叶 · 樟叶",
+      "part": 0.0,
+      "rough_preview": 0.4300000071525574,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    6.016223907470703,
+    13.832056045532227,
+    5.446690559387207
+  ],
+  "mikk_loops": 199236,
+  "min": [
+    -5.5979156494140625,
+    -0.8190000057220459,
+    -6.1573662757873535
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "088fe20b7f92869560cdc0b3b82291c8f581e2583430fb0edab9554dec0f6682",
+  "source": "Grove.blend",
+  "source_sha256": "0a5d781d82efdbe57f0c9324873aa332772493629108a084331a18f0d9665e47",
+  "triangles": 66412,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 69297
+}

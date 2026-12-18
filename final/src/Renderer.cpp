@@ -559,7 +559,8 @@ struct Renderer::Impl {
         glDisable(GL_DEPTH_TEST);
         glBindVertexArray(empty);
         bindMap(5,scene.image);bindMap(6,scene.depth);
-        const bool localAir=f.west&&!f.west->grey&&f.camera.eye.y<138.f;
+        const bool inspecting=f.west&&west->studioView!=0;
+        const bool localAir=f.west&&!inspecting&&!f.west->grey&&f.camera.eye.y<138.f;
         if(localAir)west->shafts(f,w);
         else bindMap(12,scene.image);
         if(selecting){
@@ -574,9 +575,9 @@ struct Renderer::Impl {
         }
         if(!f.deliver||f.printBox.z)hasSelection=selecting;
         bindMap(9,selection[cursorIndex].image);
-        if(!eco&&f.west){
+        if(!eco&&f.west&&!inspecting){
             west->bloom(w,scene,veil);
-        }else if(!eco){
+        }else if(!eco&&!inspecting){
             veil.bind();glow.use();
             glDrawArrays(GL_TRIANGLES,0,3);++w.draws;++w.triangles;
             bindMap(7,veil.image);
@@ -586,9 +587,9 @@ struct Renderer::Impl {
             bindMap(7,scene.image);
         }
         glBindFramebuffer(GL_FRAMEBUFFER,f.deliver);glViewport(0,0,f.width,f.height);
-        finish.use();finish.setFloat("exposure",day.exposure*f.exposure);
+        finish.use();finish.setFloat("exposure",inspecting?1.f:day.exposure*f.exposure);
         finish.setFloat("tangentY",std::tan(radians(f.camera.fov)*.5f));
-        finish.setBool("economical",eco);finish.setFloat("focus",f.focus);finish.setFloat("aperture",f.aperture);
+        finish.setBool("economical",eco||inspecting);finish.setFloat("focus",f.focus);finish.setFloat("aperture",inspecting?0.f:f.aperture);
         finish.setFloat("nearD",f.west?wl::nearClip(f.camera.eye.y):f.camera.eye.y>18?.16f:.018f);
         finish.setFloat("farD",f.west?wl::farClip:std::max(430.f,f.camera.eye.y*4.6f));
         set4(finish,"season",f.season);
@@ -596,7 +597,7 @@ struct Renderer::Impl {
             const auto& sky=f.west->weather;
             set4(finish,"lakeLight",sky.light);
             set4(finish,"lakeCover",sky.cover);
-            finish.setBool("neutral",f.west->grey||f.west->chart);
+            finish.setBool("neutral",inspecting||f.west->grey||f.west->chart);
         }
         set4(finish,"passage",f.passage);
         finish.setBool("lakeBloom",f.west!=nullptr);

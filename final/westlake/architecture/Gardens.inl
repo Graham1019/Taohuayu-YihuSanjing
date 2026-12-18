@@ -54,7 +54,10 @@ void interior(Site& h,Frame f,float y,float width,float depth,float ht,int nx,in
             if(!(passage&&k%2==0&&i==n/2)){
                 auto room=panes;
                 if(n==2&&i==0)room.t=.93f;
-                screenWall(h,p,y,dx,ht,wood,room,k%2==0,false,rich?2:1);
+                // On a continuous straight run the previous bay already
+                // supplies this stile. Folded doors and returns keep both.
+                bool shared=i>0&&!(passage&&k%2==0&&i-1==n/2);
+                screenWall(h,p,y,dx,ht,wood,room,k%2==0,false,rich?2:1,true,shared);
             }else{
                 fret(h,p,y+ht-.587f,dx,.485f,wood,2);
                 for(float j:{-1.f,1.f}){

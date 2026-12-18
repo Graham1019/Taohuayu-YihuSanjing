@@ -1,0 +1,52 @@
+{
+  "axis": "E,U,S",
+  "bytes": 391548,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/bronze-3",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "38 · 杉": {
+      "kind": 38,
+      "name": "38 · 杉",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    3.609739065170288,
+    17.749658584594727,
+    3.5372889041900635
+  ],
+  "mikk_loops": 12036,
+  "min": [
+    -3.1817946434020996,
+    -0.7509999871253967,
+    -2.9284939765930176
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "30556c0d54cb06466d13636c50ceab20ebcb050173b15c8c76a4206a39933232",
+  "source": "Grove.blend",
+  "source_sha256": "0a5d781d82efdbe57f0c9324873aa332772493629108a084331a18f0d9665e47",
+  "triangles": 4012,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 8584
+}

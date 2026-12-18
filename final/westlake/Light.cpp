@@ -39,7 +39,10 @@ void lamplight(Model& model){
                 std::array<int,3> block{{int(floor(c.x*.81f)),int(floor(c.y*.83f)),int(floor(c.z*.81f))}};
                 lanterns[block].add(c,area*a.color.r);
             }
-            cells[cell].add(c,area*a.color.r*(a.kind==Lantern?5.6f:.491f*(a.part>0&&a.part<100?a.part:1.f)));
+            // A recessed luminaire has a small emitting aperture. Its exitance
+            // differs from a paper lantern. Subpixel area above stays geometric.
+            float exitance=(m.studioKey&&a.part==-1.f)?22.4f:5.6f;
+            cells[cell].add(c,area*a.color.r*(a.kind==Lantern?exitance:.491f*(a.part>0&&a.part<100?a.part:1.f)));
         }
     }
     for(auto& [cell,l]:lanterns)if(l.power>.003f)

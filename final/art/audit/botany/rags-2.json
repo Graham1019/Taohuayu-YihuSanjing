@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 5236,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/rags-2",
+  "materials": {
+    "46 · 残荷": {
+      "kind": 46,
+      "name": "46 · 残荷",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.260811448097229,
+    0.67530357837677,
+    0.18672938644886017
+  ],
+  "mikk_loops": 228,
+  "min": [
+    -0.005288245622068644,
+    -0.13049109280109406,
+    -0.0
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "080c2195fd090c27839467efb071d559fe2287581c18e662e8fc225aa5ba703c",
+  "source": "Marsh.blend",
+  "source_sha256": "df26762860a5b2deab8ea70534508863a4292af20e5e368835c833443b357aaa",
+  "triangles": 76,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 107
+}

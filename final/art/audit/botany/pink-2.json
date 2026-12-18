@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 13872,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/pink-2",
+  "materials": {
+    "45 · 花瓣": {
+      "kind": 45,
+      "name": "45 · 花瓣",
+      "part": 0.0,
+      "rough_preview": 0.4300000071525574,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.2985023558139801,
+    1.1060611009597778,
+    0.17169460654258728
+  ],
+  "mikk_loops": 807,
+  "min": [
+    -0.008504974655807018,
+    -0.16019128262996674,
+    -0.08713193237781525
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "5a429daddff19979458f849fe3cfb136c664c1372c6956bc12239083bfb26230",
+  "source": "Marsh.blend",
+  "source_sha256": "df26762860a5b2deab8ea70534508863a4292af20e5e368835c833443b357aaa",
+  "triangles": 269,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 265
+}

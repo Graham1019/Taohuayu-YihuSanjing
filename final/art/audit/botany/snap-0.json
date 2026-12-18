@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 7148,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/snap-0",
+  "materials": {
+    "46 · 残荷": {
+      "kind": 46,
+      "name": "46 · 残荷",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.028247173875570297,
+    0.7750511169433594,
+    0.12806515395641327
+  ],
+  "mikk_loops": 486,
+  "min": [
+    -0.2200462371110916,
+    -0.13080017268657684,
+    -0.057696692645549774
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "133821d11077224b81ff8d6269d754c020d281135a48d62ccaae7ec8ba2d5054",
+  "source": "Marsh.blend",
+  "source_sha256": "df26762860a5b2deab8ea70534508863a4292af20e5e368835c833443b357aaa",
+  "triangles": 162,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 129
+}

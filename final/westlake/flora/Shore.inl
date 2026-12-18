@@ -123,6 +123,7 @@
                     vec2 d=flat(y-x),p=flat(x),shore=perp(unit(d));
                     if(dot(shore,flat(other-x))>0)shore=-shore;
                     float len=length(d);
+                    wetMargin(p+.5f*d,shore,len);
                     dice=Seed(salt(p,8109681u));
                     int n=std::max(1,int(std::ceil(len/(detail(p)?1.284f:3.719f))));
                     for(int i=0;i<n;++i) {

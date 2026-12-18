@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 8196,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/tilt-2",
+  "materials": {
+    "15 · 岸石": {
+      "kind": 15,
+      "name": "15 · 岸石",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.8528379201889038,
+    0.5670409798622131,
+    0.5029727816581726
+  ],
+  "mikk_loops": 468,
+  "min": [
+    -0.9076812267303467,
+    -0.557822585105896,
+    -0.592525064945221
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "f0107897972f3a5318b709af53d08b0273d189ed287a6b53cea9e1cd67b48b27",
+  "source": "Bank.blend",
+  "source_sha256": "fc8b0d9a2192a1f650abb0595207fed2122ae084eb37a782c633bb2ca450750b",
+  "triangles": 156,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 157
+}

@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 19924,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/parasol-1",
+  "materials": {
+    "46 · 残荷": {
+      "kind": 46,
+      "name": "46 · 残荷",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.3768673539161682,
+    0.7772035598754883,
+    0.1323895901441574
+  ],
+  "mikk_loops": 1200,
+  "min": [
+    -0.0327681265771389,
+    -0.13070261478424072,
+    -0.14930254220962524
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "19073ca51760d837f12e78905f4c1c1dbf4f37ef3253eb1c2ded0cb7bbe3d8f3",
+  "source": "Marsh.blend",
+  "source_sha256": "df26762860a5b2deab8ea70534508863a4292af20e5e368835c833443b357aaa",
+  "triangles": 400,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 377
+}

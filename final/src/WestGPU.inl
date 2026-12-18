@@ -1,7 +1,7 @@
 // Included inside Renderer.cpp's anonymous namespace. All ownership and GL
 // submission stay on this context, even when the model is built on another thread.
 struct WestUnit {
-    GLuint vao=0,vbo=0,ebo=0,tangents=0,lights=0,streams[5]{},views[5]{};
+    GLuint vao=0,vbo=0,ebo=0,tangents=0,transferField=0,lights=0,streams[5]{},views[5]{};
     GLsizei count=0;
     vec3 center{},halfBox{};
     float nearD=0,farD=0;
@@ -15,7 +15,7 @@ struct WestUnit {
         if(vao)--meshArrays;
         for(GLuint name:views)if(name)--meshArrays;
         glDeleteVertexArrays(1,&vao);glDeleteVertexArrays(5,views);
-        glDeleteBuffers(1,&vbo);glDeleteBuffers(1,&ebo);glDeleteBuffers(1,&lights);glDeleteBuffers(1,&tangents);glDeleteBuffers(5,streams);
+        glDeleteBuffers(1,&vbo);glDeleteBuffers(1,&ebo);glDeleteBuffers(1,&lights);glDeleteBuffers(1,&tangents);glDeleteBuffers(1,&transferField);glDeleteBuffers(5,streams);
     }
     void describe(GLuint name,GLuint stream){
         glBindVertexArray(name);
@@ -30,6 +30,10 @@ struct WestUnit {
         if(tangents){
             glBindBuffer(GL_ARRAY_BUFFER,tangents);
             glEnableVertexAttribArray(9);glVertexAttribPointer(9,4,GL_BYTE,GL_TRUE,4,nullptr);
+        }
+        if(transferField){
+            glBindBuffer(GL_ARRAY_BUFFER,transferField);
+            glEnableVertexAttribArray(10);glVertexAttribPointer(10,4,GL_UNSIGNED_BYTE,GL_TRUE,4,nullptr);
         }
         if(stream){
             glBindBuffer(GL_ARRAY_BUFFER,stream);
@@ -82,6 +86,14 @@ struct WestUnit {
             glEnableVertexAttribArray(9);glVertexAttribPointer(9,4,GL_BYTE,GL_TRUE,4,nullptr);
             uploadedTangentBytes=bytes;
             std::vector<glm::i8vec4>().swap(m.studioTangents);
+        }
+        if(!m.studioLight.empty()){
+            glGenBuffers(1,&transferField);glBindBuffer(GL_ARRAY_BUFFER,transferField);
+            const auto bytes=m.studioLight.size()*sizeof(glm::u8vec4);
+            glBufferData(GL_ARRAY_BUFFER,GLsizeiptr(bytes),m.studioLight.data(),GL_STATIC_DRAW);
+            glEnableVertexAttribArray(10);glVertexAttribPointer(10,4,GL_UNSIGNED_BYTE,GL_TRUE,4,nullptr);
+            uploadedTangentBytes+=bytes;
+            std::vector<glm::u8vec4>().swap(m.studioLight);
         }
         if(!b.lamplight.empty()){
             glGenBuffers(1,&lights);glBindBuffer(GL_ARRAY_BUFFER,lights);
@@ -157,6 +169,7 @@ struct WestLight {
 #include "RippleGrid.inl"
 #include "ProbeTextures.inl"
 #include "WindWaveTexture.inl"
+#include "Swatches.inl"
 #include "PondFlux.inl"
 struct WestGPU {
     wl::RidgeShadow ridge;
@@ -178,6 +191,7 @@ struct WestGPU {
     }
     ProbeTextures enclosure;
     WindWaveTexture spectrum;
+    Swatches swatches;
     PondFlux caustics;
     RippleGrid rippleGrid;
     RootLight rootField;
@@ -198,7 +212,7 @@ struct WestGPU {
     struct CutKey {mat4 vp{0};vec3 origin{0};};
     std::array<CutKey,4> cuts{};
     vec3 lastEye{0};
-    float lastBias=-1;
+    float lastBias=-1,lastShoreBias=-1;
     bool levelsMatch=false;
     std::vector<wl::Batch*> sources;
     size_t next=0,uploaded=0;
@@ -251,6 +265,7 @@ struct WestGPU {
         shader->use();
         const char* slots[]={"paper","meadow","moss","dust","shadowMap","behind","zBuffer","mirror","rooftops","foliageMap","epigraphy"};
         for(int i=0;i<11;++i)shader->setInt(slots[i],i);
+        shader->setInt("studioSurface",9);
         shader->setInt("distantShadow",11);
         shader->setInt("ridgeMap",12);
         shader->setInt("groundShade",13);
@@ -354,13 +369,14 @@ struct WestGPU {
             uploaded+=rippleGrid.build();
             break;
         case 17:enclosure.begin(w.skyVolume,priming);break;
-        case 18:spectrum.begin(priming);break;
+        case 18:spectrum.begin(priming);swatches.begin(priming);break;
         case 19:
             programs(caustics.program,"pondFlux.vert","pondFlux.frag");
             caustics.build();break;
         default:
             const size_t initial=budget;
-            if(!spectrum.transfer(w.waveNoise,budget)||budget==0){uploaded+=initial;break;}
+            if(!swatches.transfer(w.swatches,budget)||budget==0){uploaded+=initial-budget;break;}
+            if(!spectrum.transfer(w.waveNoise,budget)||budget==0){uploaded+=initial-budget;break;}
             if(!enclosure.transfer(w.skyVolume,budget)){uploaded+=initial-budget;break;}
             while(budget&&next<units.size()&&units[next]->upload(*sources[next],budget)){
                 uploaded+=units[next]->uploadedTangentBytes;
@@ -418,7 +434,7 @@ struct WestGPU {
     }
     void set(Shader& s,const Frame& f,const WestLight& d,vec3 from,bool mirror){
         s.use();
-        if(&s==solid.get())s.setInt("studioView",studioView);
+        if(&s==solid.get()||&s==foliage.get())s.setInt("studioView",studioView);
         s.setVec3("eye",from);s.setVec3("sun",d.sun);s.setVec3("wind",d.wind);
         s.setVec3("dayAxis",d.weather.dayAxis(f.season));s.setVec3("moonAxis",d.weather.moonAxis());
         s.setVec3("zenith",d.zenith);s.setVec3("horizon",d.horizon);s.setVec3("diffuseSky",d.sky);
@@ -480,8 +496,9 @@ struct WestGPU {
     void chooseLevels(const Frame& frame){
         auto& groups=frame.west->model.groups;
         float lensBias=clamp(tangent/.472f,.35f,1.247f)*(eco?1.36f:1.f);
-        levelsMatch=eye==lastEye&&lastBias==lensBias;
-        lastEye=eye;lastBias=lensBias;
+        float shoreBias=wl::instanceBias(tangent,frame.height,eco);
+        levelsMatch=eye==lastEye&&lastBias==lensBias&&lastShoreBias==shoreBias;
+        lastEye=eye;lastBias=lensBias;lastShoreBias=shoreBias;
         for(unsigned j=0;j<groups.size();++j){
             auto& g=groups[j];auto& meta=prototypes[j];
             if(levelsMatch&&!meta.dynamic)continue;
@@ -491,7 +508,9 @@ struct WestGPU {
             auto& old=meta.previous;
             old.resize(g.instances.size(),255);
             if(g.levels.empty())continue;
-            float maxD=g.levels.back().far;
+            bool extend=g.lensReach>0&&!distanceOnly;
+            float bias=extend?shoreBias:lensBias;
+            float maxD=wl::instanceCut(g.levels.back().far,extend?g.lensReach:0,bias);
             for(size_t i=0;i<g.instances.size();++i){
                 auto& b=g.instances[i].posScale;
                 vec3 pos=vec3(b);
@@ -500,7 +519,7 @@ struct WestGPU {
                 if(dx*dx+dz*dz>(maxD+r)*(maxD+r)){old[i]=255;continue;}
                 auto delta=eye-pos;
                 float d=std::max(.0f,length(delta)-r);
-                if(g.levels.size()>1)d*=lensBias;
+                if(g.levels.size()>1||extend)d*=bias;
                 auto lod=old[i];
                 if(lod<g.levels.size()&&d>=g.levels[lod].near*.961f&&d<g.levels[lod].far*1.039f){
                     meta.active.push_back(unsigned(i));continue;
@@ -515,6 +534,11 @@ struct WestGPU {
                 }
             }
         }
+    }
+    static vec3 instanceCentre(const wl::Group& g,const wl::Instance& x){
+        vec3 t=vec3(x.rotation);
+        vec3 c=g.center+2.f*cross(t,cross(t,g.center)+x.rotation.w*g.center);
+        return vec3(x.posScale)+c*x.posScale.w;
     }
     void submit(const Frame& frame,const WestLight& d,DrawStats& stats,int pass,const mat4& vp,vec3 origin,GLuint empty) {
         const bool roofPass=pass==4,casting=pass==0||pass==3||roofPass,flip=pass==1;
@@ -544,7 +568,7 @@ struct WestGPU {
                     WestUnit& unit=*units[meta.first+lod];
                     if(casting&&!unit.casts)continue;
                     const auto& x=group.instances[k];float scale=x.posScale.w;
-                    vec3 p=vec3(x.posScale)+group.center*scale;
+                    vec3 p=group.shelter?instanceCentre(group,x):vec3(x.posScale)+group.center*scale;
                     float r=group.radius*scale+.38f;
                     if(flip&&p.y+r<0)continue;
                     if(cut.intersects(p-origin,r))unit.visible.push_back(x);
@@ -560,6 +584,9 @@ struct WestGPU {
             shader.setMat4("vp",vp);shader.setVec3("origin",origin);
             shader.setBool("instanced",false);
             if(roofPass)shader.setFloat("snow",0);
+            // Only fading additive layers need a clip field. Nothing on the
+            // opaque silhouettes or on plant programs takes this path.
+            float coverage=1;
             for(size_t j=0;j<model.batches.size();++j){
                 WestUnit& u=*units[j];
                 if(int(u.plants)!=family||!u.count||(casting&&!u.casts))continue;
@@ -574,8 +601,39 @@ struct WestGPU {
                 }
                 if(trace)std::cout<<"detail "<<b.label<<" far="<<u.farD<<" depth="<<u.detail.depth
                     <<" px="<<u.detail.pixels<<" selected="<<u.used<<" submitted="<<(u.used&&intersects)
-                    <<" triangles="<<u.count/3<<'\n';
-                if(u.used&&intersects)u.draw(stats,pass,false);
+                    <<" triangles="<<u.count/3<<" coverage="<<u.detail.coverage<<'\n';
+                if(!u.used||!intersects)continue;
+                if(!family&&u.detail.coverage!=coverage){
+                    coverage=u.detail.coverage;
+                    if(coverage<1){
+                        shader.setFloat("detailWeight",coverage);
+                        glEnable(GL_CLIP_DISTANCE1);
+                    }else glDisable(GL_CLIP_DISTANCE1);
+                }
+                u.draw(stats,pass,false);
+            }
+            if(coverage<1)glDisable(GL_CLIP_DISTANCE1);
+            if(roofPass){
+                // The cached rain depth rectangle is wider than the camera
+                // frustum and remains valid across lens changes. Use the
+                // first solid level of opaque stationary groups in the cut.
+                shader.setBool("instanced",true);
+                size_t blockers=0;
+                for(size_t j=0;j<model.groups.size();++j){
+                    const auto& g=model.groups[j];
+                    if(!g.shelter||g.levels.empty())continue;
+                    auto& rock=*units[prototypes[j].first];
+                    if(rock.plants||!rock.count)continue;
+                    rock.reuse=false;rock.visible.clear();
+                    for(const auto& x:g.instances){
+                        if(cut.intersects(instanceCentre(g,x)-origin,g.radius*x.posScale.w+.04f))
+                            rock.visible.push_back(x);
+                    }
+                    blockers+=rock.visible.size();
+                    rock.draw(stats,pass,true);
+                }
+                stats.visible+=unsigned(blockers);
+                if(traceDetails)std::cout<<"West Lake rain blockers "<<blockers<<'\n';
             }
             if(roofPass&&trafficRoof){
                 // The windscreen and wheels fit below this opaque shell. It
@@ -764,7 +822,7 @@ struct WestGPU {
         bindMap(0,ink);for(int i=1;i<=3;++i)bindMap(i,textures[i]);
         // The top-down depth pass suppresses displacement. Keep a
         // complete, non-feedback texture bound for its vertex sampler.
-        bindMap(4,0);bindMap(8,ink);bindMap(9,leaves);bindMap(10,plaques?plaques:ink);
+        bindMap(4,0);bindMap(8,ink);bindMap(9,leaves);bindMap(10,plaques?plaques:ink);swatches.bind();
         bool shelter=frame.west->coachGroup&&frame.west->visitors&&!frame.west->chart;
         if((day.climate.w>.002f||day.climate.x>.002f||day.climate.z>.002f||day.weather.snow>.002f)&&
            (distance(vec2(roofBounds),wl::xz(eye))>18||trafficRoof!=shelter)){

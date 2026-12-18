@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 1284,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/husk-4",
+  "materials": {
+    "46 · 残荷": {
+      "kind": 46,
+      "name": "46 · 残荷",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.01908373460173607,
+    0.7722808122634888,
+    -0.0
+  ],
+  "mikk_loops": 30,
+  "min": [
+    -0.12288815528154373,
+    -0.1303156465291977,
+    -0.21711507439613342
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "7554281e01573d6f90f182e77a2a47497c3881a32ad0154052693d7e2a416a25",
+  "source": "Marsh.blend",
+  "source_sha256": "df26762860a5b2deab8ea70534508863a4292af20e5e368835c833443b357aaa",
+  "triangles": 10,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 28
+}

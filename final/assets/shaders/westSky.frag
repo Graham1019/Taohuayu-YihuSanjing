@@ -74,12 +74,12 @@ vec3 highBands(vec3 clear,vec3 d,float weight){
         float shade=smoothstep(threshold-.132,threshold+.067,next.x+.193*next.y);
         float lit=exp(-2.63*shade-1.068*density+.316*curl.y);
         float cloudy=1.-exp(-density*.142/h);
-        vec3 base=mix(vec3(.059,.078,.084),vec3(.268,.226,.163),.25+.75*t);
+        vec3 base=mix(vec3(.072,.076,.119),vec3(.259,.212,.236),.25+.75*t);
         float glowEdge=(.685+.169*rip.g+.419*curl.x);
         float umber=mix(1.,.683,arc);
         float vapourLight=lit*mix(.804,2.491,arc*arc);
-        vec3 tint=base*(1.053-.216*density)*umber+vec3(1.391,.637,.123)*vapourLight*glowEdge;
-        tint+=vec3(.548,.224,.039)*arc*arc*exp(-1.58*shade);
+        vec3 tint=base*(1.053-.216*density)*umber+vec3(1.443,.548,.341)*vapourLight*glowEdge;
+        tint+=vec3(.534,.198,.081)*arc*arc*exp(-1.58*shade);
         glow+=trans*cloudy*tint;
         trans*=1.-cloudy;
     }
@@ -219,7 +219,7 @@ void main(){
     float density=sat(cap*.96+.349*highVeil+obscured*.693);
     vec3 vapor=mix(vec3(.251,.391,.492),vec3(1.547,1.51,1.313),rim);
     float toward=sat(.105+1.19*cosine);
-    vec3 ember=mix(vec3(.099,.062,.121),vec3(1.248,.208,.078),pow(rim,1.44)*toward);
+    vec3 ember=mix(vec3(.105,.071,.137),vec3(1.173,.273,.122),pow(rim,1.44)*toward);
     ember+=vec3(1.33,.485,.093)*pow(cosine,7.)*(.146+.908*rim);
     ember*=.86+.51*smoothstep(.057,.161,high);
     float warm=smoothstep(.35,.979,cosine);
@@ -243,7 +243,12 @@ void main(){
     density*=1.-hours.x*.64*(1.-obscured);
     density*=smoothstep(.003,.102,high);
     density*=.387+.477*obscured+.473*sunSet*pow(cosine,5.);
-    result=mix(result,vapor,density*(1.-.736*exp(-r*13.)*sourceVisibility()*(1.-obscured)));
+    // Saturate optical coverage continuously. A cloud with a value above
+    // one formerly reversed the sign of the light behind it near sunset,
+    // which produced a dark disc right in the middle of a bright sky.
+    float optical=density*(1.-.736*exp(-r*13.)*sourceVisibility()*(1.-obscured));
+    optical=min(.78,optical)+.22*(1.-exp(-max(0.,optical-.78)/.22));
+    result=mix(result,vapor,optical);
     result=highBands(result,d,copperSide(d));
     result=sunlightCloud(result,d,cosine,high,sunSet);
     result=mix(horizonColor(d),result,smoothstep(-.011,.047,d.y));

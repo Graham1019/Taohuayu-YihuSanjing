@@ -30,6 +30,18 @@ def main():
         jobs[wh]=[r for r in a.slate.read_text().splitlines() if r and not r.startswith('#')]
     for k in a.keys or ([] if a.slate else cameras):
         b=cameras[k];jobs[int(b['width']),int(b['height'])].append(b['input'])
+    # A mixed survey can include hand-authored and catalogue stations.
+    # Catch collisions before the runtime creates any image (case-insensitive
+    # filesystems on macOS and Windows, and canonically equivalent names).
+    import unicodedata
+    seen={}
+    for pool in jobs.values():
+        for row in pool:
+            key=row.split()[0]
+            folded=unicodedata.normalize('NFC',key).casefold()
+            if folded in seen:
+                parser.error(f"Conflicting capture names {seen[folded]} and {key}")
+            seen[folded]=key
     records=[];env=os.environ.copy()
     if a.old:env['WL_DISTANCE_ONLY']='1'
     if a.trace:env['WL_TRACE_DETAILS']='1'

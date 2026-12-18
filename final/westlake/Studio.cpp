@@ -4,6 +4,8 @@
 #include <cmath>
 #include <cstring>
 #include <fstream>
+#include <iostream>
+#include <unordered_map>
 #include <stdexcept>
 
 // Cooked local prototypes, little endian on the macOS arm64 and Win64 targets.
@@ -39,12 +41,22 @@ uint32_t digest(const unsigned char* bytes,size_t length){
     return ~c;
 }
 }
+std::vector<unsigned char> loadSwatches(const std::filesystem::path& root){
+    std::ifstream file(root/"coats.bin",std::ios::binary);
+    std::array<uint32_t,4> h{};
+    std::vector<unsigned char> data(4*swatchSide*swatchSide*swatchCount);
+    if(!file.read(reinterpret_cast<char*>(h.data()),sizeof h)||h[0]!=0x31544c57u||
+        h[1]!=swatchSide||h[2]!=swatchCount||
+        !file.read(reinterpret_cast<char*>(data.data()),data.size())||file.peek()!=EOF||
+        digest(data.data(),data.size())!=h[3])throw std::runtime_error("Invalid studio material library");
+    return data;
+}
 void appendStudio(const Model& model,Mesh& mesh,const std::string& id,vec3 origin,vec2 axis){
     const auto fail=[&](const std::string& why){throw std::runtime_error("West Lake "+id+": "+why);};
     if(id.empty()||id.front()=='/'||id.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-/")!=std::string::npos)
         fail("invalid asset id");
     if(model.studioRoot.empty())fail("asset directory unset");
-    if(std::abs(dot(axis,axis)-1)>1.e-4f)fail("frame must be orthonormal");
+    if(!(std::abs(dot(axis,axis)-1)<=1.e-4f) || !std::isfinite(dot(origin,origin)))fail("frame must be orthonormal");
     std::ifstream input(model.studioRoot/(id+".wlm"),std::ios::binary|std::ios::ate);
     if(!input)fail("missing studio mesh");
     auto bytes=input.tellg();input.seekg(0);
@@ -59,7 +71,17 @@ void appendStudio(const Model& model,Mesh& mesh,const std::string& id,vec3 origi
        digest(data.data(),expected)!=h.crc)fail("payload CRC");
     const auto basis=[&](vec3 p){return vec3(p.x*axis.x-p.z*axis.y,p.y,p.z*axis.x+p.x*axis.y);};
     const auto start=uint32_t(mesh.vertices.size());
-    mesh.vertices.reserve(std::max(size_t(start)+h.vertices,mesh.vertices.capacity()));
+    // Indexing, paint and the local frame identify the optional near-field
+    // stream. Round placement below visible precision for cross-compiler use.
+    auto mix=[&](uint32_t value){
+        if(!mesh.studioKey)mesh.studioKey=0xcbf29ce484222325ull;
+        mesh.studioKey=(mesh.studioKey^value)*0x100000001b3ull;
+    };
+    mix(start);mix(h.crc);
+    for(int i=0;i<3;++i)mix(uint32_t(std::lround(origin[i]*100)));
+    for(int i=0;i<2;++i)mix(uint32_t(std::lround(axis[i]*10000)));
+    if(!start)mesh.vertices.reserve(h.vertices);
+    if(mesh.indices.empty())mesh.indices.reserve(h.indices);
     auto& ts=mesh.studioTangents;
     for(unsigned i=0;i<h.vertices;++i){
         Cooked v;
@@ -85,6 +107,39 @@ void appendStudio(const Model& model,Mesh& mesh,const std::string& id,vec3 origi
         if(index>=h.vertices)fail("index out of range");
         mesh.indices.push_back(start+index);
     }
+}
+void loadDaylight(Model& m){
+    // Unbaked work-in-progress meshes can be reviewed with sky probes alone.
+    // A partial or corrupt stream must never be applied to different topology.
+    std::unordered_map<uint64_t,Mesh*> meshes;
+    for(auto& b:m.batches)
+        if(b.mesh.studioKey&&!b.mesh.studioTangents.empty())
+            meshes.emplace(b.mesh.studioKey,&b.mesh);
+    std::ifstream f(m.studioRoot/"daylight.bin",std::ios::binary);
+    if(!f){std::cout<<"West Lake daylight pending "<<meshes.size()<<std::endl;return;}
+    uint32_t info[4];
+    if(!f.read(reinterpret_cast<char*>(info),sizeof info)||info[0]!=0x31424c57||
+       info[1]>2048||!info[2]||info[2]>2048||info[3]!=4)
+        throw std::runtime_error("Invalid indirect lighting header");
+    size_t applied=0;
+    for(unsigned j=0;j<info[1];++j){
+        uint64_t key;
+        uint32_t count,crc;
+        if(!f.read(reinterpret_cast<char*>(&key),8)||!f.read(reinterpret_cast<char*>(&count),4)||
+           !f.read(reinterpret_cast<char*>(&crc),4)||count>8000000)
+            throw std::runtime_error("Invalid indirect lighting span");
+        auto iter=meshes.find(key);
+        std::vector<glm::u8vec4> bytes(count);
+        if(!f.read(reinterpret_cast<char*>(bytes.data()),count*4)||
+           digest(reinterpret_cast<unsigned char*>(bytes.data()),count*4)!=crc)
+            throw std::runtime_error("Invalid indirect lighting block");
+        if(iter!=meshes.end()&&iter->second->vertices.size()==count){
+            iter->second->studioLight.swap(bytes);++applied;
+        }
+    }
+    if(f.peek()!=EOF)throw std::runtime_error("Excess indirect lighting data");
+    std::cout<<"West Lake daylight blocks "<<applied<<"/"<<meshes.size()
+             <<" file "<<info[1]<<" samples "<<info[2]<<std::endl;
 }
 Mesh loadStudioMesh(const Model& model,const std::string& id){
     Mesh result;

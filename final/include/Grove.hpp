@@ -23,6 +23,8 @@ struct Mesh {
     std::vector<std::uint32_t> indices;
     // Optional signed normalized XYZW stream. Absent on the original course meshes.
     std::vector<glm::i8vec4> studioTangents{};
+    uint64_t studioKey=0;
+    std::vector<glm::u8vec4> studioLight{};
 };
 struct Site {
     glm::vec3 p{};             // flower centre at receptacle or leaf base

@@ -1,0 +1,52 @@
+{
+  "axis": "E,U,S",
+  "bytes": 897760,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/salix-1",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "36 · 柳": {
+      "kind": 36,
+      "name": "36 · 柳",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    6.276827335357666,
+    6.476930141448975,
+    2.7155094146728516
+  ],
+  "mikk_loops": 47169,
+  "min": [
+    -4.009337902069092,
+    -0.7310000061988831,
+    -1.8958477973937988
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "155b456918edb0ec3e329cb039a3a1aca4b01894c087442b539c64ebcf0ac7f5",
+  "source": "Grove.blend",
+  "source_sha256": "0a5d781d82efdbe57f0c9324873aa332772493629108a084331a18f0d9665e47",
+  "triangles": 15723,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 17726
+}

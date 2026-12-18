@@ -105,7 +105,7 @@ struct World {
     Weather weather;
     Trail trail;
     Cruise cruise;
-    std::vector<unsigned char> leaves, noise, lunar, epigraphy, cloudNoise, waveNoise;
+    std::vector<unsigned char> leaves, noise, lunar, epigraphy, cloudNoise, waveNoise, swatches;
     std::vector<Animal> fish;
     std::vector<Deck> fishQuays; // solid waterside platforms inside the shoal's reach
     std::vector<vec4> rings,finMarks;

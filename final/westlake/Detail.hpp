@@ -12,6 +12,18 @@ struct Lens {
     int height;
     bool budget;
 };
+// Scale the distance to a group by the projected size of its own local
+// features. Match the 1080p reference lens, bounded to avoid submitting the
+// entire shore at detail level zero. Only used on opt-in near-field groups.
+inline float instanceBias(float tangent,int height,bool economical){
+    if(height<=0||tangent<=0)return 1;
+    float d=tangent/.472f*(1080.f/height);
+    return std::clamp(d,.257f,1.247f)*(economical?1.36f:1.f);
+}
+inline float instanceCut(float ordinary,float reach,float bias){
+    if(reach<=ordinary||bias>=1||bias<=0)return ordinary;
+    return std::min(reach,ordinary/bias);
+}
 struct Visibility {
     bool keep;
     float depth,pixels,coverage;
@@ -22,7 +34,10 @@ inline Visibility detailVisibility(const Lens& lens,glm::vec3 center,glm::vec3 h
     vec3 toBox=center-lens.eye;
     vec3 outside=max(abs(toBox)-half,vec3(0));
     float dist=length(vec2(outside.x,outside.z));
-    bool local=dist>=from && dist<to*(wasVisible?1.032f:1.f);
+    // Hysteresis is legal only for additive details. Adjacent replacement
+    // intervals meet exactly once, also on a retreating camera.
+    bool nested=from<=0 && feature>0;
+    bool local=dist>=from && dist<to*(nested&&wasVisible?1.032f:1.f);
     // Nearest positive eye-space depth, not horizontal range. The support
     // function accounts for long, oblique eaves. The normal viewer is always
     // perspective. Shadow and precipitation cameras inherit this decision.
@@ -42,7 +57,7 @@ inline Visibility detailVisibility(const Lens& lens,glm::vec3 center,glm::vec3 h
     // A short transition on small highlights. Primary silhouettes and real
     // openings are assigned to the permanent structural layer.
     float span=std::max(to*.081f,.01f);
-    float opacity=std::max(smoothstep(.83f*enter,1.26f*enter,pixels),
+    float opacity=std::max(smoothstep(enter,1.285f*enter,pixels),
                            1.f-smoothstep(to-span,to,dist));
     return {keep,front,pixels,keep?opacity:0.f};
 }

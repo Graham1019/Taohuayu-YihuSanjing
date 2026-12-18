@@ -1,0 +1,63 @@
+{
+  "axis": "E,U,S",
+  "bytes": 1766748,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/honey-0",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "34 · 金叶": {
+      "kind": 34,
+      "name": "34 · 金叶",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "43 · 单叶 · 金叶": {
+      "kind": 43,
+      "name": "43 · 单叶 · 金叶",
+      "part": 0.0,
+      "rough_preview": 0.4300000071525574,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    4.713310241699219,
+    10.671820640563965,
+    4.920431137084961
+  ],
+  "mikk_loops": 100626,
+  "min": [
+    -4.048407077789307,
+    -0.7360000014305115,
+    -4.356788635253906
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "77e88c3df89fc589091062cb28b689f0d0a0f2a1e4e6ff4b49ed5b0d64485ad8",
+  "source": "Grove.blend",
+  "source_sha256": "0a5d781d82efdbe57f0c9324873aa332772493629108a084331a18f0d9665e47",
+  "triangles": 33542,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 34105
+}

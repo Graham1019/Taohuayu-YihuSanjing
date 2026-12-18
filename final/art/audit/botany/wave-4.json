@@ -1,0 +1,52 @@
+{
+  "axis": "E,U,S",
+  "bytes": 1152,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/wave-4",
+  "materials": {
+    "44 · 荷面": {
+      "kind": 44,
+      "name": "44 · 荷面",
+      "part": 0.0,
+      "rough_preview": 0.4300000071525574,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "50 · 叶柄": {
+      "kind": 50,
+      "name": "50 · 叶柄",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.4222947061061859,
+    0.6817135810852051,
+    0.4261593818664551
+  ],
+  "mikk_loops": 27,
+  "min": [
+    -0.1849634349346161,
+    -0.1416257619857788,
+    -0.1335521936416626
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "00859380faef47dc4c540348592c66be4a55ddb87dc7dbeed6766bd6f7ab58c2",
+  "source": "Marsh.blend",
+  "source_sha256": "df26762860a5b2deab8ea70534508863a4292af20e5e368835c833443b357aaa",
+  "triangles": 9,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 25
+}

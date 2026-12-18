@@ -39,8 +39,13 @@ void main(){
         bent=refract(-sun,n,.75);
         height=-.92;
     }
-    float vertical=sheet==2?min(-.15,bent.y):max(.15,bent.y);
-    vec2 delta=height*(bent.xz/vertical-flatRay.xz/flatRay.y);
+    // At grazing incidence only the broader swell survives integration
+    // over the solar disk and the long footprint across the lake.
+    float rising=smoothstep(.049,.341,sun.y);
+    float vertical=sheet==2?min(-.15,bent.y):max(.085,bent.y);
+    float baseline=sheet==2?flatRay.y:max(.085,flatRay.y);
+    vec2 delta=height*(bent.xz/vertical-flatRay.xz/baseline);
+    if(sheet!=2)delta*=mix(.123,1.,rising);
     // The field is continuous through the four texture boundaries.
     // 26 duplicate input cells cover the largest deflections and 3
     // reconstruction cells on each side of the output.

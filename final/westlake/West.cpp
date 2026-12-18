@@ -7,6 +7,7 @@
 #include <iostream>
 #include <cmath>
 #include <chrono>
+#include <cstdlib>
 #include <fstream>
 namespace wl {
 void winterTender(Model&);
@@ -193,6 +194,18 @@ void World::build(const std::filesystem::path& dir){
     flora(model);prepareDrift();
     hangShades();winterTender(model);
     shoreLamps(model);lamplight(model);leaves=leafAtlas();noise=paperTexture();stats("garden");
+    loadDaylight(model);
+    // Optional, external inspection fixture. Never substitute a production
+    // asset and never put the calibration geometry into the scene cache.
+    if(const char* path=std::getenv("WL_MATERIAL_RIG_DIR");path&&*path&&std::getenv("WL_INSPECT")){
+        Model card;
+        card.studioRoot=std::filesystem::u8path(path);
+        Mesh proof;
+        appendStudio(card,proof,"verify/tiles",vec3(0,64,0));
+        model.add(std::move(proof),0,20,false,0,"calibration");
+        std::cout<<"West Lake inspection card attached"<<std::endl;
+    }
+    swatches=loadSwatches(model.studioRoot);stats("materials");
     skyVolume.load(dir);stats("probes");
     cloudNoise=cloudVolume();stats("cloud");
     {
