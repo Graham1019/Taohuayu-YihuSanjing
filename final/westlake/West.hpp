@@ -107,6 +107,7 @@ struct World {
     Cruise cruise;
     std::vector<unsigned char> leaves, noise, lunar, epigraphy, cloudNoise, waveNoise;
     std::vector<Animal> fish;
+    std::vector<Deck> fishQuays; // solid waterside platforms inside the shoal's reach
     std::vector<vec4> rings,finMarks;
     vec3 tea{}, bell{}, bird{}, cat{};
     vec4 boatWake{};

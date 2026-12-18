@@ -439,6 +439,26 @@ void World::hangShades(){
     model.groups.push_back(std::move(shade));
 }
 #include "FerryTender.inl"
+namespace {
+// The terrain continues under the solid masonry. Work in each quay's own
+// frame so the rounded clearance region also follows the two corner faces.
+constexpr float poolRadius=5.04f;
+vec2 fromQuay(const Deck& deck,vec2 p){
+    vec2 d=p-deck.center,v=perpendicular(deck.u);
+    vec2 local(dot(d,deck.u),dot(d,v));
+    vec2 outside=local-clamp(local,-deck.halfSize,deck.halfSize);
+    return outside.x*deck.u+outside.y*v;
+}
+// The longest caudal tip in koi() reaches .54 lengths from the pivot.
+// Including the maximum westShape.glsl sweep gives a radius under .58.
+float finRadius(const Animal& fish){return .60f*fish.length+.032f;}
+bool swimmable(const World& world,const Animal& fish,vec2 p){
+    if(sq(p-world.shoal)>=poolRadius*poolRadius||ground(p)>=-.476f)return false;
+    float r=finRadius(fish);
+    for(const Deck& d:world.fishQuays)if(sq(fromQuay(d,p))<r*r)return false;
+    return true;
+}
+}
 void World::assemble(){
     teaPlace(model,tea);
     scullGroup=unsigned(model.groups.size());
@@ -447,6 +467,9 @@ void World::assemble(){
     byTheWindow(*this);
     bell=at(anchor("bell"),12.98f);
     shoal={-877.7f,1356.8f};
+    fishQuays.clear();
+    for(const Deck& d:model.decks)
+        if(length(fromQuay(d,shoal))<poolRadius+.5f)fishQuays.push_back(d);
     std::mt19937 gen(seed);
     auto rand=[&](){return std::generate_canonical<float,24>(gen);};
     fishGroup=unsigned(model.groups.size());
@@ -499,7 +522,8 @@ struct Body {
         }
     }
 };
-void separate(std::vector<Animal>& school,float t,int rounds,vec2 shoal){
+void separate(World& world,float t,int rounds){
+    auto& school=world.fish;
     std::array<Body,52> shape;
     for(unsigned i=0;i<school.size();++i)shape.at(i)=Body(school[i],i,t);
     constexpr float widths[]={.108f,.146f,.154f,.121f};
@@ -530,12 +554,11 @@ void separate(std::vector<Animal>& school,float t,int rounds,vec2 shoal){
                 }
                 if(sq(correction)<1e-9f)continue;
                 float weight=b.length/(a.length+b.length);
-                auto valid=[&](vec2 q){return sq(q-shoal)<25.4f&&ground(q)<-.476f;};
                 vec2 u=a.p+weight*correction,v=b.p-(1-weight)*correction;
-                if(!valid(u)){u=a.p;v=b.p-correction;}
-                if(!valid(v)){v=b.p;u=a.p+correction;}
-                if(valid(u))a.p=u;
-                if(valid(v))b.p=v;
+                if(!swimmable(world,a,u)){u=a.p;v=b.p-correction;}
+                if(!swimmable(world,b,v)){v=b.p;u=a.p+correction;}
+                if(swimmable(world,a,u))a.p=u;
+                if(swimmable(world,b,v))b.p=v;
                 disturbed=true;
             }
         }
@@ -572,16 +595,32 @@ void World::stepFish(float dt,float time){
         vec2 dir=unit(f.v);
         float omega=dot(a,perpendicular(dir))/max(.18f,length(f.v));
         float turnRate=2.76f+pulse*1.94f;
-        float angle=clamp(omega,-turnRate,turnRate)*dt;
+        // Brake the outward component before contact. Turn through the
+        // shorter arc even during a startle, without flipping the heading.
+        vec2 inward=shoal-f.p;
+        float gap=poolRadius-length(inward);
+        for(const Deck& quay:fishQuays){
+            vec2 out=fromQuay(quay,f.p);
+            float clearance=length(out)-finRadius(f);
+            if(clearance<gap){gap=clearance;inward=out;}
+        }
+        vec2 normal=unit(inward);
+        float avoidWall=(1-smoothstep(.067f,.625f,gap))*(1-smoothstep(-.46f,.52f,dot(dir,normal)));
+        float steer=dot(perpendicular(dir),normal)<0?-turnRate:turnRate;
+        float angle=mix(clamp(omega,-turnRate,turnRate),steer,avoidWall)*dt;
         next[i]=(dir*cos(angle)+perpendicular(dir)*sin(angle))*mix(length(f.v),speed,1-exp(-dt*3.46f));
     }
     for(unsigned i=0;i<fish.size();++i){
         auto& f=fish[i];
         vec2 q=f.p+dt*next[i];
-        if(ground(q)<-.476f&&distance(q,shoal)<5.04f){f.p=q;f.v=next[i];}
-        else f.v=.34f*unit(shoal-f.p);
+        f.v=next[i];
+        if(swimmable(*this,f,q))f.p=q;
+        else if(!swimmable(*this,f,f.p)){
+            // Correct a seed or pre-quay save without rerolling any fish.
+            for(int j=0;j<16&&!swimmable(*this,f,f.p);++j)f.p=mix(f.p,shoal,.16f);
+        }
     }
-    separate(fish,time,dt>0?5:24,shoal);
+    separate(*this,time,dt>0?5:24);
     // Emit on the upward stroke. Lock the centre to the lake, even if the
     // fish turns round immediately afterwards. Replay saves these contacts.
     if(dt<=0)return;
