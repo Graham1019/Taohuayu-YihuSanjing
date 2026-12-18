@@ -685,7 +685,7 @@ void willowGarden(Model& model){
     for(int j=-3;j<=3;j++)box(h.m,f.move(j*2.958f,0),y+5.934f,.32f,.418f,5.853f,buff);
     h.finish(1290,291,68,24);
     Site park(model);
-    stoneBridge(park,{{541.51f,339.19f},{.65f,.7599f},12.644f,4.372f,3.741f,1.038f},-1,1.667f);
+    stoneBridge(park,{{541.51f,339.19f},{.65f,.7599f},12.644f,4.372f,3.741f,1.038f},-1,1.667f,0,GardenStone::Willow);
     trestle(park,{545.17f,310.33f},{539.58f,315.881f},2.514f,1.071f,1.067f,Rail::Rock);
     trestle(park,{495.68f,434.37f},{520.62f,440.741f},2.59f,1.054f,1.066f,Rail::Rock);
     walkway(park,{{526.2f,438.2f},{547.81f,438.03f},{576.85f,437.3f}},2.25f,1.073f,Rail::Low);

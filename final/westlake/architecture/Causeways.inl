@@ -302,7 +302,36 @@ void cloud(Site& h,Frame a,float y,float height,float width,Paint stone,bool sim
     }
 }
 
-enum class GardenStone { Standard, Lotus, Sunset };
+enum class GardenStone { Standard, Lotus, Sunset, Willow };
+
+// Worn granite of the little footbridge in the oriole grove. Split the
+// original planar courses in two, with a staggered joint in each half.
+// All cuts are coplanar and retain the common bridge snow coordinates.
+void willowGranite(Mesh& mesh,vec3 p,vec3 q,vec3 inner,vec3 outer,int seed){
+    float split=.408f+.216f*noise(seed);
+    for(int j=0;j<2;++j){
+        vec3 a=glm::mix(inner,outer,j?split:0.f);
+        vec3 b=glm::mix(inner,outer,j?1.f:split);
+        vec3 n=glm::normalize(glm::cross(b-a,q-p));
+        float value=noise(seed*37+j+113);
+        vec3 stone=glm::mix(vec3(.312f,.345f,.393f),vec3(.371f,.388f,.384f),value);
+        vec3 stain(.193f,.234f,.161f);
+        auto first=std::uint32_t(mesh.vertices.size());
+        constexpr float rows[]={0,.039f,.961f,1};
+        constexpr float cols[]={0,.018f,.982f,1};
+        for(int r=0;r<4;++r)for(int c=0;c<4;++c){
+            float s=cols[c],t=rows[r];
+            vec3 x=glm::mix(p,q,t)+glm::mix(a,b,s);
+            float edge=(r==0||r==3||c==0||c==3)?.727f:1.f;
+            float wear=noise(seed*383+r*11+c+j*16);
+            float moss=j*s*s*(.307f+.584f*wear);
+            vec3 tone=glm::mix(stone,stain,moss)*edge*(.938f+.121f*wear);
+            auto k=first+4*r+c;
+            mesh.vertices.push_back({x,n,{s,t},tone,Paving,-1});
+            if(r&&c)mesh.indices.insert(mesh.indices.end(),{k-5,k-4,k,k,k-1,k-5});
+        }
+    }
+}
 
 // Low garden rails have squared ends. Dressed arrises catch a narrow glint,
 // leaving the sides of the stone considerably darker than the coping.
@@ -319,7 +348,7 @@ void squareCoping(Site& h,Frame f,float y,float width,Paint mat){
 void archRail(Site& h,const Arch& b,int id,Paint mat,float extent,float scale,
               GardenStone style=GardenStone::Standard){
     bool low=id>=6||id<0;
-    bool pond=style!=GardenStone::Standard;
+    bool pond=style==GardenStone::Lotus||style==GardenStone::Sunset;
     float left=.94f*scale,ht=(low?.654f:.846f)*scale;
     int n=std::max(1,int(std::round((extent-left)/(low?2.13f:1.9f))));
     float gap=(extent-left)/n;
@@ -339,6 +368,10 @@ void archRail(Site& h,const Arch& b,int id,Paint mat,float extent,float scale,
                 postCap(h,post,y+ph,low?.69f*scale:scale,id,mat);
             else box(h.d,post,y+ph+.024f*scale,pw+.038f*scale,.057f*scale,pw+.038f*scale,mat);
             box(h.d,post,y+.076f*scale,pw+.05f*scale,.152f*scale,pw+.05f*scale,mat);
+            if(style==GardenStone::Willow){
+                box(h.d,post,y+.138f,pw+.033f,.018f,pw+.033f,Paint(0x4c5242));
+                box(h.d,post,y+ph-.045f,pw+.016f,.027f,pw+.016f,mat.shade(.82f));
+            }
             if(j==n)continue;
             float end=station(j+1),top=b.deck(end);
             auto bar=[&](Mesh& mesh,float rise,float depth,float height,Paint col){
@@ -347,6 +380,11 @@ void archRail(Site& h,const Arch& b,int id,Paint mat,float extent,float scale,
             h.wall(b.f(x,z),b.f(end,z),.105f*scale,std::min(y,top)-.05f,std::max(y,top)+ht);
             bar(h.s,low?.588f:.777f,pond?.201f:.162f,pond?.162f:.138f,mat);
             bar(h.m,.108f,.183f,.204f,mat.shade(.86f));
+            if(style==GardenStone::Willow){
+                bar(h.d,.624f,.187f,.037f,mat.shade(1.121f));
+                bar(h.d,.537f,.173f,.026f,mat.shade(.719f));
+                bar(h.d,.181f,.198f,.036f,Paint(0x535849));
+            }
             if(pond){
                 bar(h.d,.634f,.218f,.037f,mat.shade(1.08f));
                 bar(h.d,.195f,.201f,.031f,mat.shade(.936f));
@@ -412,6 +450,7 @@ void stoneBridge(Site& h,const Span& span,int id,float height,float extend=0,
     Paint rail=su?Paint(0xb8b9af):xi?Paint(0xb7ada0):Paint(0xa4a49e);
     if(style==GardenStone::Lotus){stone=Paint(0x6a6a61);rail=Paint(0x50554e);}
     if(style==GardenStone::Sunset){stone=Paint(0x79776e);rail=Paint(0x666762);}
+    if(style==GardenStone::Willow){stone=Paint(0x545954);rail=Paint(0x686963);}
     barrel(h,b,stone,s);
     auto deckUV=[&](Mesh& mesh,std::size_t first){
         // Reserve the paving coordinates for snow wear rather than
@@ -451,7 +490,9 @@ void stoneBridge(Site& h,const Span& span,int id,float height,float extend=0,
             float mid=(noise(r+j*11)-.5f)*side*.366f;
             for(float m:{-1.f,1.f}){
                 vec3 a=at(b.f.v)*(mid+.009f*m),d=at(b.f.v)*(side*m);
-                face(h.d,p0+a,p0+d,p1+d,p1+a,slate.shade(.912f+.12f*noise(j*31+r*2+int(m))));
+                if(style==GardenStone::Willow)
+                    willowGranite(h.d,p0,p1,a,d,1001+int(k)*233+j*41+r*7+int(m));
+                else face(h.d,p0+a,p0+d,p1+d,p1+a,slate.shade(.912f+.12f*noise(j*31+r*2+int(m))));
             }
         }
     }

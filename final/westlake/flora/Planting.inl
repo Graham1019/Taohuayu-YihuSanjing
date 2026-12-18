@@ -239,6 +239,7 @@ struct Garden {
 #include "Landings.inl"
 #include "Verge.inl"
 #include "LakeBanks.inl"
+#include "WillowEdges.inl"
 
     void sow() {
         specimens();
@@ -254,6 +255,7 @@ struct Garden {
         dice=Seed(7119842);landings();
         verges();
         lakeBanks();
+        willowEdges();
         // Use final, culled planting positions, including the terrace
         // exclusions and independent scale of each specimen.
         for(int code=0;code<FormCount;++code){
@@ -274,5 +276,6 @@ struct Garden {
         world.groups.reserve(begin+groups.size());
         for(auto& g:groups)if(!g.instances.empty())world.groups.push_back(std::move(g));
         winterBank();
+        world.groups.push_back(std::move(roadside));
     }
 };
