@@ -52,6 +52,7 @@ vec2 unit(vec2 d,vec2 fallback={1,0}) {
 #include "Groundcover.inl"
 #include "Planting.inl"
 #include "Avenue.inl"
+#include "IslandSedges.inl"
 
 } // namespace
 
@@ -67,6 +68,7 @@ void flora(Model& model) {
     // Existing groups own flower and leaf sources by index. Append the
     // new lotus cultivars after those groups have their permanent slots.
     garden.lotusCrowns();
+    islandSedges(model);
     // Western arm of Red Fish Pond. A composed view inspired by the
     // photographic series, without asserting a surveyed camera location.
     model.views.push_back({"huagang-maple",{-927.91f,2.39f,1368.69f},

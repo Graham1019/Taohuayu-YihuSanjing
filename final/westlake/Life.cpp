@@ -437,6 +437,8 @@ void World::hangShades(){
     auto shade=object(reedShade(true),vec3(0,.59f,0),4.35f,152);
     shade.levels.push_back({reedShade(false),152,1190,true});
     model.groups.push_back(std::move(shade));
+    // Append the shore craft after planting and leaf-source registration.
+    islandBoats(model);
 }
 #include "FerryTender.inl"
 namespace {
