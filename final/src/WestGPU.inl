@@ -209,7 +209,7 @@ struct WestGPU {
         bool dynamic=true;
     };
     std::vector<GroupInfo> prototypes;
-    struct CutKey {mat4 vp{0};vec3 origin{0};};
+    struct CutKey {mat4 vp{0};vec3 origin{0};mat4 receiver{0};};
     std::array<CutKey,4> cuts{};
     vec3 lastEye{0};
     float lastBias=-1,lastShoreBias=-1;
@@ -482,6 +482,7 @@ struct WestGPU {
     // Calculate once per frame. All five passes see the same membership.
     int studioView=std::getenv("WL_INSPECT")?std::atoi(std::getenv("WL_INSPECT")):0;
     bool traceDetails=std::getenv("WL_TRACE_DETAILS")!=nullptr;
+    bool sweepShadows=std::getenv("WL_FULL_SHADOW_CUT")==nullptr;
     bool distanceOnly=std::getenv("WL_DISTANCE_ONLY")!=nullptr;
     void architectureLevels(const Frame& f){
         wl::Lens lens{eye,direction,right,up,tangent,aspect,wl::nearClip(eye.y),f.height,eco};
@@ -543,6 +544,11 @@ struct WestGPU {
     void submit(const Frame& frame,const WestLight& d,DrawStats& stats,int pass,const mat4& vp,vec3 origin,GLuint empty) {
         const bool roofPass=pass==4,casting=pass==0||pass==3||roofPass,flip=pass==1;
         const Frustum cut(vp);
+        const bool check=sweepShadows&&casting&&!roofPass;
+        // Both shadow cascades feed the main image, the mirrored image and
+        // the aerial integral. Include refraction at depth, wind excursions,
+        // PCF radii and displaced rays from the wet stone of the vaults.
+        const auto receivers=check?wl::ShadowReceivers(eye,view,d.sun,eco?4.8f:10.f):wl::ShadowReceivers();
         auto& model=frame.west->model;
         if(!casting)glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT|GL_STENCIL_BUFFER_BIT);
         else glClear(GL_DEPTH_BUFFER_BIT);
@@ -552,8 +558,8 @@ struct WestGPU {
             // All shaders still run, including wind, lighting and seasons.
             // Actors, loose leaves and contact effects always rebuild.
             auto& key=cuts[pass];
-            bool same=levelsMatch&&key.vp==vp&&key.origin==origin;
-            key={vp,origin};
+            bool same=levelsMatch&&key.vp==vp&&key.origin==origin&&(!check||key.receiver==view);
+            key={vp,origin,view};
             for(size_t j=0;j<model.groups.size();++j){
                 auto& meta=prototypes[j];
                 const auto& group=model.groups[j];
@@ -571,7 +577,7 @@ struct WestGPU {
                     vec3 p=group.shelter?instanceCentre(group,x):vec3(x.posScale)+group.center*scale;
                     float r=group.radius*scale+.38f;
                     if(flip&&p.y+r<0)continue;
-                    if(cut.intersects(p-origin,r))unit.visible.push_back(x);
+                    if(cut.intersects(p-origin,r)&&(!check||receivers.possible(p,r)))unit.visible.push_back(x);
                 }
             }
         }
@@ -603,6 +609,7 @@ struct WestGPU {
                     <<" px="<<u.detail.pixels<<" selected="<<u.used<<" submitted="<<(u.used&&intersects)
                     <<" triangles="<<u.count/3<<" coverage="<<u.detail.coverage<<'\n';
                 if(!u.used||!intersects)continue;
+                if(check&&!receivers.possible(u.center,length(u.halfBox)))continue;
                 if(!family&&u.detail.coverage!=coverage){
                     coverage=u.detail.coverage;
                     if(coverage<1){

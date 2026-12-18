@@ -1,6 +1,7 @@
 #include "Renderer.hpp"
 #include "West.hpp"
 #include "Detail.hpp"
+#include "ShadowReceivers.hpp"
 #include <cstdlib>
 #include "Shader.h"
 #include "Arbor.hpp"

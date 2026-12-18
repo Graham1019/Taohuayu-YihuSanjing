@@ -1,4 +1,6 @@
 #include "Detail.hpp"
+#include "ShadowReceivers.hpp"
+#include <glm/gtc/matrix_transform.hpp>
 #include <stdexcept>
 #include <iostream>
 int main(){
@@ -36,5 +38,26 @@ int main(){
         prior=result.coverage;
     }
     require(fading>26&&prior==1.f);
+    // Include grazing angles, sun behind the camera, reversed/NDC edges,
+    // points only visible in water and casters hundreds of metres outside.
+    for(float angle:{7.f,30.f,69.f,100.f})for(float pitch:{-1.13f,-.09f,.35f,1.1f}){
+        auto eye=glm::vec3(-1503,5.618f,1233);
+        auto front=glm::vec3(0,std::sin(pitch),-std::cos(pitch));
+        auto up=glm::vec3(0,std::cos(pitch),std::sin(pitch));
+        float hy=std::tan(glm::radians(angle*.5f));
+        auto vp=glm::perspective(glm::radians(angle),1.777f,.1f,15000.f)*
+                glm::lookAt(glm::vec3(0),front,up);
+        for(int i=0;i<34;i++){
+            glm::vec3 light=glm::normalize(glm::vec3(std::sin(2.2f*i),.001f+.97f*std::abs(std::sin(.23f*i)),std::cos(2.2f*i)));
+            wl::ShadowReceivers r(eye,vp,light,.04f);
+            for(float x:{-1.f,0.f,1.f})for(float y:{-1.f,0.f,1.f})
+                for(float z:{.12f,14.f,622.f})for(float t:{0.f,27.f,719.f}){
+                    auto hit=eye+(front+(up*y+glm::vec3(x*1.777f,0,0))*hy)*z;
+                    require(r.possible(hit+light*t,0));
+                    hit.y*=-1.f;
+                    require(r.possible(hit+light*t,0));
+                }
+        }
+    }
     std::cout<<"zoom, depth, culling, near plane, resolution, fade, hysteresis and bounded shore groups OK\n";
 }
