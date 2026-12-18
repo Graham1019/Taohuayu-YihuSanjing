@@ -380,6 +380,7 @@
             }
         }
     }
+#include "YudaiBed.inl"
     void ponds() {
         teaLotus();
         lotus({{-1616.39f,-846.36f},{21.91f,12.11f},.85f,.446f,1.315f,true,true});
@@ -391,7 +392,7 @@
         lotus({{-1388,-591},{27.6f,9.47f},-.41f,.733f,1.137f,true});
         // Inside the bend of the east-pond walk, off the three lintel
         // openings. The stems and containment posts are fixed in the pond.
-        lotus({{-1392.86f,-702.9f},{6.39f,13.9f},-.289f,.491f,1.391f,true});
+        yudaiBed();
         // Broken Bridge and the Inner Lake, _K1A1526 Xiling foreground.
         fence({{},{1,1},0,1,1,false},true);
         lotus({{145,-1736},{47.2f,13.6f},-.921f,.661f,1.143f,true});
