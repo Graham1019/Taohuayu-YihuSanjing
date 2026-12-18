@@ -196,44 +196,60 @@
         }
     };
 
-    // The tallest bald cypresses have widely separated boughs. Successive
-    // generations of side shoots point out, droop and then turn towards
-    // the sun. Retain the thinnest wood after the needles drop.
+    // A whorl bears both ascending tips and pendulous deciduous sprays.
+    // Keep each bend and its child attachments stable across resolutions.
     struct AutumnSpire : WetWood {
         explicit AutumnSpire(int quality):WetWood(Redwood,quality) {
             bark=vec3(.332f,.236f,.201f);
         }
-        void spraylet(vec3 p,vec3 d,vec3 side,float spread,float tier,Seed shoot) {
-            float lift=shoot(-1.13f,1.226f)+.583f*tier;
-            float angle=shoot(-.624f,.633f);
-            vec3 u=unit(d+angle*side+Y*lift);
-            vec3 w=unit(cross(u,Y),side);
-            float size=spread*shoot(.571f,1.025f);
-            vec3 head=p+u*size;
-            float shade=shoot(.679f,1.107f)*(.811f+.216f*tier);
-            vec3 tint=vec3(.863f,.784f,1.032f)*shade;
-            vec3 aim=unit(u*.351f+.792f*d+Y*(.94f+lift*.24f));
-            float roll=shoot(-.778f,.784f);
-            vec3 width=unit(w+roll*Y);
-            int silhouette=8+shoot.index(2);
-            int cell=lod<=1?6:silhouette;
-            float seed=shoot();
-            if(lod<4)stem(p,head,.0144f,.0057f,bark,Trunk,-1,lod<=2?2:1);
-            if(lod<=3) {
-                for(int j=0;j<(lod<=1?4:lod==2?2:1);++j) {
-                    vec3 base=mix(p,head,lod==3?.438f:.192f+(lod<=1?.227f:.562f)*j);
-                    float reach=size*shoot(.412f,.761f);
-                    auto tip=base+reach*unit(.81f*u+(j%2?1.f:-1.f)*w+Y*shoot(-.693f,.964f));
-                    if(lod<2&&!j)stem(base,tip,.0073f,.0031f,bark,Trunk,-1,1);
-                    vec3 axis=unit(cross(tip-base,Y)+Y*shoot(-.377f,.462f));
-                    spray(base,tip,axis*reach*.836f,-Y*.016f,aim,tint,RedFir,lod<2?6:10,shoot(),1,1);
-                }
+
+        // At a distance the fork tips are thinner than one pixel. Keep
+        // the same centreline and let each stroke taper to one vertex.
+        void twig(vec3 a,vec3 b,float radius,float tip,int sides) {
+            if(lod<=2) {
+                stem(a,b,radius,tip,bark,Trunk,-1,sides);
+                return;
             }
-            float radius=size*(lod<=1?.646f:lod==2?.759f:lod==3?.828f:1.133f);
-            spray(p,head,width*radius,-.082f*Y,aim,tint,RedFir,cell,seed,lod==0?3:1,1);
-            if(lod<3||!shoot.index(3)) {
-                auto other=unit(cross(u,width));
-                spray(p,head,other*radius*.784f,-.047f*Y,aim,tint*.897f,RedFir,lod<=1?7:14,shoot(),1,1);
+            vec3 d=unit(b-a),u=tangent(d),n=cross(d,u);
+            uint32_t k=v(a-u*radius,n-.49f*u,bark,Trunk,{0,0},radius);
+            v(a+u*radius,n+.49f*u,bark,Trunk,{0,radius},radius);
+            v(b,n,bark,Trunk,{distance(a,b),0},radius);
+            tri(k,k+1,k+2);
+        }
+
+        void tuft(vec3 p,vec3 axis,vec3 out,float length,float rank,float age,Seed r) {
+            vec3 u=unit(cross(axis,Y),cross(out,Y)),v=cross(axis,u);
+            float angle=r(-1.612f,1.61f);
+            vec3 edge=u*std::cos(angle)+v*std::sin(angle);
+            vec3 tip=p+axis*length;
+            float shade=r(.781f,1.098f)*(1.074f-.213f*age);
+            vec3 tint=mix(vec3(.746f,.693f,1.092f),vec3(.904f,.827f,1.172f),rank)*shade;
+            vec3 normal=unit(.44f*axis+.09f*out+Y*2.208f);
+            float width=length*r(.493f,.819f);
+            float seed=r();
+            int pattern=r.index(2)?14:9;
+            if(lod<4)twig(p,tip,.0121f,.0038f,lod<2?2:1);
+            float widthScale=lod==4?1.437f:1.f;
+            spray(mix(p,tip,.241f),tip,edge*width*widthScale,-Y*.019f,normal,tint,
+                  RedFir,lod==4?9:pattern,seed,lod==0?2:1,1);
+            if(lod==4)return;
+            int count=lod<2?5:lod==2?3:2;
+            for(int j=0;j<count;++j) {
+                float side=(j%2?1.f:-1.f);
+                float f=j==0?.681f:j==1?.473f:j==2?.253f:j==3?.813f:.316f;
+                vec3 a=mix(p,tip,f);
+                float bend=j==1?r(-2.311f,-.669f):r(-1.414f,1.253f);
+                vec3 q=unit(.413f*axis+side*.641f*u+Y*bend);
+                vec3 across=unit(cross(q,v),u);
+                float extent=length*r(.603f,.894f)*(j==1?1.39f:j==0?1.039f:.516f);
+                vec3 b=a+q*extent;
+                if((lod==0&&j<2)||(j==0&&rank>.824f))twig(a,b,.006f,.0016f,1);
+                vec3 up=unit(normal+.286f*q+across*.183f);
+                float size=extent*r(.51f,.813f)*(j==1?1.04f:1.f);
+                // Pendulous terminal flushes shed as a cohort, while the inner
+                // shoots turn one by one with each tree's seasonal phase.
+                float identity=j==1?r(.301f,.406f):r();
+                spray(a,b,across*size,-Y*.021f,up,tint,RedFir,j==0?10:j==1?9:6,identity,1,1);
             }
         }
 
@@ -242,47 +258,48 @@
                   {-.038f,6.187f,.058f},{-.077f,8.617f,.029f},{-.013f,11.53f,-.024f},
                   {.091f,14.41f,-.047f},{.164f,17.7f,.056f}}});
             for(auto& v:mesh.vertices) {
-                float s=1.f-.49f*smoothstep(.47f,6.98f,v.p.y);
+                float s=1.f-.49f*smoothstep(.47f,6.98f,v.p.y)-.137f*smoothstep(9.f,17.f,v.p.y);
                 auto shaft=shaftAt(v.p.y);
                 v.p.x=glm::mix(shaft.x,v.p.x,s);
                 v.p.z=glm::mix(shaft.z,v.p.z,s);
                 v.part*=s;
             }
-            constexpr int limbs=124;
+            constexpr int limbs=111;
             for(int i=0;i<limbs;++i) {
-                float t=clamp((i+rng(-.37f,.37f))/(limbs-1.f),0.f,1.f);
-                vec3 p=shaftAt(mix(3.863f,17.523f,t));
-                float a=i*phyllo+rng(-.328f,.353f);
+                float t=clamp((i+rng(-.43f,.42f))/(limbs-1.f),0.f,1.f);
+                vec3 p=shaftAt(mix(3.863f,17.522f,t));
+                float a=i*phyllo+rng(-.618f,.545f);
                 vec3 d=direction(a),w=cross(d,Y);
-                float flank=.696f+.307f*smoothstep(.02f,.143f,t);
-                float envelope=std::pow(1.f-t,.537f)*flank;
-                float reach=2.488f*envelope*rng(.529f,1.207f)+.046f;
-                float slope=rng(-.514f,.526f)+.597f*t;
-                float bow=rng(.031f,.176f);
+                float flank=.679f+.321f*smoothstep(.01f,.133f,t);
+                float envelope=std::pow(1.f-t,.542f)*flank;
+                float reach=2.282f*envelope*rng(.728f,1.163f)+.039f;
+                float slope=rng(-.343f,.426f)+.674f*t;
+                float bow=rng(.093f,.249f);
                 vec3 end=p+reach*(d+Y*slope);
-                vec3 elbow=mix(p,end,.519f)+reach*(w*rng(-.117f,.119f)-Y*bow);
-                float radius=.019f+.044f*envelope;
+                vec3 elbow=mix(p,end,.493f)+reach*(w*rng(-.164f,.142f)-Y*bow);
+                float radius=.0098f+.031f*envelope;
                 Seed tips(rng.next());
-                if(lod==4&&i%3)continue;
-                if(lod<2) {
-                    branch(std::array<vec3,3>{p,elbow,end},radius,.011f,lod==0?6:4,bark);
-                }else if(lod<4) {
+                if(lod<2)
+                    branch(std::array<vec3,3>{p,elbow,end},radius,.0061f,lod==0?6:4,bark);
+                else if(lod<4) {
                     stem(p,elbow,radius,radius*.63f,bark,Trunk,-1,2);
-                    stem(elbow,end,radius*.63f,.0084f,bark,Trunk,-1,lod<=2?2:1);
-                }else stem(p,end,radius,.022f,bark,Trunk,-1,1);
+                    stem(elbow,end,radius*.63f,.0054f,bark,Trunk,-1,lod<=2?2:1);
+                }else stem(p,end,radius,.012f,bark,Trunk,-1,1);
 
-                bool bare=i<4||(i%11==3&&t<.68f)||(t>.471f&&i%7==2);
+                bool bare=i<4||(i%13==3&&t<.68f)||(t>.51f&&i%13==2);
                 if(bare)continue;
-                float spread=.309f+.734f*envelope;
-                int n=lod==0?10:lod==1?9:lod==2?8:lod==3?6:3;
+                // The younger trees inland have short bottom sprays above the path.
+                float spread=(.166f+.926f*envelope)*(.644f+.356f*smoothstep(.04f,.167f,t));
+                int n=5+tips.index(2);
                 for(int j=0;j<n;++j) {
-                    float f=1.f-.878f*j/n;
-                    vec3 edge=lod==4?mix(p,end,f):
-                        f<.519f?mix(p,elbow,f/.519f):mix(elbow,end,(f-.519f)/.481f);
-                    float turn=j?(j%2?-1.f:1.f)*tips(.594f,2.031f):0.f;
-                    vec3 out=unit(d+turn*w);
-                    float len=spread*(lod<=1?.818f:lod==2?1.f:lod==3?1.105f:1.662f);
-                    spraylet(edge,out,cross(out,Y),len,t,Seed(tips.next()));
+                    float rank=clamp(1.f-.843f*(j+tips(-.31f,.31f))/(n-1.f),.116f,1.f);
+                    vec3 edge=rank<.493f?mix(p,elbow,rank/.493f):mix(elbow,end,(rank-.493f)/.507f);
+                    float turn=j?(j%2?-1.f:1.f)*tips(.461f,2.614f):0.f;
+                    float lift=tips(-1.533f,1.737f)+1.11f*t+.319f*rank;
+                    vec3 u=unit(unit(d+turn*w)+Y*lift);
+                    float len=spread*tips(.799f,1.212f)*(1.f-.264f*smoothstep(.912f,.985f,t));
+                    Seed fan(tips.next());
+                    tuft(edge,u,d,len,rank,t,fan);
                 }
             }
             return std::move(mesh);
