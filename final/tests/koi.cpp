@@ -2,12 +2,17 @@
 #include <iostream>
 #include <array>
 #include <cmath>
+#include <string>
 using namespace glm;
 using namespace wl;
 // Fit seven independent inscribed sections to the body, transformed
 // according to the GPU tail wave and actual published swim depth. This
 // checks solid flanks, not the free edges of the pectoral or caudal fins.
 int main(int argc,char** argv){
+ const unsigned hz=argc>2?unsigned(std::stoul(argv[2])):60;
+ if(hz<24||hz>240)return 6;
+ const double dt=1./hz;
+ std::cout<<"Koi Hz "<<hz<<'\n';
  auto w=wl::create(argc>1?std::filesystem::u8path(argv[1]):"final/assets");
  // Independent of the simulation's obstacle cache. Enclose every rendered
  // vertex, including the maximum lateral sweep at the free tip of the tail.
@@ -26,25 +31,29 @@ int main(int argc,char** argv){
  constexpr int N=7;
  constexpr float f[N][2]={{.414,.070},{.31,.103},{.197,.111},{.065,.103},{-.05,.088},{-.159,.068},{-.249,.047}};
  std::array<vec2,52> last{};
- for(unsigned q=0;q<=10800;++q){
-   float t=q/60.f;
-   if(q<=3600){
-     if(q%701==136)w->water(w->shoal);
-     if(q>0)w->stepFish(1.f/60,t);
+ for(unsigned q=0;q<=180*hz;++q){
+   float t=float(q)/hz;
+   if(q<=60*hz){
+     unsigned tick=q*60/hz;
+     if(tick%701==136&&(q==0||(q-1)*60/hz!=tick))w->water(w->shoal);
+     // The 60 Hz run includes the original isolated solver fixture.
+     int n=int(ceil(dt*45));
+     if(q>0)for(int i=0;i<n;i++)
+       w->stepFish(float(dt/n),i+1==n?t:float(t-dt+dt*(i+1)/n));
      w->animate(t);
    }else{
      // Two more minutes of off-axis taps, four weathers and three hours,
      // also while walking, changing views or aboard the tour boat.
-     unsigned leg=(q-3601)/600;
-     if((q-3601)%600==0){
+     unsigned step=q-60*hz-1,leg=step/(10*hz);
+     if(step%(10*hz)==0){
        const char* views[]={"huagang-walk","huagang-fish","retake-T06","boat"};
        w->setView(views[leg%4],c,leg%4==0);
        w->weather.set(int(leg%4),int(leg/4));
      }
-     if(q%120==60)w->water(w->shoal+1.5f*vec2(cos(t*.47f),sin(t*.233f)));
-     c.forward=q%600<46;
-     w->control(c,1.f/60,1./60);
-     w->update(c,1.f/60,t,vec4(0,1,0,0));
+     if(q%(hz*2)==hz)w->water(w->shoal+1.5f*vec2(cos(t*.47f),sin(t*.233f)));
+     c.forward=(q%(hz*10))*60<hz*46;
+     w->control(c,float(dt),dt);
+     w->update(c,float(dt),t,vec4(0,1,0,0));
    }
    marks=max(marks,unsigned(w->finMarks.size()));
    for(auto m:w->finMarks)
@@ -82,11 +91,11 @@ int main(int argc,char** argv){
         worst=max(worst,depth);
      }
    }
-   if(q==0||q==600||q==3600||q==10800)std::cout<<q<<" pairs "<<total<<" overlaps "<<over<<" deep "<<deep<<" max "<<worst<<" turn "<<turn<<" dry "<<dry<<std::endl;
+   if(q==0||q==10*hz||q==60*hz||q==180*hz)std::cout<<q<<" pairs "<<total<<" overlaps "<<over<<" deep "<<deep<<" max "<<worst<<" turn "<<turn<<" dry "<<dry<<std::endl;
  }
  std::cout<<"max_active_fin_marks "<<marks<<std::endl;
  std::cout<<"minimum_quay_clearance_m "<<margin<<std::endl;
  // The same contacts may be resolved in different orders across libm
  // implementations. Set physically meaningful tolerances in metres.
- return deep==0&&turn<.13f&&dry<.001f&&marks>0&&marks<=10 ? 0 : 1;
+ return deep==0&&worst<.005f&&turn<float(4.8*dt+.003)&&dry<.001f&&marks>0&&marks<=10 ? 0 : 1;
 }

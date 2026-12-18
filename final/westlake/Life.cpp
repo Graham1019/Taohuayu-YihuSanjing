@@ -504,21 +504,23 @@ float swimDepth(const Animal& f,size_t index,float t){
     float rise=(index%7==1?.063f:.042f)*sin(f.phase+t*1.263f);
     return clamp(f.depth+rise,f.length*.15f,min(.472f,-ground(f.p)-.086f));
 }
-// Tapered bounds at the tail root, flank, shoulder and head. Each bound
+// Tapered bounds at the tail stem, tail root, flank, shoulder and head. Each bound
 // follows the axial wave in westShape.glsl. The thin fins stay flexible.
 struct Body {
-    vec2 point[4];
-    float depth;
+    static constexpr int count=5;
+    vec2 point[count];
+    float depth,heave[count];
     Body()=default;
     explicit Body(const Animal& f,unsigned i,float t){
         depth=swimDepth(f,i,t);
         vec2 forward=unit(f.v)*f.length;
-        const float span[]={-.178f,.013f,.199f,.375f};
+        const float span[count]={-.259f,-.178f,.013f,.199f,.375f};
         float phase=t*(5.3f+4.2f*f.phase*.16f)+f.phase*3.012f;
         float sweep=.149f+.093f*min(length(f.v),1.f);
-        for(int k=0;k<4;++k){
-            float a=span[k],b=max(.35f-a,0.f);
-            point[k]=forward*a+perpendicular(forward)*(b*b*sweep*sin(phase+3.8f*a));
+        for(int k=0;k<count;++k){
+            float a=span[k],b=max(.35f-a,0.f),wave=phase+3.8f*a;
+            point[k]=forward*a+perpendicular(forward)*(b*b*sweep*sin(wave));
+            heave[k]=f.length*.016f*b*cos(wave);
         }
     }
 };
@@ -526,7 +528,7 @@ void separate(World& world,float t,int rounds){
     auto& school=world.fish;
     std::array<Body,52> shape;
     for(unsigned i=0;i<school.size();++i)shape.at(i)=Body(school[i],i,t);
-    constexpr float widths[]={.108f,.146f,.154f,.121f};
+    constexpr float widths[Body::count]={.061f,.108f,.146f,.154f,.121f};
     for(int pass=0;pass<rounds;++pass){
         bool disturbed=false;
         for(unsigned i=1;i<school.size();++i){
@@ -537,13 +539,14 @@ void separate(World& world,float t,int rounds){
                 float reach=(a.length+b.length)*.53f+.004f;
                 if(sq(from)>reach*reach)continue;
                 float dz=shape[i].depth-shape[j].depth;
-                if(abs(dz)>.155f*(a.length+b.length)+.007f)continue;
+                if(abs(dz)>.165f*(a.length+b.length)+.007f)continue;
                 float worst=.00006f;
                 vec2 correction(0);
-                for(int s=0;s<4;++s)for(int e=0;e<4;++e){
+                for(int s=0;s<Body::count;++s)for(int e=0;e<Body::count;++e){
                     vec2 d=from+(shape[i].point[s]-shape[j].point[e]);
                     float gap=a.length*widths[s]+b.length*widths[e]+.006f;
-                    float rr=gap*gap-dz*dz;
+                    float separation=dz-shape[i].heave[s]+shape[j].heave[e];
+                    float rr=gap*gap-separation*separation;
                     float dd=sq(d);
                     if(rr<=dd)continue;
                     float r=sqrt(dd),penetration=sqrt(rr)-r;
