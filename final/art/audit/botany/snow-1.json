@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 42252,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/snow-1",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    3.749598741531372,
+    4.925825595855713,
+    1.9639253616333008
+  ],
+  "mikk_loops": 3162,
+  "min": [
+    -1.384825587272644,
+    -0.2614411413669586,
+    -1.6400275230407715
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "5aeb6494f003349a198e49230c9aa8d679b8dc641654912b36e051f4b92a226a",
+  "source": "Allee.blend",
+  "source_sha256": "88defeca5c75d09cee3f764b454615864e4e3b347d78d15653297e40bb5b2e33",
+  "triangles": 1054,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 739
+}

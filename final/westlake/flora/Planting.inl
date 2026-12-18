@@ -135,6 +135,7 @@ struct Garden {
         }
     }
 #include "PeakRows.inl"
+#include "CausewayCrowns.inl"
     bool tree(Form f,vec2 p,float scale,float angle,float hue=-1,float paint=0,float spacing=3.28f) {
         // Reserve the eight-sided footprint of the relics hall including
         // allowance for branches at roof height. The octagonal distance
@@ -167,7 +168,20 @@ struct Garden {
         if(y<.59f||pathDistance(p)<.27f||!sight(p,y,shapeOf(f).height*scale*1.16f))return false;
         if(y>5&&slope(p,.51f).y<.69f)return false;
         if(p.y>2474.f&&p.x< -430.f)scale=mountainHeight(f,p,y,scale);
-        place(f,p,y-.035f,scale,angle,hue,paint);
+        // T04. Two background roots appeared as evergreen crowns against
+        // the snow-covered pavilion. Keep their occupied area and the same
+        // top height, but let both drop their leaves before the first snow.
+        if(f==Camphor&&p.x>261.f&&p.x<266.f&&p.y> -1837.f&&p.y< -1826.f&&
+           (distance(p,vec2(264.245f,-1835.813f))<.08f||distance(p,vec2(262.952f,-1827.372f))<.08f)){
+            scale*=shapeOf(Camphor).height/shapeOf(Avenue).height;
+            f=Avenue;
+        }
+        if(shoreProfile(f,p,y,scale)){
+            place(Redwood,p,y-.035f,scale,angle,hue,paint);
+            auto& row=groups[Redwood].instances;
+            gallery[Copper].instances.push_back(row.back());
+            row.pop_back();
+        }else place(f,p,y-.035f,scale,angle,hue,paint);
         return true;
     }
     void under(Form f,vec2 p,float scale,float angle) {
@@ -191,6 +205,7 @@ struct Garden {
             auto f=Form(i);
             auto& g=groups[i];
             std::array<float,5> ranges{};
+            if(f==Rosebush)continue; // vessel and trained rose groups are installed by transplantRoses()
             if(f==TeaMaple)ranges={2.83f,7.4f,22.f,79.f};
             else if(f==PoolMaple)ranges={18.f,41.f,880.f}; // retain true fork extents against the pavilion
             else if(f==Overhang||f==Forecourt||f==ShoreAlder)ranges={18.f,41.f,102.f,210.f,880.f};
@@ -200,7 +215,6 @@ struct Garden {
             else if(f==Terrace)ranges={10.f,33.f,161.f,1480.f};
             else if(bankForm(f)||spireForm(f))ranges={7.2f,22.f,69.f,176.f,1860.f};
             else if(f<Terrace)ranges={5.9f,24.f,74.f,210.f,6480.f};
-            else if(f==Rosebush)ranges={7.f,23.f,115.f};
             else if(f==ClippedBush||f==TemplePine)ranges={7.8f,19.f,63.f,252.f};
             else if(f==BankShrub)ranges={6.f,21.f,62.f,465.f};
             else if(f==Hedge)ranges={6.f,21.f,56.f,156.f};
@@ -214,7 +228,8 @@ struct Garden {
             vec3 lo(1.e5f),hi(-1.e5f);
             for(int j=0;j<5&&ranges[j]>0;++j) {
                 Mesh mesh;
-                if(f==Overhang)mesh=WinterPlane(j).crown();
+                if(f==Forecourt)mesh=loadStudioMesh(world,"botany/elder-"+std::to_string(j));
+                else if(f==Overhang)mesh=WinterPlane(j==4?3:j).crown();
                 else if(woody(f))mesh=Sapling(f,j).grow();
                 else if(f>=Pads&&f<=Dry)mesh=Nelumbo(f,j).grow();
                 else mesh=Border(f==BankShrub?Hedge:f,j).grow();
@@ -236,6 +251,7 @@ struct Garden {
     }
 
 #include "Landmarks.inl"
+#include "Understory.inl"
 #include "Shore.inl"
 #include "RidgeGrove.inl"
 #include "Ponds.inl"
@@ -262,6 +278,7 @@ struct Garden {
         dice=Seed(907531);carpet();
         dice=Seed(217516);woodsAndGardens();
         dice=Seed(7119842);landings();
+        westernCourt();
         verges();
         lakeBanks();
         willowEdges();
@@ -271,6 +288,7 @@ struct Garden {
         yueGrove();
         yueShore();
         collectMargin();
+        pavilionMargin();
         // Use final, culled planting positions, including the terrace
         // exclusions and independent scale of each specimen.
         for(int code=0;code<FormCount;++code){
@@ -288,9 +306,13 @@ struct Garden {
                 world.roots.emplace_back(p.x,p.z,p.w*trunk,p.w*radius);
             }
         }
-        world.groups.reserve(begin+groups.size());
+        Group tips=hangingSpurs(),petals=scraps();
+        world.groups.reserve(begin+groups.size()+6);
+        understory();
         for(auto& g:groups)if(!g.instances.empty())world.groups.push_back(std::move(g));
         winterBank();
         world.groups.push_back(std::move(roadside));
+        if(!tips.instances.empty())world.groups.push_back(std::move(tips));
+        if(!petals.instances.empty())world.groups.push_back(std::move(petals));
     }
 };

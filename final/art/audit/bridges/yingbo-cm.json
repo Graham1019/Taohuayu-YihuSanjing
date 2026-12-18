@@ -1,0 +1,52 @@
+{
+  "axis": "E,U,S",
+  "bytes": 138940,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "bridges/yingbo-cm",
+  "materials": {
+    "望柱 · 温白": {
+      "kind": 4,
+      "name": "望柱 · 温白",
+      "part": -71.0,
+      "rough_preview": 0.7099999785423279,
+      "srgb": [
+        0.6745098039215687,
+        0.6745098039215687,
+        0.6274509803921569
+      ]
+    },
+    "浅槽 · 石阴": {
+      "kind": 4,
+      "name": "浅槽 · 石阴",
+      "part": -71.0,
+      "rough_preview": 0.7300000190734863,
+      "srgb": [
+        0.4627450980392157,
+        0.43529411764705883,
+        0.3803921568627451
+      ]
+    }
+  },
+  "max": [
+    0.13099999725818634,
+    0.35600000619888306,
+    0.16449326276779175
+  ],
+  "mikk_loops": 0,
+  "min": [
+    -0.13099999725818634,
+    -0.006000000052154064,
+    -0.125
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "7951819c9e4f3dd625bfbc7d3fef6326a5a75b5e7df8a5f4564c79bb81fcbf80",
+  "source": "yingbo.blend",
+  "source_sha256": "596d12d2784c017f772e486f9218167aad2283cdb959f953568e19eb7a5198c0",
+  "triangles": 1638,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 2981
+}

@@ -191,7 +191,10 @@ void World::build(const std::filesystem::path& dir){
     for(const auto& v:model.views)views[v.id]=v;
     cruise.build(model);
     assemble();
-    flora(model);prepareDrift();
+    flora(model);
+    // Reserve plant indices first. Windfall emitters use them as seeds.
+    assembleStageEquipment(model);
+    prepareDrift();
     hangShades();winterTender(model);
     shoreLamps(model);lamplight(model);leaves=leafAtlas();noise=paperTexture();stats("garden");
     loadDaylight(model);

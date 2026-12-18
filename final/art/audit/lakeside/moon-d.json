@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 497996,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "lakeside/moon-d",
+  "materials": {
+    "Stone collar | 压脖": {
+      "kind": 4,
+      "name": "Stone collar | 压脖",
+      "part": 46.0,
+      "rough_preview": 0.7599999904632568,
+      "srgb": [
+        0.7098039215686275,
+        0.615686274509804,
+        0.4666666666666667
+      ]
+    }
+  },
+  "max": [
+    0.4592485725879669,
+    0.20125259459018707,
+    0.45924410223960876
+  ],
+  "mikk_loops": 0,
+  "min": [
+    -0.459319144487381,
+    0.12145735323429108,
+    -0.4584713578224182
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "20943c2b810140418f602629fce668fe7232fd7463403699f840addc45c3a06a",
+  "source": "ThreePools.blend",
+  "source_sha256": "2dc7fb06c2fae2dda9b01f146b2448419b6bda50514ded2a69809453d16d813a",
+  "triangles": 4896,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 10980
+}

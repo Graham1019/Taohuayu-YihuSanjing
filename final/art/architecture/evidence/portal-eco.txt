@@ -1,0 +1,76 @@
+islet id=1 hover=1.000000 depth_m=72.716614 stone_centre_m=72.931427
+PASS S01/S08 hover and simulated logical ratios 1/1.25/1.5/2
+inscription id=1 hover=1.000000 depth_m=4.333931 stone_centre_m=4.720551
+corner-gap id=3 hover=0.000000 depth_m=9.329868 stone_centre_m=2.517444
+oblique-east id=1 hover=1.000000 depth_m=1.905906 stone_centre_m=2.621030
+oblique-west id=1 hover=1.000000 depth_m=1.913836 stone_centre_m=2.621031
+reverse id=1 hover=1.000000 depth_m=1.414033 stone_centre_m=1.839049
+pavilion-post id=3 hover=0.000000 depth_m=1.075432 stone_centre_m=12.099075
+peach-trunk id=3 hover=0.000000 depth_m=1.159196 stone_centre_m=11.192323
+shore-rock id=3 hover=0.000000 depth_m=1.199791 stone_centre_m=14.078823
+mirror pixel 713 375 RGB L1=246
+reflection id=2 hover=0.000000 depth_m=6.411819 stone_centre_m=19.695333
+PASS S02 silhouette, side and rear, column, trunk, granite and mirror ray
+PASS S03/S04 drag, return, duration, wheel, shift, simultaneous buttons, help, focus, tap
+PASS S10 injected post-upload preparation failure, rejected activation, retained source and retried
+PASS first full veil at 0.91 s, 1296000 equal RGB pixels
+grove id=1 hover=1.000000 depth_m=5.930884 stone_centre_m=6.353647
+grove-again id=1 hover=1.000000 depth_m=5.930884 stone_centre_m=6.353647
+carving id=1 hover=1.000000 depth_m=4.333739 stone_centre_m=4.720551
+PASS S11 range 24 -> 64 -> grove, Home/B/R isolated
+PASS return full veil at 0.91 s, 1296000 equal RGB pixels
+PASS again full veil at 0.91 s, 1296000 equal RGB pixels
+PASS S05/S06/S07/S08/S09/S10 two directions, pause, focus loss, serial lock, exact restoration; 33948 flowers, 706 masks changed, 716 released, 716 particles compared
+PASS narrow full veil at 0.91 s, 259200 equal RGB pixels
+PASS S07/S08 saved offscreen angle, centre reveal, narrower framebuffer 288x900
+same view dual=0 centre=3 reference=3 porcelain=0 coverage delta=0 max=0 differing hits=0
+solo test dual 0 hit 1 hover 1.000000
+same view dual=0 centre=1 reference=1 porcelain=0 coverage delta=0 max=0 differing hits=0
+paired offset 0.380000 rise 1.940000 reach 0.840000
+PASS T00 independent IDs on one image, separation 0.716785 UV
+solo test dual 0 hit 1 hover 1.000000
+PASS T08 solo stone, paired IDs, late press and identical solo mask after switching
+handle-gap uv=0.684942,0.525266 cpu=3 hover=0.000000
+cup-near uv=0.262171,0.499770 cpu=3 hover=0.000000
+cup-far uv=0.334557,0.614496 cpu=3 hover=0.000000
+tea-tray uv=0.740010,0.759134 cpu=3 hover=0.000000
+spout-gap uv=0.408127,0.554601 cpu=3 hover=0.000000
+glaze uv=0.552285,0.516890 cpu=4 hover=2.000000
+PASS T01 real pot, handle opening, cups, spout gap, drag, hold, wheel, focus, gust, help and stale release
+PASS T02 absent destination asset rejected, source operable
+PASS teapot full veil at 0.91 s, 1296000 equal RGB pixels
+tea-landing uv=0.577007,0.694898 cpu=4 hover=2.000000
+PASS T03 cold hold, preserved global pause and volume, landed with colour and depth
+lake-chart title glyphs=1674 dark=7344
+PASS T03b physical book selected and unfolded with no passage
+Snow fade 18600 -> 31000 particles, changed pixels 0 vs 56382
+PASS T07 mixed precipitation continuity and dripping after rain
+return-handle-gap uv=0.749985,0.512203 cpu=3 hover=0.000000
+return-cup-near uv=0.308006,0.635249 cpu=3 hover=0.000000
+return-cup-far uv=0.196957,0.531628 cpu=3 hover=0.000000
+return-spout-gap uv=0.397883,0.577876 cpu=3 hover=0.000000
+return-tray uv=0.823313,0.782398 cpu=3 hover=0.000000
+return-handle-rim uv=0.782403,0.509063 cpu=4 hover=2.000000
+return-spout-wall uv=0.406822,0.459838 cpu=4 hover=2.000000
+return-pot uv=0.584490,0.499247 cpu=4 hover=2.000000
+PASS T03d lake handle, spout and vessel, five inert locations in the return service
+PASS T03c distant water focus, manual lens and stress return
+tea-panel title glyphs=1300 dark=8690
+PASS menu-return full veil at 0.91 s, 1296000 equal RGB pixels
+PASS revisit full veil at 0.91 s, 1296000 equal RGB pixels
+PASS T04 menu priority, two weather axes, F3 / 1 and portal return preserved boat and wet sky
+PASS tea-back full veil at 0.91 s, 1296000 equal RGB pixels
+PASS tea-forward full veil at 0.91 s, 1296000 equal RGB pixels
+PASS tea-back full veil at 0.91 s, 1296000 equal RGB pixels
+PASS tea-forward full veil at 0.91 s, 1296000 equal RGB pixels
+PASS tea-back full veil at 0.91 s, 1296000 equal RGB pixels
+PASS tea-forward full veil at 0.91 s, 1296000 equal RGB pixels
+PASS tea-back full veil at 0.91 s, 1296000 equal RGB pixels
+PASS tea-forward full veil at 0.91 s, 1296000 equal RGB pixels
+PASS T05 four more round trips, mesh arrays 1871, forest blocks 0
+PASS tea-back-final full veil at 0.91 s, 1296000 equal RGB pixels
+seated-tea uv=0.500000,0.500000 cpu=4 hover=2.000000
+PASS seated-in full veil at 0.91 s, 1296000 equal RGB pixels
+PASS seated-out full veil at 0.91 s, 1296000 equal RGB pixels
+PASS T06 pavilion seating and exact turned-back lens restored
+PASS S07/S10 tour takeover, exit during closing veil; GL_errors=0

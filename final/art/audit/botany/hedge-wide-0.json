@@ -1,0 +1,63 @@
+{
+  "axis": "E,U,S",
+  "bytes": 333484,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/hedge-wide-0",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "39 · 灌丛": {
+      "kind": 39,
+      "name": "39 · 灌丛",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "43 · 单叶 · 灌丛": {
+      "kind": 43,
+      "name": "43 · 单叶 · 灌丛",
+      "part": 0.0,
+      "rough_preview": 0.4300000071525574,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.7691627740859985,
+    0.6683043241500854,
+    0.6397231817245483
+  ],
+  "mikk_loops": 19680,
+  "min": [
+    -0.5900601148605347,
+    -0.12999074161052704,
+    -0.6387268900871277
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "0e27b24f9cc8c97c94615ba474d9743a747705c305eb08fa6b24fb7f613b1a84",
+  "source": "Understory.blend",
+  "source_sha256": "b0b0fc9356d32a0a45c8ba2f3bb89729b7bcd0e31fcd6e274684e3369edd9c03",
+  "triangles": 6560,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 6368
+}

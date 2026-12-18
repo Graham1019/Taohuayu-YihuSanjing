@@ -1,0 +1,11 @@
+test,started,seconds,skip,sha256,renderer,api,seed,quality,shadow,samples,vsync_requested,launch_view,launch_season,launch_weather,launch_hour,framebuffer,gpu_queries,query_bits
+causeway-art-projected,2026-12-18T22:34:09+0800,8.0,1.0,58865f104ee23a8f04a00009a3d5bd6fe937b276d480d0c54664b99417eb7268,Apple M5 Pro,4.1 Metal - 90.5,20261218,full,3072,4,0,sudi-arch,0,0,3,1920x1080,whole_frame,32
+causeway-eco-projected,2026-12-18T22:34:20+0800,8.0,1.0,58865f104ee23a8f04a00009a3d5bd6fe937b276d480d0c54664b99417eb7268,Apple M5 Pro,4.1 Metal - 90.5,20261218,eco,1536,0,0,sudi-arch,0,0,3,1920x1080,whole_frame,32
+distant-art-projected,2026-12-18T22:34:31+0800,8.0,1.0,58865f104ee23a8f04a00009a3d5bd6fe937b276d480d0c54664b99417eb7268,Apple M5 Pro,4.1 Metal - 90.5,20261218,full,3072,4,0,retake-O01,0,0,0,1920x1080,whole_frame,32
+distant-eco-projected,2026-12-18T22:34:42+0800,8.0,1.0,58865f104ee23a8f04a00009a3d5bd6fe937b276d480d0c54664b99417eb7268,Apple M5 Pro,4.1 Metal - 90.5,20261218,eco,1536,0,0,retake-O01,0,0,0,1920x1080,whole_frame,32
+downpour-art-projected,2026-12-18T22:34:53+0800,8.0,1.0,58865f104ee23a8f04a00009a3d5bd6fe937b276d480d0c54664b99417eb7268,Apple M5 Pro,4.1 Metal - 90.5,20261218,full,3072,4,0,sudi-walk,1,1,2,1920x1080,whole_frame,32
+downpour-eco-projected,2026-12-18T22:35:04+0800,8.0,1.0,58865f104ee23a8f04a00009a3d5bd6fe937b276d480d0c54664b99417eb7268,Apple M5 Pro,4.1 Metal - 90.5,20261218,eco,1536,0,0,sudi-walk,1,1,2,1920x1080,whole_frame,32
+lamp-art-projected,2026-12-18T22:35:15+0800,8.0,1.0,58865f104ee23a8f04a00009a3d5bd6fe937b276d480d0c54664b99417eb7268,Apple M5 Pro,4.1 Metal - 90.5,20261218,full,3072,4,0,retake-O07,1,0,1,1920x1080,whole_frame,32
+lamp-eco-projected,2026-12-18T22:35:26+0800,8.0,1.0,58865f104ee23a8f04a00009a3d5bd6fe937b276d480d0c54664b99417eb7268,Apple M5 Pro,4.1 Metal - 90.5,20261218,eco,1536,0,0,retake-O07,1,0,1,1920x1080,whole_frame,32
+three-art-projected,2026-12-18T22:35:37+0800,8.0,1.0,58865f104ee23a8f04a00009a3d5bd6fe937b276d480d0c54664b99417eb7268,Apple M5 Pro,4.1 Metal - 90.5,20261218,full,3072,4,0,retake-K1A1595,2,0,1,1920x1080,whole_frame,32
+three-eco-projected,2026-12-18T22:35:48+0800,8.0,1.0,58865f104ee23a8f04a00009a3d5bd6fe937b276d480d0c54664b99417eb7268,Apple M5 Pro,4.1 Metal - 90.5,20261218,eco,1536,0,0,retake-K1A1595,2,0,1,1920x1080,whole_frame,32

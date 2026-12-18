@@ -19,6 +19,9 @@ parser.add_argument("dest", type=Path, help="new directory for measurements")
 parser.add_argument("--build", type=Path, default=base/"build-refine")
 parser.add_argument("--src", type=Path, default=base,
                     help="matching git tree for shaders, headers and runtime assets")
+parser.add_argument("--assets",type=Path,help="assets staged beside the exact capture binary, if separate")
+parser.add_argument("--districts",action="store_true",help="also inspect grove, pool and shore beyond Qu Yuan")
+parser.add_argument("--captures", type=Path, help="optional exact GL station CSV, consulted before baseline")
 parser.add_argument("--frames", default="K1A1558 K1A1566 K1A1575 O02 T02 quyuan quyuan-lotus")
 parser.add_argument("--report", action="store_true", help="only tabulate existing measurements")
 args = parser.parse_args()
@@ -38,8 +41,12 @@ if not args.report:
     requested = set(args.frames.split())
     poses = []
     keys = "frame width height eye_x eye_y eye_z dir_x dir_y dir_z fov_y".split()
-    with (here.parent / "survey/baseline.csv").open(encoding="utf-8-sig") as stream:
-        for r in csv.DictReader(stream):
+    for capture in [args.captures,here.parent / "survey/baseline.csv"]:
+        if not capture:
+            continue
+        with capture.open(encoding="utf-8-sig") as stream:
+            rows=list(csv.DictReader(stream))
+        for r in rows:
             if r["frame"] not in requested:
                 continue
             season = [float(r[k]) for k in "spring summer autumn winter".split()]
@@ -52,7 +59,10 @@ if not args.report:
         raise KeyError(requested)
     data = "\n".join(poses) + "\n"
     (out/"poses.txt").write_text(data,encoding="ascii")
-    subprocess.run([out/"bank_probe",src/"final/assets",out], cwd=src, input=data,text=True,check=True)
+    engine=[out/"bank_probe",args.assets.resolve() if args.assets else src/"final/assets",out]
+    if args.districts:
+        engine += ["--districts"]
+    subprocess.run(engine, cwd=src, input=data,text=True,check=True)
 print("frame, width, occupied columns, median top, median height, waterplant pixels, stem, spent, green")
 for frame in sorted(out.glob("*-columns.csv")):
     with frame.open() as stream:

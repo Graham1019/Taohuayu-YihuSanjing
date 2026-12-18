@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 1388,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/maturecap-4",
+  "materials": {
+    "52 · 莲蓬": {
+      "kind": 52,
+      "name": "52 · 莲蓬",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.11753785610198975,
+    0.9598602056503296,
+    0.0034491457045078278
+  ],
+  "mikk_loops": 66,
+  "min": [
+    -0.006368953734636307,
+    -0.13511547446250916,
+    -0.11686591804027557
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "264ab3c90b2847fe33563eb82439c6cb7369f966580b760cce20fae8d8ea8e04",
+  "source": "Pods.blend",
+  "source_sha256": "8027011237717c182c3e73df94672f4fe772a094bec26051a9a2932969b6edac",
+  "triangles": 22,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 27
+}

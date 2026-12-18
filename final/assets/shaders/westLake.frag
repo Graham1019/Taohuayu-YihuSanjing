@@ -2,6 +2,7 @@
 #include "atmosphere.glsl"
 #include "sunprint.glsl"
 #include "westWave.glsl"
+#include "stoneFlame.glsl"
 in vec2 longSlope;
 uniform sampler2D mirror,behind,zBuffer,mirrorDepth;
 uniform mat4 vp;
@@ -14,7 +15,7 @@ uniform int rippleCount,koiCount,boats;
 uniform vec4 passing[7],stroke[7];
 in vec3 world;
 layout(location=0) out vec4 scene;
-layout(location=1) out vec2 identity;
+layout(location=1) out vec4 identity;
 float depthOf(vec2 uv){
     float z=texture(zBuffer,uv).x;
     return nearClip*farClip/max(nearClip,farClip*(1.-z)+z*nearClip);
@@ -163,7 +164,7 @@ vec2 crossedSea(vec2 p,float t,vec2 envelope,vec2 fine){
     return phase;
 }
 void main(){
-    identity=vec2(0);
+    identity=vec4(0.);
     vec3 v=eye-world;
     float distanceToEye=max(.01,length(v));
     v/=distanceToEye;
@@ -355,7 +356,7 @@ void main(){
     float zend=depthOf(refraction);
     if(zend<=surface){refraction=uv;zend=depthOf(uv);}
     float through=max(0.,(zend-surface)*distFactor);
-    vec3 extinction=mix(vec3(1.778,1.234,.94),vec3(3.47,2.33,2.01),pond);
+    vec3 extinction=mix(vec3(1.778,1.234,.94),vec3(3.01,2.44,2.68),pond);
     vec3 transfer=exp(-extinction*min(through,9.));
     vec3 deep=mix(vec3(.009,.111,.118),vec3(.058,.126,.064),pond);
     deep=mix(deep,vec3(.026,.142,.128),season.z*.47);
@@ -363,16 +364,23 @@ void main(){
     deep=mix(deep,vec3(.014,.076,.153),mirrorMist);
     fresnel=mix(fresnel,.689*fresnel+.331*facing*facing,mirrorMist);
     deep=mix(deep,vec3(.021,.055,.093),.974*quietSnow());
-    deep=mix(deep,vec3(.02,.042,.036),pond*.875);
+    deep=mix(deep,vec3(.032,.055,.026),pond*.875);
     deep=mix(deep,vec3(.011,.026,.053),day*(1.-away)*.726);
     deep*=diffuseSky*1.13+solar*(.251*shade*sun.y)+vec3(.018);
     fresnel=mix(fresnel,max(fresnel,.17*openWater+.031),pond);
     float opening=skyOpening(world,vec3(0.,1.,0.),distanceToEye);
     deep*=mix(.146,1.,opening);
+    // Sunlight returned by suspended organic matter. Use the moving shade
+    // and sky aperture of the garden itself, including banks and parasols.
+    float sunPool=pond*shade*max(.0,sun.y)*(.413+.587*opening);
+    deep+=vec3(.024,.036,.004)*sunPool*solar*(.59+.76*flurry);
     vec3 immersed=texture(behind,refraction).rgb;
     if(pond>.01){
         float dazzle=.5+.5*sin(flow.x*5.7+seconds*.97+ink(p*.36)*3.14);
-        immersed*=1.+pond*(.126*dazzle-.044);
+        immersed*=1.+sunPool*(.141*dazzle-.051);
+        // Warm, shallow light loses strength quickly once the streaks fall
+        // on submerged flanks instead of nearly exposed backs.
+        immersed+=immersed*vec3(.189,.085,.019)*sunPool*transfer.g;
     }
     vec3 body=mix(aerial(deep,world),immersed,transfer);
     body*=mix(vec3(1.),vec3(.798,.691,.724),shower*.62);
@@ -455,6 +463,7 @@ void main(){
         result=mix(result,tinted,anti*mix(.34,1.,skyFetch));
     }
     result+=vec3(.33,.53,.54)*foam*diffuseSky;
+    result+=wickSpill(world,n,r);
     if(study)result=mix(vec3(.187,.26,.28),reflected,.4);
     if(chart){
         float fleck=ink(p*.000312);

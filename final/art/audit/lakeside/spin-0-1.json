@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 1508,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "lakeside/spin-0-1",
+  "materials": {
+    "薄瓣": {
+      "kind": 22,
+      "name": "薄瓣",
+      "part": 0.0,
+      "rough_preview": 0.8600000143051147,
+      "srgb": [
+        1.0,
+        0.9725490196078431,
+        0.9921568627450981
+      ]
+    }
+  },
+  "max": [
+    -0.10897177457809448,
+    0.007455342449247837,
+    0.021165821701288223
+  ],
+  "mikk_loops": 96,
+  "min": [
+    -0.1553308218717575,
+    -0.0019675760995596647,
+    -0.022020986303687096
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "6119aa8b02f90c1be1b6ca8231194860a481a1cd908a2539041ad08f6d17dddb",
+  "source": "FirstWind.blend",
+  "source_sha256": "6b32cf7bfdb965461544f0be8586315177be53830d30f914b704b8546a451511",
+  "triangles": 32,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 27
+}

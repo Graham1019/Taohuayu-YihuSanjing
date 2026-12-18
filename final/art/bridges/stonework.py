@@ -35,7 +35,8 @@ def finish(name, color, rough=.74, kind=4, part=-1):
     mat.diffuse_color = (*linear(rgb), 1.)
     mat.roughness = rough
     mat['wl_kind'], mat['wl_part'], mat['wl_srgb'] = kind, part, rgb
-    mat.use_nodes = True
+    if mat.node_tree is None:
+        mat.use_nodes = True
     tree = mat.node_tree
     new, link = tree.nodes.new, tree.links.new
     p = tree.nodes.get('Principled BSDF')
@@ -135,6 +136,8 @@ def sunlight(col, direction, energy=3.5):
 
 
 def save(path, aim, distance, eye=(3,2,-4)):
+    from stone_uv import update
+    update(bpy.context.scene.objects)
     for area in bpy.context.screen.areas:
         if area.type != 'VIEW_3D':
             continue
@@ -153,6 +156,10 @@ def save(path, aim, distance, eye=(3,2,-4)):
     path.parent.mkdir(parents=True,exist_ok=True)
     if path.exists():
         raise FileExistsError('Choose a new path to preserve local sculpt work: ' + str(path))
+    # Background tools only write the requested project, not a separate
+    # thumbnail in the user's home directory.
+    if bpy.app.background:
+        bpy.context.preferences.filepaths.file_preview_type='NONE'
     bpy.ops.wm.save_as_mainfile(filepath=str(path), compress=True)
 
 

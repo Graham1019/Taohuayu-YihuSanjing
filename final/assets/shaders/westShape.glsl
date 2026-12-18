@@ -17,7 +17,7 @@ uniform float detailWeight;
 out float spill;
 uniform mat4 vp;
 uniform vec3 origin,wind,hammer;
-uniform vec4 season,climate;
+uniform vec4 season,climate,hours;
 uniform float seconds,snow,night;
 uniform bool instanced;
 out vec3 world, normalW, pigment;
@@ -82,7 +82,18 @@ void main(){
     int k=int(skin.x+.5);
     coat=vertex;
 #ifndef GARDEN
+    vec3 fibre=grain.xyz;
     // The top pair of rope ends is fixed to the transverse beam.
+    if(k==12&&skin.y==246.){
+        float h=smoothstep(.817,.902,p.y);
+        float time=seconds+.176*p.x;
+        p.x+=h*(.004*cos(13.*time)+.003*sin(4.8*time));
+        p.z+=h*.005*sin(9.71*time);
+        p.y+=h*.007*cos(8.31*time);
+        // Withdraw the flame into the candle as daylight returns. In a
+        // depth-only pass an unbound hours vector also extinguishes it.
+        p.y-=.155*(1.-smoothstep(0.,.142,hours.y+hours.z+hours.w));
+    }
     if(skin.y == -18.)p+=hammer;
     if(skin.y == -19. && p.y < 13.5)p+=hammer;
     if(skin.y==233.||skin.y==234.||skin.y== -233.)
@@ -180,12 +191,26 @@ void main(){
         }
     }else if(k==17){
         float tail=clamp(.35-p.x,0.,1.);
+        float sideOffset=p.z;
         float phase=seconds*(5.3+4.2*info.x*.16)+info.x*3.012+3.8*p.x;
-        float sweep=tail*tail*(.149+.093*min(info.y,1.));
-        p.z+=sweep*sin(phase);
+        float amplitude=.149+.093*min(info.y,1.);
+        float sweep=tail*tail*amplitude;
+        float bend=sweep*sin(phase);
+        float lateral=(-2.*tail*amplitude)*sin(phase)+3.8*sweep*cos(phase);
+        float heave=tail>0.?-.016*(cos(phase)+3.8*tail*sin(phase)):0.;
+        p.z+=bend;
         p.y+=.016*tail*cos(phase);
-        n.x+=.31*tail*cos(phase)*normal.z;
-        if(skin.y==1.)p.y+=.018*sin(phase*1.43)*abs(p.z)*6.;
+        // Inverse-transpose of the axial displacement, including heave.
+        n.x-=lateral*n.z+heave*n.y;
+        if(skin.y==1.||skin.y==3.){
+            float beat=phase*1.43;
+            float freeEdge=smoothstep(.036,.127,abs(sideOffset));
+            float flick=.018*abs(sideOffset)*6.*freeEdge;
+            p.y+=flick*sin(beat);
+            n.x-=flick*5.434*cos(beat)*n.y;
+            n.z-=.108*freeEdge*sign(sideOffset)*sin(beat)*n.y;
+        }
+        n=normalize(n);
     }else if(k==22){
         col*=info.rgb;
     }else if(k==18){
@@ -244,8 +269,19 @@ void main(){
             n.xz=pivot*n.xz;
         }
         float roll=sin(seconds*1.85+info.z*1.7244)*(.014+.003*length(wind.xz));
-        float attachment=skin.y==9.?smoothstep(-3.59,-2.871,p.x):1.;
-        p.y+=attachment*(p.z*roll+.0093*p.x*cos(seconds*2.01+info.z));
+        float end=info.w==3.?-4.056:-3.577;
+        float attach=smoothstep(end,-2.871,p.x);
+        float attachment=skin.y==9.?attach:1.;
+        float pitch=.0093*cos(seconds*2.01+info.z);
+        float height=p.z*roll+p.x*pitch;
+        if(info.w>1.5){
+            float t=clamp((p.x-end)/(-2.871-end),0.,1.);
+            float slope=skin.y==9.?6.*t*(1.-t)/(-2.871-end):0.;
+            vec2 d=attachment*vec2(pitch,roll)+vec2(slope*height,0.);
+            n.xz-=d*n.y;
+            fibre.y+=dot(fibre.xz,d);
+        }
+        p.y+=attachment*height;
     }
 #endif
     if(instanced){
@@ -279,18 +315,30 @@ void main(){
         // The wind-polished edge disappears into the real slat below it.
         float depth=smoothstep(.014,.953,snow);
         p-=(albedo-.5)*(.25*(1.-depth));
+        if(skin.y==337.){
+            // More slush stays in the hollows than on the rounded edges.
+            // Use the common source position so neighbouring UV islands
+            // never open as the upper layer loses its last few millimetres.
+            float melt=1.-smoothstep(.077,.39,snow);
+            float pocket=.61+.21*sin(vertex.z*34.+vertex.x*17.)+.18*cos(vertex.x*43.);
+            p.y-=melt*(.008+.015*pocket);
+        }
         if(depth<.0001)p=vec3(0.,-20.,0.);
         col=vec3(.89,.931,.971);
     }
     // An actual lip on tiles, masonry coping and timber rails.
-    if(snow>.002&&!instanced&&k>=4&&k<=7&&skin.y!=221.){
+    // The iron grates are let into the Duanqiao slabs. Keep their ribs
+    // with the rising snow surface of the narrow stone drain below.
+    // The summit treads, cast bars, bed and dressed cheeks move together.
+    bool steps=(k==3&&skin.y==442.)||(k==9&&skin.y==444.);
+    if(snow>.002&&!instanced&&((k>=4&&k<=7)||(k==9&&skin.y== -73.)||steps)&&skin.y!=221.){
         p.y+=snow*snow*accretion(p)*.036;
     }
 #endif
     gl_Position=vp*vec4(p-origin,1.);
     gl_ClipDistance[0]=p.y-.002;
 #ifndef GARDEN
-    tangentW=vec4(instanced?rotateBy(grain.xyz):grain.xyz,grain.w);
+    tangentW=vec4(instanced?rotateBy(fibre):fibre,grain.w);
     contactLight=transfer;
     // World-locked sub-feature fade. Matching endpoints make UV seams and
     // the mirror agree, without disabling early Z on the rest of the scene.

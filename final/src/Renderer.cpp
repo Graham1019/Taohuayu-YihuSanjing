@@ -804,10 +804,10 @@ Pick Renderer::pick(Pixel p)const{
     glBindFramebuffer(GL_READ_FRAMEBUFFER,t.fbo);
     // Only a discrete press/release requests a CPU result. Use the exact
     // pixel and the same half-coverage rule as the GPU hover probe.
-    vec2 v(0);
+    vec4 v(0);
     if(impl->hdr.pairEnabled){
         glReadBuffer(GL_COLOR_ATTACHMENT1);
-        glReadPixels(p.x,p.y,1,1,GL_RG,GL_FLOAT,&v.x);
+        glReadPixels(p.x,p.y,1,1,GL_RGBA,GL_FLOAT,&v.x);
         glReadBuffer(GL_COLOR_ATTACHMENT0);
     }else{
         vec4 rgba(0);
@@ -818,6 +818,15 @@ Pick Renderer::pick(Pixel p)const{
     if(impl->active==Place::Islet||impl->active==Place::WestLake)
         glReadPixels(p.x,p.y,1,1,GL_STENCIL_INDEX,GL_UNSIGNED_BYTE,&water);
     glBindFramebuffer(GL_READ_FRAMEBUFFER,0);
+    if(impl->active==Place::WestLake){
+        // Never classify an interpolated object number. The unchanged RG
+        // channels carry book and pot. At an equal split there is no winner.
+        float rg=std::max(v.r,v.g), ba=std::max(v.b,v.a);
+        if(ba>=.5f&&ba>=rg){
+            if(ba==rg||v.b==v.a)return Pick::None;
+            return v.b>v.a?Pick::Bell:Pick::Striker;
+        }
+    }
     if(impl->active!=Place::Stress){
         if(v.r>=.5f&&v.r>v.g)return impl->active==Place::WestLake?Pick::Book:Pick::Stone;
         if(v.g>=.5f&&v.g>v.r)return Pick::Teapot;

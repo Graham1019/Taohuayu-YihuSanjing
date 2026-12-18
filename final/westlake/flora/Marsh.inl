@@ -1,9 +1,9 @@
-    // The thirteen Blender specimens share the existing waterline pivot,
+    // The Blender specimens share the existing waterline pivot,
     // growth phase and tilt with the rest of the lake. Keep their groups
     // separate from the catalogue used by the avenue and the petal emitters.
     enum MarshForm {
         Coin, Wave, Twist, Bowl, Lean, Shield, Parasol, Rags, Husk, Crook, Snap,
-        Roll, Pink, MarshCount
+        Roll, Pink, Wisp, Flax, Gnarl, Reedbed, SpentCap, MatureCap, MarshCount
     };
     std::array<Group,MarshCount> marsh;
     void shootMarsh(MarshForm spec,Form type,vec2 p,float scale,float turn,
@@ -33,18 +33,22 @@
     }
     void lotusLeaves() {
         constexpr const char* keys[]={"float","wave","twist","bowl","lean","shield",
-                                     "parasol","rags","husk","crook","snap","bud","pink"};
+                                     "parasol","rags","husk","crook","snap","bud","pink",
+                                     "wisp","flax","gnarl","reedbed","spentcap","maturecap"};
         static_assert(sizeof(keys)/sizeof(*keys)==MarshCount);
         constexpr float ranges[][5]={{5.8f,15.f,43.f,126.f,418.f},
                                      {8.2f,22.f,48.f,148.f,427.f},
                                      {4.21f,13.4f,41.f,109.f,418.f},
-                                     {9.8f,23.f,54.f,149.f,418.f}};
+                                     {9.8f,23.f,54.f,149.f,418.f},
+                                     {3.7f,8.4f,27.f,93.f,330.f},
+                                     {4.18f,9.6f,22.f,61.f,290.f}};
         for(int j=0;j<MarshCount;++j) {
             auto& g=marsh[j];
             if(g.instances.empty())continue;
-            bool tall=j>=Bowl&&j<=Shield, dry=j>=Parasol&&j<=Snap;
-            auto& thresholds=ranges[tall?1:dry?2:j==Pink?3:0];
-            g.center=Y*(tall?.693f:j==Pink?.512f:j==Coin?.025f:dry?.36f:.293f);
+            bool tall=j>=Bowl&&j<=Shield, straw=j>=Wisp&&j<=Reedbed, cap=j>=SpentCap;
+            bool dry=(j>=Parasol&&j<=Snap)||straw;
+            auto& thresholds=ranges[cap?5:straw?4:tall?1:dry?2:j==Pink?3:0];
+            g.center=Y*(cap?.444f:tall?.693f:j==Pink?.512f:j==Coin?.025f:dry?.36f:.293f);
             float r2=0.f;
             for(int i=0;i<5;++i) {
                 auto m=loadStudioMesh(world,std::string("botany/")+keys[j]+"-"+std::to_string(i));

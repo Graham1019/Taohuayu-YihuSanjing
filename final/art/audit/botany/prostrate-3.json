@@ -1,0 +1,52 @@
+{
+  "axis": "E,U,S",
+  "bytes": 366748,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/prostrate-3",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "33 · 樟叶": {
+      "kind": 33,
+      "name": "33 · 樟叶",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    17.4281005859375,
+    7.319301605224609,
+    3.5897610187530518
+  ],
+  "mikk_loops": 15576,
+  "min": [
+    -1.0952181816101074,
+    -0.7744030952453613,
+    -6.7162017822265625
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "a45b4e7648b233eca88d85223956a9351c2764a606cccb210c4eee9478028b14",
+  "source": "Arms.blend",
+  "source_sha256": "016c081265b9d993e0a67ea6bdb187afdf90f2502312bfcc1a378cd1ad8868e5",
+  "triangles": 5192,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 7610
+}

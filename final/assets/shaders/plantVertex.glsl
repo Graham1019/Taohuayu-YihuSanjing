@@ -53,7 +53,8 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
         // Compact the exposed end of a low root on saturated banks.
         // Leave the contact ring and the full bole unchanged. The same
         // deformation reaches the depth pass and the planar mirror.
-        if(base.y<1.71&&local.y<.241){
+        // Keep the long, water-skimming timber at Kuahong extended.
+        if(base.y<1.71&&local.y<.241&&info.z!=-9.){
             float toe=length(local.xz);
             float ridge=.616+.633*smoothstep(.48,1.71,base.y);
             float edge=max(0.,toe-ridge);
@@ -63,11 +64,25 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
             p.y-=edge*fall*.356*base.w;
         }
         float lime=1.-smoothstep(.803,.831,local.y+.017*sin(8.*p.x));
-        color=mix(color,vec3(.88,.864,.823),max(0.,info.z)*lime*step(-.04,local.y));
+        // info.z above 2 stores a separately measured whitewash height
+        // in world metres. Keep legacy colour bands on the other species.
+        if(info.z>2.) {
+            float coat=info.z-2.;
+            float rough=.034*sin(dot(p.xz,vec2(13.3,-6.3))+phase)
+                       +.027*sin(dot(p.xz,vec2(25.1,21.7)))+.012*cos(87.*p.z+phase*4.);
+            float y=(p.y-base.y)+rough;
+            float wetFoot=smoothstep(-.07,.23,y);
+            lime=(1.-smoothstep(coat-.053,coat+.013,y))*(.501+.469*wetFoot);
+            vec3 chalk=mix(vec3(.576,.577,.539),vec3(.868,.854,.818),wetFoot);
+            color=mix(color,chalk,lime*(.902+.084*info.x));
+        } else {
+            color=mix(color,vec3(.88,.864,.823),max(0.,info.z)*lime*step(-.04,local.y));
+        }
         float moss=.29*smoothstep(.36,.9,n.y+.17*sin(.66*p.z))*
                    smoothstep(.125,.271,part)*smoothstep(.57,.93,info.x);
         color=mix(color,vec3(.299,.404,.106),moss);
         color*=.72+.27*smoothstep(.01,.43,local.y);
+        if(info.z==-9.)color*=vec3(1.33,1.295,1.41)-.239*smoothstep(.18,2.72,local.y);
     } else if(form<=43) {
         float hue=clamp(.83*info.x+.51*fract(part)-.14,0.,1.);
         if(part>=1.)chosen=.22+.407*chosen;
@@ -95,6 +110,14 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
         if(family==41)keep=dot(season,vec4(.96,.67,.13,0.));
         if(family==42)keep=season.x*(1.-.381*snow);
         if(species==56)keep=dot(season,vec4(.864,1.,.092,0.));
+        if(info.z==-9.) {
+            // The thin crown over the bridge landing is already losing
+            // its leaves in the two autumn references. Keep the long
+            // branches distinct from the darker stand behind it.
+            keep=dot(season,vec4(.771,.956,.624,.116));
+            float olive=dot(color,vec3(.266,.609,.125));
+            color=mix(color,mix(color,vec3(olive),.291)*vec3(1.662,1.429,1.491),season.z);
+        }
         if(info.z== -3.) {
             // One shoreline willow frames the summer view through the
             // arch. It is already losing long switches in the December
@@ -150,6 +173,12 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
     } else if(form==47) {
         color*=season.x*vec3(1.1,1.08,.918)+season.y*vec3(.846,1.,.944)
               +season.z*vec3(1.15,.90,.82)+season.w*vec3(1.273,.88,.87);
+        if(info.z==-8.) {
+            color*=mix(vec3(.681,.799,.923),vec3(1.178,1.123,.977),info.x);
+            color*=mix(vec3(1.),vec3(1.298,.911,.712),season.z*info.y);
+        }
+        if(part>.74 && part<.83)
+            color*=1.+season.z*vec3(.362,.309,.034)+season.w*vec3(.181,.197,.08);
     } else if(form==48||form==49) {
         keep=dot(season,vec4(.186,.049,.99,.35));
         if(form==49&&species>=65){
@@ -161,7 +190,15 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
             p.xz=base.xz+(p.xz-base.xz)*growth;
             color*=mix(vec3(.337,.313,.383),vec3(1.211,1.073,.781),info.x);
         }
-        color=mix(color,vec3(.978,.66,.723),season.x);
+        if(form==48&&info.z==-8.) {
+            keep=dot(season,vec4(.449,.283,.936,.373))*(1.-.867*snow);
+            float age=fract(info.x+.567*info.y);
+            color*=mix(vec3(.352,.496,.483),vec3(.878,.979,.877),age*age);
+            color*=mix(vec3(.83,.862,.931),vec3(1.326,1.126,.896),season.z);
+        } else if(form==48&&info.z==-7.) {
+            keep=part>1.?.435*season.x*(1.-.817*snow):dot(season,vec4(.041,.18,.98,.282));
+            color*=.794+.242*info.x;
+        } else color=mix(color,vec3(.978,.66,.723),season.x);
     } else if(form==51) {
         keep=season.x*(1.-.38*snow);
         color*=botanicalTint(42,info.x,part);
@@ -169,13 +206,16 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
         keep=dot(season,vec4(0.,.39,1.,.033));
         chosen=info.y;
         color*=mix(vec3(.816,.577,.411),vec3(.924,1.,.954),season.y);
+        if(part>.5)color*=mix(vec3(1.083,1.042,.986),vec3(.774,.917,.765),season.y);
         color*=mix(vec3(1.),mix(vec3(.681,.557,.651),vec3(.982,.863,.84),info.x),season.z);
     } else if(form==55) {
         keep=smoothstep(.032,.315,snow);
         p.y+=uv.x*snow;
     } else if(form==54) {
         keep=dot(season,vec4(.995,.743,.522,.0))*(1.-.624*snow);
+        if(info.z==-5.)keep=dot(season,vec4(.889,.967,.423,0.))*(1.-.624*snow);
         color*=mix(vec3(.855,.651,.728),vec3(1.156,1.172,1.034),info.x);
+        if(info.z==-5.)color*=vec3(1.221,1.121,1.193);
     } else if(form==53) {
         keep=season.w+(species==56?season.z:0.);
     }
@@ -203,7 +243,19 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
     float gust=sin(dot(p.xz,vec2(.31,.22))+1.43*seconds+phase);
     float wave=sin(dot(p.xz,vec2(-.16,.53))+2.21*seconds-1.7*phase);
     vec2 air=wind.xz*(.84+.163*wave)+vec2(.42,.31)*(gust+.36*wave);
-    if(form==49) {
+    if(info.z==-5.) {
+        // Huagang: one hinge through wood, petioles and corollas. A cane
+        // hanging over water still bends below the pot's ground plane.
+        float span=length(local-vec3(0.,.267,0.));
+        float pass=smoothstep(.15,1.23,span);
+        p.xz+=air*(.012*pass)*min(base.w,1.2);
+        p.y+=wave*.0123*pass;
+        if(form==43){
+            float flex=uv.x*uv.x;
+            p.xz+=air*(flex*.0035*pass);
+            p.y+=gust*flex*.005*pass;
+        }
+    } else if(form==49) {
         p.xz+=.016*air+.026*vec2(wave,gust);
         if(species>=65){
             float age=phase+.717*seconds;
@@ -225,7 +277,9 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
             float drape=smoothstep(.72,2.95,length(local.xz))*smoothstep(.02,.92,height);
             bend=max(bend,drape*.639);
         }
-        if(form==39||form==40||form==41||form==43&&species==39)
+        if(info.z==-6.)
+            bend=smoothstep(.003,1.143,height)*.29;
+        else if(form==39||form==40||form==41||form==43&&species==39)
             bend=max(bend,smoothstep(.0,1.1,height)*.316);
         p.xz+=.049*air*bend*min(1.3,base.w);
         if(form!=32 && form!=53 && form!=55) {
@@ -238,6 +292,7 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
         }
     } else {
         float flex=smoothstep(-.16,1.13,local.y);
+        if(form==47&&info.z==-8.)flex=smoothstep(.021,.814,local.y);
         float tilt=sin(3.1*seconds+8.*info.y+2.4*p.x);
         float radius=form==44?uv.x:0.;
         // Each root has one phase shared from petiole to blade. The

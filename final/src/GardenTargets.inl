@@ -42,14 +42,14 @@ struct Target {
         if(ids){
             if(tex){
                 glGenTextures(1,&coverage);glBindTexture(GL_TEXTURE_2D,coverage);
-                glTexImage2D(GL_TEXTURE_2D,0,GL_RG8,w,h,0,GL_RG,GL_UNSIGNED_BYTE,nullptr);
+                glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,w,h,0,GL_RGBA,GL_UNSIGNED_BYTE,nullptr);
                 for(auto p:{GL_TEXTURE_MIN_FILTER,GL_TEXTURE_MAG_FILTER})glTexParameteri(GL_TEXTURE_2D,p,GL_NEAREST);
                 for(auto p:{GL_TEXTURE_WRAP_S,GL_TEXTURE_WRAP_T})glTexParameteri(GL_TEXTURE_2D,p,GL_CLAMP_TO_EDGE);
                 glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT1,GL_TEXTURE_2D,coverage,0);
             }else{
                 glGenRenderbuffers(1,&coverage);glBindRenderbuffer(GL_RENDERBUFFER,coverage);
-                if(samples)glRenderbufferStorageMultisample(GL_RENDERBUFFER,samples,GL_RG8,w,h);
-                else glRenderbufferStorage(GL_RENDERBUFFER,GL_RG8,w,h);
+                if(samples)glRenderbufferStorageMultisample(GL_RENDERBUFFER,samples,GL_RGBA8,w,h);
+                else glRenderbufferStorage(GL_RENDERBUFFER,GL_RGBA8,w,h);
                 glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT1,GL_RENDERBUFFER,coverage);
             }
             const GLenum slots[]={GL_COLOR_ATTACHMENT0,GL_COLOR_ATTACHMENT1};

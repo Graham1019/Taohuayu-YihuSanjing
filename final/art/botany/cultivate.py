@@ -24,7 +24,7 @@ def compose(title,plant,layout,height,width,atlas,keys):
     s['axis']='East +X   North +Y   Up +Z   waterline Z=0'
     s['planting']='See final/westlake/flora for placement, LOD, seasons and wind.'
     s['editing']='编辑 01 内单株局部网格和 02 叶片原型。仅有 wl_asset 的对象会进入 GL。'
-    s['evidence']='T02/O02, _K1A1558/1566/1575. Crown interiors and inaccessible roots are estimates.'
+    s['evidence']=getattr(plant,'EVIDENCE','T02/O02, _K1A1558/1566/1575. Crown interiors and inaccessible roots are estimates.')
     s.world=bpy.data.worlds.new('水岸散射光')
     s.world.use_nodes=True
     ambient=s.world.node_tree.nodes.get('Background')
@@ -70,8 +70,11 @@ def compose(title,plant,layout,height,width,atlas,keys):
     camera('分株 · 背面', (0,0,height*.5),(-width*.19,width*2,.33*width),width)
     for j,key in enumerate(keys):
         p=Vector(layout[j])+Vector((0.,0.,height*.486))
-        cap=height*1.33
+        cap=max(1.61,height*1.33)
         camera('标本 · '+plant.LABELS[key],p,(-cap*.49,-2.*cap,.73*cap),cap)
+        if hasattr(plant,'DETAIL'):
+            at,d,span=plant.DETAIL[key]
+            camera('莲穴 · '+plant.LABELS[key],Vector(layout[j])+Vector(at),d,span)
     s.render.engine='CYCLES'
     s.cycles.samples=8
     s.cycles.use_denoising=True
@@ -93,7 +96,7 @@ def compose(title,plant,layout,height,width,atlas,keys):
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument('suite',choices=['lotus','trees','bank'])
+    parser.add_argument('suite',choices=['lotus','trees','bank','roses','gate','avenue','scrub','heel','spindles','pods','verge','goldrush','hoarfrost','ridge','bough'])
     parser.add_argument('dst',type=Path)
     parser.add_argument('--atlas',type=Path)
     parser.add_argument('--only',nargs='+')
@@ -112,6 +115,50 @@ def main():
                  (2.76,-1.29,0),(1.96,-1.29,0),(.91,-1.29,0),
                  (-2.69,1.17,0),(2.69,1.17,0),(-1.69,1.17,0),(.04,-1.29,0)]
         compose('曲院 · 水上新荷与残梗',nelumbo,loc,1.61,max(6.89,len(keys)*1.09 if args.only else 0),None,keys)
+    elif args.suite=='bough':
+        if not args.atlas:raise ValueError('--atlas is required for bough')
+        import prostrate
+        compose('跨虹 · 水上卧树',prostrate,[(-8.03,0.,0.)],7.39,22.681,args.atlas,['prostrate'])
+    elif args.suite=='ridge':
+        import bracken
+        compose('九曜山 · 林带与枯叶',bracken,[(-.38,0.,0.),(.38,0.,0.),
+                                     (-.085,-.285,.013),(.085,-.285,.013)],.25,1.57,None,bracken.KEYS)
+    elif args.suite=='hoarfrost':
+        import hoarfrost
+        compose('断桥 · 悬铃木碎梢',hoarfrost,[(-4.583,.381,-4.367)],3.798,9.16,None,hoarfrost.KEYS)
+    elif args.suite=='goldrush':
+        import goldrush
+        compose('玉带过孔 · 湖岸秋苇',goldrush,[(0.,0.,0.)],1.529,3.846,None,goldrush.KEYS)
+    elif args.suite=='verge':
+        import verge
+        compose('洪春 · 石座土坡',verge,[(0.,0.,0.),(-.36,-.35,0.),(0.,-.35,0.),(.47,-.35,0.)],.245,6.27,None,verge.KEYS)
+    elif args.suite=='pods':
+        import seeds
+        compose('岳湖 · 结实莲房',seeds,[(-.286,0,0),(.286,0,0)],.884,2.51,None,seeds.KEYS)
+    elif args.suite=='spindles':
+        import spindles
+        compose('玉带 · 岸内残荷',spindles,[(-1.12,0,0),(-.38,0,0),(.38,0,0),(1.12,0,0)],.75,3.32,None,spindles.KEYS)
+    elif args.suite=='heel':
+        import foothold
+        compose('苏堤 · 岸边嵌石',foothold,[(-1.118,0,0),(-.097,0,0),(1.132,0,0)],.012,3.68,None,foothold.KEYS)
+    elif args.suite=='scrub':
+        import scrub
+        if not args.atlas: raise ValueError('--atlas is required for scrub')
+        compose('池岸与林缘 · 近地灌丛',scrub,[(-.89,0,0),(.89,0,0)],.93,3.85,args.atlas,scrub.KEYS)
+    elif args.suite=='avenue':
+        import avenue
+        keys=args.only or avenue.KEYS
+        loc=[((j%4-1.5)*6.78,5.8 if j<4 else -6.7,0.) for j in range(len(keys))]
+        compose('苏堤与柳浪 · 行道树骨架',avenue,loc,7.34,31,None,keys)
+    elif args.suite=='gate':
+        import gate_tree
+        if not args.atlas: raise ValueError('--atlas is required for gate')
+        compose('南屏 · 山门古樟',gate_tree,[(0.,0.,0.)],14.5,27.6,args.atlas,['elder'])
+    elif args.suite=='roses':
+        import ramblers
+        keys=args.only or ramblers.KEYS
+        loc=[((j-(len(keys)-1)*.5)*1.67,0,0) for j in range(len(keys))]
+        compose('花港 · 鱼池垂枝与月季',ramblers,loc,1.36,max(3.67,1.77*len(keys)),None,keys)
     elif args.suite=='bank':
         import riparian
         keys=args.only or riparian.KEYS

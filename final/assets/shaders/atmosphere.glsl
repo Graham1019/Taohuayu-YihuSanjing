@@ -169,14 +169,26 @@ vec3 atmosphere(vec3 result,vec3 position,bool additive){
     float airLength=exp(-.0024*minimum)*(1.-exp(-.0024*max(.1,delta)))/(.0024*max(.1,delta));
     float lakeLength=exp(-.022*minimum)*(1.-exp(-.022*max(.1,delta)))/(.022*max(.1,delta));
     float layer=0.;
+    float wisps=0.,belt=0.;
     if(climate.y>.002&&z>24.){
         vec2 flow=pressurePath()*.00121;
         vec2 loc=mix(eye.xz,position.xz,.72);
-        float fleck=ink(loc*.000161-flow);
-        float crest=52.+114.*fleck;
-        float mist=exp(-abs(h-crest)*.019);
+        float fleck=textureLod(paper,loc*.000161-flow,2.1).r;
+        // Trace a tilted, ragged suspension between treeline and summit.
+        // Two co-moving scales soften the bands where neighbouring hills
+        // lie hundreds of metres apart in range but share an elevation.
+        vec2 q=position.xz*.000179-flow;
+        float shelf=textureLod(paper,q,2.38).r;
+        float tear=textureLod(paper,q*3.22+vec2(.116,.256)+flow*.464,1.94).r;
+        float filaments=textureLod(paper,q*9.27-flow*.25,1.28).r;
+        float over=float(smoothstep(202.,1091.,z));
+        float lift=clamp(.68*(shelf-.5)+.22*(tear-.5)+.10*(filaments-.5),-.36,.36);
+        float crest=101.+over*lift*301.;
+        float t=(h-crest)/(.51*crest+26.);
+        belt=exp(-t*t)*over;
+        wisps=(tear-.5)*.57+(filaments-.5)*.32;
         float foot=1.-smoothstep(42.,168.,h);
-        layer=climate.y*(lakeLength*(.35+fleck)*(.24+.66*foot)*(1.-.62*morningMist())+mist*.247);
+        layer=climate.y*(lakeLength*(.35+fleck)*(.26+.52*foot)*(1.-.68*morningMist())+belt*(.132+.153*wisps));
     }
     float tau=max(0.,z-3.)*haze*(1.-hours.y*.27*(1.-obscured))*(air*airLength+lakeLength*(.000052+.00067*climate.x+
         .00073*climate.z)+layer*.00141);
@@ -209,15 +221,16 @@ vec3 atmosphere(vec3 result,vec3 position,bool additive){
     if(climate.y>.008){
         // Travelling banks of low cloud break into the tree line, with
         // stronger in-scatter half-way up the hills than above the crest.
-        float relief=ink(position.xz*.000406-pressurePath()*.0012);
-        float ridge=exp(-abs(h-95.-(relief-.49)*96.)*.027);
-        float bank=smoothstep(.17,.64,relief)*ridge*climate.y*smoothstep(91.,551.,z);
-        vis*=1.-.88*bank;
-        // Above the cloud bank, cool peaks emerge cleanly against the sky.
-        float clearTop=smoothstep(115.,284.,h)*climate.y*(1.-.71*night);
-        vis=mix(vis,1.,.776*clearTop);
-        vec3 crest=mix(vec3(.092,.171,.218),vec3(.057,.149,.361),morningMist());
-        result=mix(result,crest,(.51+.28*morningMist())*clearTop);
+        float bank=climate.y*belt*sat(.39+wisps)*smoothstep(.05,.96,haze);
+        vis*=1.-.77*bank;
+        // Leave residual air in front of the farther ridge. Clearing the
+        // whole optical path used to equalise all peaks above 284 metres.
+        float farBank=smoothstep(1760.,5950.,z);
+        float openAir=1.-.87*bank;
+        float clearTop=smoothstep(43.,236.,h)*climate.y*(1.-.79*night)*smoothstep(66.,558.,z)*openAir;
+        vis=mix(vis,exp(-.000071*z*haze),clearTop*(.73-.36*farBank));
+        vec3 crest=mix(vec3(.061,.157,.195),vec3(.043,.117,.266),morningMist());
+        result=mix(result,crest,(.34+.18*morningMist())*clearTop);
         scatter=mix(scatter,vec3(.159,.366,.557),morningMist()*.66);
         scatter=mix(scatter,horizonColor(d),.36*bank);
         scatter=mix(scatter,vec3(.531,.717,.98),silverMist()*(.143+.582*smoothstep(37.,112.,z)));

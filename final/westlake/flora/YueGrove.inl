@@ -52,6 +52,10 @@
         specimen(LakePlane,30.422f,-23.58f,1.093f,2.463f,.48f);
         // Leave the arched opening and its boat route free.
         specimen(ShoreAlder,57.464f,-9.413f,.899f,-1.93f,.274f);
+        // Single limewashed upright behind the outstretched bole.
+        for(auto& inst:groups[ShoreAlder].instances)
+            if(distance(vec2(inst.posScale.x,inst.posScale.z),bank(57.464f,-9.413f))<.12f)
+                inst.info.z=3.078f;
         specimen(DamCamphor,60.311f,-6.353f,1.343f,1.475f,.674f);
         specimen(LakeCamphor,64.391f,-1.479f,1.403f,1.224f,.363f);
         specimen(DamCamphor,65.421f,-9.22f,1.268f,1.253f,.247f);
@@ -74,52 +78,21 @@
         if(y<.17f||pathDistance(p)<1.11f||!room(p,1.64f)||occupied(p,.538f))return;
         Group tree;
         quat q=angleAxis(-yaw(dir),Y);
-        tree.instances.push_back({{p.x,y,p.y,1},{q.x,q.y,q.z,q.w},{.364f,.412f,0,Live}});
+        tree.instances.push_back({{p.x,y,p.y,1},{q.x,q.y,q.z,q.w},{.364f,.412f,-9.f,Live}});
         world.roots.emplace_back(p.x,p.y,.241f,-3.71f);
         world.walls.push_back({p,p+1.168f*dir,.244f,y-.24f,y+.913f});
-        const std::array<vec3,9> bole{{{0,-.314f,0},{.282f,.281f,0},{1.096f,.431f,-.29f},
-            {2.727f,.264f,-.218f},{4.312f,.314f,.163f},{6.215f,.379f,.313f},
-            {7.973f,.666f,.419f},{9.136f,1.23f,.476f},{9.83f,1.878f,.129f}}};
-        struct Fork{int start;vec3 end;};
-        constexpr Fork limbs[]={{2,{3.663f,5.439f,.293f}},{3,{5.28f,4.783f,-2.741f}},
-            {3,{4.272f,3.861f,1.643f}},{4,{7.384f,5.872f,-.28f}},
-            {5,{6.712f,4.989f,1.791f}},{6,{9.837f,4.11f,-1.558f}},
-            {6,{8.59f,4.136f,.822f}},{7,{11.213f,3.524f,-.814f}}};
-        vec3 bark(.316f,.278f,.242f);
-        tree.center={5.218f,2.173f,0};
-        tree.radius=8.43f;
-        constexpr float ranges[]={37,123,492};
-        for(int lod=0;lod<3;++lod){
-            Pen m;
-            m.branch(Pen::smoothPath(bole),.249f,.029f,lod?6:10,bark,Trunk,-1,true);
-            int arm=0;
-            for(auto limb:limbs){
-                Seed sprout(50383+arm++*717);
-                auto a=bole[limb.start],d=limb.end;
-                std::array<vec3,5> b{{a,mix(a,d,.218f)+vec3(.213f,-.129f,.096f),
-                    mix(a,d,.468f)+vec3(-.095f,.137f,-.159f),
-                    mix(a,d,.748f)+vec3(.149f,-.02f,-.126f),d}};
-                m.branch(Pen::smoothPath(b),.113f,.012f,lod==2?4:7,bark);
-                for(int j=0;j<17;++j){
-                    auto root=mix(b[1+j%3],b[2+j%3],sprout());
-                    auto line=direction(j*phyllo+arm*1.782f);
-                    auto tip=root+line*sprout(.536f,1.931f)+sprout(.288f,1.634f)*Y;
-                    auto bit=mix(root,tip,.475f)+vec3(.043f,.215f,-.08f);
-                    if(lod<2)m.branch(std::array<vec3,3>{root,bit,tip},.037f,.009f,lod?3:5,bark);
-                    else m.stem(root,tip,.038f,.009f,bark);
-                    Seed leaves(sprout.next());
-                    for(int k=0;k<(lod==2?4:9);++k){
-                        vec3 base=mix(bit,tip,leaves(.15f,1.f));
-                        vec3 ray=unit(direction(k*phyllo+j)+.611f*line+leaves(-.61f,.731f)*Y);
-                        float span=lod==2?.951f:.749f;
-                        vec3 normal=unit(ray+Y);
-                        vec3 tint=vec3(1.09f,1.23f,1.27f)*leaves(.728f,1.031f);
-                        m.spray(base,base+ray*span,cross(Y,ray)*span,.047f*Y,normal,tint,
-                                Live,k%3?8:9,leaves(),lod==0?2:1,lod==0?2:1);
-                    }
-                }
-            }
-            tree.levels.push_back({std::move(m.mesh),lod?ranges[lod-1]:0.f,ranges[lod],true});
+        // The long side of Arms follows the original yaw. The shader
+        // distinguishes this low bole from a compacted shoreline root.
+        // Vegetation spheres are translated and scaled, not yawed.
+        // Keep the centre on the vertical axis to cover every heading.
+        tree.center=Y*2.735f;
+        tree.radius=0;
+        constexpr float ranges[]={10.73f,31.6f,78.f,171.f,474.f};
+        tree.lensReach=611.f;
+        for(int lod=0;lod<5;++lod){
+            auto mesh=loadStudioMesh(world,"botany/prostrate-"+std::to_string(lod));
+            for(const auto& v:mesh.vertices)tree.radius=std::max(tree.radius,length(v.p-tree.center)+.92f);
+            tree.levels.push_back({std::move(mesh),lod?ranges[lod-1]:0.f,ranges[lod],true});
         }
         world.groups.push_back(std::move(tree));
     }

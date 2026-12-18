@@ -99,6 +99,12 @@ void plantFragment(inout vec3 color,vec2 uv,float kind,float part,vec3 p,vec2 va
             float mask=smoothstep(.27,.61,h.z)*climate.x*nearWeight;
             color+=mask*vec3(.447,.557,.619)*(wet*(.51*bead+.839*glint)+.21*crown*(1.-t));
         }
+    } else if(form==54) {
+        float nearPetal=1.-smoothstep(.033,.188,fwidth(uv.x));
+        float fleck=sin(uv.x*35.14+uv.y*4.13+6.34*part)*sin(uv.x*19.8+uv.y*1.53);
+        float blush=pow(smoothstep(.731,1.,uv.y),2.);
+        color+=nearPetal*blush*vec3(.092,.061,.057);
+        color*=1.+nearPetal*(fleck*.054-.082*smoothstep(.776,1.,abs(uv.x*2.-1.)));
     } else if(form==45) {
         if(part>.25) {
             float ridge=abs(2.*uv.y-1.);
@@ -107,6 +113,31 @@ void plantFragment(inout vec3 color,vec2 uv,float kind,float part,vec3 p,vec2 va
             color*=1.+resolved*(.024*vein+.065*pow(1.-min(1.,ridge),5.)
                           -.136*smoothstep(.871,1.,ridge));
         }
+    } else if(form==52 && part>.3) {
+        // The underside follows the ribs around the cone. The upper face
+        // uses planar UVs so the freckles do not turn with each seed well.
+        float seed=variation.x*9.413+21.174*variation.y;
+        float resolved=1.-smoothstep(.016,.085,max(fwidth(uv.x),fwidth(uv.y)));
+        if(part>.5&&part<.52) {
+            float line=cos(94.24778*uv.x+.47*sin(uv.y*7.141+seed));
+            color*=1.+resolved*(.056*line-.112*pow(max(0.,line),4.));
+        } else if(part>.52&&part<.6) {
+            vec2 q=uv*92.81;
+            float spot=sin(q.x+.87*sin(.33*q.y+seed))*cos(q.y+1.169*sin(.417*q.x));
+            color*=1.+resolved*(.064*spot-.166*smoothstep(.782,.957,spot));
+        }
+    } else if(form==46 && part>.32 && part<.5) {
+        // Metric arc, circumference. Narrow longitudinal fibres darken
+        // under moisture. Suppress subpixel ridges before the bank fades.
+        vec2 footprint=fwidth(uv);
+        float fine=1.-smoothstep(.00061,.0056,footprint.y);
+        float broad=1.-smoothstep(.012,.086,footprint.x);
+        float seed=variation.x*8.91+variation.y*16.363;
+        float line=uv.y*2936.+seed+.83*sin(36.12*uv.x+seed);
+        float streak=sin(line)*.072+cos(line*.711)*.043;
+        float node=pow(.5+.5*cos(53.84*uv.x+seed+.31*cos(line*.23)),8.);
+        color*=1.+streak*fine-.163*node*broad;
+        color*=mix(vec3(.529,.49,.402),vec3(1.),smoothstep(-.026,.149,p.y));
     } else if(form==46 && part>.6) {
         float vein=sin(uv.y*50.2654825+.061*sin(uv.x*7.));
         float resolved=1.-smoothstep(.012,.079,fwidth(uv.y));

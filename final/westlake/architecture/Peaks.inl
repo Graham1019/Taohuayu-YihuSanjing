@@ -9,7 +9,7 @@ const Paint glaze(0x373e42,Tile),coping(0x73726a,Tile),brown(0x572c22,Lacquer),
     sill(0xab8c66,Timber),paperLight(0xb5966d,Window,.142f),dusk(0x3c3229,Window,.047f);
 Frame precinct(){return Frame(fromWGS(120.140120525,30.216755075),{.82348163f,-.56734294f});}
 Frame tea(){return Frame(fromWGS(120.13634815,30.223045725),{.99696786f,.0778145f});}
-Frame rest(){return Frame(fromWGS(120.1367616,30.2226942),{3.465f,-4.112535f});}
+Frame rest(){return Frame(trail::center(),trail::axis());}
 
 // Downhill faces are retaining walls. Each stem reaches the actual slope,
 // even on the much steeper west corners. Only their stone caps count as decks.
@@ -528,7 +528,17 @@ void board(Site& h,Frame f,float y,float size,bool gate){
 void entrance(Site& h,Frame a){
     float y=courtY;
     auto f=a.move(6.45f,21.414f);
-    xieshan(h,f,y+4.684f,21.62f,9.477f,2.846f,porcelain(.72f,1,true),.536f,stucco);
+    // FuxingCourts.blend uses the original level and precinct axes. Preserve
+    // platform() and both stair paths. Only the paving dress, eaves and
+    // roof are in the new, separately culled court package.
+    Site courtTile(h.world);
+    auto origin=a(0,courtY,0);
+    appendStudio(h.world,courtTile.s,"architecture/fuxing-s",origin,a.u);
+    appendStudio(h.world,courtTile.m,"architecture/fuxing-m",origin,a.u);
+    appendStudio(h.world,courtTile.d,"architecture/fuxing-d",origin,a.u);
+    appendStudio(h.world,courtTile.f,"architecture/fuxing-f",origin,a.u);
+    courtTile.finish(6700,424,113,47,"summit-court");
+    h.roof(a.move(6.45f,21.414f),21.62f,9.477f,237.07433f);
     for(float k:{-1.f,1.f}){
         // The side rooms leave a clear door, with the open leaves against
         // the jambs. The gate and plinth share the same walkable level.
@@ -553,7 +563,6 @@ void entrance(Site& h,Frame a){
     auto front=f.move(0,3.194f);
     box(h.s,front,y+3.867f,3.51f,1.612f,.492f,brown);
     box(h.s,f.move(0,-3.194f),y+3.867f,3.51f,1.612f,.492f,brown);
-    box(h.m,f,y+4.557f,17.63f,.247f,6.9f,brown);
     box(h.m,front.move(0,.367f),y+3.837f,4.331f,1.439f,.279f,brass);
     box(h.m,front.move(0,.512f),y+3.837f,4.131f,1.236f,.041f,rouge);
     board(h,front.move(0,.535f),y+3.837f,.926f,true);
@@ -577,36 +586,7 @@ void temple(Model& model){
 
 // Jiuyaoge is the small modern two-storey tea house, not the timber
 // pavilion at the end of the stepped path. Keep the hipped roof low.
-const Paint boards(0x49484c,Timber),fascia(0x54514e,Timber),post(0x67524a,Timber);
-void hip(Site& h,Frame f,float y,float w,float d,float rise){
-    if(w<d){std::swap(w,d);f=f.rotate(.5f*pi);}
-    box(h.s,f,y-.11f,w,.22f,d,fascia);
-    box(h.m,f,y-.184f,w+.023f,.087f,d+.023f,lime.shade(.828f));
-    for(int i=0;i<4;i++){
-        Frame side=f.rotate(i*pi*.5f);
-        float W=.5f*(i%2?d:w),D=.5f*(i%2?w:d);
-        auto p=[&](float x,float t){return side(x*(W-t*d*.5f),y+rise*t,D-t*d*.5f);};
-        auto a=p(-1,0),b=p(1,0),c=p(1,1),e=p(-1,1);
-        face(h.s,a,b,c,e,glaze);
-        beam(h.m,b,c,.104f,.109f,burnt,51);
-        int n=int(std::round(d/.398f));
-        for(int j=0;j<n;++j){
-            auto a=p(-1,float(j)/n),b=p(1,float(j)/n);
-            beam(h.d,a,b,.066f,.053f,tile.shade(.94f+.123f*noise(i+j)),51);
-        }
-    }
-    if(w>d+.01f)beam(h.m,f((w-d)*.5f,y+rise,0),f((d-w)*.5f,y+rise,0),.152f,.117f,burnt);
-    h.roof(f,w,d,y+.295f*rise);
-}
-void sash(Site& h,Frame f,float y,float w,float ht){
-    box(h.s,f.move(0,.044f),y,w+.189f,ht+.19f,.124f,lime);
-    box(h.s,f.move(0,.116f),y,w,ht,.058f,dusk,1);
-    for(float k:{-1.f,1.f}){
-        box(h.d,f.move(w*.423f*k,.147f),y,.039f,ht,.032f,brown);
-        box(h.d,f.move(0,.147f),y+ht*.427f*k,w,.051f,.042f,brown);
-    }
-    box(h.m,f.move(0,.151f),y,.065f,ht,.036f,post);
-}
+const Paint post(0x67524a,Timber);
 void teaTable(Site& h,Frame f,float y){
     drum(h.m,f.p,y+.706f,y+.788f,.536f,.532f,15,oak,3);
     drum(h.m,f.p,y,y+.706f,.152f,.098f,9,pine,1);
@@ -634,36 +614,31 @@ void house(Site& h){
     platform(h,a.move(0,.434f),y,9.756f,9.955f,stone);
     facing(h,a.move(-4.878f,.434f).rotate(pi*.5f),y,9.955f);
     facing(h,a.move(0,-4.544f).rotate(pi),y,9.756f);
-    float W=3.205f,D=2.695f;
-    chamber(h,a,y,2*W,2*D,6.284f,boards);
-    for(int i=0;i<4;i++){
-        float w=i%2?D:W,d=i%2?W:D;
-        auto f=a.rotate(i*.5f*pi).move(0,d);
-        for(int j=0;j<37;++j)
-            box(h.d,f,y+.089f+.169f*j,2*w,.149f,.061f,boards.shade(.94f+.073f*noise(j+i*13)),51);
-        for(float k:{-1.f,1.f})box(h.m,f.move(k*w,.051f),y+3.1f,.143f,6.241f,.161f,fascia);
-        for(float floor:{0.f,3.098f}){
-            int n=(i==3&&floor==0)?1:3;
-            for(int j=0;j<n;++j){
-                auto pane=f.move((j-.5f*(n-1))*w*.617f,0);
-                sash(h,pane,y+floor+1.589f,w*.467f,1.54f);
-            }
-        }
-    }
-    hip(h,a,y+6.31f,8.172f,7.386f,1.42f);
-    // A shaded landing with timber screens faces the trail to the east.
-    auto front=a.rotate(-.5f*pi).move(0,W+.71f);
-    ledge(h,front,y+3.108f,5.508f,1.432f,boards,.271f,false);
-    woodGuard(h,front.move(0,.651f),y+3.108f,5.424f,1.046f,fascia,false,false);
-    for(float k:{-1.f,1.f}){
-        woodGuard(h,front.move(k*2.649f,0).rotate(.5f*pi),y+3.108f,1.285f,1.046f,fascia,false,false);
-        column(h,front.move(k*1.647f,.539f),y,y+3.064f,.139f,boards,true);
-        auto leaf=front.move(1.193f*k,.513f);
-        box(h.m,leaf,y+.416f,.811f,.832f,.116f,post);
-        fret(h,leaf,y+.83f,.821f,.593f,brown,1);
-        h.wall(leaf(-.416f,0),leaf(.416f,0),.057f,y,y+1.37f);
-    }
-    box(h.m,front.move(0,.702f),y+2.507f,2.649f,.784f,.14f,teak);
+    // Keep the branch of the trail, the deck and the raised lettering.
+    // The first-floor door and north porch now join through a clear room.
+    Site timber(h.world);
+    auto origin=a(0,y,0);
+    appendStudio(h.world,timber.s,"architecture/jiuyao-s",origin,a.u);
+    appendStudio(h.world,timber.m,"architecture/jiuyao-m",origin,a.u);
+    appendStudio(h.world,timber.d,"architecture/jiuyao-d",origin,a.u);
+    appendStudio(h.world,timber.f,"architecture/jiuyao-f",origin,a.u);
+    timber.finish(5650,342,97,43,"summit-tea");
+    // BEGIN Jiuyao.inc
+    h.wall(a(-3.205f,2.695f),a(3.205f,2.695f),0.144f,179.193f,185.293f);
+    h.wall(a(3.205f,2.695f),a(3.205f,0.742f),0.144f,179.193f,185.293f);
+    h.wall(a(3.205f,-0.742f),a(3.205f,-2.695f),0.144f,179.193f,185.293f);
+    h.wall(a(3.205f,-2.695f),a(0.706f,-2.695f),0.144f,179.193f,185.293f);
+    h.wall(a(-0.706f,-2.695f),a(-3.205f,-2.695f),0.144f,179.193f,185.293f);
+    h.wall(a(-3.205f,-2.695f),a(-3.205f,2.695f),0.144f,179.193f,185.293f);
+    h.roof(a.move(3.914f,0),1.436f,5.5f,182.16f);
+    h.wall(a(4.454f,1.647f),a(4.454f,1.647f),0.142f,179.193f,182.098f);
+    h.wall(a(4.428f,1.609f),a(4.428f,0.777f),0.067f,179.193f,180.633f);
+    h.wall(a(4.454f,-1.647f),a(4.454f,-1.647f),0.142f,179.193f,182.098f);
+    h.wall(a(4.428f,-0.777f),a(4.428f,-1.609f),0.067f,179.193f,180.633f);
+    h.wall(a(-2.21f,1.434f),a(-2.21f,-1.211f),0.295f,179.193f,180.039f);
+    h.roof(a.move(0,0),8.172f,7.386f,185.9219f);
+    // END Jiuyao.inc
+    auto front=a.rotate(-.5f*pi).move(0,3.915f);
     board(h,front.move(0,.774f),y+2.507f,.59f,false);
     // Stilted deck on the side overlooking the lake, with space for a
     // pedestrian at its centre. Deck boards and piers run down to the DEM.
@@ -689,37 +664,65 @@ void house(Site& h){
     flight(h,landing,a(4.878f,.126f),178.912f,y,2.341f,false);
 }
 void path(Site& h){
-    // The seven points belong to w1373341973. The terminal node lies in
-    // the stone sill of w743663850, so the walk meets the outer riser.
-    vec2 points[]={fromWGS(120.1364366,30.2230265),fromWGS(120.1364767,30.222984),
-        fromWGS(120.1364856,30.2229031),fromWGS(120.1365439,30.2228514),
-        fromWGS(120.1365555,30.2226817),fromWGS(120.136637,30.2226395),
-        fromWGS(120.1367397,30.2226785)};
-    vec2 last=points[0];
-    float y=178.912f;
-    for(int i=1;i<7;++i){
-        vec2 q=points[i];
-        float next=ground(q)+.242f;
-        float span=glm::distance(last,q);
-        Frame f((q+last)*.5f,q-last);
-        h.floor(f,span+.341f,1.581f,.5f*(y+next),(next-y)/span);
-        int count=std::max(int(std::ceil(fabsf(next-y)/.148f)),int(span/.798f));
-        for(int j=0;j<count;++j){
-            float t=(j+.5f)/count;
-            auto p=f.move(span*(t-.5f),0);
-            float top=y+(next-y)*t;
-            box(h.m,p,top-.289f,span/count+.012f,.578f,1.581f,stone,31);
-            box(h.d,p,top-.026f,span/count-.026f,.074f,1.649f,
-                granite.shade(.854f+.128f*noise(j+41*i)),31);
+    // Six runs share the original junctions and foot gradients. Split
+    // geometry into two spatial bins, separate from the pavilion landing.
+    const auto points=trail::points();
+    const auto a=rest();
+    const auto origin=a(0,trail::platform,0);
+    float y=trail::landing;
+    for(int b=0;b<2;++b){
+        Site stairs(h.world);
+        for(int j=3*b;j<3*b+3;++j){
+            vec2 q=points[j+1],last=points[j];
+            float next=ground(q)+.242f;
+            float span=glm::distance(last,q);
+            Frame f((q+last)*.5f,q-last);
+            h.floor(f,span+.341f,1.581f,.5f*(y+next),(next-y)/span);
+            std::string prefix="lakeside/grade-"+std::to_string(j)+"-";
+            appendStudio(h.world,stairs.s,prefix+"s",origin,a.u);
+            appendStudio(h.world,stairs.m,prefix+"m",origin,a.u);
+            appendStudio(h.world,stairs.d,prefix+"d",origin,a.u);
+            y=next;
         }
-        y=next;last=q;
+        stairs.finish(592,592,57,24,"summit-path");
     }
+    // Fill the two outside mitres. Extending both sloping rectangles
+    // across a bend would make ledges above the lower approach.
+    for(int k:{4,5}){
+        auto axis=glm::normalize(points[k]-points[k-1])+glm::normalize(points[k+1]-points[k]);
+        h.floor(Frame(points[k],axis),.506f,1.684f,ground(points[k])+.242f);
+    }
+    // The turn into the pavilion used to leave a vertical edge up to
+    // 318 mm high. Meet the sloping upper edge with a short eased landing.
+    vec2 start=glm::mix(points[5],points[6],.736f);
+    vec2 end=a(-3.906f,-.29f);
+    float bottom=std::max(ground(start)+.029f,glm::mix(ground(points[5]),ground(points[6]),.736f)+.253f);
+    h.floor(Frame(.5f*(start+end),end-start),glm::length(end-start)+.16f,1.63f,
+        .5f*(trail::apron+bottom),(trail::apron-bottom)/glm::length(end-start));
+    // The end cross-section is wider than the mitre measured orthogonal
+    // to the arriving path. Its stone and its floor are aligned to the stair.
+    h.floor(a.move(-4.162f,-.29f),.548f,1.771f,trail::apron-.033f,.129f);
 }
 void lookout(Site& h){
     auto a=rest();
-    float y=184.166f;
+    float y=trail::platform;
     platform(h,a,y,5.379f,3.859f,granite);
-    flight(h,a(-3.906f,-.29f),a(-2.689f,-.29f),183.613f,y,1.831f);
+    // Keep the original smooth collision ramp over four real stone treads.
+    auto foot=a(-3.906f,-.29f),head=a(-2.689f,-.29f);
+    // Centre the ramp around the treads rather than the bottom corner
+    // of every riser. Keep its rise/run. Terminate on a short flat landing.
+    constexpr float halfTread=1.217f/8.f;
+    auto lip=head-a.u*halfTread;
+    h.floor(Frame((foot+lip)*.5f,head-foot),1.217f-halfTread,1.831f,
+        .5f*(trail::apron+y)+(y-trail::apron)/16.f,(y-trail::apron)/1.217f);
+    h.floor(Frame(.5f*(lip+head),head-foot),halfTread,1.831f,y);
+    Site flight(h.world);
+    auto origin=a(0,y,0);
+    appendStudio(h.world,flight.s,"lakeside/pilgrim-s",origin,a.u);
+    appendStudio(h.world,flight.m,"lakeside/pilgrim-m",origin,a.u);
+    appendStudio(h.world,flight.d,"lakeside/pilgrim-d",origin,a.u);
+    appendStudio(h.world,flight.f,"lakeside/pilgrim-f",origin,a.u);
+    flight.finish(1420,481,76,26,"summit-pavilion");
     auto f=a.rotate(.5f*pi);
     belvedere(h,f,y,1.547f,6,3.116f,1.143f,1.38f,pine);
     for(int i=0;i<6;++i){

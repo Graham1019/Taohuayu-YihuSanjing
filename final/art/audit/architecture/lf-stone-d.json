@@ -1,0 +1,74 @@
+{
+  "axis": "E,U,S",
+  "bytes": 601004,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "architecture/lf-stone-d",
+  "materials": {
+    "Brass | 嵌铜片": {
+      "kind": 9,
+      "name": "Brass | 嵌铜片",
+      "part": -1.0,
+      "rough_preview": 0.550000011920929,
+      "srgb": [
+        0.5647058823529412,
+        0.4627450980392157,
+        0.35294117647058826
+      ]
+    },
+    "Drain | 格栅": {
+      "kind": 9,
+      "name": "Drain | 格栅",
+      "part": -1.0,
+      "rough_preview": 0.6200000047683716,
+      "srgb": [
+        0.45098039215686275,
+        0.4745098039215686,
+        0.4627450980392157
+      ]
+    },
+    "Inlay | 青灰带": {
+      "kind": 4,
+      "name": "Inlay | 青灰带",
+      "part": -1.0,
+      "rough_preview": 0.7099999785423279,
+      "srgb": [
+        0.4549019607843137,
+        0.4666666666666667,
+        0.4549019607843137
+      ]
+    },
+    "Lip | 挡边": {
+      "kind": 4,
+      "name": "Lip | 挡边",
+      "part": -1.0,
+      "rough_preview": 0.7699999809265137,
+      "srgb": [
+        0.7450980392156863,
+        0.7176470588235294,
+        0.6666666666666666
+      ]
+    }
+  },
+  "max": [
+    11.596565246582031,
+    0.04200000315904617,
+    28.042999267578125
+  ],
+  "mikk_loops": 0,
+  "min": [
+    -11.596565246582031,
+    -0.23999997973442078,
+    15.59521198272705
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "4e681c3cb26fcb2beefa8dd61a135e1a31cfb8b7c2703e493c86059984c00c35",
+  "source": "LeifengTerrace.blend",
+  "source_sha256": "e8c9b8f365e3f356bde34e586bdfed61d2a80de3f622fe3848d7ad15da54a22f",
+  "triangles": 7200,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 12864
+}

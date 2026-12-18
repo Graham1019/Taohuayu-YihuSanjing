@@ -1,6 +1,7 @@
 #include "West.hpp"
 #include <algorithm>
 #include <cmath>
+#include <stdexcept>
 #include <glm/gtc/quaternion.hpp>
 
 // Procedural companions to the permanent trees. These drifting copies do not
@@ -16,29 +17,22 @@ float unit(unsigned k){
     k^=k>>16;k*=0x7feb352du;k^=k>>15;k*=0x846ca68bu;k^=k>>16;
     return (k>>8)*(1.f/16777216.f);
 }
-Group blade(int kind){
+Group blade(const Model& model,int kind){
     Group g;g.radius=.77f;
-    g.levels.emplace_back();
-    auto& b=g.levels.front();
-    b.casts=true;b.far=45;
-    auto& m=b.mesh;
-    constexpr int n=24;
-    m.vertices.push_back({vec3(0,-.053f,0),vec3(0,1,0),{.5f,.5f},vec3(.91f),float(Drifter),float(kind)});
-    // Cupped peach petal, lobed maple and narrow pointed leaf.
-    for(int j=0;j<n;j++){
-        float a=tau*j/n;
-        float x=std::cos(a),z=std::sin(a);
-        if(kind==0){
-            z*=.72f+.19f*x;
-            if(j==0)x=.695f;
-        }else if(kind==1){
-            float r=(j%4==0?1.f:(j%4==2?.43f:.624f))*(.854f+.146f*x);
-            x*=r;z*=r;
-        }else z*=.556f-.21f*x*x;
-        vec3 v(.5f*x,.073f*z*z+.057f*x*x+.023f*x,.5f*z);
-        m.vertices.push_back({v,normalize(vec3(-.24f*x,1,-.46f*z)),{v.x+.5f,v.z+.5f},
-                              vec3(.98f+.058f*x),float(Drifter),float(kind)});
-        m.indices.insert(m.indices.end(),{0u,unsigned((j+1)%n+1),unsigned(j+1)});
+    // Both prototypes have the same silhouette and pivot. Convert physical
+    // dimensions in the Blender display tray to a unit blade. Flight and
+    // contact calculations below continue to use a length in metres.
+    for(int i=0;i<2;++i){
+        auto& b=g.levels.emplace_back();
+        b.near=i?7.3f:0.f;
+        b.far=i?45.f:7.3f;
+        const float length=kind?.112f:.052f;
+        appendStudio(model,b.mesh,"lakeside/spin-"+std::to_string(kind)+"-"+std::to_string(i),
+                     vec3(.134f*(1-kind),0,0));
+        for(auto& v:b.mesh.vertices){
+            v.p/=length;
+            if(v.kind!=Drifter||glm::length(v.p)>g.radius)throw std::runtime_error("Bad drifting blade");
+        }
     }
     return g;
 }
@@ -70,7 +64,7 @@ void World::prepareDrift(){
             groves[cell(block(t.x),block(t.z))].push_back({j,i});
         }
     }
-    for(int i=0;i<3;i++)model.groups.push_back(blade(i));
+    for(int i=0;i<3;i++)model.groups.push_back(blade(model,i));
 }
 void World::flutter(vec3 eye,float t,vec4 season,vec3 gust){
     aloft=down=afloat=0;contacts.clear();
@@ -136,6 +130,10 @@ void World::flutter(vec3 eye,float t,vec4 season,vec3 gust){
                 float size=(bloom?.052f:species==36?.086f:.112f)*(.81f+.46f*color)*
                     smoothstep(0.f,.163f,age)*smoothstep(0.f,1.216f,period-age)*smoothstep(0.f,.103f,keep)*
                     (1.f-smoothstep(33.f,43.f,d));
+                // Smoothly clear the near plane instead of clipping the
+                // petiole off a petal passing the observer's eye.
+                if(flight>.0f)
+                    size*=mix(1.f,smoothstep(.154f,.61f,distance(eye,at(p,y))),flight);
                 if(size<.004f)continue;
                 y=max(y,contact+(afloatHere?.0012f:.008f)+size*.062f);
                 float yaw=unit(s+7)*tau+airTime*(.31f+.52f*color);

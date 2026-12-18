@@ -1,0 +1,85 @@
+{
+  "axis": "E,U,S",
+  "bytes": 235860,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "architecture/fuxing-s",
+  "materials": {
+    "Ash ridge | 灰脊": {
+      "kind": 7,
+      "name": "Ash ridge | 灰脊",
+      "part": -1.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        0.45098039215686275,
+        0.4470588235294118,
+        0.41568627450980394
+      ]
+    },
+    "Closed end | 瓦当": {
+      "kind": 7,
+      "name": "Closed end | 瓦当",
+      "part": -1.0,
+      "rough_preview": 0.5699999928474426,
+      "srgb": [
+        0.3333333333333333,
+        0.34901960784313724,
+        0.3333333333333333
+      ]
+    },
+    "Oxide | 红木檩": {
+      "kind": 6,
+      "name": "Oxide | 红木檩",
+      "part": -1.0,
+      "rough_preview": 0.5400000214576721,
+      "srgb": [
+        0.4588235294117647,
+        0.21568627450980393,
+        0.19607843137254902
+      ]
+    },
+    "Pan | 底瓦": {
+      "kind": 7,
+      "name": "Pan | 底瓦",
+      "part": -1.0,
+      "rough_preview": 0.7099999785423279,
+      "srgb": [
+        0.2784313725490196,
+        0.2980392156862745,
+        0.30196078431372547
+      ]
+    },
+    "Vermilion | 墙面灰浆": {
+      "kind": 8,
+      "name": "Vermilion | 墙面灰浆",
+      "part": -1.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        0.6509803921568628,
+        0.26666666666666666,
+        0.19215686274509805
+      ]
+    }
+  },
+  "max": [
+    17.415569305419922,
+    7.832988262176514,
+    26.295394897460938
+  ],
+  "mikk_loops": 4596,
+  "min": [
+    -4.515570640563965,
+    4.4695000648498535,
+    16.532604217529297
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "d5a0412c00ee290a7af33b28fff322ce0f830c0e2405a8453bcdc394b99845a5",
+  "source": "FuxingCourts.blend",
+  "source_sha256": "a8d933607a12c45031c881b9fb6dfd66974148ef39401dbabddebe64a905c0e1",
+  "triangles": 4088,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 4669
+}

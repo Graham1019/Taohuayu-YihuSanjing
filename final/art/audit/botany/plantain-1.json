@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 19804,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/plantain-1",
+  "materials": {
+    "47 · 莎草": {
+      "kind": 47,
+      "name": "47 · 莎草",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.1373085379600525,
+    0.08204666525125504,
+    0.10948903113603592
+  ],
+  "mikk_loops": 1440,
+  "min": [
+    -0.1470298022031784,
+    -0.016629952937364578,
+    -0.1234661117196083
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "22a962a3e5f20970df373ccbe4af0dc75166f871503b4720c818d5175512c2f5",
+  "source": "Verge.blend",
+  "source_sha256": "08d024a6e6c2a70daa27475109a6dc5bbf5ee5b28fb9fdce3b680734ed97f478",
+  "triangles": 480,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 350
+}

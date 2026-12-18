@@ -1,19 +1,30 @@
     // K1A1603 shows three dark, low spans in front of a line of paler
     // stakes. This is a cultivation boundary, separate from the walk on
     // the west side of the cove. Its extent is inferred, not surveyed.
-    Group curls;
+    void bareStand(vec2 p,float height,float yaw,float age){
+        Seed stalk(salt(p,45629));
+        float broken=stalk()+.089f*std::sin(.62f*p.x-.294f*p.y);
+        auto habit=broken<.419f?Wisp:broken<.717f?Flax:broken<.827f?Gnarl:Reedbed;
+        shootMarsh(habit,ReedStem,p,height,yaw,age);
+    }
+    void summerStand(vec2 p,float height,float yaw,float type){
+        if(type<.227f)shootMarsh(Coin,Pads,p,height,yaw);
+        else if(type<.342f)shootMarsh(Roll,Folded,p,height*.891f,yaw);
+        else if(type<.74f)youngLeaf(p,height,yaw);
+        else tallLeaf(p,height*1.066f,yaw,-1);
+    }
+    void sprout(vec2 p,float height,float yaw,float type){
+        if(type<.481f)shootMarsh(Pink,Blossom,p,height,yaw);
+        else if(type<.759f)shootMarsh(Roll,Bud,p,height,yaw);
+        else {
+            Seed cone(salt(p,71611));
+            shootMarsh(cone()<.637f?SpentCap:MatureCap,Pod,p,height,yaw);
+        }
+    }
     void yudaiBed() {
-        // On this sunlit stand the last curls of dry ochre leaf catch
-        // light above much darker broken stalks. Continue to use Spent's
-        // standard seasonal thinning, bending and wind response.
-        curls.center=.39f*Y;
-        curls.radius=.91f;
-        auto harvest=[&](vec2 p,float height,float yaw,float age){
-            place(ReedStem,p,0,height,yaw,age);
-            auto& stems=groups[ReedStem].instances;
-            curls.instances.push_back(stems.back());
-            stems.pop_back();
-        };
+        // Two measured projections of the same stand. The rail and the
+        // under-water grid stay fixed. Missing crowns leave individual pale
+        // filaments, broken petioles and deeper gaps between the survivors.
         constexpr vec2 east{-1399.264f,-678.687f},end{-1416.452f,-680.181f},
                        west{-1420.146f,-680.39f},se{-1391.987f,-659.504f},sw{-1415.114f,-656.92f};
         Pen rail,wire;
@@ -102,10 +113,10 @@
             if(bankDistance(p)>-.49f||occupied(p,.72f))continue;
             float height=(.916f+smoothstep(.0f,.327f,u)*.624f)*pick(.806f,1.186f);
             float yaw=pick(0,tau),age=pick(.561f,.77f);
-            harvest(p,height,yaw,age);
-            place(pick()<.43f?Pads:PadRise,p,0,height*.72f,yaw+.911f);
-            if(pick()<.273f)spentLeaf(Dry,p+spin(yaw)*.22f,height,yaw+.62f,age);
-            if(pick()<.052f)place(Blossom,p+.131f*spin(yaw),0,height*.771f,yaw-.71f);
+            bareStand(p,height*.924f,yaw,age);
+            summerStand(p,height*.72f,yaw+.911f,pick());
+            if(pick()<.113f)spentLeaf(Dry,p+spin(yaw)*.22f,height*.836f,yaw+.62f,age);
+            if(pick()<.052f)sprout(p+.131f*spin(yaw),height*.771f,yaw-.71f,0.f);
         }
         world.add(std::move(rail.mesh),0,300,false);
         world.add(std::move(wire.mesh),0,117,false);
@@ -128,17 +139,25 @@
             float rim=smoothstep(.648f,.941f,u);
             rise=mix(rise,1.f,.83f*rim);
             if(pick()>.653f+.394f*wave)continue;
-            float yaw=pick(0,tau),scale=(.862f+.328f*rise)*pick(.771f,1.17f)*shelter;
+            float yaw=pick(0,tau),scale=(.841f+.325f*rise)*pick(.764f,1.14f)*shelter;
             float type=pick();
-            place(type<.203f?Pads:type<.285f?Folded:PadRise,p,0,scale,yaw);
+            // A broken inlet along the near rim and two small pockets of
+            // reflected sky remain legible in the high summer canopy too.
+            if(length((vec2(u,v)-vec2(.365f,.226f))/vec2(.086f,.077f))<.863f+.284f*wave
+               ||length((vec2(u,v)-vec2(.753f,.457f))/vec2(.062f,.142f))<.813f+.263f*wave
+               ||(v<front+.146f*std::max(0.f,std::cos(11.41f*u+4.377f))&&wave<.515f))continue;
+            summerStand(p,scale,yaw,type);
             if(pick()<.092f){
                 float k=pick();
-                place(k<.481f?Blossom:k<.759f?Bud:Pod,p+.16f*spin(yaw),0,scale,yaw+.821f);
+                sprout(p+.16f*spin(yaw),scale,yaw+.821f,k);
             }
             float h=(.602f+.711f*rise)*pick(.773f,1.207f)*(.916f+.208f*wave)*shelter;
             float age=pick(.521f,.805f),curl=pick();
-            if(curl<.213f)spentLeaf(curl<.082f?Shredded:Dry,p,h,yaw,age);
-            harvest(p+spin(yaw)*.19f,h*pick(.802f,1.18f),yaw+2.396f,age);
+            if(curl<.081f)spentLeaf(curl<.042f?Shredded:Dry,p,h*.941f,yaw,age);
+            // The highest part is set back from the northern fence, broken
+            // petioles dip in two hollows instead of a constant top contour.
+            float settle=1.027f-.124f*(1.f-rise)-.093f*std::cos(7.f*v+4.16f*u);
+            bareStand(p+spin(yaw)*.143f,h*settle*pick(.778f,1.117f),yaw+2.396f,age);
         }
     }
     // Dry lotus gathered against the Chang quay, below the vents.
@@ -162,39 +181,12 @@
             float turn=r(0,tau),age=r(.413f,.943f);
             if(r()<.491f){
                 float type=r();
-                place(type<.22f?Pads:type<.291f?Folded:PadRise,p,0,scale,turn);
-                if(r()<.131f)place(r()<.6f?Blossom:Pod,p,0,scale,turn+.762f);
+                summerStand(p,scale,turn,type);
+                if(r()<.131f)sprout(p,scale,turn+.762f,r()<.6f?0.f:1.f);
             }
             float high=r(.766f,1.518f)*fade;
             if(r()<.556f)spentLeaf(r()<.712f?Dry:Shredded,p-.092f*spin(turn),high,turn,age);
             float spinRate=r(0,tau);
-            place(ReedStem,p,0,r(.651f,1.826f)*fade,spinRate,age);
-            auto& stems=groups[ReedStem].instances;
-            curls.instances.push_back(stems.back());
-            stems.pop_back();
+            bareStand(p,r(.651f,1.826f)*fade,spinRate,age);
         }
-    }
-    void finishYudai() {
-        constexpr float ranges[]={5.8f,17.f,41.f,116.f,310.f};
-        for(int k=0;k<5;++k){
-            Nelumbo leaf(ReedStem,k);
-            leaf.winter();
-            for(auto& v:leaf.mesh.vertices){
-                float exposure=smoothstep(.049f,.639f,v.p.y);
-                v.color=mix(vec3(.607f,.368f,.222f),vec3(1.197f,.824f,.491f),exposure);
-            }
-            // The split leaf is still attached at the bend in the stem.
-            vec3 tip(.203f,.772f,-.12f),fold=tip+vec3(.049f,.021f,.027f);
-            vec3 base=tip+vec3(.062f,-.138f,.064f);
-            vec3 tint(1.173f,.813f,.453f);
-            leaf.blade(tip,base,{.029f,.016f,-.022f},{.75f,.41f,.66f},tint,Spent,0);
-            if(k<4)leaf.blade(tip,base+vec3(.024f,-.055f,-.049f),
-                            {.021f,.01f,.031f},{-.77f,.35f,.56f},tint*.862f,Spent,0);
-            vec3 joint=k<3?vec3(.113f,.641f,-.048f):mix(-.11f*Y,tip,.82f);
-            if(k<3)leaf.stem(tip,fold,.0062f,.0084f,tint,Spent,0);
-            if(k<4)leaf.blade(joint,joint+vec3(-.059f,-.194f,-.064f),
-                            {.028f,.027f,-.016f},{.5f,.25f,-.863f},tint*.94f,Spent,0);
-            curls.levels.push_back({std::move(leaf.mesh),k?ranges[k-1]:0.f,ranges[k],k<3});
-        }
-        world.groups.push_back(std::move(curls));
     }

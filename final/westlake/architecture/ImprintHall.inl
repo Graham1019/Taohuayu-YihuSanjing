@@ -154,27 +154,3 @@ void imprintSeat(Site& h,Frame p,float y,float w){
     h.wall(p(-w*.5f,0),p(w*.5f,0),.071f,y,y+.456f);
     h.wall(f(-w*.46f,-.058f),f(w*.46f,-.058f),.222f,y,y+.456f);
 }
-void imprintBalustrade(Site& h,Frame a,float y){
-    Paint stone(0x737671,Stone);
-    constexpr float posts[]={-7.7695f,-5.064f,-2.81f,-1.01f,1.01f,2.81f,5.064f,7.7695f};
-    h.wall(a(posts[0],0),a(posts[7],0),.087f,y,y+.671f);
-    box(h.s,a,y+.158f,15.539f,.312f,.206f,stone.shade(.85f));
-    box(h.s,a,y+.586f,15.539f,.101f,.171f,stone);
-    box(h.m,a,y+.311f,15.539f,.05f,.228f,stone);
-    for(int i=0;i<8;i++){
-        auto p=a.move(posts[i],0);
-        box(h.m,p,y+.337f,.189f,.686f,.21f,stone,31);
-        box(h.d,p,y+.672f,.232f,.063f,.233f,stone);
-        lion(h,p,y+.705f,.625f,stone);
-        if(i==7)continue;
-        float w=posts[i+1]-posts[i];
-        int spans=w>2.16f?3:2;
-        for(int j=0;j<spans;j++){
-            auto q=p.move(w*(j+.5f)/spans,0);
-            box(h.d,q,y+.524f,.459f,.057f,.135f,stone);
-            box(h.d,q,y+.475f,.267f,.05f,.121f,stone);
-            for(float k:{-1.f,1.f})
-                box(h.d,q.move(k*.156f,0),y+.494f,.073f,.043f,.107f,stone);
-        }
-    }
-}

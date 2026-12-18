@@ -37,31 +37,6 @@ struct Border : Nelumbo {
             }
         }
     }
-    void bowl() {
-        struct Band{float y,r;vec3 c;};
-        vec3 white(.801f,.849f,.863f),ink(.12f,.259f,.478f),soil(.165f,.115f,.074f);
-        Band rim[]={{0,.146f,ink},{.026f,.146f,ink},{.037f,.143f,white},
-                    {.167f,.191f,white*.93f},{.264f,.202f,white},{.274f,.207f,ink},
-                    {.294f,.216f,white},{.307f,.216f,white},{.307f,.191f,white},
-                    {.266f,.181f,soil},{.267f,.002f,soil}};
-        int sides=lod==0?24:lod==1?12:8;
-        uint32_t prev=0;
-        for(int i=0;i<11;++i) {
-            if(lod>=2 && (i==1||i==2||i==3||i==5||i==8||i==9))continue;
-            auto ring=rim[i];
-            uint32_t row=uint32_t(mesh.vertices.size());
-            for(int j=0;j<=sides;++j) {
-                float a=tau*j/sides;
-                vec3 n=direction(a);
-                vec3 tint=ring.c;
-                if(i==3)tint=mix(tint,ink,.67f*float(j%3==0));
-                auto k=v(n*ring.r+ring.y*Y,i>=7?Y:n-Y*.19f,tint,Ceramic,{float(j)/sides,ring.y},-1);
-                if(i&&j)quad(prev+j-1,prev+j,k,k-1);
-            }
-            prev=row;
-        }
-    }
-#include "ClimbingRose.inl"
     void grass() {
         bool plume=form==Plume;
         bool reed=form==Rush||plume;
@@ -232,7 +207,6 @@ struct Border : Nelumbo {
     Mesh grow() {
         switch(form) {
         case Hedge:hedge();break;
-        case Rosebush:roses();break;
         case Tussock:case Rush:case Plume:grass();break;
         case Sward:sward();break;
         case ClippedBush:clippedBush();break;

@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 3572,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/wireleaf-3",
+  "materials": {
+    "47 · 莎草": {
+      "kind": 47,
+      "name": "47 · 莎草",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.20491094887256622,
+    0.16370941698551178,
+    0.17060856521129608
+  ],
+  "mikk_loops": 162,
+  "min": [
+    -0.22973129153251648,
+    -0.017137326300144196,
+    -0.1943679004907608
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "b830fd8b5e489d6021c94e126bc5345be503b7d517368803371329335202d5fa",
+  "source": "Verge.blend",
+  "source_sha256": "08d024a6e6c2a70daa27475109a6dc5bbf5ee5b28fb9fdce3b680734ed97f478",
+  "triangles": 54,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 72
+}

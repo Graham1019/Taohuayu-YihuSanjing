@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 8564,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/pebbles-2",
+  "materials": {
+    "15 · 岸石": {
+      "kind": 15,
+      "name": "15 · 岸石",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.08412106335163116,
+    0.024701999500393867,
+    0.06419116258621216
+  ],
+  "mikk_loops": 630,
+  "min": [
+    -0.08544771373271942,
+    -0.026412300765514374,
+    -0.07500246912240982
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "087add0db87d6b26c677e2de3ca35fa5473e4d8e77574d67b78a3d6d81b4fe21",
+  "source": "Verge.blend",
+  "source_sha256": "08d024a6e6c2a70daa27475109a6dc5bbf5ee5b28fb9fdce3b680734ed97f478",
+  "triangles": 210,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 150
+}

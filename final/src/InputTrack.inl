@@ -49,6 +49,12 @@ struct InputTrack {
             else if(e.action=="mark"){
                 visitor.event("mark "+std::to_string(int(e.x)));
                 visitor.mark=int(e.x);
+                if(visitor.west&&std::getenv("WL_TRAIL_TRACE")){
+                    const auto& path=visitor.west->trail;
+                    const auto weight=path.stamps.empty()?0.f:path.stamps.back().pressure;
+                    visitor.event("trail "+std::to_string(visitor.mark)+" "+std::to_string(path.serial)+
+                        " "+std::to_string(path.stamps.size())+" "+std::to_string(weight));
+                }
             }
         }
     }

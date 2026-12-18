@@ -52,7 +52,9 @@ actor = '''
 void mimicActor(vec3& p,vec3 normal,vec2 coord,vec3 col,float partID,int k,vec4 info,
                 float seconds,vec3 wind,vec4 climate,vec4 base,vec4 rotate){
     vec2 skin(0,partID);
-    vec3 coat=p,n=normal;
+    // In the GL program the grain direction is a separate vertex input.
+    // Boat heel transports it with the normal. Neither changes its position.
+    vec3 coat=p,n=normal,fibre(0.f);
     const bool instanced=true;
 ''' + rotate + '\n' + actors + instances + '\n}\n'
 (out/'deform.inl').write_text(header+cxx(plant)+'\n};\n'+cxx(actor)+'\n}\n',encoding='utf-8')

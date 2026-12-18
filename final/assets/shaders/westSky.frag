@@ -23,7 +23,7 @@ vec3 lunarRadiance(vec3 d,float radius,float footprint){
     return glow*vec3(1.114,1.071,.944);
 }
 layout(location=0) out vec4 scene;
-layout(location=1) out vec2 identity;
+layout(location=1) out vec4 identity;
 float stars(vec2 p,float threshold,float scale){
     vec2 cell=floor(p);
     float r=rand2d(cell);
@@ -167,7 +167,7 @@ vec3 sunlightCloud(vec3 r,vec3 d,float cosine,float high,float sunSet){
     return mix(r,sum,deck*contrast*aureole);
 }
 void main(){
-    identity=vec2(0.);
+    identity=vec4(0.);
     vec3 d=normalize(ray);
     float high=max(d.y,0.);
     float cosine=scatterCosine(d);

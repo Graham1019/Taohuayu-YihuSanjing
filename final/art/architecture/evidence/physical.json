@@ -1,0 +1,555 @@
+{
+  "unit": "m",
+  "axis": "E,U,S",
+  "models": {
+    "qy": {
+      "source": "QuyuanPavilion.blend",
+      "wlm_bytes": 22615856,
+      "triangles": {
+        "s": 21060,
+        "m": 87910,
+        "d": 103404,
+        "f": 92536
+      },
+      "sectors": 1,
+      "assembled_triangles": 304910,
+      "checks": {
+        "under apron": {
+          "clear": 3403,
+          "rays": 3403,
+          "fraction": 1.0
+        },
+        "waterline foot -3.036": {
+          "clear": 0,
+          "rays": 3403,
+          "fraction": 0.0
+        },
+        "waterline foot -1.987": {
+          "clear": 0,
+          "rays": 3403,
+          "fraction": 0.0
+        },
+        "waterline foot 1.987": {
+          "clear": 0,
+          "rays": 3403,
+          "fraction": 0.0
+        },
+        "waterline foot 3.036": {
+          "clear": 0,
+          "rays": 3403,
+          "fraction": 0.0
+        },
+        "stage": {
+          "samples": 5,
+          "max_error_m": 0.000964
+        }
+      }
+    },
+    "quay": {
+      "source": "QuyuanTerrace.blend",
+      "wlm_bytes": 10473632,
+      "triangles": {
+        "s": 11428,
+        "m": 64236,
+        "d": 48812,
+        "f": 21332
+      },
+      "sectors": 1,
+      "assembled_triangles": 145808,
+      "checks": {
+        "tea landing": {
+          "samples": 5,
+          "max_error_m": 0.000901
+        }
+      }
+    },
+    "ph-hall": {
+      "source": "MoonHall.blend",
+      "wlm_bytes": 17035016,
+      "triangles": {
+        "s": 8368,
+        "m": 67572,
+        "d": 114514,
+        "f": 38076
+      },
+      "sectors": 1,
+      "assembled_triangles": 228530,
+      "checks": {
+        "west lower lattice": {
+          "clear": 1976,
+          "rays": 3403,
+          "fraction": 0.58066
+        },
+        "west upper lattice": {
+          "clear": 1736,
+          "rays": 3403,
+          "fraction": 0.51014
+        },
+        "west middle opening": {
+          "clear": 3397,
+          "rays": 3403,
+          "fraction": 0.99824
+        },
+        "west inside corner hooks": {
+          "clear": 3403,
+          "rays": 3403,
+          "fraction": 1.0
+        },
+        "central hall": {
+          "samples": 3,
+          "min_underside_m": 3.845,
+          "max_underside_m": 3.845
+        }
+      }
+    },
+    "ph-quay": {
+      "source": "MoonQuay.blend",
+      "wlm_bytes": 3633240,
+      "triangles": {
+        "s": 1368,
+        "m": 8820,
+        "d": 28964,
+        "f": 5380
+      },
+      "sectors": 1,
+      "assembled_triangles": 44532,
+      "checks": {
+        "south guard": {
+          "clear": 2428,
+          "rays": 3403,
+          "fraction": 0.71349
+        },
+        "end guard -1": {
+          "clear": 2385,
+          "rays": 3403,
+          "fraction": 0.70085
+        },
+        "end guard 1": {
+          "clear": 2385,
+          "rays": 3403,
+          "fraction": 0.70085
+        },
+        "quay": {
+          "samples": 4,
+          "max_error_m": 0.008586
+        }
+      }
+    },
+    "liulang": {
+      "source": "WillowGate.blend",
+      "wlm_bytes": 9503440,
+      "triangles": {
+        "s": 9108,
+        "m": 41776,
+        "d": 51892,
+        "f": 26216
+      },
+      "sectors": 1,
+      "assembled_triangles": 128992,
+      "checks": {
+        "lane -7.73": {
+          "clear": 3403,
+          "rays": 3403,
+          "fraction": 1.0
+        },
+        "lane -4.584": {
+          "clear": 3403,
+          "rays": 3403,
+          "fraction": 1.0
+        },
+        "lane 0": {
+          "clear": 3403,
+          "rays": 3403,
+          "fraction": 1.0
+        },
+        "lane 4.584": {
+          "clear": 3403,
+          "rays": 3403,
+          "fraction": 1.0
+        },
+        "lane 7.73": {
+          "clear": 3403,
+          "rays": 3403,
+          "fraction": 1.0
+        },
+        "gate": {
+          "samples": 3,
+          "min_underside_m": 5.054,
+          "max_underside_m": 5.054
+        },
+        "paving": {
+          "samples": 5,
+          "max_error_m": 0.011
+        }
+      }
+    },
+    "jiuyao": {
+      "source": "Jiuyao.blend",
+      "wlm_bytes": 5192744,
+      "triangles": {
+        "s": 1598,
+        "m": 8628,
+        "d": 25896,
+        "f": 28452
+      },
+      "sectors": 1,
+      "assembled_triangles": 64574,
+      "checks": {
+        "east door": {
+          "clear": 3403,
+          "rays": 3403,
+          "fraction": 1.0
+        },
+        "north door": {
+          "clear": 3403,
+          "rays": 3403,
+          "fraction": 1.0
+        },
+        "tea and porch": {
+          "samples": 3,
+          "min_underside_m": 2.7675,
+          "max_underside_m": 2.9665
+        }
+      }
+    },
+    "fuxing": {
+      "source": "FuxingCourts.blend",
+      "wlm_bytes": 11405208,
+      "triangles": {
+        "s": 4088,
+        "m": 42232,
+        "d": 72632,
+        "f": 33984
+      },
+      "sectors": 1,
+      "assembled_triangles": 152936,
+      "checks": {
+        "centre court": {
+          "samples": 6,
+          "max_error_m": 0.013938
+        },
+        "flight 1 step 1": {
+          "samples": 3,
+          "max_error_m": 0.0165
+        },
+        "flight 1 step 2": {
+          "samples": 3,
+          "max_error_m": 0.0165
+        },
+        "flight 1 step 3": {
+          "samples": 3,
+          "max_error_m": 0.0165
+        },
+        "flight 1 step 4": {
+          "samples": 3,
+          "max_error_m": 0.0165
+        },
+        "flight 1 step 5": {
+          "samples": 3,
+          "max_error_m": 0.0165
+        },
+        "flight 1 step 6": {
+          "samples": 3,
+          "max_error_m": 0.0165
+        },
+        "flight 1 step 7": {
+          "samples": 3,
+          "max_error_m": 0.0165
+        },
+        "flight 1 step 8": {
+          "samples": 3,
+          "max_error_m": 0.0165
+        },
+        "flight 1 step 9": {
+          "samples": 3,
+          "max_error_m": 0.0165
+        },
+        "flight 2 step 1": {
+          "samples": 3,
+          "max_error_m": 0.0165
+        },
+        "flight 2 step 2": {
+          "samples": 3,
+          "max_error_m": 0.0165
+        },
+        "flight 2 step 3": {
+          "samples": 3,
+          "max_error_m": 0.0165
+        },
+        "flight 2 step 4": {
+          "samples": 3,
+          "max_error_m": 0.0165
+        },
+        "flight 2 step 5": {
+          "samples": 3,
+          "max_error_m": 0.0165
+        },
+        "main gate": {
+          "samples": 2,
+          "min_underside_m": 4.4695,
+          "max_underside_m": 4.4695
+        }
+      }
+    },
+    "np-gate": {
+      "source": "JingciGate.blend",
+      "wlm_bytes": 12509472,
+      "triangles": {
+        "s": 7988,
+        "m": 48104,
+        "d": 76700,
+        "f": 36396
+      },
+      "sectors": 1,
+      "assembled_triangles": 169188,
+      "checks": {
+        "roundel -1 -1": {
+          "clear": 1862,
+          "rays": 2687,
+          "fraction": 0.69297
+        },
+        "solid wall -1 -1": {
+          "clear": 0,
+          "rays": 3403,
+          "fraction": 0.0
+        },
+        "roundel -1 1": {
+          "clear": 1862,
+          "rays": 2687,
+          "fraction": 0.69297
+        },
+        "solid wall -1 1": {
+          "clear": 0,
+          "rays": 3403,
+          "fraction": 0.0
+        },
+        "roundel 1 -1": {
+          "clear": 1862,
+          "rays": 2687,
+          "fraction": 0.69297
+        },
+        "solid wall 1 -1": {
+          "clear": 0,
+          "rays": 3403,
+          "fraction": 0.0
+        },
+        "roundel 1 1": {
+          "clear": 1862,
+          "rays": 2687,
+          "fraction": 0.69297
+        },
+        "solid wall 1 1": {
+          "clear": 0,
+          "rays": 3403,
+          "fraction": 0.0
+        },
+        "main doors": {
+          "clear": 3403,
+          "rays": 3403,
+          "fraction": 1.0
+        },
+        "gate": {
+          "samples": 3,
+          "min_underside_m": 5.271,
+          "max_underside_m": 5.271
+        }
+      }
+    },
+    "np-west": {
+      "source": "JingciShelter.blend",
+      "wlm_bytes": 3293512,
+      "triangles": {
+        "s": 3512,
+        "m": 16160,
+        "d": 16764,
+        "f": 8592
+      },
+      "sectors": 1,
+      "assembled_triangles": 45028,
+      "checks": {
+        "porch": {
+          "clear": 3403,
+          "rays": 3403,
+          "fraction": 1.0
+        },
+        "shelter": {
+          "samples": 2,
+          "min_underside_m": 4.1795,
+          "max_underside_m": 4.2565
+        },
+        "plinth": {
+          "samples": 4,
+          "max_error_m": 0.007
+        }
+      }
+    },
+    "lf1": {
+      "source": "Leifeng1.blend",
+      "wlm_bytes": 1930356,
+      "triangles": {
+        "s": 850,
+        "m": 4234,
+        "d": 12603,
+        "f": 4928
+      },
+      "sectors": 8,
+      "assembled_triangles": 180920,
+      "checks": {
+        "gallery": {
+          "samples": 8,
+          "max_error_m": 0.025
+        },
+        "soffit": {
+          "samples": 8,
+          "min_underside_m": 5.195,
+          "max_underside_m": 5.195
+        },
+        "gallery aisle": {
+          "clear": 3403,
+          "rays": 3403,
+          "fraction": 1.0
+        }
+      }
+    },
+    "lf2": {
+      "source": "Leifeng2.blend",
+      "wlm_bytes": 1720052,
+      "triangles": {
+        "s": 890,
+        "m": 4134,
+        "d": 10127,
+        "f": 4642
+      },
+      "sectors": 8,
+      "assembled_triangles": 158344,
+      "checks": {
+        "gallery": {
+          "samples": 8,
+          "max_error_m": 0.025
+        },
+        "soffit": {
+          "samples": 8,
+          "min_underside_m": 3.838,
+          "max_underside_m": 3.838
+        },
+        "gallery aisle": {
+          "clear": 3403,
+          "rays": 3403,
+          "fraction": 1.0
+        }
+      }
+    },
+    "lf3": {
+      "source": "Leifeng3.blend",
+      "wlm_bytes": 1690092,
+      "triangles": {
+        "s": 890,
+        "m": 4114,
+        "d": 9901,
+        "f": 4558
+      },
+      "sectors": 8,
+      "assembled_triangles": 155704,
+      "checks": {
+        "gallery": {
+          "samples": 8,
+          "max_error_m": 0.025
+        },
+        "soffit": {
+          "samples": 8,
+          "min_underside_m": 3.732,
+          "max_underside_m": 3.732
+        },
+        "gallery aisle": {
+          "clear": 3403,
+          "rays": 3403,
+          "fraction": 1.0
+        }
+      }
+    },
+    "lf4": {
+      "source": "Leifeng4.blend",
+      "wlm_bytes": 1663716,
+      "triangles": {
+        "s": 890,
+        "m": 4094,
+        "d": 9687,
+        "f": 4484
+      },
+      "sectors": 8,
+      "assembled_triangles": 153240,
+      "checks": {
+        "gallery": {
+          "samples": 8,
+          "max_error_m": 0.025
+        },
+        "soffit": {
+          "samples": 8,
+          "min_underside_m": 3.644,
+          "max_underside_m": 3.644
+        },
+        "gallery aisle": {
+          "clear": 3403,
+          "rays": 3403,
+          "fraction": 1.0
+        }
+      }
+    },
+    "lf5": {
+      "source": "Leifeng5.blend",
+      "wlm_bytes": 1717884,
+      "triangles": {
+        "s": 986,
+        "m": 3834,
+        "d": 10587,
+        "f": 4352
+      },
+      "sectors": 8,
+      "assembled_triangles": 158072,
+      "checks": {
+        "gallery": {
+          "samples": 8,
+          "max_error_m": 0.025
+        },
+        "soffit": {
+          "samples": 8,
+          "min_underside_m": 3.799,
+          "max_underside_m": 3.799
+        },
+        "gallery aisle": {
+          "clear": 3403,
+          "rays": 3403,
+          "fraction": 1.0
+        }
+      }
+    },
+    "lf-stone": {
+      "source": "LeifengTerrace.blend",
+      "wlm_bytes": 1184608,
+      "triangles": {
+        "s": 288,
+        "m": 3972,
+        "d": 7200,
+        "f": 1816
+      },
+      "sectors": 8,
+      "assembled_triangles": 106208,
+      "checks": {
+        "terrace": {
+          "samples": 12,
+          "max_error_m": 0.032874
+        },
+        "joint shoulders at 30 mm": {
+          "samples": 2,
+          "max_error_m": 0.031011
+        }
+      }
+    }
+  },
+  "master_count": 15,
+  "layer_count": 60,
+  "checks": 72,
+  "total_wlm_bytes": 105568828,
+  "total_source_triangles": 1398559,
+  "total_assembled_triangles": 2196986
+}

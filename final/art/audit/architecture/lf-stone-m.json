@@ -1,0 +1,74 @@
+{
+  "axis": "E,U,S",
+  "bytes": 365468,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "architecture/lf-stone-m",
+  "materials": {
+    "Drain | 沟壁": {
+      "kind": 9,
+      "name": "Drain | 沟壁",
+      "part": -1.0,
+      "rough_preview": 0.7400000095367432,
+      "srgb": [
+        0.21568627450980393,
+        0.24313725490196078,
+        0.25098039215686274
+      ]
+    },
+    "Inlay | 青灰带": {
+      "kind": 4,
+      "name": "Inlay | 青灰带",
+      "part": -1.0,
+      "rough_preview": 0.7099999785423279,
+      "srgb": [
+        0.4549019607843137,
+        0.4666666666666667,
+        0.4549019607843137
+      ]
+    },
+    "Lip | 挡边": {
+      "kind": 4,
+      "name": "Lip | 挡边",
+      "part": -1.0,
+      "rough_preview": 0.7699999809265137,
+      "srgb": [
+        0.7450980392156863,
+        0.7176470588235294,
+        0.6666666666666666
+      ]
+    },
+    "Strip | 米灰石地": {
+      "kind": 3,
+      "name": "Strip | 米灰石地",
+      "part": -1.0,
+      "rough_preview": 0.7099999785423279,
+      "srgb": [
+        0.7019607843137254,
+        0.6470588235294118,
+        0.5882352941176471
+      ]
+    }
+  },
+  "max": [
+    11.593254089355469,
+    0.03362315520644188,
+    28.01099967956543
+  ],
+  "mikk_loops": 11916,
+  "min": [
+    -11.593254089355469,
+    -0.28408581018447876,
+    15.57800006866455
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "7e65e19a1d9cebf1d1e0fcd15e6da6be391541f0c58706efd89ff42103659cff",
+  "source": "LeifengTerrace.blend",
+  "source_sha256": "e8c9b8f365e3f356bde34e586bdfed61d2a80de3f622fe3848d7ad15da54a22f",
+  "triangles": 3972,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 7944
+}

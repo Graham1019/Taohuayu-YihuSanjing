@@ -15,6 +15,10 @@ extra=[
     ('glow','retake-O02',2,0,2),
     ('white','retake-K1A1566',3,3,0),
     ('reed-rain','quyuan-lotus',1,1,2),
+    ('downpour','sudi-walk',1,1,2),
+    ('near-walk','sudi-walk',1,0,0),
+    ('tiled','leifeng-roof',2,0,1),
+    ('needle','peak-teaFront',2,0,0),
 ]
 def quant(a,p):
     return sorted(a)[max(0,math.ceil(len(a)*p)-1)]

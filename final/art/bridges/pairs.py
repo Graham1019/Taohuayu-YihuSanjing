@@ -8,14 +8,14 @@ import csv
 from pathlib import Path
 from collections import defaultdict
 from captures import manifest,rows,MATCH
-from survey_routes import KEYS,keys,viewpoints,state_views
+from survey_routes import keys,viewpoints,state_views
 
 
 def folders(root):
     return [root,*[root.with_name(root.name+'-'+key) for key in state_views()]]
 
 
-def details(roots,expected):
+def details(roots,expected,instances=None):
     submitted=defaultdict(dict)
     for folder in roots:
         for batch in folder.glob('*x*-*'):
@@ -27,7 +27,13 @@ def details(roots,expected):
                 continue
             local=rows(batch/'stations.csv')
             parsed=defaultdict(list)
+            repeated=defaultdict(list)
             for line in log.splitlines():
+                if line.startswith('instance-detail bridge.'):
+                    _,label,*values=line.split()
+                    x=dict(pair.split('=',1) for pair in values)
+                    repeated[label,x['pass']].append(x)
+                    continue
                 if not line.startswith('detail bridge.'):
                     continue
                 _,label,*values=line.split()
@@ -40,6 +46,20 @@ def details(roots,expected):
                     group=all_layers[count*i:count*(i+1)]
                     assert all(float(a['far'])>float(b['far']) for a,b in zip(group,group[1:]))
                     submitted[row['frame']][label]=group
+            for (label,render_pass),all_layers in repeated.items():
+                count,rem=divmod(len(all_layers),len(local)+1)
+                assert rem==0 and count>=1,(label,render_pass,count,rem)
+                for i,row in enumerate(local,start=1):
+                    group=all_layers[count*i:count*(i+1)]
+                    assert all(float(a['far'])>float(b['far']) for a,b in zip(group,group[1:]))
+                    for x in group:
+                        assert 0<=int(x['submitted'])<=int(x['selected'])<=int(x['total'])
+                        assert (int(x['submitted'])==0)==(int(x['triangles'])==0)
+                        if instances is not None:
+                            instances.append(dict(frame=row['frame'],bridge=label,**x))
+                    if render_pass=='2':
+                        submitted[row['frame']][label]=[
+                            dict(x,submitted=str(int(int(x['submitted'])>0))) for x in group]
     return submitted
 
 
@@ -70,9 +90,15 @@ def records(pre,post,views):
 def make(before,after,out):
     pre,post=folders(before),folders(after)
     details(pre,False)
-    trace=details(post,True)
+    instances=[]
+    trace=details(post,True,instances)
     data=list(records(manifest(pre),manifest(post),trace))
     out.mkdir(parents=True,exist_ok=True)
+    if instances:
+        with (out/'instances.csv').open('w',encoding='utf-8') as f:
+            w=csv.DictWriter(f,fieldnames=list(instances[0]),lineterminator='\n')
+            w.writeheader()
+            w.writerows(instances)
     with (out/'pairs.csv').open('w',encoding='utf-8') as f:
         w=csv.DictWriter(f,fieldnames=list(data[0].keys()),lineterminator='\n')
         w.writeheader()
@@ -86,7 +112,7 @@ def make(before,after,out):
                 if not any(int(p['submitted']) for p in group):
                     continue
                 for i,layer in enumerate(group):
-                    w.writerow([key,bridge,i,*[layer[c] for c in cols]])
+                    w.writerow([key,bridge,i,*[layer.get(c,'') for c in cols]])
     print(len(data),'registered pairs')
 
 

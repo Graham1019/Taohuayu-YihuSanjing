@@ -1,5 +1,7 @@
 #include "Model.hpp"
 #include "geo/Geo.hpp"
+#include "Beishan.hpp"
+#include "JuniperTrail.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -86,6 +88,9 @@ void view(Model& model,const char* id,vec3 eye,vec3 aim,float fov=43){
     model.views.push_back({id,eye,aim,fov});
 }
 void tri(Mesh& mesh,vec3 a,vec3 b,vec3 c,Paint mat){
+    // A hip end can collapse to one point. A fused cross product may
+    // round away from zero even for identical operands on arm64.
+    if(a==b||b==c||a==c)return;
     auto n=glm::cross(b-a,c-a);
     if(glm::dot(n,n)<1.e-16f)return;
     n=glm::normalize(n);
@@ -231,6 +236,9 @@ void architecture(Model& model){
     monastery(model);
     islands(model);
     summits::build(model);
+}
+void assembleStageEquipment(Model& model){
+    mountHeads(model);
 }
 void villaArchitecture(Model& model){
     changVilla(model);

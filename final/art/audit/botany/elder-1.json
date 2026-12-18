@@ -1,0 +1,63 @@
+{
+  "axis": "E,U,S",
+  "bytes": 2602468,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/elder-1",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "33 · 樟叶": {
+      "kind": 33,
+      "name": "33 · 樟叶",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "55 · 覆雪": {
+      "kind": 55,
+      "name": "55 · 覆雪",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    13.922884941101074,
+    15.764142036437988,
+    8.070792198181152
+  ],
+  "mikk_loops": 129966,
+  "min": [
+    -8.159517288208008,
+    -0.5649999976158142,
+    -7.016969203948975
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "39304330d4c39cb66fde5b1addd5bc472dc5433b99799f93e49b52aa4ede9c98",
+  "source": "Jingci.blend",
+  "source_sha256": "8efe18b5361cfff22309f6b2adb10edf1756eb47490a866358616965b76dc7f7",
+  "triangles": 43322,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 52064
+}

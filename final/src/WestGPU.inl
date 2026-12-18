@@ -400,6 +400,48 @@ struct WestGPU {
     float tangent=1,aspect=1;
     int shadowSize=0;
     bool eco=false;
+    // A high camera can be only a few metres above a mountain. Estimate
+    // the first receiver on the centre ray, not a water plane beyond it.
+    struct ShadowFocus {vec3 point{0};float weight=0;};
+    static ShadowFocus shadowFocus(const wl::World& lake,vec3 eye,vec3 ray){
+        const float down=-ray.y;
+        if(eye.y<=48.f||down<=.15f)return {};
+        const float sea=eye.y/down;
+        auto gap=[&](float t){
+            vec3 p=eye+ray*t;
+            return p.y-std::max(0.f,wl::ground(wl::xz(p)));
+        };
+        // A grazing ray can alternate between a ridge and a vanishing
+        // point far behind it. Near misses on that ridge still receive
+        // shadows inside the image. Bound the focus by their clearance.
+        const float step=std::max(2.f,sea/240.f);
+        float at=sea,last=std::max(gap(0),.01f);
+        for(float t=step;t<at;t+=step){
+            float d=gap(t);
+            if(d<=0){
+                at=t-step*(-d/(last-d));
+                break;
+            }
+            at=std::min(at,t+1.8f*d/down);
+            last=d;
+        }
+        // The same mean-height estimates serve the rain pass. Fade
+        // beyond a roof's rim, rather than snapping between two floors.
+        float t=at;
+        for(const auto& roof:lake.model.roofs){
+            if(roof.height<24.f||roof.height>=eye.y)continue;
+            float hit=(eye.y-roof.height)/down;
+            if(hit>=at)continue;
+            vec2 d=wl::xz(eye+ray*hit)-roof.center;
+            vec2 q=abs(vec2(dot(d,roof.u),dot(d,vec2(-roof.u.y,roof.u.x))))-roof.halfSize;
+            float margin=clamp(.37f*(at-hit),1.5f,27.f);
+            t=std::min(t,mix(hit,at,smoothstep(.0f,margin,std::max(q.x,q.y))));
+        }
+        vec3 point=eye+ray*t;
+        float weight=smoothstep(48.f,63.f,eye.y)*smoothstep(.15f,.245f,down)*
+                     smoothstep(24.f,54.f,point.y);
+        return {point,weight};
+    }
     void cameras(const Frame& f,int size,const WestLight& d){
         eye=f.camera.eye;
         aspect=float(f.width)/float(f.height);
@@ -408,12 +450,21 @@ struct WestGPU {
         projection=perspective(radians(f.camera.fov),aspect,wl::nearClip(eye.y),wl::farClip);
         view=projection*lookAt(vec3(0),direction,vec3(0,1,0));
         reflection=view*scale(mat4(1),vec3(1,-1,1));
-        float width=clamp(42.f+12.f*(tangent-.46f)+.33f*max(0.f,eye.y-10),16.f,190.f);
+        auto focus=shadowFocus(*f.west,eye,direction);
+        // Use terrain beneath the eye only for map scale. Looking across
+        // a ridge or a roof edge must not resize the near cascade.
+        float height=eye.y;
+        if(eye.y>80.f&&!f.west->relief.height.empty()){
+            float hill=std::min(height,f.west->relief.at(wl::xz(eye)));
+            height-=hill*smoothstep(80.f,148.f,hill)*(1.f-smoothstep(52.f,127.f,height-hill));
+        }
+        float width=clamp(42.f+12.f*(tangent-.46f)+.33f*max(0.f,height-10),16.f,190.f);
         if(distance(eye,f.west->tea)<2.6f)width=10.5f;
         if(distance(eye,f.west->bell)<6.f)width=16.f;
         float reach=width*2.f+112.f;
         sunOrigin=eye+direction*(width*.47f);
         if(eye.y>64&&direction.y<-.25f)sunOrigin=eye-direction*(eye.y/direction.y);
+        if(focus.weight>0)sunOrigin=mix(sunOrigin,focus.point,focus.weight);
         sunlight=ortho(-width,width,-width,width,1.f,2*reach+1)*
             lookAt(d.sun*reach,vec3(0),vec3(0,1,0));
         auto point=sunlight*vec4(-sunOrigin,1);
@@ -426,6 +477,7 @@ struct WestGPU {
         float limit=radius*1.72f+42;
         distantOrigin=eye+direction*(.676f*radius);
         if(eye.y>84&&direction.y<-.29f)distantOrigin=eye-direction*(eye.y/direction.y);
+        if(focus.weight>0)distantOrigin=mix(distantOrigin,focus.point,focus.weight);
         distantLight=ortho(-radius,radius,-radius,radius,1.f,2*limit+1)*
             lookAt(d.sun*limit,vec3(0),vec3(0,1,0));
         auto p=distantLight*vec4(-distantOrigin,1);
@@ -582,6 +634,26 @@ struct WestGPU {
             }
         }
         const size_t panes=frame.west->windowGroup?prototypes.at(frame.west->windowGroup).first:units.size();
+        // Optional per-prototype trace, after both the lens and frustum
+        // cuts. Keep the existing static-detail records unchanged.
+        if(traceDetails&&!roofPass){
+            for(size_t j=0;j<model.groups.size();++j){
+                const auto& g=model.groups[j];
+                const auto& meta=prototypes[j];
+                for(size_t k=0;k<g.levels.size();++k){
+                    const auto& level=g.levels[k];
+                    if(!level.label)continue;
+                    const auto& u=*units[meta.first+k];
+                    size_t selected=0;
+                    for(auto i:meta.active)selected+=meta.previous[i]==k;
+                    const size_t n=u.count?u.active(pass):0;
+                    std::cout<<"instance-detail "<<level.label<<" pass="<<pass
+                        <<" far="<<level.far<<" total="<<g.instances.size()
+                        <<" selected="<<selected<<" submitted="<<n
+                        <<" triangles="<<n*(u.count/3)<<'\n';
+                }
+            }
+        }
         // Transfer no per-object uniforms. One program per family, with the
         // exact same level of detail in the mirror and depth passes.
         for(int family=0;family<(roofPass?1:2);++family){

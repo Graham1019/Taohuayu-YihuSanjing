@@ -1,0 +1,96 @@
+{
+  "axis": "E,U,S",
+  "bytes": 571836,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "lakeside/planter1-0",
+  "materials": {
+    "松针 | mulch": {
+      "kind": 5,
+      "name": "松针 | mulch",
+      "part": 319.0,
+      "rough_preview": 0.7400000095367432,
+      "srgb": [
+        0.48627450980392156,
+        0.3411764705882353,
+        0.19215686274509805
+      ]
+    },
+    "涩圈 | clay foot": {
+      "kind": 13,
+      "name": "涩圈 | clay foot",
+      "part": 316.0,
+      "rough_preview": 0.7799999713897705,
+      "srgb": [
+        0.5882352941176471,
+        0.40784313725490196,
+        0.29411764705882354
+      ]
+    },
+    "碎陶 | chips": {
+      "kind": 4,
+      "name": "碎陶 | chips",
+      "part": 318.0,
+      "rough_preview": 0.7400000095367432,
+      "srgb": [
+        0.6745098039215687,
+        0.5176470588235295,
+        0.3803921568627451
+      ]
+    },
+    "积翠 | dark run": {
+      "kind": 13,
+      "name": "积翠 | dark run",
+      "part": 315.0,
+      "rough_preview": 0.28999999165534973,
+      "srgb": [
+        0.08235294117647059,
+        0.17647058823529413,
+        0.1568627450980392
+      ]
+    },
+    "翠影 | jade slip": {
+      "kind": 13,
+      "name": "翠影 | jade slip",
+      "part": 311.0,
+      "rough_preview": 0.25999999046325684,
+      "srgb": [
+        0.12549019607843137,
+        0.26666666666666666,
+        0.21176470588235294
+      ]
+    },
+    "花泥 | compost": {
+      "kind": 15,
+      "name": "花泥 | compost",
+      "part": 317.0,
+      "rough_preview": 0.9200000166893005,
+      "srgb": [
+        0.3176470588235294,
+        0.2,
+        0.15294117647058825
+      ]
+    }
+  },
+  "max": [
+    0.21641746163368225,
+    0.30752798914909363,
+    0.2164611518383026
+  ],
+  "mikk_loops": 18720,
+  "min": [
+    -0.21595081686973572,
+    0.0,
+    -0.21661299467086792
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "1cefcb74b9bd96d4ecd910b9e233a027cbe8309c3d653b3df2117d0c6d606761",
+  "source": "Myrtle.blend",
+  "source_sha256": "9e647dc2a1f24805369d8837cb9bdf89249fa9fdfac82d75faf50886d5d7a6bc",
+  "triangles": 9726,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 11377
+}

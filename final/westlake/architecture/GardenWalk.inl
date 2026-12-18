@@ -18,7 +18,6 @@ void gardenWalk(Site& h,std::initializer_list<GardenStation> path,float y,Garden
     const bool lit=style==GardenStone::Sunset;
     const Paint stone(lit?0x73736e:0x5c6159),rail(lit?0x646561:0x50554e);
     const Paint edge(lit?0x545653:0x474b46);
-    const Paint glow(0xffbd66,Lantern);
     const auto* pt=path.begin();
     int last=int(path.size())-1;
     if(last<1)return;
@@ -28,24 +27,18 @@ void gardenWalk(Site& h,std::initializer_list<GardenStation> path,float y,Garden
         return turn(u+v)/(1+glm::dot(u,v));
     };
     constexpr float inset=.108f;
-    auto guard=[&](vec2 a,vec2 b,float k,bool firstPost,bool lastPost,int count){
+    auto guard=[&](vec2 a,vec2 b,bool firstPost,bool lastPost,int count){
         Frame f((a+b)*.5f,b-a);
         float distance=glm::length(b-a);
         if(distance<.05f)return;
-        vec3 p=at(a,y),q=at(b,y),out=at(f.v)*k;
-        float head=lit?.508f:.445f,top=head+(lit?.136f:.129f);
+        vec3 p=at(a,y),q=at(b,y);
+        float head=.445f,top=lit?.644f:head+.129f;
         h.wall(a,b,.1f,y,y+top);
+        // Changqiao contains its own socketed lights and chamfered posts.
+        if(lit)return;
         plank(h.m,p+up*.047f,q+up*.047f,.178f,.093f,rail.shade(.89f));
         plank(h.m,p+up*head,q+up*head,.152f,.126f,rail);
         plank(h.d,p+up*(head+.047f),q+up*(head+.047f),.162f,.029f,rail.shade(1.064f));
-        if(lit){
-            vec3 c=up*(head-.076f);
-            plank(h.d,p+c,q+c,.118f,.03f,edge);
-            // The lamp sits inside a shallow slot below the handrail, never
-            // on the centreline of a solid curb at the outside of the bend.
-            vec3 d=up*(head-.095f);
-            plank(h.d,p+d,q+d,.129f,.033f,glow);
-        }
         for(int s=firstPost?0:1;s<=count-(lastPost?0:1);s++){
             auto post=Frame(glm::mix(a,b,float(s)/count),f.u);
             bool end=s==0||s==count;
@@ -54,14 +47,10 @@ void gardenWalk(Site& h,std::initializer_list<GardenStation> path,float y,Garden
             box(h.m,post,y+cap*.5f,pw,cap,pw,mat,31);
             squareCoping(h,post,y+cap,pw,mat);
             box(h.d,post,y+.059f,pw+.027f,.117f,pw+.027f,mat.shade(.93f),31);
-            // The post continues below the fascia in front of the beam.
-            if(lit){
-                auto d=at(post.p,y-.139f)-out*.012f;
-                block(h.m,d,at(f.u)*(.54f*pw),up*.142f,out*(.47f*pw),mat.shade(.871f),15);
-            }
         }
     };
     auto slab=[&](vec2 l,vec2 r,vec2 s,vec2 t){
+        if(lit)return;
         // The top courses end at the exact oblique joint at each station.
         auto a=at(l,y),b=at(r,y),c=at(s,y),d=at(t,y);
         const auto drop=up*.264f;
@@ -99,7 +88,7 @@ void gardenWalk(Site& h,std::initializer_list<GardenStation> path,float y,Garden
         h.floor(f.move(3.941f,0),3.933f,2.364f,y);
         h.roof(f.move(4.435f,0),.753f,2.364f,y-.25f);
         for(int k:{-1,1})
-            guard(f(4.04f,k*(1.182f-inset)),branch(k,inset),float(k),true,false,1);
+            guard(f(4.04f,k*(1.182f-inset)),branch(k,inset),true,false,1);
     }
     for(int i=0;i<last;i++){
         if(i==arch)continue;
@@ -117,7 +106,7 @@ void gardenWalk(Site& h,std::initializer_list<GardenStation> path,float y,Garden
         };
         auto l=side(-1,0),r=side(1,0);
         slab(l.first,r.first,l.second,r.second);
-        if(i==0||i==last-1){
+        if(!lit&&(i==0||i==last-1)){
             auto x=at(i==0?l.first:r.second,y),z=at(i==0?r.first:l.second,y);
             face(h.s,x,z,z-up*.264f,x-up*.264f,edge);
         }
@@ -130,7 +119,7 @@ void gardenWalk(Site& h,std::initializer_list<GardenStation> path,float y,Garden
         for(float k:{-1.f,1.f}){
             auto railEnds=side(k,inset);
             if(!spur||i!=spur->index||k<0){
-                guard(railEnds.first,railEnds.second,k,arch<0||i!=arch+1,
+                guard(railEnds.first,railEnds.second,arch<0||i!=arch+1,
                     i==last-1||(pavilion&&i==0&&k>0),count);
                 continue;
             }
@@ -144,8 +133,8 @@ void gardenWalk(Site& h,std::initializer_list<GardenStation> path,float y,Garden
             };
             auto post1=intersection(1,inset),post2=intersection(-1,inset);
             auto sections=[](vec2 p,vec2 q){return std::max(1,int(std::round(glm::distance(p,q)/2.035f)));};
-            guard(railEnds.first,post1,k,true,false,sections(railEnds.first,post1));
-            guard(post2,railEnds.second,k,false,false,sections(post2,railEnds.second));
+            guard(railEnds.first,post1,true,false,sections(railEnds.first,post1));
+            guard(post2,railEnds.second,false,false,sections(post2,railEnds.second));
             slab(intersection(-1,0),intersection(1,0),spur->end-across*half,spur->end+across*half);
             auto spurWalk=Frame((spur->junction+spur->end)*.5f,stem);
             float span=glm::distance(spur->junction,spur->end);
@@ -153,7 +142,7 @@ void gardenWalk(Site& h,std::initializer_list<GardenStation> path,float y,Garden
             h.roof(spurWalk,span,spur->width,y-.251f);
             for(float sign:{-1.f,1.f}){
                 auto p=intersection(sign,inset),q=spur->end+across*(sign*(half-inset));
-                guard(p,q,sign,true,true,sections(p,q));
+                guard(p,q,true,true,sections(p,q));
             }
             int piers=std::max(1,int(std::round(span/3.83f)));
             for(int j=1;j<=piers;j++){
@@ -166,6 +155,7 @@ void gardenWalk(Site& h,std::initializer_list<GardenStation> path,float y,Garden
                 }
             }
         }
+        if(lit)continue;
         for(int j=0;j<count;j++){
             if(i==arch+1&&!j)continue;
             float t=float(j)/count,W=glm::mix(w0,w1,t);

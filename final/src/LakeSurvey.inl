@@ -8,7 +8,7 @@
         csv<<"frame,bookmark,seed,spring,summer,autumn,winter,weather,hour,study,sim_s,width,height,msaa,quality,eye_x,eye_y,eye_z,longitude,latitude,dir_x,dir_y,dir_z,fov_y,near,far,draws,instances,triangles,shadow_size,reflection_width,reflection_height,hour_from,light_elapsed_s,light_noon,light_sunset,light_night,light_dawn,focus_m,aperture,bridge_visitors,evening_target,snow_clearing,extinction_scale,sun_x,sun_y,sun_z\n";
         csv<<std::setprecision(11);
         auto& w=*west;
-        struct Shot {std::string name,id;int season=-1,sky=-1,hour=-1,study=0,toHour=-1;float time=3.125f,track=0,lightTime=0,focus=0,evening=-1,haze=-1;bool visitors=true,clearing=false;wl::View custom;};
+        struct Shot {std::string name,id;int season=-1,sky=-1,hour=-1,study=0,toHour=-1,toWeather=-1;float skyTime=0,time=3.125f,track=0,lightTime=0,focus=0,evening=-1,haze=-1;bool visitors=true,clearing=false;wl::View custom;};
         std::vector<Shot> frames;
         if(!opt.slate.empty()){
             std::ifstream file(opt.slate);
@@ -42,7 +42,10 @@
                         // Independent optical depth, matching the observer's fog buttons.
                     }else if(cue=="evening"&&s.evening<0&&s.toHour<0&&line>>s.evening&&s.evening>=0&&s.evening<=1){
                         // A stationary hour still permits the wind and boats to move.
-                    }else if(cue=="hour-to"&&s.evening<0&&s.hour>=0&&s.toHour<0&&line>>s.toHour>>s.lightTime&&
+                    }else if(cue=="weather-to"&&s.toHour<0&&s.sky>=0&&s.toWeather<0&&line>>s.toWeather>>s.skyTime&&
+                             s.toWeather>=0&&s.toWeather<=3&&s.skyTime>=0&&s.skyTime<=180&&s.skyTime<=s.time){
+                        // Integrate the real precipitation and wetness reservoirs.
+                    }else if(cue=="hour-to"&&s.toWeather<0&&s.evening<0&&s.hour>=0&&s.toHour<0&&line>>s.toHour>>s.lightTime&&
                              s.toHour>=0&&s.toHour<=3&&s.lightTime>=0&&s.lightTime<=10&&s.lightTime<=s.time){
                         // Pre-roll light with the same relaxation as a live key change.
                     }else throw std::invalid_argument("Invalid lens or time transition: "+row);
@@ -59,6 +62,7 @@
         }
         const auto initialFish=w.fish;
         const auto initialBoat=w.cruise;
+        std::ofstream weatherData;
         for(auto& shot:frames){
             glfwPollEvents();
             if(glfwWindowShouldClose(window))break;
@@ -83,7 +87,20 @@
             if(shot.clearing)w.weather.flurries(true);
             if(shot.haze>=0)w.weather.visibility=shot.haze;
             if(shot.evening>=0)w.weather.evening(shot.evening,true);
-            w.weather.fetch=(shot.time-shot.lightTime)*w.weather.windSpeed;
+            w.weather.fetch=(shot.time-shot.lightTime-shot.skyTime)*w.weather.windSpeed;
+            if(shot.toWeather>=0){
+                w.weather.set(shot.toWeather,-1);
+                int ticks=std::max(1,int(std::ceil(shot.skyTime*60)));
+                for(int j=0;j<ticks;++j)w.weather.step(double(shot.skyTime)/ticks,seasons.weights);
+                if(!weatherData.is_open()){
+                    weatherData.exceptions(std::ios::badbit|std::ios::failbit);
+                    weatherData.open(opt.survey/"climate.csv");
+                    weatherData<<"frame,from,to,elapsed,clear,rain,mist,falling,pack,wet\n"<<std::setprecision(9);
+                }
+                weatherData<<shot.name<<','<<shot.sky<<','<<shot.toWeather<<','<<shot.skyTime;
+                for(int j=0;j<4;++j)weatherData<<','<<w.weather.cover[j];
+                weatherData<<','<<w.weather.snow<<','<<w.weather.wet<<'\n';
+            }
             if(shot.toHour>=0){
                 w.weather.set(-1,shot.toHour);
                 int ticks=std::max(1,int(std::ceil(shot.lightTime*60)));

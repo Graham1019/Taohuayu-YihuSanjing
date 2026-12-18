@@ -1,6 +1,6 @@
 {
   "axis": "E,U,S",
-  "bytes": 1363204,
+  "bytes": 1323604,
   "coincident_triangles": 0,
   "degenerate_rejected": 0,
   "id": "bridges/west-m",
@@ -96,12 +96,12 @@
   ],
   "mirrored_objects": 0,
   "opposed_normals": 0,
-  "sha256": "7a3573e5bcee96cf97917adf715cede8202c99c6f23565a586e9baeb4facf113",
+  "sha256": "11825bd8c165002b55f864861c60fb14d0e3c1be8335f9fe5af865ecd18070e9",
   "source": "west.blend",
-  "source_sha256": "8713a06a0ca9efe77fda21164f72758b182fe5ff5d8e8bac9aeabd90a74669c1",
+  "source_sha256": "e35ba7923c6ddff7574f7a4edebd8fe4ef2cb12552226a645ff6aa0d5b309046",
   "triangles": 17160,
   "unit": "m",
   "uv_flat": 0,
   "uv_repaired": 0,
-  "vertex_count": 28931
+  "vertex_count": 27941
 }

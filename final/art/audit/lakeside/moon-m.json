@@ -1,0 +1,85 @@
+{
+  "axis": "E,U,S",
+  "bytes": 61948,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "lakeside/moon-m",
+  "materials": {
+    "Flame | 焰舌": {
+      "kind": 12,
+      "name": "Flame | 焰舌",
+      "part": 246.0,
+      "rough_preview": 0.8999999761581421,
+      "srgb": [
+        1.0,
+        0.5843137254901961,
+        0.11764705882352941
+      ]
+    },
+    "Soot | 烟熏": {
+      "kind": 4,
+      "name": "Soot | 烟熏",
+      "part": -46.0,
+      "rough_preview": 0.8700000047683716,
+      "srgb": [
+        0.4470588235294118,
+        0.3411764705882353,
+        0.2235294117647059
+      ]
+    },
+    "Tallow | 黄蜡": {
+      "kind": 8,
+      "name": "Tallow | 黄蜡",
+      "part": -1.0,
+      "rough_preview": 0.5899999737739563,
+      "srgb": [
+        0.8901960784313725,
+        0.6901960784313725,
+        0.4745098039215686
+      ]
+    },
+    "Wick cup | 灯盘": {
+      "kind": 9,
+      "name": "Wick cup | 灯盘",
+      "part": -1.0,
+      "rough_preview": 0.4399999976158142,
+      "srgb": [
+        0.5764705882352941,
+        0.4392156862745098,
+        0.27450980392156865
+      ]
+    },
+    "Wick light | 焰心": {
+      "kind": 12,
+      "name": "Wick light | 焰心",
+      "part": 246.0,
+      "rough_preview": 0.8999999761581421,
+      "srgb": [
+        1.0,
+        0.8549019607843137,
+        0.6196078431372549
+      ]
+    }
+  },
+  "max": [
+    0.11900000274181366,
+    0.8989999890327454,
+    0.11900000274181366
+  ],
+  "mikk_loops": 0,
+  "min": [
+    -0.11900000274181366,
+    0.49000000953674316,
+    -0.11900000274181366
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "8bbfe3032068530781c67914ba09bcefa92fdc9112b2eb1c7ad8c83f682260e1",
+  "source": "ThreePools.blend",
+  "source_sha256": "2dc7fb06c2fae2dda9b01f146b2448419b6bda50514ded2a69809453d16d813a",
+  "triangles": 922,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 1271
+}

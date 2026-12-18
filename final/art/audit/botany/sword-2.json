@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 11564,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/sword-2",
+  "materials": {
+    "47 · 莎草": {
+      "kind": 47,
+      "name": "47 · 莎草",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.35725581645965576,
+    0.43749868869781494,
+    0.29277145862579346
+  ],
+  "mikk_loops": 780,
+  "min": [
+    -0.2699759900569916,
+    -0.03834962472319603,
+    -0.22069500386714935
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "c2509a19acca9151bae9654cefc47255aac5a052d2c870466079e812944e150f",
+  "source": "Bracken.blend",
+  "source_sha256": "818a90cda0d672d5f3ba70d4f9e6e3e625fecf3d3e918b2e6556ccad81cd3453",
+  "triangles": 260,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 210
+}

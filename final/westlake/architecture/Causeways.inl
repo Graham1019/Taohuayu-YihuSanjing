@@ -348,7 +348,7 @@ void squareCoping(Site& h,Frame f,float y,float width,Paint mat){
 void archRail(Site& h,const Arch& b,int id,Paint mat,float extent,float scale,
               GardenStone style=GardenStone::Standard){
     bool low=id>=6||id<0;
-    bool pond=style==GardenStone::Lotus||style==GardenStone::Sunset;
+    bool pond=style==GardenStone::Lotus;
     float left=.94f*scale,ht=(low?.654f:.846f)*scale;
     int n=std::max(1,int(std::round((extent-left)/(low?2.13f:1.9f))));
     float gap=(extent-left)/n;
@@ -388,16 +388,7 @@ void archRail(Site& h,const Arch& b,int id,Paint mat,float extent,float scale,
             if(pond){
                 bar(h.d,.634f,.218f,.037f,mat.shade(1.08f));
                 bar(h.d,.195f,.201f,.031f,mat.shade(.936f));
-                if(style==GardenStone::Lotus)
-                    bar(h.m,.429f,.177f,.255f,mat.shade(.938f));
-            }
-            if(style==GardenStone::Sunset){
-                // A down-facing recess in the rail, following the grade over
-                // the arch. Keep both the lamp and the dark hood below the stone.
-                auto p=b.f(x,y+.495f*scale,z),q=b.f(end,top+.495f*scale,z);
-                plank(h.d,p,q,.119f,.029f,shadow,51);
-                vec3 shift=at(b.f.v*.049f*k,-.021f);
-                plank(h.d,p+shift,q+shift,.036f,.039f,Paint(0xffbb61,Lantern),51);
+                bar(h.m,.429f,.177f,.255f,mat.shade(.938f));
             }
             bool solid=(j==-1&&id>=0)||id==1||id==2||id==4;
             if(solid){
@@ -439,6 +430,8 @@ void archRail(Site& h,const Arch& b,int id,Paint mat,float extent,float scale,
     }
 }
 
+#include "StudioBridges.inl"
+
 void stoneBridge(Site& h,const Span& span,int id,float height,float extend=0,
                  GardenStone style=GardenStone::Standard){
     const bool su=id>=0&&id<6,bai=id==6||id==7,xi=id==8;
@@ -446,10 +439,12 @@ void stoneBridge(Site& h,const Span& span,int id,float height,float extend=0,
     float radius=span.clear*.5f;
     Arch b{Frame(span.center,span.axis),span.length*.5f+extend,span.width*.5f,radius,span.y,
            height+(id<0?.49f:xi?.846f:.815f),height-radius,xi?2.45f:.97f*s,xi?-.21f:.21f};
+    if(su){suBridge(h,b,id,span.length*.5f);return;}
+    if(id==7){brokenBridge(h,b);return;}
+    if(style==GardenStone::Sunset){sunsetBridge(h,b);return;}
     Paint stone=xi?Paint(0x9a8b78):su?Paint(0xaba194):Paint(0x928d81);
     Paint rail=su?Paint(0xb8b9af):xi?Paint(0xb7ada0):Paint(0xa4a49e);
     if(style==GardenStone::Lotus){stone=Paint(0x6a6a61);rail=Paint(0x50554e);}
-    if(style==GardenStone::Sunset){stone=Paint(0x79776e);rail=Paint(0x666762);}
     if(style==GardenStone::Willow){stone=Paint(0x545954);rail=Paint(0x686963);}
     barrel(h,b,stone,s);
     auto deckUV=[&](Mesh& mesh,std::size_t first){
@@ -534,7 +529,7 @@ void causeways(Model& model){
         stoneBridge(h,spans[i],int(i),openings[i],i<6?8.55f:0);
         // Kuahong's dressed west face is still individually legible
         // in a long lens across Yue Lake. Keep the grooves near-only.
-        h.finish(2950,465,i==5?204:133,23);
+        h.finish(2950,465,i==5?204:133,23,(i<6||i==7) ? spanTrace[i] : nullptr);
     }
     Site h(model);
     stoneBridge(h,{anchor("xiling"),{.6796f,.7336f},47.45f,8.5f,7.4f,1.06f},8,openings[8],11.45f);

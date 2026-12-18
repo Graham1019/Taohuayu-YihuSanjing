@@ -63,7 +63,11 @@ def cook(src,dst,report):
     v=np.zeros(len(p),dtype=format_v1)
     v['p']=p;v['n']=np.rint(n*32767);v['k']=k;v['part']=part
     v['uv']=a[:,6:8];v['t']=np.rint(tangent*127)
-    v['c'][:,:3]=np.rint(np.clip(a[:,8:11],0,1)*255);v['c'][:,3]=255
+    pigment=a[:,8:11].copy()
+    thaw=(k==26)&(part==337)
+    if thaw.any():
+        pigment[thaw]=.5+native(pigment[thaw]-.5)
+    v['c'][:,:3]=np.rint(np.clip(pigment,0,1)*255);v['c'][:,3]=255
     # Keep primitive order and first occurrence vertex order. Deduplicate
     # only identical full vertices, including handedness and custom semantics.
     _,idx,inv=np.unique(v.view('V40'),return_index=True,return_inverse=True)

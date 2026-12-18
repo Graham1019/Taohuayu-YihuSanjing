@@ -72,6 +72,7 @@ struct StaticFace {
     int idx,kind;
     std::array<double,3> cap;
     std::array<P,3> wetOffset{};
+    std::array<double,3> slush{};
     std::array<bool,3> moves;
     bool mobile=false;
     StaticFace(const Mesh& m,int i){
@@ -82,13 +83,23 @@ struct StaticFace {
             // westShape starts from a common welded world position. A depth
             // lookup sets the height in [0,.036] independently of the split
             // vertex normals. Check both limits without requiring a GL map.
-            cap[j]=(kind>=Stone&&kind<=Tile&&v.part!=221.f)?.036:0;
-            if(kind==Snowdrift)wetOffset[j]=(P(v.color)-P(.5))*.25;
+            bool drain=kind==Bronze&&(v.part==-73.f||v.part==444.f);
+            bool step=kind==Paving&&v.part==442.f;
+            cap[j]=((kind>=Stone&&kind<=Tile&&v.part!=221.f)||drain||step)?.036:0;
+            if(kind==Snowdrift){
+                wetOffset[j]=(P(v.color)-P(.5))*.25;
+                if(v.part==337.f){
+                    float pocket=.61f+.21f*std::sin(v.p.z*34.f+v.p.x*17.f)+.18f*std::cos(v.p.x*43.f);
+                    slush[j]=.008+.015*pocket;
+                }
+            }
             moves[j]=(v.part==beamPart||(v.part==ropePart&&v.p.y<13.5));
             mobile|=moves[j];
         }
         b=box(t);b.b.y+=.036;
-        if(kind==Snowdrift)for(int j=0;j<3;j++)b.grow(t[j]-wetOffset[j]);
+        if(kind==Snowdrift)for(int j=0;j<3;j++){
+            b.grow(t[j]-wetOffset[j]);b.grow(t[j]-wetOffset[j]-P(0,slush[j],0));
+        }
         if(mobile)b.pad(.417);
     }
 };
@@ -134,11 +145,18 @@ void staticTest(const World& w,const std::vector<BatchInfo>& bounds,const Path& 
                     Tri t=f.t;for(int j=0;j<3;j++)t[j].y+=f.cap[j];
                     report.test(c,t,source,f.idx,f.kind,k,1);
                 }
-                // The fully accumulated lip is pass 0. Interpolate halfway
-                // and at first emergence. In a dry frame it is hidden.
-                if(f.kind==Snowdrift)for(int p=0;p<2;p++){
+                // Accumulation, first emergence and the intervening slush
+                // profile of the edited seat. The fully dry mesh is hidden.
+                if(f.kind==Snowdrift)for(int p=0;p<4;p++){
                     Tri t=f.t;
-                    for(int j=0;j<3;j++)t[j]-=f.wetOffset[j]*(p==0?.5:.9998);
+                    constexpr double states[]={.4835,.023,.21,.39};
+                    double s=states[p];
+                    double cover=glm::smoothstep(.014,.953,s);
+                    double melt=1.-glm::smoothstep(.077,.39,s);
+                    for(int j=0;j<3;j++){
+                        t[j]-=f.wetOffset[j]*(1.-cover);
+                        t[j].y-=f.slush[j]*melt;
+                    }
                     report.test(c,t,source,f.idx,f.kind,k,5+p);
                 }
                 if(f.mobile){

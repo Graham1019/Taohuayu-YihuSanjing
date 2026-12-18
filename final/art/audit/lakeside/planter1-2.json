@@ -1,0 +1,74 @@
+{
+  "axis": "E,U,S",
+  "bytes": 23436,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "lakeside/planter1-2",
+  "materials": {
+    "涩圈 | clay foot": {
+      "kind": 13,
+      "name": "涩圈 | clay foot",
+      "part": 316.0,
+      "rough_preview": 0.7799999713897705,
+      "srgb": [
+        0.5882352941176471,
+        0.40784313725490196,
+        0.29411764705882354
+      ]
+    },
+    "积翠 | dark run": {
+      "kind": 13,
+      "name": "积翠 | dark run",
+      "part": 315.0,
+      "rough_preview": 0.28999999165534973,
+      "srgb": [
+        0.08235294117647059,
+        0.17647058823529413,
+        0.1568627450980392
+      ]
+    },
+    "翠影 | jade slip": {
+      "kind": 13,
+      "name": "翠影 | jade slip",
+      "part": 311.0,
+      "rough_preview": 0.25999999046325684,
+      "srgb": [
+        0.12549019607843137,
+        0.26666666666666666,
+        0.21176470588235294
+      ]
+    },
+    "花泥 | compost": {
+      "kind": 15,
+      "name": "花泥 | compost",
+      "part": 317.0,
+      "rough_preview": 0.9200000166893005,
+      "srgb": [
+        0.3176470588235294,
+        0.2,
+        0.15294117647058825
+      ]
+    }
+  },
+  "max": [
+    0.21342679858207703,
+    0.3075210452079773,
+    0.21339640021324158
+  ],
+  "mikk_loops": 1248,
+  "min": [
+    -0.21298328042030334,
+    0.0,
+    -0.21373961865901947
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "3c6a22d2fef220dd26e2c3c8d5b888a718738fb7eb8be7fd3245a62ece56a06b",
+  "source": "Myrtle.blend",
+  "source_sha256": "9e647dc2a1f24805369d8837cb9bdf89249fa9fdfac82d75faf50886d5d7a6bc",
+  "triangles": 416,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 460
+}

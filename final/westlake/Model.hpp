@@ -1,6 +1,7 @@
 #pragma once
 #include "Grove.hpp"
 #include <string>
+#include <array>
 #include <utility>
 namespace wl {
 using grove::Mesh;
@@ -58,6 +59,7 @@ struct Model {
     std::filesystem::path studioRoot;
     std::vector<Batch> batches;
     std::vector<Group> groups;
+    std::array<size_t,4> planterGroup{}; // 1-based prototype slots, allocated only at Huagang
     std::vector<Deck> decks;
     std::vector<WallSegment> walls;
     // xz, trunk radius, signed crown radius (negative for evergreen).
@@ -74,15 +76,17 @@ struct Model {
         if(!mesh.indices.empty())batches.push_back({std::move(mesh),near,far,casts,{},feature,label});
     }
 };
-constexpr int swatchSide=512,swatchCount=8;
+constexpr int swatchSide=512,finishCount=8,fishPatterns=9,swatchCount=finishCount+fishPatterns;
 std::vector<unsigned char> loadSwatches(const std::filesystem::path& root);
 Mesh loadStudioMesh(const Model&,const std::string& id);
 void appendStudio(const Model&,Mesh&,const std::string& id,vec3 origin,vec2 eastAxis={1,0});
 void geography(Model&,const std::filesystem::path& assetDir);
-void loadDaylight(Model&);
+void loadDaylight(Model&,bool complete=false);
 void architecture(Model&);
 void villaArchitecture(Model&);
+void assembleStageEquipment(Model&);
 void shoreLamps(Model&);
 void lamplight(Model&);
 void flora(Model&);
+void carpPot(Model&,vec2 feet,float y,float scale,float heading,int variant);
 }

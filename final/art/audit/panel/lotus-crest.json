@@ -1,6 +1,6 @@
 {
   "axis": "E,U,S",
-  "bytes": 172644,
+  "bytes": 164284,
   "coincident_triangles": 0,
   "degenerate_rejected": 0,
   "id": "panel/lotus-crest",
@@ -55,7 +55,7 @@
     0.5249999761581421,
     0.09399999678134918
   ],
-  "mikk_loops": 2283,
+  "mikk_loops": 2304,
   "min": [
     -0.6600000262260437,
     0.07100000232458115,
@@ -63,12 +63,12 @@
   ],
   "mirrored_objects": 0,
   "opposed_normals": 0,
-  "sha256": "2a97ff540a40b77e3a2b2fa748377d17b89e78c1c4b4367960f6fe6166ac2b40",
+  "sha256": "9039c2520362dc07b682c962d7e447c735aaea8be2c0ebb17a8269f145a7590a",
   "source": "LotusCrest.blend",
-  "source_sha256": "922b6bd2fddb03ce99d441ba305712ced69ea2509193a16b974a5f1189daedc0",
+  "source_sha256": "10ba0551611c3241c845e254bae103c88743b12e5bed1bf54506ddac238fd6ee",
   "triangles": 1700,
   "unit": "m",
   "uv_flat": 0,
-  "uv_repaired": 7,
-  "vertex_count": 3805
+  "uv_repaired": 0,
+  "vertex_count": 3596
 }

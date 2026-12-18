@@ -155,7 +155,7 @@ struct World {
     void stepFish(float dt,float t);
     void assemble();
     void prepareDrift();
-    unsigned shadeGroup=0;
+    unsigned shadeGroup=0,islandMooring=0;
     void hangShades();
     void flutter(vec3 eye,float time,vec4 season,vec3 gust);
 };

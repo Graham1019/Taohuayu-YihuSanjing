@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 1388,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/spentcap-4",
+  "materials": {
+    "52 · 莲蓬": {
+      "kind": 52,
+      "name": "52 · 莲蓬",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.2047116458415985,
+    0.8764120936393738,
+    0.16239482164382935
+  ],
+  "mikk_loops": 66,
+  "min": [
+    -0.006368953734636307,
+    -0.13511547446250916,
+    -0.0
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "af017da86a94a28f609602846a3d463ea7743304156e432c4b0a8bd1d510bd8d",
+  "source": "Pods.blend",
+  "source_sha256": "8027011237717c182c3e73df94672f4fe772a094bec26051a9a2932969b6edac",
+  "triangles": 22,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 27
+}

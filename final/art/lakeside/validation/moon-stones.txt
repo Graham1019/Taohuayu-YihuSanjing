@@ -1,0 +1,11 @@
+{
+  "depth": -2.809999942779541,
+  "top": 2.319999933242798,
+  "ledge": 0.01553869154304266,
+  "open_bores": 15,
+  "blocked_shoulders": 10,
+  "ports_with_flame": 5,
+  "off_axis_blocked": 10,
+  "upper_transits": 6,
+  "upper_piers": 6
+}

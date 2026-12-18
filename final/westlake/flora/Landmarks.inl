@@ -1,17 +1,11 @@
     static float yaw(vec2 d) {return std::atan2(d.y,d.x);}
-    Group climbingRoses;
+#include "ClimbingRose.inl"
     void transplantRoses() {
-        auto& g=climbingRoses;
-        const float cuts[]={0,7.4f,22.f,115.f};
-        g.center=Y*.57f;
-        for(int j=0;j<3;++j){
-            Border plant(Rosebush,j);
-            plant.roses(true);
-            for(auto& vertex:plant.mesh.vertices)
-                g.radius=std::max(g.radius,length(vertex.p-g.center)+.28f);
-            g.levels.push_back({std::move(plant.mesh),cuts[j],cuts[j+1],true});
-        }
-        world.groups.push_back(std::move(g));
+        // Commit only after indexed leaves, flowers and trees are in place.
+        // Feet, yaw and scale are shared by the planter and its stock.
+        for(const auto& r:roseBeds)
+            wl::carpPot(world,r.p,r.y,r.size,r.angle,r.vessel);
+        roseLibrary();
     }
     void terraces() {
         // Winter overhang, T04, along the north-bank plane-tree avenue.
@@ -43,35 +37,31 @@
             float spin=dice(-.164f,.164f),dist=.237f*size[i];
             vec2 p=i<3?rim-ex*(4.485f-dist)+ez*interval[i]:rim+ex*interval[i]+ez*(4.907f-dist);
             float angle=yaw(i<3?-ex:ez)+spin;
-            place(Rosebush,p,1.04f,size[i],i==3?1.727f:angle,i<3?.829f:dice(.133f,.817f));
-            if(i==1||i==3) {
-                auto& pots=groups[Rosebush].instances;
-                climbingRoses.instances.push_back(pots.back());
-                pots.pop_back();
-            }
+            repot(i,p,1.04f,size[i],i==3?1.727f:angle,i<3?.829f:dice(.133f,.817f));
         }
         // Leave an open bay between the rose and the corner pot for
         // the pedestrian looking down at the shoal from the coping.
-        place(Rosebush,rim-4.19f*ex+2.083f*ez,1.04f,1.081f,yaw(-ex)+.059f,.727f);
+        repot(8,rim-4.19f*ex+2.083f*ez,1.04f,1.081f,yaw(-ex)+.059f,.727f);
         // Stagger the small bowls along the base of the pavilion.
         vec2 bay(-864.692f,1357.956f),fwd=unit(vec2(.961f,-.275f));
         for(int k=0;k<2;k++) {
             float s=(k%2?.783f:.646f);
-            place(Rosebush,bay-(3.86f-.225f*s)*fwd+(2.584f+.792f*k)*perp(fwd),
+            repot(9+k,bay-(3.86f-.225f*s)*fwd+(2.584f+.792f*k)*perp(fwd),
                   1.104f,s,yaw(-fwd)+(k-1)*.092f,k%2?.263f:.72f);
         }
         for(int k=0;k<5;k++){
             float s=k%2?.692f:.834f;
-            place(Rosebush,vec2(-864.676f,1366.465f)-(2.602f-.222f*s)*ex+(-2.89f+1.14f*k)*ez,
+            repot(11+k,vec2(-864.676f,1366.465f)-(2.602f-.222f*s)*ex+(-2.89f+1.14f*k)*ez,
                   1.096f,s,yaw(-ex)-k*.021f,.152f+.081f*k);
         }
         // Finish the low white pots in the last bay. Keep clear of its
         // projecting hexagonal post at the midpoint of the western face.
         vec2 end(-863.421f,1372.301f),axis=unit(vec2(.982f,-.188f));
+        int endIndex=16;
         for(float v:{-2.38f,-1.143f,1.092f,2.304f}){
             float scale=v<0?.783f:.704f;
-            place(Rosebush,end-(3.2235f-.237f*scale)*axis+v*perp(axis),
-                  1.122f,scale,yaw(-axis)+v*.087f,v<0?.771f:.428f);
+            repot(endIndex++,end-(3.2235f-.237f*scale)*axis+v*perp(axis),
+                  1.121f,scale,yaw(-axis)+v*.087f,v<0?.771f:.428f);
         }
         // Rock and sedge fringe in the exposed pocket between masonry
         // platforms. Each basal clump follows the submerged terrain.
@@ -93,7 +83,7 @@
         // The paving leaves 0.78 m to the trunk, enough for the buttress
         // to flare without crossing the edge of the shallow landing.
         auto elder=court-5.6f*east+25.9f*north;
-        if(!occupied(elder,.672f))place(Forecourt,elder,ground(elder)-.031f,1.f,-.126f,.39f,1);
+        if(!occupied(elder,.672f))place(Forecourt,elder,ground(elder)-.031f,1.f,-.126f,.39f,3.092f);
         tree(Camphor,{-91.22f,1495.62f},1.144f,-1.163f,.528f,0);
         tree(Camphor,court+11.f*east+18.3f*north,1.109f,3.357f,.693f,1);
     }

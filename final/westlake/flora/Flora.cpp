@@ -1,5 +1,6 @@
 #include "Flora.hpp"
 #include "WillowLane.hpp"
+#include "architecture/JuniperTrail.hpp"
 #include "geo/Geo.hpp"
 
 #include <algorithm>
@@ -70,7 +71,6 @@ void flora(Model& model) {
     garden.lotusCrowns();
     garden.transplantRoses();
     islandSedges(model);
-    garden.finishYudai();
     garden.yueBough();
     garden.windfall();
     // Western arm of Red Fish Pond. A composed view inspired by the

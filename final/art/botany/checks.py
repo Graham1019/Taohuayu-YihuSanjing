@@ -55,12 +55,15 @@ def shelf(path, subset):
         sig = tuple((int(r['verts']), int(r['tris'])) for r in rows)
         if sig not in profiles:
             continue
-        names[group] = profiles.pop(sig)
+        # Small grass groups share exactly the same WLM, with shorter
+        # ranges at pedestrian level. Check both uses independently.
+        names[group] = profiles[sig]
         for level, row in enumerate(rows):
             if int(row['lod']) != level or int(row['degenerate']) + int(row['wrong_organ']):
                 raise ValueError(f'{names[group]} rejected on level {level}')
-    if profiles or not names:
-        raise ValueError(f'Unmatched prototype(s): {list(profiles.values())}')
+    missing=set(profiles.values())-set(names.values())
+    if missing or not names:
+        raise ValueError(f'Unmatched prototype(s): {sorted(missing)}')
     return names, items
 
 
@@ -76,7 +79,8 @@ def movement(data, names):
                                          for field in ('total', 'shown', 'moving', 'toggled'))
         peak, base = (max(float(r[field]) for r in rows) for field in ('peak_m', 'base_m'))
         margin = min((float(r['margin_m']) for r in rows if int(r['shown'])), default=None)
-        if toggled or (margin is not None and margin < 0) or (key[0] in [15, 32] and base > .0001):
+        root = max(float(r.get('attachment_m', r['base_m'])) for r in rows)
+        if toggled or (margin is not None and margin < 0) or (key[0] in [15, 32] and root > .0001):
             raise ValueError(f'Vertex motion outside expected limits on family {key}')
         yield *key, len(rows), total, shown, moving, toggled, peak, base, margin
 

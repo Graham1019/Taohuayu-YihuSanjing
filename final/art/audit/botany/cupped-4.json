@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 500,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/cupped-4",
+  "materials": {
+    "48 · 落叶": {
+      "kind": 48,
+      "name": "48 · 落叶",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.051500000059604645,
+    0.011896704323589802,
+    0.030228417366743088
+  ],
+  "mikk_loops": 24,
+  "min": [
+    -0.051500000059604645,
+    -0.0012000000569969416,
+    -0.04007366672158241
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "3df1f0a0a080e10a3ee7f2c97a5bf65be521c2c9770854c83d5f661ad2428ebc",
+  "source": "Bracken.blend",
+  "source_sha256": "818a90cda0d672d5f3ba70d4f9e6e3e625fecf3d3e918b2e6556ccad81cd3453",
+  "triangles": 8,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 9
+}

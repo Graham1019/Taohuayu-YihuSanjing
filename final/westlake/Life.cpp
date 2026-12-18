@@ -31,44 +31,20 @@ Group object(Mesh mesh,vec3 center,float radius,float far,bool casts=true){
     return g;
 }
 
-Mesh koi(){
-    Tool t;
-    t.kind=Fish;
-    constexpr vec3 ivory(.99f,.949f,.812f),ink(.065f,.037f,.046f),red(.943f,.233f,.031f);
-    // Axial rings, narrower at the caudal peduncle, spine arched just behind the head.
-    float profile[][4]={{.487f,-.019f,.004f,.012f},{.466f,-.012f,.043f,.048f},
-        {.398f,.001f,.081f,.081f},{.317f,.006f,.105f,.102f},{.255f,.005f,.113f,.102f},
-        {.155f,.004f,.123f,.098f},{.03f,.0f,.115f,.084f},{-.112f,.0f,.094f,.064f},
-        {-.211f,.002f,.066f,.048f},{-.278f,.003f,.038f,.027f},{-.34f,.004f,.034f,.022f},{-.36f,.003f,.016f,.005f}};
-    constexpr int N=16;
-    for(int i=0;i<12;++i){
-        auto v=profile[i];
-        for(int j=0;j<=N;j++){
-            float a=tau*j/N;
-            auto k=t.vertex({v[0],v[1]+v[2]*cos(a),v[3]*sin(a)},
-                normalize(vec3(i<3?.28f:-.16f,cos(a)*.81f,sin(a))),
-                ivory*(.8f+.2f*cos(a)),{v[0],float(j)/N});
-            if(i&&j)t.quad(k-N-2,k-N-1,k,k-1);
-        }
+Group koi(const Model& model){
+    // One pose space and one projected selection for all organs. Water and
+    // shadow geometry use the very same undeformed spine as the CPU discs.
+    Group fish;
+    fish.radius=.64f;
+    fish.lensReach=132.f;
+    constexpr float cut[]={0,5.6f,16.5f,72.f};
+    for(int j=0;j<3;++j){
+        auto shape=loadStudioMesh(model,"lakeside/carp-"+std::to_string(j));
+        fish.levels.push_back({std::move(shape),cut[j],cut[j+1],false});
     }
-    t.part=1;
-    for(float s:{-1.f,1.f}){
-        // Bilobed tail, pectoral and ventral fins, dorsal sail.
-        t.face({-.29f,.004f,.007f*s},{-.486f,.094f*s,.008f*s},{-.54f,.157f*s,.012f*s},{-.317f,.039f*s,.003f*s},red);
-        t.face({-.29f,.004f,.007f*s},{-.446f,.001f,0},{-.487f,.095f*s,.008f*s},{-.34f,.027f*s,0},ivory*.93f);
-        t.face({.285f,-.025f,.087f*s},{.12f,-.068f,.192f*s},{.07f,-.084f,.16f*s},{.184f,-.054f,.056f*s},red);
-        t.face({.029f,-.041f,.056f*s},{-.088f,-.108f,.115f*s},{-.13f,-.11f,.091f*s},{-.031f,-.077f,.054f*s},ivory);
-        t.part=2;
-        t.egg({.37f,.025f,.082f*s},{.021f,.02f,.014f},ivory,10,6);
-        t.egg({.373f,.031f,.089f*s},{.014f,.016f,.011f},ink,9,6);
-        t.rod({.466f,-.026f,.027f*s},{.413f,-.061f,.07f*s},.004f,.001f,ivory,5);
-        t.part=1;
-    }
-    t.face({.176f,.11f,0},{.097f,.165f,.006f},{-.14f,.118f,.003f},{-.2f,.049f,0},red*.93f);
-    t.part=2;
-    t.egg({.475f,-.022f,0},{.02f,.009f,.026f},vec3(.944f,.487f,.267f));
-    return std::move(t.m);
+    return fish;
 }
+
 Mesh oriole(){
     Tool b;
     b.kind=Bird;
@@ -438,6 +414,7 @@ void World::hangShades(){
     shade.levels.push_back({reedShade(false),152,1190,true});
     model.groups.push_back(std::move(shade));
     // Append the shore craft after planting and leaf-source registration.
+    islandMooring=unsigned(model.groups.size());
     islandBoats(model);
 }
 #include "FerryTender.inl"
@@ -475,7 +452,7 @@ void World::assemble(){
     std::mt19937 gen(seed);
     auto rand=[&](){return std::generate_canonical<float,24>(gen);};
     fishGroup=unsigned(model.groups.size());
-    model.groups.push_back(object(koi(),{},.64f,72,false));
+    model.groups.push_back(koi(model));
     for(int j=0;j<52;j++){
         vec2 p;
         for(int k=0;k<256;k++){

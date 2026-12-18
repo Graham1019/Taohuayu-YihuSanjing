@@ -89,44 +89,12 @@ struct Crown : Pen {
     Crown(Habit h,int quality):habit(h),tree(forms[h]),lod(quality),lane(h<Arch),peach(h>=Snow),
         bark(lane?vec3(.239,.232,.237):peach?vec3(.246,.21,.204):vec3(.219,.221,.193)) {}
 
-    void shaft() {
-        const auto& p=tree.leader;
-        auto u=p.front();
-        // Two adjacent sections carry a broken brush edge without a white
-        // strip on a transparent surface. The trunk continues below grade.
-        std::array<vec3,11> knots{{-.23f*u,{0,.055,0},u*.473f,u-Y*.016f,u+Y*.014f,
-                                    p[1],p[2],p[3],p[4],p[5],p[6]}};
-        if(lod<=1){
-            auto upper=smoothPath(p);
-            std::array<vec3,17> q{};
-            std::copy_n(knots.begin(),5,q.begin());
-            std::copy(upper.begin()+1,upper.end(),q.begin()+5);
-            branch(q,tree.girth,.011f,lod==0?15:8,bark,Trunk,-1,true);
-        }else if(lod==2)branch(knots,tree.girth,.014f,5,bark,Trunk,-1,true);
-        else {
-            stem(knots[0],p[0],tree.girth*1.18f,tree.girth*.917f,bark);
-            stem(p[0],p[2],tree.girth*.917f,tree.girth*.792f,bark);
-            stem(p[2],p[4],tree.girth*.792f,tree.girth*.471f,bark);
-            stem(p[4],p[6],tree.girth*.471f,.022f,bark);
-        }
-        if(lod<=2){
-            for(auto& v:mesh.vertices)if(v.p.y<.331f) {
-                float t=(1.f-smoothstep(.03f,.331f,v.p.y));
-                float a=v.uv.y/tree.girth;
-                float root=t*(.132f*std::cos(5.f*a)+.052f*std::sin(3.f*a));
-                v.p+=lift(flat(v.p))*root;
-                v.n=unit(v.n+Y*root);
-            }
-        }
-        if(lane) {
-            size_t count=lod<3?4*(lod==0?16u:lod==1?9u:6u):8u;
-            for(size_t i=0;i<count;i++){
-                auto& v=mesh.vertices[i];
-                float t=std::sin(v.uv.y*58.7f)+std::cos(v.uv.y*89.4f);
-                v.color=vec3(.818,.847,.911)*(.962f+t*.033f);
-                if(lod<3&&v.p.y>u.y-.091f)v.p.y+=t*.009f;
-            }
-        }
+    void shaft(const Model& model) {
+        // Allee.blend is registered to forms[] before the clearance shear.
+        // It supplies all load-bearing forks. Young shoots keep their
+        // original growth tables, season, instance seed and leaf wind.
+        constexpr const char* keys[Count]={"willow-spire","willow-crook","fork","arch","shawl","snow","blush","green"};
+        mesh=loadStudioMesh(model,"botany/"+std::string(keys[habit])+"-"+std::to_string(lod));
     }
     // On the old pale peach each cup has its own axis, short darker
     // throat and five curled petals. A single seasonal key is shared by
@@ -636,7 +604,7 @@ struct Crown : Pen {
             }
         }
     }
-    void limb(Seed r,int index,float radius) {
+    void limb(Seed r,int index) {
         const auto& arm=tree.side[index];
         auto a=tree.leader[arm.knot],m=arm.elbow,b=arm.tip;
         vec3 d=lift(unit(flat(b-a))),side=cross(d,Y);
@@ -644,28 +612,20 @@ struct Crown : Pen {
         vec3 h=mix(a,m,.465f)+side*offset.x+Y*offset.y;
         vec3 j=mix(m,b,.532f)+side*offset.z+Y*offset.w;
         if((habit==Snow||habit==Green)&&lod<3)floweringSpars(index,j);
-        std::array<vec3,5> path{{a,h,m,j,b}};
-        if(lod<=1) {
-            auto g=smoothPath(path);
-            Seed local(r.s^0x21af33u);
-            for(int i=1;i<9;i+=2) {
-                vec2 bend{local(-.071f,.065f),local(-.059f,.061f)};
-                g[i]+=side*bend.x+Y*bend.y;
+        if(peach&&lod<3){
+            std::array<vec3,5> path{{a,h,m,j,b}};
+            Seed buds(r.s^0x97d611u);
+            if(lod==2)spurs(buds,path,d);
+            else {
+                auto g=smoothPath(path);
+                Seed local(r.s^0x21af33u);
+                for(int i=1;i<9;i+=2) {
+                    vec2 bend{local(-.071f,.065f),local(-.059f,.061f)};
+                    g[i]+=side*bend.x+Y*bend.y;
+                }
+                if(lod==0)spurs(buds,smoothPath(g),d);
+                else spurs(buds,g,d);
             }
-            if(lod==0){
-                auto rail=smoothPath(g);
-                branch(rail,radius,.01f,7,bark);
-                if(peach)spurs(Seed(r.s^0x97d611u),rail,d);
-            }else{
-                branch(g,radius,.012f,4,bark);
-                if(peach)spurs(Seed(r.s^0x97d611u),g,d);
-            }
-        } else if(lod==2){
-            branch(path,radius,.014f,3,bark);
-            if(peach)spurs(Seed(r.s^0x97d611u),path,d);
-        }else {
-            stem(a,m,radius,.59f*radius,bark);
-            stem(m,b,.59f*radius,.018f,bark);
         }
         if(!lane&&!peach&&lod<=2) {
             if(arm.knot<=2) {
@@ -752,18 +712,15 @@ struct Crown : Pen {
         }
     }
 
-    Mesh grow() {
-        shaft();
+    Mesh grow(const Model& model) {
+        shaft(model);
         Seed r(tree.seed);
         auto& axis=tree.leader;
         if(lod<4) {
-            int index=0;
             if(lod<=2)upperBranches();
-            for(auto& a:tree.side){
-                ++index;
-                if((habit==Spire&&index==2)||(habit==Crook&&index==3))continue;
-                float radius=tree.girth*((lane?.527f:.479f)-.052f*a.knot);
-                limb(Seed(r.next()),index-1,radius);
+            for(int index=0;index<int(tree.side.size());++index){
+                if((habit==Spire&&index==1)||(habit==Crook&&index==2))continue;
+                limb(Seed(r.next()),index);
             }
             if(lane&&lod<3) {
                 tassel(Seed(r.s^0x51f723u),axis[4],direction(.76f));
@@ -796,12 +753,12 @@ struct Crown : Pen {
     }
 };
 
-Group cultivar(Habit h) {
+Group cultivar(const Model& model,Habit h) {
     Group g;
     float radii[]{0,5.09f,22.36f,65.f,191.f,3430.f};
     float ymax=0;
     for(int lod=0;lod<5;++lod){
-        Mesh m=Crown(h,lod).grow();
+        Mesh m=Crown(h,lod).grow(model);
         for(auto& v:m.vertices)ymax=std::max(ymax,v.p.y);
         g.levels.push_back({std::move(m),radii[lod],radii[lod+1],lod!=4});
     }
@@ -820,7 +777,7 @@ Group cultivar(Habit h) {
 void train(Model& model,size_t first) {
     std::array<Group,Count> trees;
     std::vector<Instance> pruned;
-    for(int i=0;i<Count;i++)trees[i]=cultivar(Habit(i));
+    for(int i=0;i<Count;i++)trees[i]=cultivar(model,Habit(i));
     const auto bridge=anchor("yadi"),axis=spans[3].axis;
     const vec2 start=willowLane::origin,walk=unit(willowLane::endPoint-start);
     for(size_t k=first;k<model.groups.size();k++) {
@@ -874,7 +831,13 @@ void train(Model& model,size_t first) {
             float angle;
             bool approach=u> -154.f&&u< -19.f&&std::abs(v)<10.f;
             bool farPeach=u>19.f&&u<154.f&&std::abs(v)<7.f&&a.info.w==PeachLeaf;
-            if((approach||farPeach)&&a.info.z==0){
+            // The older trunk where the western bank bends is washed up
+            // to the first fork. Preserve its root and the open path.
+            if(a.info.w==WillowLeaf&&std::abs(u-132.64f)<.25f&&std::abs(v+17.65f)<.25f) {
+                h=Arch;angle=2.276f;
+                a.info.z=2.f+forms[h].leader[0].y*a.posScale.w;
+                a.info.x=.936f;
+            }else if((approach||farPeach)&&a.info.z==0){
                 float inward=std::atan2(axis.x,-axis.y)+(v<0?0:pi);
                 if(a.info.w==PeachLeaf){
                     h=r()<.691f?Green:Blush;
@@ -917,7 +880,9 @@ void train(Model& model,size_t first) {
                     if(x>29.f&&x<32.f){h=Spire;angle=2.528f;}
                     if(x>34.f&&x<36.f){h=Fork;angle=-.342f;}
                 }
-                a.info.z=0;
+                // The cuff is measured above this root, then evaluated on
+                // the irregular cambium in plantVertex for all three passes.
+                a.info.z=2.f+forms[h].leader[0].y*a.posScale.w*r(.972f,1.038f);
             }else return false;
             auto q=angleAxis(-angle,Y);
             a.rotation={q.x,q.y,q.z,q.w};

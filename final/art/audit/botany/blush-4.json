@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 1036,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/blush-4",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    1.2119933366775513,
+    4.955340385437012,
+    0.22675490379333496
+  ],
+  "mikk_loops": 48,
+  "min": [
+    -0.2384745329618454,
+    -0.21606066823005676,
+    -0.9736276268959045
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "ebcdae1c484e80090cac06a58d5776f92286b831ba94e2df9dd678e281a25fd6",
+  "source": "Allee.blend",
+  "source_sha256": "88defeca5c75d09cee3f764b454615864e4e3b347d78d15653297e40bb5b2e33",
+  "triangles": 16,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 20
+}

@@ -1,0 +1,7 @@
+stage,batch,site,source,kind,all_attributes_equal,pairs_before,pairs_after,tris_before,tris_after,shared_stiles,coincident_stiles,max_corner_error_mm,action
+B0,37,平湖秋月御书楼,Gardens.inl • autumnMoon / interior,6,1,32,0,40102,40038,8,4,0.030518,同向连续实扇共用边挺
+B0,103,曲院东水屋,Gardens.inl • lotusCourt / houseFrame,6,1,16,0,7230,7150,10,2,0.12207,同向连续实扇共用边挺
+B0,115,花港临池厅,Gardens.inl • carpGarden / a.rotate,5,1,16,0,17460,17444,2,2,0.0,同向连续实扇共用边挺
+B0,267,三潭中心岛东南厅,Islands.inl • southernHall / wing,5,1,16,0,8866,8818,6,2,0.030518,同向连续实扇共用边挺
+B0,277,三潭北侧殿,Islands.inl • northPavilions / sanctuary,6,1,16,0,7692,7676,2,2,0.0,同向连续实扇共用边挺
+V4,86,曲院茶舍 V4,quyuan.py • tea_house / quay-d,5,0,16,0,156664,156664,0,,,回角扇缩短并接入新角柱，保留两向木纹

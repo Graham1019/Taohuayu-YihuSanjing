@@ -3,10 +3,15 @@ import sys,math
 from pathlib import Path
 import bpy,bmesh
 from mathutils import Vector
+sys.path.insert(0,str(Path(__file__).resolve().parent.parent/'bridges'))
+import stone_uv
 
 dst=Path(sys.argv[sys.argv.index('--')+1]).resolve()
 if dst.exists():raise FileExistsError(dst)
 bpy.ops.wm.read_factory_settings(use_empty=True)
+# Use the same reversible post-bevel corner projection as the adjoining
+# crest. Do not depend on the bevel modifier's float interpolation order.
+projection=stone_uv.new_group()
 s=bpy.context.scene;s.name='荷塘东拱 · 顶栏石'
 s.unit_settings.system='METRIC'
 s.world=bpy.data.worlds.new('天光');s.world.color=(.45,.52,.63)
@@ -38,7 +43,7 @@ def mesh(name,verts,faces,col,mat,bevel,other=None,ids=()):
     assert all(e.is_manifold for e in bm.edges)
     bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
     assert bm.calc_volume(signed=True)>0
-    uv=bm.loops.layers.uv.new('米制展面')
+    uv=bm.loops.layers.uv.new(stone_uv.MAP)
     for f in bm.faces:
         axis=max(range(3),key=lambda j:abs(f.normal[j]))
         for l in f.loops:
@@ -51,6 +56,7 @@ def mesh(name,verts,faces,col,mat,bevel,other=None,ids=()):
     beveler.width=bevel;beveler.segments=3;beveler.limit_method='ANGLE'
     beveler.angle_limit=math.radians(23);beveler.harden_normals=True
     wn=ob.modifiers.new('磨平大面','WEIGHTED_NORMAL');wn.keep_sharp=True
+    ob.modifiers.new(stone_uv.LABEL,'NODES').node_group=projection
     return ob
 
 # Eight-sided loops with a real through mortise and two asymmetric return shoulders.

@@ -19,7 +19,33 @@ def channels(mesh,name,field,size,vert,poly,corner):
     attrib=mesh.attributes.get(name)
     if attrib is None:return None
     return array(attrib.data,field,size)[{'POINT':vert,'FACE':poly,'CORNER':corner}[attrib.domain]]
+def thaw_pose(ob,graph):
+    """Evaluate the actual wet/slumped shape through the same modifiers."""
+    name=ob.get('wl_thaw')
+    if not name:return None
+    block=ob.data.shape_keys.key_blocks[name]
+    # Work on the opened export copy. Preserve the saved preview slider.
+    try:
+        block.value=1.
+        graph.update()
+        obj=ob.evaluated_get(graph)
+        temp=obj.to_mesh(preserve_all_data_layers=True,depsgraph=graph)
+        try:return (array(temp.vertices,'co',3),array(temp.loops,'vertex_index',1,'i'))
+        finally:obj.to_mesh_clear()
+    finally:
+        block.value=0.
+        graph.update()
 def describe(ob,graph):
+    name=ob.get('wl_thaw')
+    if name:
+        key=ob.data.shape_keys.key_blocks[name]
+        preview=key.value
+        try:return capture(ob,graph,thaw_pose(ob,graph))
+        finally:
+            key.value=preview
+            graph.update()
+    return capture(ob,graph,None)
+def capture(ob,graph,thaw):
     obj=ob.evaluated_get(graph)
     mesh=obj.to_mesh(preserve_all_data_layers=True,depsgraph=graph)
     if mesh is None:raise ValueError(f'No evaluated mesh for {ob.name}')
@@ -59,6 +85,15 @@ def describe(ob,graph):
         part=channels(mesh,'wl_part','value',1,vert,face,ix)
         if paint is not None:base[:,:3]*=paint[:,:3]
         if part is not None:base[:,4:5]=part
+        if thaw is not None:
+            dry,order=thaw
+            if not np.all((base[:,3]==26)&(base[:,4]==337)):
+                raise ValueError('Thaw requires Snowdrift/337')
+            if len(dry)!=len(mesh.vertices) or not np.array_equal(order,array(mesh.loops,'vertex_index',1,'i')):
+                raise ValueError('Shape-dependent topology in '+ob.name)
+            delta=p-(dry[vert]@mat[:3,:3].T+mat[:3,3])
+            if np.abs(delta).max()>.125:raise ValueError('Snow movement outside +/-125 mm in '+ob.name)
+            base[:,:3]=.5+delta*4.
         # Tangent generation uses Blender MikkTSpace for fully triangulated
         # objects. The cooker has a per-triangle metric fallback for n-gons.
         tan=np.zeros((len(ix),4),dtype='f')

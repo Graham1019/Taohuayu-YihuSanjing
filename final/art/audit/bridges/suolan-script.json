@@ -1,0 +1,63 @@
+{
+  "axis": "E,U,S",
+  "bytes": 244116,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "bridges/suolan-script",
+  "materials": {
+    "压边 · 凹地": {
+      "kind": 4,
+      "name": "压边 · 凹地",
+      "part": -71.0,
+      "rough_preview": 0.7599999904632568,
+      "srgb": [
+        0.5803921568627451,
+        0.5568627450980392,
+        0.5058823529411764
+      ]
+    },
+    "浅槽 · 石阴": {
+      "kind": 4,
+      "name": "浅槽 · 石阴",
+      "part": -71.0,
+      "rough_preview": 0.7300000190734863,
+      "srgb": [
+        0.4627450980392157,
+        0.43529411764705883,
+        0.3803921568627451
+      ]
+    },
+    "阳刻 · 留石": {
+      "kind": 4,
+      "name": "阳刻 · 留石",
+      "part": -71.0,
+      "rough_preview": 0.6600000262260437,
+      "srgb": [
+        0.788235294117647,
+        0.7686274509803922,
+        0.7372549019607844
+      ]
+    }
+  },
+  "max": [
+    0.593500018119812,
+    0.5937480330467224,
+    0.08063200116157532
+  ],
+  "mikk_loops": 10128,
+  "min": [
+    -0.593500018119812,
+    0.32225197553634644,
+    0.06936799734830856
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "c30bd6266823f3b1fd7a95ed1dcf9870c74fcce04d056f061dcdccfde1e26022",
+  "source": "suolan.blend",
+  "source_sha256": "a2eb23baa1c7a2aa681ee42fcdf2508dec6eced378c18131197942b9d9164431",
+  "triangles": 3376,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 5089
+}

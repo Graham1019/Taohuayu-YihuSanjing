@@ -269,7 +269,8 @@ class Tree:
                 if (not lod and j%2==0) or (lod in (1,2,3) and j==3 and not golden):
                     self.clusterlet(crook,direction,radial,turn+.419,seed+j*2791,over,golden,True)
 
-    def clusterlet(self,root,direction,radial,turn,seed,over,golden,interior=False):
+    def clusterlet(self,root,direction,radial,turn,seed,over,golden,interior=False,
+                   spread=1.,luminance=1.):
         # The terminal crown sits around its woody tip. Layer curved leaf
         # whorls tangentially about it, rather than radiating blades from
         # one point. Height, age and exposure vary at the branch scale.
@@ -283,7 +284,7 @@ class Tree:
         if golden:scale*=.87
         if over:scale*=.913
         if interior:scale*=.673
-        length=scale*rng.uniform(.791,1.413)
+        length=spread*scale*rng.uniform(.791,1.413)
         cloud=length*(.744+.177*rank)
         center=root+.159*direction*length+orient(turn+.261)*(.064*length)
         center.z+=(-.19 if over else .096)*length
@@ -291,7 +292,7 @@ class Tree:
         if over:base*=.942
         if interior:base*=.84
         tint=V((.912,.929,.921)) if golden else V((.964,.965,.942))
-        pigment=tint*base
+        pigment=tint*(base*luminance)
         for m in range(count):
             cut=Random(seed+5483*m+823)
             a=turn+gold*m+cut.uniform(-.47,.419)

@@ -125,7 +125,10 @@ void actors(World& w,const View& v,const Path& path,Report& r){
                 // Evaluate dry and rainy variants of the moving figures,
                 // including the inclined deck pose and the coach wipers.
                 bool visitor=id>=w.observerBase&&id<w.visitorEnd;
-                bool tender=id>w.shadeGroup;
+                // Island punts and their oars are stowed after the shade
+                // group too. Only snow-bearing meshes need melt passes.
+                bool tender=id>w.shadeGroup&&std::any_of(m.vertices.begin(),m.vertices.end(),
+                    [](const auto& point){return point.kind==Snowdrift;});
                 for(int j=0;j<=(tender?2:id==w.catGroup||visitor?1:0);++j){
                     if(j&&id==w.catGroup)info.x=seconds;
                     vec3 wind=j&&visitor?vec3(0):vec3(4.14f,0,1.91f);

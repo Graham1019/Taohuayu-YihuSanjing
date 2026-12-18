@@ -38,108 +38,20 @@ void piercedRoundel(Site& h,Frame a,float y,float radius){
 }
 
 void bronzeBell(Site& h,Frame a){
-    // 2.30 m mouth, ca 3.00 m cast shell, plus the suspension modeled separately.
-    // Both skins turn into the undulating lip. Light can enter and leave through the mouth.
-    constexpr float floor=10.35f,y=11.48f;
-    const Paint shell(0x56615b,Bronze),lip(0x6e6b54,Bronze),stripe(0x414e45,Bronze),
-        aged(0x817355,Bronze),interiorMetal(0x313b35,Bronze);
-    constexpr int sides=64;
-    auto pt=[&](float t,float r,float z,float wave=0.f){
-        return a(r*sinf(t),y+z+wave*sinf(8*t+.25f),r*cosf(t));
-    };
-    auto band=[&](float lo,float hi,float radius0,float radius1,float wave0,float wave1,Paint color){
-        auto first=std::uint32_t(h.d.vertices.size());
-        // A continuous unwrap in metres for the cast exterior skin.
-        if(hi>lo && lo>=.252f && lo<2.67f && hi-lo>.06f)color.t=2.f;
-        for(int j=0;j<=sides;j++){
-            float u=float(j)/sides,t=u*tau;
-            auto p=pt(t,radius0,lo,wave0),q=pt(t,radius1,hi,wave1);
-            auto normal=glm::normalize(glm::cross(pt(t+.006f,radius0,lo,wave0)-pt(t-.006f,radius0,lo,wave0),q-p));
-            h.d.vertices.push_back({p,normal,{u,lo},color.c,color.k,color.t});
-            h.d.vertices.push_back({q,normal,{u,hi},color.c,color.k,color.t});
-            if(j>0){
-                auto i=first+2*(j-1);
-                h.d.indices.insert(h.d.indices.end(),{i,i+2,i+3,i,i+3,i+1});
-            }
-        }
-    };
-    band(.213f,.094f,1.017f,1.07f,.027f,.062f,interiorMetal);
-    band(.094f,.022f,1.07f,1.112f,.062f,.071f,lip);
-    band(.022f,.051f,1.112f,1.15f,.071f,.071f,aged);
-    band(.051f,.136f,1.15f,1.142f,.071f,.057f,stripe);
-    band(.136f,.252f,1.142f,1.103f,.057f,0,shell);
-    band(.252f,.481f,1.103f,1.061f,0,0,shell);
-    band(.481f,1.374f,1.061f,.994f,0,0,shell);
-    band(1.374f,2.244f,.994f,.91f,0,0,shell);
-    band(2.244f,2.44f,.91f,.881f,0,0,shell);
-    band(2.44f,2.663f,.881f,.787f,0,0,shell);
-    band(2.663f,2.849f,.787f,.627f,0,0,shell);
-    band(2.849f,2.963f,.627f,.454f,0,0,shell);
-    band(2.963f,3.001f,.454f,.227f,0,0,shell);
-    band(3.001f,2.84f,.227f,.222f,0,0,stripe);
-    band(2.84f,2.694f,.222f,.601f,0,0,interiorMetal);
-    band(2.694f,2.301f,.601f,.791f,0,0,interiorMetal);
-    band(2.301f,.213f,.791f,1.017f,0,.027f,interiorMetal);
-    drum(h.d,a.p,y+2.832f,y+3.011f,.228f,.21f,24,stripe,3);
-    auto radius=[&](float z){
-        if(z<.481f)return 1.103f-(z-.252f)*.1834f;
-        if(z<1.374f)return 1.061f-(z-.481f)*.07503f;
-        if(z<2.244f)return .994f-(z-1.374f)*.09655f;
-        return .91f-(z-2.244f)*.14796f;
-    };
-    for(float t:{.253f,.352f,.78f,1.31f,1.85f,2.293f,2.41f}){
-        float r=radius(t);
-        band(t-.016f,t-.003f,r+.006f,r+.019f,0,0,stripe);
-        band(t-.003f,t+.005f,r+.019f,r+.018f,0,0,t<.354f?gold:aged);
-        band(t+.005f,t+.018f,r+.018f,r,0,0,stripe);
-    }
-    // Continuous raised key-fret band above the eight scallops.
-    for(int i=0;i<64;i++){
-        auto corner=[&](float u,float z){return pt((i+u)*tau/64,radius(z)+.008f,z);};
-        auto seg=[&](float u0,float z0,float u1,float z1){
-            beam(h.f,corner(u0,z0),corner(u1,z1),.009f,.009f,brass,51);
-        };
-        seg(.002f,.28f,.527f,.28f);seg(.527f,.28f,.527f,.321f);seg(.527f,.321f,.25f,.321f);
-        seg(.25f,.321f,.25f,.303f);seg(.75f,.28f,.75f,.328f);seg(.75f,.328f,.991f,.328f);
-    }
-    for(int j=0;j<8;j++){
-        auto bay=a.rotate(j*pi*.25f+.17f);
-        auto p=bay(0,y+.176f,1.121f),q=bay(0,y+.176f,1.146f);
-        tube(h.d,p,q,.067f,.063f,14,aged,2);
-        tube(h.f,q,q+at(bay.v)*.006f,.049f,.039f,10,stripe,2);
-    }
-    for(int i=0;i<4;i++){
-        auto bay=a.rotate(pi*.5f*i).move(0,.948f);
-        box(h.d,bay,y+2.062f,.369f,.382f,.046f,lip);
-        inscription(h,bay,y+2.062f,.321f,.337f,29+i,shell,false,.031f);
-    }
-    // The fine inscription now travels with the cast skin even at oblique views.
-    // Dragon-shaped suspension loops and the striking beam suspended on two ropes.
-    for(float side:{-1.f,1.f}){
-        auto p=[&](float t){
-            float theta=t*pi;
-            return a(side*(.298f+.222f*cosf(theta)),y+2.934f+.368f*sinf(theta),.015f);
-        };
-        for(int j=0;j<10;j++)cord(h.d,p(j*.1f),p((j+1)*.1f),.086f,stripe,8);
-        globe(h.d,a(side*.553f,.012f),y+2.976f,.137f,9,shell);
-    }
-    drum(h.m,a.p,y+2.981f,y+3.664f,.122f,.143f,10,stripe,2);
-    box(h.m,a,y+3.62f,.346f,.341f,8.087f,beams);
-    box(h.m,a,y+3.731f,7.961f,.384f,.367f,rouge);
-    constexpr float impact=strikerHeight;
-    auto swinging=[](Paint c,bool rope=false){c.t=rope?ropePart:beamPart;return c;};
-    tube(h.d,a(1.155f,impact,0),a(1.237f,impact,0),.091f,.138f,18,swinging(oak),1);
-    tube(h.d,a(1.237f,impact,0),a(3.225f,impact,0),.138f,.142f,18,swinging(rouge),2);
-    for(float x:{1.349f,1.383f,3.118f,3.15f})
-        tube(h.d,a(x-.009f,impact,0),a(x+.009f,impact,0),.144f,.144f,18,swinging(ink));
-    for(float x:{1.481f,2.976f}){
-        tube(h.d,a(x-.052f,impact,0),a(x+.052f,impact,0),.15f,.15f,18,swinging(brass));
-        for(float side:{-.146f,.146f})
-            cord(h.d,a(x,impact,side),a(x,suspension,side*.56f),.018f,swinging(brass,true),7);
-    }
-    cord(h.d,a(3.123f,impact,.027f),a(3.54f,11.711f,.227f),.024f,swinging(scarlet));
-    h.wall(a.p,a.p,1.14f,floor,y+3.34f);
-    h.wall(a(1.1f,0),a(3.657f,0),.156f,impact-.17f,impact+.17f);
+    // P04. Separate casting, headstock, log and lashings. The handedness of
+    // local E,N,Up is converted at cook time. Axis here is the temple datum.
+    Site bronze(h.world),beam(h.world);
+    const vec3 p=at(a.p,11.48f);
+    appendStudio(h.world,bronze.m,"lakeside/bell-m",p,a.u);
+    appendStudio(h.world,bronze.d,"lakeside/bell-d",p,a.u);
+    appendStudio(h.world,bronze.f,"lakeside/bell-f",p,a.u);
+    bronze.finish(0,436,59,24,"np.casting");
+    appendStudio(h.world,beam.m,"lakeside/beam-m",p,a.u);
+    appendStudio(h.world,beam.d,"lakeside/beam-d",p,a.u);
+    beam.finish(0,115,42,0,"np.striker");
+    h.wall(a.p,a.p,1.15f,10.35f,14.95f);
+    // Include the entire drawn path and the rebound of the free end.
+    h.wall(a(1.1f,0),a(3.65f,0),.166f,strikerHeight-.17f,strikerHeight+.20f);
 }
 
 void bellHall(Model& model){
@@ -250,28 +162,20 @@ void mountainGate(Model& model){
     ledge(h,f.move(0,.26f),high,27.681f,21.992f,granite,1.717f);
     thresholdFlight(h,f,-15.151f,-10.617f,5.437f,high,8.321f,true);
     stairs(h,f(0,15.592f),f(0,11.203f),5.034f,high,10.416f,ash);
-    openHall(h,f,high,25.69f,19.141f,5.38f,5,3,beams,1.43f,true);
+    // Transfer the four intermediate studs over the windows. The sill,
+    // lintel and their short supporting jambs are part of JingciGate.
+    framedHall(h,f,high,25.69f,19.141f,5.38f,5,3,beams,1.43f,true,[&](Frame p,int face,int bay){
+        constexpr float radius=.146f*1.43f;
+        if(face%2==0&&(bay==1||bay==4)){
+            column(h,p,high,high+1.382f,radius,beams,false,true,false);
+            drum(h.s,p.p,high+3.778f,high+5.38f,radius*.919f,radius*.883f,10,beams);
+        }else column(h,p,high,high+5.38f,radius,beams,false,true);
+    });
     for(float k:{-1.f,1.f}){
         auto row=f.face(0,9.614f*k,k);
         for(float side:{-1.f,1.f}){
-            auto wall=row.move(8.119f*side,-.148f);
-            box(h.s,wall,high+2.49f,9.655f,5.141f,.463f,ocher);
-            box(h.m,wall,high+.139f,9.755f,.339f,.64f,granite);
-            h.wall(wall(-4.822f,0),wall(4.822f,0),.231f,high,high+5.381f);
-            piercedRoundel(h,wall.move(0,.235f),high+2.582f,1.136f);
-            auto door=row.move(side*2.592f,-.116f);
-            box(h.s,door,high+2.416f,1.336f,4.833f,.311f,cinnabarWood);
-            box(h.m,door.move(0,.163f),high+2.251f,1.105f,4.214f,.143f,rouge);
-            for(int n=0;n<6;n++)for(float j:{-1.f,1.f}){
-                auto stud=door(j*.383f,high+.54f+n*.708f,.244f);
-                tube(h.d,stud,stud+at(door.v)*.05f,.049f,.03f,7,brass,2);
-            }
-            h.wall(door(-.692f,0),door(.692f,0),.172f,high,high+4.73f);
             auto p=row.move(3.14f*side,.159f);
             column(h,p,high,high+4.966f,.217f,rouge);
-            if(k<0){
-                box(h.m,row.move(side*1.606f,-.542f),high+1.946f,.179f,3.91f,1.396f,rouge);
-            }
         }
         bearing(h,row,high+4.544f,6.631f,1.461f,cinnabarWood,true);
         box(h.m,row.move(0,-.096f),high+4.754f,6.531f,.596f,.316f,cinnabarWood);
@@ -283,9 +187,6 @@ void mountainGate(Model& model){
         }
         if(k<0)gateJoinery(h,row,high);
         else inscription(h,row.move(0,.387f),high+4.531f,3.697f,.832f,18,ink);
-        auto flank=f.rotate(pi*.5f*k).move(0,12.904f);
-        box(h.s,flank,high+2.478f,19.276f,5.196f,.426f,ocher);
-        h.wall(flank(-9.59f,0),flank(9.59f,0),.193f,high,high+5.218f);
         for(float side:{-1.f,1.f}){
             auto interiorPost=f.move(k*5.389f,side*3.207f);
             column(h,interiorPost,high,high+5.04f,.278f,cinnabarWood);
@@ -294,7 +195,30 @@ void mountainGate(Model& model){
     }
     northHall(h,f,high);
     gateCrest(h,f,high+5.37f+4.134f);
-    xieshan(h,f,high+5.37f,30.391f,22.48f,4.134f,{tile,ridge,beams,1.37f,1.781f},.54f,ivory);
+    // The original posts, plaque, swinging grille and detached ridge
+    // ornaments remain in their measured frames. Apertures cut the walls
+    // all the way through to the standing structure.
+    Site gate(model);
+    appendStudio(model,gate.s,"architecture/np-gate-s",f(0,high,0),f.u);
+    appendStudio(model,gate.m,"architecture/np-gate-m",f(0,high,0),f.u);
+    appendStudio(model,gate.d,"architecture/np-gate-d",f(0,high,0),f.u);
+    appendStudio(model,gate.f,"architecture/np-gate-f",f(0,high,0),f.u);
+    gate.finish(2890,578,127,36,"np.gate");
+    // BEGIN JingciGate proxies from jingci.py
+    h.wall(f(12.941f,-9.466001f),f(3.297f,-9.466001f),0.231f,6.536f,11.917f);
+    h.wall(f(1.633382f,-8.342921f),f(1.761632f,-9.733018f),0.092f,6.567f,10.431f);
+    h.wall(f(3.284f,-9.498f),f(1.9f,-9.498f),0.172f,6.536f,11.266f);
+    h.wall(f(-3.297f,-9.466001f),f(-12.941f,-9.466001f),0.231f,6.536f,11.917f);
+    h.wall(f(-1.761632f,-9.733018f),f(-1.633382f,-8.342921f),0.092f,6.567f,10.431f);
+    h.wall(f(-1.9f,-9.498f),f(-3.284f,-9.498f),0.172f,6.536f,11.266f);
+    h.wall(f(12.904f,9.59f),f(12.904f,-9.59f),0.193f,6.536f,11.754f);
+    h.wall(f(-12.941f,9.466001f),f(-3.297f,9.466001f),0.231f,6.536f,11.917f);
+    h.wall(f(-3.284f,9.498f),f(-1.9f,9.498f),0.172f,6.536f,11.266f);
+    h.wall(f(3.297f,9.466001f),f(12.941f,9.466001f),0.231f,6.536f,11.917f);
+    h.wall(f(1.9f,9.498f),f(3.284f,9.498f),0.172f,6.536f,11.266f);
+    h.wall(f(-12.904f,-9.59f),f(-12.904f,9.59f),0.193f,6.536f,11.754f);
+    h.roof(f.move(0,0),30.391f,22.48f,13.37357f);
+    // END JingciGate proxies
     for(float k:{-1.f,1.f}){
         auto p=f.move(k*5.427f,-12.37f);
         box(h.s,p,5.451f,1.396f,.88f,1.401f,ash);
@@ -335,6 +259,30 @@ void mountainGate(Model& model){
         box(h.m,west,5.459f,6.292f,.346f,.232f,ash);
         stairs(h,f(7.5f*side,-23.754f),f(7.5f*side,-22.476f),5,5.437f,5.378f,ash);
     }
+    // O09, on the observer's right. Position and reverse face are an
+    // interpretation of the west shelter. No unreadable text is supplied.
+    // The original east monument remains a separate, unchanged site below.
+    auto west=f.move(-17.f,-18.42f);
+    Site shrine(model);
+    appendStudio(model,shrine.s,"architecture/np-west-s",west(0,5.273f,0),west.u);
+    appendStudio(model,shrine.m,"architecture/np-west-m",west(0,5.273f,0),west.u);
+    appendStudio(model,shrine.d,"architecture/np-west-d",west(0,5.273f,0),west.u);
+    appendStudio(model,shrine.f,"architecture/np-west-f",west(0,5.273f,0),west.u);
+    shrine.finish(1180,258,71,23,"np.west");
+    stairs(h,west(0,-4.176f),west(0,-3.01f),5.f,5.273f,3.12f,ash,false);
+    // BEGIN JingciShelter proxies from jingci.py
+    h.floor(west.move(0,0),6.06f,6.06f,5.273f);
+    h.wall(west(1.93f,0.516f),west(-1.93f,0.516f),0.289f,5.273f,9.599f);
+    h.wall(west(0.702f,-0.06f),west(-0.702f,-0.06f),0.247f,5.273f,5.723f);
+    h.wall(west(0.533f,0.11f),west(-0.533f,0.11f),0.132f,5.273f,8.354f);
+    h.wall(west(-1.968f,-1.985f),west(-1.968f,0.375f),0.151f,5.273f,9.514f);
+    h.wall(west(1.968f,0.375f),west(1.968f,-1.985f),0.151f,5.273f,9.514f);
+    h.wall(west(2.016f,2.016f),west(2.016f,2.016f),0.164f,5.273f,9.59f);
+    h.wall(west(2.016f,-2.016f),west(2.016f,-2.016f),0.164f,5.273f,9.59f);
+    h.wall(west(-2.016f,-2.016f),west(-2.016f,-2.016f),0.164f,5.273f,9.59f);
+    h.wall(west(-2.016f,2.016f),west(-2.016f,2.016f),0.164f,5.273f,9.59f);
+    h.roof(west.move(0,0),6.034f,6.034f,10.15728f);
+    // END JingciShelter proxies
     forecourt(model,f);
     h.finish(2890,578,127,36);
     auto marker=f.face(17.7f,-18.42f,-1);

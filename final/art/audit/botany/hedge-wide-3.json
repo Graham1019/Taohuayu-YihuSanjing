@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 2348,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/hedge-wide-3",
+  "materials": {
+    "39 · 灌丛": {
+      "kind": 39,
+      "name": "39 · 灌丛",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.779220700263977,
+    0.7854345440864563,
+    0.7833049297332764
+  ],
+  "mikk_loops": 96,
+  "min": [
+    -0.8311164975166321,
+    0.012399003840982914,
+    -0.8495376706123352
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "a285e4259da14483a5cbf8a2fd61475d413856da06f69e3b50a002fffeef6f16",
+  "source": "Understory.blend",
+  "source_sha256": "b0b0fc9356d32a0a45c8ba2f3bb89729b7bcd0e31fcd6e274684e3369edd9c03",
+  "triangles": 32,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 48
+}

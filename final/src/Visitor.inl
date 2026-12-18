@@ -111,11 +111,9 @@
                     if(distance(p,west->cat)<.097f||(distance(wl::xz(p),wl::xz(west->cat))<.274f&&
                         p.y>west->cat.y-.262f&&p.y<west->cat.y+.061f))greetCat();
                 }
-                else if(hit==Pick::Sky&&place==Place::WestLake&&distance(west->bell,controls.camera.eye)<34.f){
-                    auto p=unproject(frame,at.x,at.y,renderer.readDepth(at.x,at.y));
-                    if(distance(wl::xz(p),wl::xz(west->bell))<1.22f&&abs(p.y-west->bell.y)<1.82f)
-                        lakeAction(lakeUI::Bell);
-                }
+                else if((hit==Pick::Bell||hit==Pick::Striker)&&place==Place::WestLake&&
+                        distance(west->bell,controls.camera.eye)<34.f)
+                    lakeAction(lakeUI::Bell);
             }
             pressCandidate.cancel();
         }

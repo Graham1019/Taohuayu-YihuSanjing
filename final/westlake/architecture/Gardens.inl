@@ -1,6 +1,10 @@
 // Ablasion at the waterline and individual courses are carried around all four faces.
-void quay(Site& h,Frame f,float width,float depth,float y,bool piles=false){
-    ledge(h,f,y,width,depth,slate,.186f);
+void quay(Site& h,Frame f,float width,float depth,float y,bool piles=false,bool inlaid=false){
+    if(inlaid){
+        // The templated slate stops below the individual Woxin slabs.
+        ledge(h,f,y-.079f,width,depth,joint,.107f,false);
+        h.floor(f,width,depth,y);
+    }else ledge(h,f,y,width,depth,slate,.186f);
     float W=width*.5f,D=depth*.5f;
     if(!piles)box(h.s,f,y*.5f-.236f,width-.141f,y+.143f,depth-.141f,joint,15);
     for(int i=0;i<4;i++){
@@ -27,6 +31,7 @@ void quay(Site& h,Frame f,float width,float depth,float y,bool piles=false){
         }
         box(h.m,a,y-.109f,w+.137f,.21f,.199f,granite);
     }
+    if(inlaid)return;
     int count=std::max(1,int(depth/.791f+.4f));
     for(int i=0;i<count;i++){
         float start=-W;
@@ -133,7 +138,61 @@ void autumnMoon(Model& model){
     constexpr float y=1.15f;
     Site h(model);
     // The whole structure stands over open water, with a north court and three separate links.
-    quay(h,f.move(0,11.075f),23.3f,11.15f,y);
+    // Separate editable joinery and retaining walls from the garden's
+    // existing walks, planted wells, tea interaction and the stele pavilion.
+    Site shell(model),footing(model);
+    auto origin=f(0,y,0);
+    appendStudio(model,shell.s,"architecture/ph-hall-s",origin,f.u);
+    appendStudio(model,shell.m,"architecture/ph-hall-m",origin,f.u);
+    appendStudio(model,shell.d,"architecture/ph-hall-d",origin,f.u);
+    appendStudio(model,shell.f,"architecture/ph-hall-f",origin,f.u);
+    shell.finish(2440,465,114,33,"moon-hall");
+    appendStudio(model,footing.s,"architecture/ph-quay-s",origin,f.u);
+    appendStudio(model,footing.m,"architecture/ph-quay-m",origin,f.u);
+    appendStudio(model,footing.d,"architecture/ph-quay-d",origin,f.u);
+    appendStudio(model,footing.f,"architecture/ph-quay-f",origin,f.u);
+    footing.finish(2440,465,114,33,"moon-terrace");
+    // BEGIN MoonQuay.blend + MoonHall.blend walk, rain and screen proxies
+    h.floor(f.move(0,11.075f),23.3f,11.15f,1.15f);
+    h.wall(f(-11.5f,16.52f),f(11.5f,16.52f),0.1f,1.15f,2.004f);
+    h.wall(f(-11.5f,5.56f),f(-11.5f,16.52f),0.1f,1.15f,2.003f);
+    h.wall(f(11.5f,16.52f),f(11.5f,5.56f),0.1f,1.15f,2.003f);
+    h.wall(f(-7.19f,-5.141f),f(-7.19f,-8.859f),0.074f,1.15f,2.111f);
+    h.wall(f(-6.255f,4.095f),f(-2.085f,4.095f),0.084f,1.15f,5.048f);
+    h.wall(f(-1.9855f,4.079f),f(-1.356271f,3.322478f),0.066f,1.15f,4.418f);
+    h.wall(f(1.9855f,4.079f),f(1.356271f,3.322478f),0.066f,1.15f,4.418f);
+    h.wall(f(2.085f,4.095f),f(6.255f,4.095f),0.084f,1.15f,5.048f);
+    h.wall(f(6.255f,4.095f),f(6.255f,0.5f),0.084f,1.15f,5.048f);
+    h.wall(f(6.255f,0.5f),f(6.255f,-3.095f),0.084f,1.15f,5.048f);
+    h.wall(f(6.255f,-3.095f),f(2.085f,-3.095f),0.084f,1.15f,5.048f);
+    h.wall(f(1.9855f,-3.079f),f(1.356271f,-2.322477f),0.066f,1.15f,4.418f);
+    h.wall(f(-1.9855f,-3.079f),f(-1.356271f,-2.322477f),0.066f,1.15f,4.418f);
+    h.wall(f(-2.085f,-3.095f),f(-6.255f,-3.095f),0.084f,1.15f,5.048f);
+    h.wall(f(-6.255f,-3.095f),f(-6.255f,0.5f),0.084f,1.15f,5.048f);
+    h.wall(f(-6.255f,0.5f),f(-6.255f,4.095f),0.084f,1.15f,5.048f);
+    h.wall(f(-6.5075f,4.5315f),f(-2.169167f,4.5315f),0.084f,6.422f,8.833f);
+    h.wall(f(-2.169167f,4.5315f),f(2.169167f,4.5315f),0.084f,6.422f,8.833f);
+    h.wall(f(2.169167f,4.5315f),f(6.5075f,4.5315f),0.084f,6.422f,8.833f);
+    h.wall(f(6.5075f,4.5315f),f(6.5075f,0.5f),0.084f,6.422f,8.833f);
+    h.wall(f(6.5075f,0.5f),f(6.5075f,-3.5315f),0.084f,6.422f,8.833f);
+    h.wall(f(6.5075f,-3.5315f),f(2.169167f,-3.5315f),0.084f,6.422f,8.833f);
+    h.wall(f(2.169167f,-3.5315f),f(-2.169167f,-3.5315f),0.084f,6.422f,8.833f);
+    h.wall(f(-2.169167f,-3.5315f),f(-6.5075f,-3.5315f),0.084f,6.422f,8.833f);
+    h.wall(f(-6.5075f,-3.5315f),f(-6.5075f,0.5f),0.084f,6.422f,8.833f);
+    h.wall(f(-6.5075f,0.5f),f(-6.5075f,4.5315f),0.084f,6.422f,8.833f);
+    h.wall(f(-5.612f,-0.9765f),f(-5.612f,1.9765f),0.243f,1.15f,1.979f);
+    h.wall(f(-5.612f,-2.445f),f(-5.612f,-1.397f),0.313f,1.17f,4.24f);
+    h.wall(f(5.612f,1.9765f),f(5.612f,-0.9765f),0.243f,1.15f,1.979f);
+    h.wall(f(5.612f,-1.397f),f(5.612f,-2.445f),0.313f,1.17f,4.24f);
+    h.roof(f.move(0,0.5f),17.6f,12.223f,5.95244f);
+    h.roof(f.move(0,0.5f),15.81f,10.92f,9.7231f);
+    // END MoonQuay.blend + MoonHall.blend
+    auto pierLights=[&](Frame a,float width,int count,float height){
+        float step=width/count;
+        for(int j=1;j<count;j+=2)
+            ironLight(h,a.move(j*step-width*.5f,0),y+height,2.41f,true);
+    };
+    pierLights(f.move(0,16.52f),23.09f,12,.854f);
     quay(h,f.move(0,.5f),16.22f,10.05f,y,true);
     quay(h,f.move(0,-10.6f),24,2.79f,y,true);
     trestle(h,f(0,-9.42f),f(0,-4.29f),2.74f,y,y,Rail::Wood);
@@ -141,7 +200,7 @@ void autumnMoon(Model& model){
         quay(h,f.move(k*9,-7),4.64f,4.53f,y,true);
         walkway(h,{f(k*10.13f,-5.06f),f(k*10.13f,-2.82f),f(k*9.37f,-2.82f),
             f(k*9.37f,3.18f),f(k*9.065f,3.18f),f(k*9.065f,5.63f)},1.55f,y,Rail::Wood);
-        stoneRail(h,Frame(f(k*11.5f,11.08f),k*f.v),y,11.04f,.853f,true,true,Paint(0xc2bdac,Stone,212),true);
+        pierLights(Frame(f(k*11.5f,11.08f),k*f.v),11.04f,6,.853f);
         stoneRail(h,f.face(k*10.96f,5.712f,-1),y,1.06f,.826f);
         gardenWall(h,f.move(k*9.16f,-12.68f),1,13.39f,2.85f);
         bench(h,f.face(5.15f*k,6.04f),y,2.53f);
@@ -165,28 +224,6 @@ void autumnMoon(Model& model){
             }
         }
     }
-    stoneRail(h,f.move(0,16.52f),y,23.09f,.854f,true,true,Paint(0xc2bdac,Stone,212),true);
-    // The marble facing the garden is shielded by the parapet. Only
-    // lake-facing stone receives the strong upward wash of the channel.
-    for(auto mesh:{&h.s,&h.m,&h.d,&h.f})
-        for(auto& a:mesh->vertices)if(a.kind==Stone&&a.part==212.f){
-            vec2 toFace=xz(a.p)-f(0,11.075f);
-            if(dot(xz(a.n),toFace)<=1.f)a.part=-1;
-        }
-    // Underside light strips are fixed to the outward coping, as in O03.
-    // Segment the sources so radiance follows the full length of the pier.
-    auto toeLight=[&](Frame rail,int bays,float length){
-        float gap=length/bays;
-        for(int i=0;i<bays;++i){
-            auto led=rail.move((i+.5f)*gap-length*.5f,0);
-            box(h.m,led,y+.017f,gap-.07f,.062f,.046f,Paint(0xffd27b,Lantern,211));
-            box(h.m,led,y+.072f,gap,.049f,.061f,bronze);
-            box(h.d,led.move(0,-.057f),y+.051f,gap,.051f,.102f,bronze);
-        }
-    };
-    toeLight(f.move(0,16.652f),18,23.27f);
-    for(float k:{-1.f,1.f})
-        toeLight(Frame(f(k*11.647f,11.074f),-k*f.v),8,11.103f);
     auto arch=f.move(0,-12.68f);
     for(float k:{-1.f,1.f})box(h.s,arch.move(2.21f*k,0),2.54f,.593f,3.23f,.69f,ivory);
     box(h.m,arch,3.93f,4.65f,.42f,.59f,beams);
@@ -194,9 +231,6 @@ void autumnMoon(Model& model){
     // Upper viewing floor. A full three-bay lower passage opens from the shore onto the lake.
     auto hall=f.move(0,.5f);
     openHall(h,hall,y,14.72f,9.55f,3.91f,3,2,beams,1.163f,true);
-    interior(h,hall,y,12.51f,7.19f,3.898f,3,2,teak,Paint(0x8a8074,Window,2.21f),true,true);
-    const auto finish=RoofFinish{tile,ridge,beams,.814f,1.095f,true,true,true};
-    xieshan(h,hall,y+4.047f,17.6f,12.223f,2.128f,finish,.602f,beams);
     ledge(h,hall,y+4.72f,13.83f,8.479f,beams,.342f,false);
     box(h.s,hall,y+5,13.623f,1.55f,8.88f,beams,15);
     box(h.m,hall,y+5.09f,13.846f,.246f,9.155f,cedar);
@@ -217,16 +251,6 @@ void autumnMoon(Model& model){
         box(h.m,end.move(0,.079f),6.274f,8.93f,.091f,.217f,brass);
     }
     openHall(h,hall,y+5.239f,13.343f,8.58f,2.386f,3,2,cedar,1,false,false,teak);
-    interior(h,hall,y+5.272f,13.015f,8.063f,2.411f,3,2,teak,paper,false,true);
-    // The end windows read across the lake. Recessed lighting is
-    // different in the two rooms, even within one paper screen.
-    for(auto& a:h.s.vertices)if(a.kind==Window){
-        float along=glm::dot(xz(a.p)-hall.p,hall.u);
-        if(std::abs(along)>6.16f&&std::abs(glm::dot(xz(a.n),hall.u))>.996f){
-            a.part=a.p.y<5.3f?213.f:214.f;
-        }
-    }
-    xieshan(h,hall,y+7.572f,15.81f,10.92f,2.82f,finish,.582f,Paint(0xf6eddc,Wall,211));
     for(float k:{-1.f,1.f}){
         for(int i=-1;i<=1;i++)for(float j:{-1.f,1.f}){
             auto p=hall(4.91f*i+j*1.931f,k*4.802f);
@@ -240,38 +264,8 @@ void autumnMoon(Model& model){
     openHall(h,booth,y,3.72f,3.62f,3.08f,1,1,beams,.92f);
     xieshan(h,booth,y+3.04f,5.304f,5.167f,1.62f,{tile,ridge,beams,.715f,.88f,true});
     woodGuard(h,booth.move(0,-1.81f),y,3.71f,.92f,beams,true);
-    // Retain an open bay. A continuous squared-spiral sill and a finer
-    // transom frame a planted branch across the pool (photograph 1473).
-    // This joinery is interpreted, and does not locate the photographer.
-    Frame opening=booth.move(0,1.81f);
-    box(h.m,opening,y+.193f,3.72f,.114f,.16f,dark);
-    box(h.m,opening,y+.887f,3.71f,.092f,.128f,dark);
-    box(h.d,opening,y+.831f,3.71f,.039f,.104f,oak);
-    h.wall(opening(-1.859f,0),opening(1.859f,0),.074f,y,y+.961f);
-    auto key=[&](int n,float low,float height,float w,bool flipped){
-        constexpr float span=3.478f;
-        float dx=span/n;
-        for(int i=0;i<n;++i){
-            auto atKnot=[&](float u,float v){
-                return opening(dx*(i+u)-span*.5f,y+low+height*(flipped?1.f-v:v),0);
-            };
-            auto bar=[&](float u,float v,float s,float t){
-                auto p=atKnot(u,v),q=atKnot(s,t);
-                Frame member(xz(.5f*(p+q)),opening.u);
-                box(h.d,member,(p.y+q.y)*.5f,std::abs(s-u)*dx+w,
-                    std::abs(v-t)*height+w,u==s?.076f:.081f,dark);
-            };
-            bar(0,0,0,.731f); bar(0,.731f,.57f,.731f);
-            bar(.57f,.731f,.57f,.261f); bar(.57f,.261f,.29f,.261f);
-            bar(.29f,.261f,.29f,0);bar(.793f,.525f,.793f,1);
-            bar(.793f,.525f,1,.525f);bar(.305f,.998f,.305f,.495f);
-        }
-        box(h.m,opening,y+low+height,span+.06f,.044f,.086f,dark);
-        box(h.m,opening,y+low,span+.06f,.044f,.086f,dark);
-    };
-    key(8,.259f,.539f,.039f,false);
-    key(10,2.152f,.408f,.029f,true);
-    box(h.m,opening,y+2.696f,3.741f,.196f,.137f,beams);
+    // The measured west opening is part of MoonHall.blend, with a
+    // distinct open frame and short return hooks read from _K1A1473.
     for(auto bed:{f.move(-5.39f,-9.946f),f.move(-2.61f,-9.812f)}){
         box(h.m,bed,y+.092f,1.339f,.18f,1.037f,ash);
         box(h.d,bed,y+.179f,1.188f,.039f,.912f,Paint(0x483226,Earth));
@@ -291,42 +285,33 @@ void autumnMoon(Model& model){
 void northBank(Model& model){
     // The classic snow view looks along the Beishan embankment. Sample its true southern edge.
     Site h(model);
-    auto bank=[](float x){
-        float lo=-1892,hi=-1848;
-        for(int j=0;j<15;j++){
-            float z=(lo+hi)*.5f;
-            if(bankDistance({x,z})>0)lo=z;else hi=z;
-        }
-        return vec2(x,hi+.067f);
-    };
+    auto bank=promenadeEdge;
+    Site finish(model);
+    auto origin=at(bank(104.f),1.091f);
+    appendStudio(model,finish.m,"lakeside/beishan-quay",origin);
+    appendStudio(model,finish.d,"lakeside/beishan-drift",origin);
+    finish.finish(1244,215,54,22,"beishan.edge");
     for(int i=0;i<28;i++){
         auto a=bank(69+5.0f*i),b=bank(74+5.0f*i);
         Frame walk(.5f*(a+b),b-a);
         float length=glm::distance(a,b),level=1.084f;
         auto p=at(a,level),q=at(b,level);
         plank(h.s,p-.687f*up,q-.687f*up,.594f,1.313f,ash);
-        plank(h.m,p-.127f*up,q-.127f*up,.766f,.26f,granite);
+        plank(h.m,p-.134f*up,q-.134f*up,.766f,.26f,joint);
+        // The continuous substrate is 7 mm below the walking stone and
+        // visible only through joints. Fall back to slate past the detail range.
         vec3 back(0,0,-4.927f);
-        auto snowPaving=[&](Mesh& m,vec3 a0,vec3 b0,vec3 c0,vec3 d0,Paint paving){
-            auto first=m.vertices.size();
-            paving.t=51;
-            face(m,a0,b0,c0,d0,paving);
-            for(auto j=first;j<m.vertices.size();j++){
-                vec3 r=m.vertices[j].p;
-                float u=glm::clamp((r.x-p.x)/(q.x-p.x),0.f,1.f);
-                m.vertices[j].uv={r.x,glm::mix(p.z,q.z,u)-r.z};
-            }
-        };
-        snowPaving(h.m,p,q,q+back,p+back,slate);
-        h.floor(walk.move(0,-2.428f),length+.244f,5.141f,level);
-        for(int j=0;j<6;j++)for(int k=0;k<4;k++){
-            auto c=glm::mix(p,q,(k+.005f)*.25f)+up*.007f;
-            auto d=glm::mix(p,q,(k+.995f)*.25f)+up*.007f;
-            auto r=back*((j+.012f)/6),s=back*((j+.988f)/6);
-            snowPaving(h.d,c+r,d+r,d+s,c+s,slate.shade(.966f+.076f*noise(37*i+j+319*k)));
+        const Paint mortar(0x595955,Paving,51);
+        const auto first=h.m.vertices.size();
+        face(h.m,p,q,q+back,p+back,mortar);
+        for(auto j=first;j<h.m.vertices.size();j++){
+            auto& vertex=h.m.vertices[j];
+            float u=glm::clamp((vertex.p.x-p.x)/(q.x-p.x),0.f,1.f);
+            vertex.uv={vertex.p.x,glm::mix(p.z,q.z,u)-vertex.p.z};
         }
+        h.floor(walk.move(0,-2.428f),length+.244f,5.141f,1.091f);
     }
-    beishanSeat(h,Frame({103.396f,-1863.891f},{.994f,-.112f}),1.09f,true);
+    beishanSeat(h,Frame({103.396f,-1863.891f},{.994f,-.112f}),1.09f);
     for(float x:{82.f,121.f,145.f,169.f}){
         auto b=bank(x);
         beishanSeat(h,Frame(b-1.23f*south,{.993f,-.119f}),1.093f);
@@ -375,48 +360,12 @@ void northBank(Model& model){
 void yudaiGarden(Model& model){
     Site h(model);
     Frame a(anchor("yudai"),{.955f,-.298f});
-    // Three lintel openings under the covered central bay, not a single high round arch.
-    constexpr float y=4.475f,r=4.45f,base=1.205f,w=9.4f;
-    const Paint stone(0x9a9283,Stone,-235),guard(0xa39c8d,Stone,-235),wood(0x733d2c,Timber),beamWood(0x4b322a,Timber);
-    ledge(h,a,y,r*2,w,stone,.717f);
-    // Five double-eye panels sit over the flat head. Continue both bands on
-    // the incline at the same pitch as the stone treads, including the bores.
-    auto parapet=[&](vec3 p,vec3 q,int count){yudaiRail(h,a,p,q,count,guard,stone);};
-    for(float k:{-1.f,1.f}){
-        yudaiPier(h,a.move(k*3.386f,0),w,stone,guard,k>0?14:92);
-        auto p=a(k*r,y,0),q=a(k*16.f,base,0);
-        plank(h.s,p-.343f*up,q-.343f*up,w,.681f,stone);
-        auto border=at(a.v)*((w*.5f+.018f)*k);
-        for(float x:{-1.f,1.f}){
-            auto start=a(x*r,y,0)+border,end=a(x*16,base,0)+border;
-            plank(h.m,start-up*.372f,end-up*.372f,.207f,.079f,stone.shade(.71f));
-            plank(h.m,start-up*.509f,end-up*.509f,.146f,.182f,guard);
-        }
-        auto start=a(-r,y,0)+border,end=a(r,y,0)+border;
-        plank(h.m,start-up*.372f,end-up*.372f,.207f,.079f,stone.shade(.71f));
-        plank(h.m,start-up*.509f,end-up*.509f,.146f,.182f,guard);
-        h.floor(a.move(k*(r+16.f)*.5f,0),16.f-r+.02f,w,.5f*(y+base),k*(base-y)/(16.f-r));
-        h.roof(a.move(k*(r+16.f)*.5f,0),16.f-r,w,.5f*(y+base)-.61f);
-        for(int i=0;i<29;i++){
-            auto v=glm::mix(p,q,(i+.5f)/29);
-            for(float fl:{-1.f,1.f})
-                box(h.d,Frame(xz(v)+a.v*(fl*2.78f),a.u),v.y-.05f,(16.f-r)/29.f+.001f,.236f,3.45f,slate,31);
-        }
-        plank(h.m,p+.029f*up,q+.029f*up,2.167f,.087f,ash);
-        for(float fl:{-1.f,1.f}){
-            auto d=a.v*(1.083f*fl);
-            plank(h.d,p+at(d,.085f),q+at(d,.085f),.161f,.137f,granite);
-        }
-        float x0=k<0?7.404f:7.604f,slope=(y-base)/(16.f-r);
-        yudaiAbutment(h,a,k,x0,w,y-.619f-slope*(x0-r),slope,stone);
+    constexpr float y=4.475f,base=1.205f,w=9.4f;
+    const Paint guard(0xa39c8d,Stone,-235);
+    jadeCrossing(model,a,y,base,w);
+    for(float k:{-1.f,1.f})
         trestle(h,a(k*15.963f,0),a(k*29.8f,0),w-.135f,base,1.074f,
             Rail::Rock,false,false,false,guard);
-        float z=k*(w*.5f-.134f);
-        parapet(a(-r,y,z),a(r,y,z),5);
-        for(float u:{-1.f,1.f})parapet(a(u*r,y,z),a(u*16,base,z),7);
-    }
-    h.roof(a,2*r,w,y-.667f);
-    yudaiHall(h,a,y,guard,wood,beamWood);
     h.finish(2010,517,394,33);
     monument(model,Frame(anchor("quyuan_marker")),1,1.063f);
 }
@@ -459,22 +408,23 @@ void carpGarden(Model& model){
     constexpr float y=1.04f;
     const vec2 align(.986f,-.166f);
     Frame terrace({-871.37f,1351.6f},align);
-    quay(h,terrace,8.97f,9.814f,y);
+    h.floor(terrace,8.97f,9.814f,y);
     auto a=Frame({-873.16f,1341.24f},{.99f,-.14f});
     auto b=Frame({-864.692f,1357.956f},{.961f,-.275f});
     auto c=Frame({-863.421f,1372.301f},{.982f,-.188f});
-    quay(h,a,10.16f,11.738f,y+.026f);
-    quay(h,b,7.72f,10.91f,y+.064f);
-    quay(h,c,6.447f,7.017f,y+.081f);
+    h.floor(a,10.16f,11.738f,y+.026f);
+    h.floor(b,7.72f,10.91f,y+.064f);
+    h.floor(c,6.447f,7.017f,y+.081f);
     auto court=Frame({-864.676f,1366.465f},align);
-    quay(h,court,5.204f,7.277f,y+.056f);
-    // Damp stone courses under the coping, with the same streaks used
-    // on other waterside masonry. The upper paving keeps its dry tone.
-    for(Mesh* m:{&h.s,&h.m,&h.d})for(auto& v:m->vertices) {
-        if(v.kind!=Stone&&v.kind!=Moss)continue;
-        if(v.kind==Stone)v.part=60.f;
-        v.color*=vec3(.78f,.828f,.795f);
-    }
+    h.floor(court,5.204f,7.277f,y+.056f);
+    // Five independent survey decks, one set of turned corners and bonded
+    // courses. The rose pots share their soil and collision transforms.
+    Site bank(model);
+    auto pivot=terrace(0,0,0);
+    appendStudio(model,bank.s,"lakeside/pool-s",pivot);
+    appendStudio(model,bank.m,"lakeside/pool-m",pivot);
+    appendStudio(model,bank.d,"lakeside/pool-d",pivot);
+    bank.finish(1250,264,48,0,"hg.pool");
     watersideHall(h,a.rotate(pi*.5f),y+.026f,11.01f,9.25f,5.797f,cedar);
     // Narrow gallery follows the measured bend of W1151912727.
     auto link=Frame({-871.578f,1350.461f},align).rotate(pi*.5f);
@@ -596,23 +546,23 @@ void willowGarden(Model& model){
     Site h(model);
     auto f=willowGate();
     float y=baseHeight(f.p)+.165f;
-    Paint buff(0xd8bf93,Stone);
     ledge(h,f,y,23.244f,6.938f,slate,.704f);
+    Site gate(model);
+    auto base=f(0,y,0);
+    appendStudio(model,gate.s,"architecture/liulang-s",base,f.u);
+    appendStudio(model,gate.m,"architecture/liulang-m",base,f.u);
+    appendStudio(model,gate.d,"architecture/liulang-d",base,f.u);
+    appendStudio(model,gate.f,"architecture/liulang-f",base,f.u);
+    gate.finish(1290,291,68,24,"willow-arch");
+    // WillowGate.blend records the local post and roof footprints.
+    // Continue to resolve the walking elevation from the original DEM.
+    h.roof(f,23.374f,6.715f,y+5.131f+.355f*.911f);
     for(float k:{-1.f,1.f}){
         auto row=f.face(0,2.036f*k,k);
         for(float x:{-9.414f,-6.228f,-2.986f,2.986f,6.228f,9.414f}){
-            auto post=row.move(x,0);
-            box(h.s,post,y+2.36f,.553f,4.722f,.521f,buff);
-            box(h.m,post,y+.163f,.712f,.382f,.669f,granite);
-            box(h.m,post,y+4.643f,1.25f,.403f,.651f,buff);
-            box(h.m,post.move(0,.231f),y+4.842f,.468f,.298f,1.832f,buff);
-            for(float j:{-1.f,1.f})beam(h.d,post(0,y+4.2f,.012f),
-                post(j*.564f,y+4.612f,.012f),.55f,.228f,buff);
-            box(h.d,post.move(0,.329f),y+3.81f,.362f,.081f,.085f,lamp);
-            h.wall(post.p,post.p,.318f,y,y+4.816f);
+            auto post=row(x,0);
+            h.wall(post,post,.318f,y,y+4.816f);
         }
-        box(h.s,row,y+4.094f,21.942f,.529f,.513f,buff);
-        box(h.m,row,y+4.947f,22.266f,.222f,.541f,buff);
         inscription(h,row.move(0,.309f),y+4.423f,3.643f,.898f,23,ink);
         // The outer approach slopes up to the street. The inner path joins
         // the shaded avenue. Build each as continuous treads at local grade.
@@ -643,10 +593,6 @@ void willowGarden(Model& model){
             }
         }
     }
-    box(h.s,f,y+5.329f,20.766f,.713f,4.725f,buff);
-    xieshan(h,f,y+5.131f,23.374f,6.715f,.911f,{tile,ridge,buff,.125f,.958f},.428f,buff);
-    box(h.s,f,y+6.266f,19.722f,.524f,.697f,buff);
-    for(int j=-3;j<=3;j++)box(h.m,f.move(j*2.958f,0),y+5.934f,.32f,.418f,5.853f,buff);
     h.finish(1290,291,68,24);
     Site park(model);
     stoneBridge(park,{{541.51f,339.19f},{.65f,.7599f},12.644f,4.372f,3.741f,1.038f},-1,1.667f,0,GardenStone::Willow);

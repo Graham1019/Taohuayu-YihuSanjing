@@ -1,0 +1,52 @@
+{
+  "axis": "E,U,S",
+  "bytes": 2876,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "lakeside/spin-2-1",
+  "materials": {
+    "柄 2": {
+      "kind": 22,
+      "name": "柄 2",
+      "part": 22.0,
+      "rough_preview": 0.6000000238418579,
+      "srgb": [
+        0.6862745098039216,
+        0.5529411764705883,
+        0.35294117647058826
+      ]
+    },
+    "落叶": {
+      "kind": 22,
+      "name": "落叶",
+      "part": 2.0,
+      "rough_preview": 0.8600000143051147,
+      "srgb": [
+        1.0,
+        0.9686274509803922,
+        0.8588235294117647
+      ]
+    }
+  },
+  "max": [
+    0.19249793887138367,
+    0.008958674035966396,
+    0.018570568412542343
+  ],
+  "mikk_loops": 138,
+  "min": [
+    0.07205253094434738,
+    -0.004462693352252245,
+    -0.01854286901652813
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "c56333fe2def631aab934deb3956fccc328f9a7ca2b6c6f692300e50a4daff20",
+  "source": "FirstWind.blend",
+  "source_sha256": "6b32cf7bfdb965461544f0be8586315177be53830d30f914b704b8546a451511",
+  "triangles": 46,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 57
+}

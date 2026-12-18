@@ -42,7 +42,8 @@ class Span:
 
     @property
     def crown(self):
-        return self.height+.815
+        if self.key=='yudai':return 4.475
+        return self.height+(.49 if self.key=='changqiao' else .815)
 
     @property
     def spring(self):
@@ -55,7 +56,10 @@ class Span:
 
     def deck(self,x):
         """Height of the mathematical profile, before slab subdivision."""
-        t=max(0.,min(1.,(abs(x)-.97)/(self.half-.97)))
+        if self.key=='yudai':
+            return self.crown-(self.crown-self.grade)*max(0.,min(1.,(abs(x)-4.45)/(self.half-4.45)))
+        flat=.97*(.76 if self.key=='changqiao' else 1.)
+        t=max(0.,min(1.,(abs(x)-flat)/(self.half-flat)))
         return self.crown-(self.crown-self.grade)*t*(1.21-.21*t)
 
     def world(self,x,y,z):

@@ -97,7 +97,7 @@
             float yaw=r(-.122f,.13f),rise=r(-.082f,.105f);
             vec3 q=mix(p,tip,.46f)+length*(side*yaw+Y*rise);
             bool extra=!r.index(3);
-            if(lod==0)filament(p,q,tip,.008f);
+            if(lod==0)filament(p,q,tip,.0062f);
             else stem(p,tip,.0073f,.0031f,bark,Trunk,-1,1);
             if(extra) {
                 float turn=r(-.51f,.48f),slope=r(-.34f,.352f);
@@ -291,6 +291,25 @@
             return std::move(mesh);
         }
     };
+
+    // Attach the winter branches to the same local coordinates as the
+    // old scaffold. They share position, wind phase, bounds and all cuts.
+    // Keep tangents and studio IDs attached to the original WLM stream.
+    Group hangingSpurs() {
+        auto& tree=groups[Overhang];
+        Group tips;
+        if(tree.instances.empty())return tips;
+        tips.instances=tree.instances;
+        tips.center=tree.center;
+        for(size_t i=0;i<tree.levels.size();++i){
+            const auto& arm=tree.levels[i];
+            Batch cut{loadStudioMesh(world,"botany/rime-"+std::to_string(i)),arm.near,arm.far,arm.casts};
+            for(auto& v:cut.mesh.vertices)tree.radius=std::max(tree.radius,length(v.p-tree.center)+.84f);
+            tips.levels.push_back(std::move(cut));
+        }
+        tips.radius=tree.radius;
+        return tips;
+    }
 
     // A separate, lighter silhouette for the row behind the seat. Its
     // irregular lower fans reach out over the path from the grass verge.

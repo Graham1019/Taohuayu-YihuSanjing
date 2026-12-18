@@ -247,6 +247,7 @@ void northHall(Site& h,Frame f,float floor){
             pendant(h,p.p,floor+4.729f,.698f);
             auto q=f.face(side*8.043f,k*9.288f,-k);
             for(int i=-2;i<=2;i++){
+                if(i==0)continue; // The middle return is split at the through-window.
                 auto post=q.move(i*2.181f,0);
                 box(h.d,post,floor+2.48f,.123f,4.926f,.122f,beams);
             }

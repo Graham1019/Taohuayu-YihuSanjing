@@ -4,10 +4,30 @@
   "root": "source paths relative to repository, runtime paths relative to assets/",
   "runtime": [
     {
-      "role": "西湖实景构件与材质",
-      "files": ["studio/*"],
-      "origin": "本项目 Blender 可编辑原作与本地烘焙。原片仅供造型观察。",
-      "sources": ["final/tools/studio/export.py", "final/tools/studio/cook.py", "final/westlake/Studio.cpp", "final/art/panel/LotusCrest.blend"]
+      "role": "西湖 · 梁架、栏桥、水岸、园林与小景",
+      "files": ["studio/*/*.wlm"],
+      "origin": "本项目原作。Blender 母文件与逐件审计在 final/art，照片仅供观察。",
+      "sources": [
+        "final/tools/studio/export.py", "final/tools/studio/cook.py", "final/tools/studio/build.py",
+        "final/westlake/Studio.cpp", "final/art/panel/LotusCrest.blend",
+        "final/art/architecture/Review.md", "final/art/bridges/Review.md",
+        "final/art/botany/Review.md", "final/art/lakeside/Review.md"
+      ]
+    },
+    {
+      "role": "西湖 · 材质与彩绘",
+      "files": ["studio/coats.bin", "studio/scales.bin"],
+      "origin": "本项目 8 层 Cycles 烘焙与 9 层水下鱼纹绘制。着色器按线性数据读取。",
+      "sources": [
+        "final/art/sources/relief.py", "final/art/sources/cast.py", "final/tools/studio/swatches.py",
+        "final/art/lakeside/Carp.blend", "final/art/lakeside/pondpaint.py"
+      ]
+    },
+    {
+      "role": "西湖 · 构件局部遮蔽、间接光与透光率",
+      "files": ["studio/daylight.bin"],
+      "origin": "本场静态建筑和岸边构件的定点光照采样，使用烘焙时的网格和位置匹配。",
+      "sources": ["final/tools/westlake/daylight.cpp", "final/assets/shaders/westSurface.glsl"]
     },
     {
       "role": "月球表面明暗",

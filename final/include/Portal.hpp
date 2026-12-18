@@ -32,8 +32,9 @@ inline void fitCursor(double& x,double& y,int h,int fw,int fh,int extraX,int ext
 }
 
 // The red coverage plane belongs to the scene-local object (stone or
-// travel book), the green one is always the teapot. Book never routes.
-enum class Pick { None, Stone, Lake, Sky, Teapot, Book };
+// travel book), the green one is always the teapot. Blue and alpha are
+// separate visible coverages for the West Lake bell and its double pendulum.
+enum class Pick { None, Stone, Lake, Sky, Teapot, Book, Bell, Striker };
 struct ShortPress {
     static constexpr double radius=4.,limit=.28;
     Pick target=Pick::None;

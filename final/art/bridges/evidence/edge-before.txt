@@ -1,0 +1,9 @@
+First failure sign -1.000000 x 59.97629 z -3.85600 p 228.17213 -1813.00171 surface 1.06104 prev 0.55647 clear 1 ground 0.51919
+First failure sign 1.000000 x -59.97629 z -3.85600 p 156.48689 -1716.82568 surface 1.06105 prev 0.51616 clear 1 ground 0.50999
+First failure sign -1.000000 x 11.64270 z -3.66320 p 199.44191 -1774.13342 surface 3.62535 prev 3.62277 clear 0 ground 0.80715
+First failure sign 1.000000 x -11.64270 z -3.66320 p 185.52626 -1755.46350 surface 3.62535 prev 3.62278 clear 0 ground 0.80786
+First failure sign -1.000000 x 11.64270 z 3.66320 p 205.31612 -1769.75500 surface 3.62535 prev 3.62278 clear 0 ground 0.80649
+First failure sign 1.000000 x -11.64270 z 3.66320 p 191.40047 -1751.08508 surface 3.62535 prev 3.62277 clear 0 ground 0.81884
+First failure sign -1.000000 x 59.97629 z 3.85600 p 234.35548 -1808.39282 surface 1.06105 prev 0.55439 clear 1 ground 0.51374
+First failure sign 1.000000 x -59.97629 z 3.85600 p 162.67024 -1712.21680 surface 1.06104 prev 0.55236 clear 1 ground 0.51504
+duan 74/82 blocked_on 0.00073 blocked_off 0 max_jump=0.5449 (-59.976,-3.856) max_error=0.0000 (-11.438,-0.771) min/max -0.0000/0.0000 off_surface 0/240014

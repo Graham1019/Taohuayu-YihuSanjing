@@ -1,0 +1,52 @@
+{
+  "axis": "E,U,S",
+  "bytes": 191596,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "architecture/lf-stone-f",
+  "materials": {
+    "Drain | 格栅": {
+      "kind": 9,
+      "name": "Drain | 格栅",
+      "part": -1.0,
+      "rough_preview": 0.6200000047683716,
+      "srgb": [
+        0.45098039215686275,
+        0.4745098039215686,
+        0.4627450980392157
+      ]
+    },
+    "Ferrule | 梁钉": {
+      "kind": 9,
+      "name": "Ferrule | 梁钉",
+      "part": -1.0,
+      "rough_preview": 0.46000000834465027,
+      "srgb": [
+        0.6666666666666666,
+        0.6352941176470588,
+        0.5725490196078431
+      ]
+    }
+  },
+  "max": [
+    11.236417770385742,
+    0.05042338743805885,
+    27.1096248626709
+  ],
+  "mikk_loops": 0,
+  "min": [
+    -10.117005348205566,
+    0.032999999821186066,
+    16.463064193725586
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "a88cc19255ad2c1edcef0c4521932277682ad9778f294bcf276ae945588c56a8",
+  "source": "LeifengTerrace.blend",
+  "source_sha256": "e8c9b8f365e3f356bde34e586bdfed61d2a80de3f622fe3848d7ad15da54a22f",
+  "triangles": 1816,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 4244
+}

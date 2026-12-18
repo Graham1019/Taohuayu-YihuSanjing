@@ -6,7 +6,7 @@ namespace chang {
 const Paint plaster(0xadaca1,Wall),wash(0xd9d6c7,Wall),ashlar(0x959789,Stone,60),
     render(0x85988e,Wall),clay(0x822e1c,Tile),cap(0x9c4528,Tile),shutter(0x3e271f,Timber),
     frame(0x35241f,Timber),iron(0x383832,Bronze),pane(0x383e3c,Window);
-constexpr float plinth=1.46f,upper=5.78f,attic=10.18f,peak=16.18f;
+constexpr float plinth=1.46f,upper=5.78f,attic=10.18f;
 
 // Turned balusters between square piers. The broader first and last
 // rails are visible above the skyline well beyond the detailed spindles.
@@ -80,15 +80,6 @@ void window(Site& h,Frame a,float y,float width=1.034f,float ht=2.093f,
             box(h.d,f.move(0,.047f*back),level,r-.034f,.063f,.024f,frame);
     }
 }
-void stack(Site& h,Frame a,float base,float top){
-    box(h.s,a,(base+top)*.5f,.86f,top-base,.596f,plaster);
-    box(h.m,a,top-.246f,1.086f,.096f,.786f,wash);
-    box(h.m,a,top-.069f,.983f,.156f,.735f,plaster);
-    for(float x:{-.179f,.179f}){
-        drum(h.m,a(x,0),top,top+.302f,.127f,.132f,8,wash);
-        drum(h.d,a(x,0),top+.288f,top+.314f,.095f,.095f,8,iron,2);
-    }
-}
 // Each course overlaps the one below. The small stepped edges carry
 // the highlight along the sloping red roof in the lake reflection.
 void roofPlane(Site& h,vec3 a,vec3 b,vec3 c,vec3 d){
@@ -118,49 +109,39 @@ void gable(Site& h,Frame a,float w,float z,float y,float top){
     tube(h.m,a(0,top,-d),a(0,top,d),.095f,.095f,8,cap,3);
 }
 
-// The covered balcony is suspended from three corbels. Cast-iron loops
-// sit between the painted timber rails rather than filling the opening.
+// WestFacing.blend replaces the complete cantilever. Derive its pose from
+// the unchanged lake gable. The three balcony posts are also checked in
+// both photographs, independently of the upper fascia.
 void balcony(Site& h,Frame a){
-    constexpr float w=7.44f,d=1.453f;
-    box(h.s,a.move(0,d*.5f),upper-.003f,w+.304f,.21f,d+.064f,wash);
-    box(h.m,a.move(0,d),upper-.061f,w+.396f,.089f,.148f,plaster);
-    for(float x:{-w*.5f,0.f,w*.5f}){
-        box(h.m,a.move(x,d-.119f),upper+1.66f,.232f,3.39f,.182f,wash);
-        plank(h.m,a(x,upper-.185f,.02f),a(x,upper-.185f,d),.25f,.163f,wash);
-        beam(h.m,a(x,upper-.588f,.024f),a(x,upper-.205f,d*.78f),.223f,.187f,plaster);
-        box(h.m,a.move(x,.119f),upper-.339f,.241f,.673f,.21f,plaster);
+    Site e(h.world);
+    auto foot=at(a.p);
+    appendStudio(h.world,e.s,"lakeside/awning-s",foot,a.u);
+    appendStudio(h.world,e.m,"lakeside/awning-m",foot,a.u);
+    appendStudio(h.world,e.d,"lakeside/awning-d",foot,a.u);
+    appendStudio(h.world,e.f,"lakeside/awning-f",foot,a.u);
+    e.finish(1560,502,162,36,"west-balcony");
+    h.floor(a.move(.325f,.526f),7.994f,1.052f,5.9205f);
+    h.roof(a.move(.565f,.6f),9.510f,1.2f,9.613f);
+    // The projecting slab provides a shelter below, too.
+    h.roof(a.move(.325f,.526f),7.994f,1.052f,5.889f);
+    h.wall(a(-3.513f,.914f),a(4.163f,.914f),.062f,5.889f,6.905f);
+    for(float x:{-3.513f,4.163f})
+        h.wall(a(x,.041f),a(x,.914f),.064f,5.889f,6.905f);
+    for(float x:{-3.513f,.325f,4.163f})
+        h.wall(a(x-.023f,.914f),a(x+.023f,.914f),.103f,5.781f,9.06f);
+}
+void roomEnvelope(Site& h,Frame a,float w,float z,float y){
+    h.solid(a,w,z,-.48f,y);
+    // A visitor can also land from above. Fill the inaccessible interior
+    // with inset capsules without extending the exterior wall line.
+    constexpr float radius=.96f;
+    float half=w*.5f-radius,run=z-2*radius;
+    int count=int(std::ceil(run/1.69f));
+    for(int j=0;j<=count;++j){
+        float offset=run*(float(j)/count-.5f);
+        h.wall(a(-half,offset),a(half,offset),radius,-.48f,y);
     }
-    auto lattice=[&](Frame f,float length){
-        for(float y:{.208f,1.017f})
-            box(h.m,f,upper+y,length,.123f,.122f,wash);
-        int n=std::max(2,int(std::round(length/.372f)));
-        float pitch=length/n;
-        for(int i=0;i<n;++i){
-            float x=-length*.5f+i*pitch;
-            box(h.d,f.move(x,0),upper+.587f,.047f,.764f,.049f,iron);
-            auto loop=[&](int j){
-                return f(x+pitch*(.5f+.451f*cosf(tau*j/10)),upper+.608f+.323f*sinf(tau*j/10),0);
-            };
-            for(int j=0;j<10;++j)
-                beam(h.f,loop(j),loop(j+1),.037f,.032f,iron,15);
-        }
-        for(float y:{.284f,.936f})box(h.d,f,upper+y,length,.053f,.051f,iron);
-    };
-    lattice(a.move(0,d-.114f),w);
-    for(float s:{-1.f,1.f})
-        lattice(a.move(s*w*.5f,.66f).rotate(.5f*pi),1.31f);
-    auto eave=a.move(0,1.847f);
-    float z=9.205f;
-    roofPlane(h,eave(-4.361f,z,0),eave(4.361f,z,0),a(3.16f,10.124f,0),a(-3.16f,10.124f,0));
-    box(h.m,eave.move(0,-.904f),z-.059f,8.538f,.125f,1.823f,frame);
-    for(float s:{-1.f,1.f}){
-        auto k=eave(s*4.361f,z,0),l=a(s*3.16f,10.124f,0);
-        tri(h.s,k,l,a(s*4.361f,z,0),clay);
-        beam(h.m,k,l,.101f,.109f,cap);
-        beam(h.m,k,a(s*4.361f,z,0),.119f,.141f,shutter);
-    }
-    for(int i=-9;i<=9;++i)
-        box(h.f,eave.move(i*.439f,-.931f),z-.15f,.08f,.11f,1.803f,oak.shade(.743f));
+    h.roof(a,w,z,y);
 }
 void rooms(Site& h,Frame a,float w,float z,float y,bool annex=false){
     box(h.s,a,(plinth-.38f)*.5f,w+.18f,plinth+.38f,z+.18f,ashlar,31);
@@ -174,17 +155,7 @@ void rooms(Site& h,Frame a,float w,float z,float y,bool annex=false){
         box(h.m,a,level-.052f,w+.228f,.156f,z+.228f,wash);
         box(h.d,a,level-.169f,w+.1f,.091f,z+.1f,plaster.shade(.813f));
     }
-    h.solid(a,w,z,-.48f,y);
-    // A visitor can also land from above. Fill the inaccessible interior
-    // with inset capsules without extending the exterior wall line.
-    constexpr float radius=.96f;
-    float half=w*.5f-radius,run=z-2*radius;
-    int count=int(std::ceil(run/1.69f));
-    for(int j=0;j<=count;++j){
-        float offset=run*(float(j)/count-.5f);
-        h.wall(a(-half,offset),a(half,offset),radius,-.48f,y);
-    }
-    h.roof(a,w,z,y);
+    roomEnvelope(h,a,w,z,y);
 }
 void entrance(Site& h,Frame a){
     float top=plinth+.044f,low=ground(a(0,2.057f));
@@ -207,23 +178,26 @@ void residence(Site& h,Frame site){
     constexpr float g=1.8f,z=5.247f,r=5.09f;
     // Main lake gable, with an equally finished face on the causeway.
     auto main=site.move(g,.198f);
-    rooms(h,main,2*r,10.098f,10.84f);
-    gable(h,main,r*2,10.098f,10.84f,peak);
-    stack(h,main.move(-.746f,4.627f),14.5f,16.939f);
-    stack(h,main.move(4.389f,4.251f),10.611f,15.123f);
-    for(float k:{-1.f,1.f}){
-        auto elevation=main.face(0,5.049f*k,k);
-        window(h,elevation.move(-1.699f,0),11.347f,.58f,1.188f);
-        window(h,elevation.move(.686f,0),11.396f,.902f,1.223f);
-        int i=0;
-        for(float x:{-2.68f,.771f,2.969f}){
-            if(k<0&&i==0)entrance(h,elevation.move(x,0));
-            else window(h,elevation.move(x,0),2.592f,1.022f,2.071f,
-                        i==2?Sash::Parted:i==0?Sash::Clear:Sash::Closed);
-            window(h,elevation.move(x,0),upper+.102f,.96f,2.723f,i==0?Sash::Clear:Sash::Closed);
-            ++i;
-        }
-        if(k>0)balcony(h,elevation);
+    // A single calibrated shell. The Blender eave and gable both use
+    // the front wall as datum. Their front/back separation is 10.098 m.
+    auto lakeFace=main.face(0,5.049f);
+    Site house(h.world);
+    appendStudio(h.world,house.s,"lakeside/gable-s",at(lakeFace.p),lakeFace.u);
+    appendStudio(h.world,house.m,"lakeside/gable-m",at(lakeFace.p),lakeFace.u);
+    appendStudio(h.world,house.d,"lakeside/gable-d",at(lakeFace.p),lakeFace.u);
+    appendStudio(h.world,house.f,"lakeside/gable-f",at(lakeFace.p),lakeFace.u);
+    house.finish(1560,502,96,31,"west-gable");
+    roomEnvelope(h,main,r*2,10.098f,10.84f);
+    balcony(h,lakeFace);
+    auto street=main.face(0,-5.049f,-1.f);
+    window(h,street.move(-1.699f,0),11.347f,.58f,1.188f);
+    window(h,street.move(.686f,0),11.396f,.902f,1.223f);
+    int bay=0;
+    for(float x:{-2.68f,.771f,2.969f}){
+        if(bay==0)entrance(h,street.move(x,0));
+        else window(h,street.move(x,0),2.592f,1.022f,2.071f,bay==2?Sash::Parted:Sash::Closed);
+        window(h,street.move(x,0),upper+.102f,.96f,2.723f,bay==0?Sash::Clear:Sash::Closed);
+        ++bay;
     }
     // The lower cross-wing has its ridge along the causeway.
     auto link=site.move(-6.719f,-.131f);
@@ -308,8 +282,7 @@ void residence(Site& h,Frame site){
     window(h,wing.face(0,-4.3705f,-1),2.472f);
     window(h,wing.face(0,-4.3705f,-1),6.743f);
     // Rain leaders terminate above the lake, with elbow and strap brackets.
-    for(vec2 p:std::array<vec2,5>{{{-10.568f,5.194f},{-3.041f,5.307f},
-            {6.36f,5.307f},{9.066f,5.231f},{9.92f,-4.84f}}}){
+    for(vec2 p:std::array<vec2,3>{{{-10.568f,5.194f},{9.066f,5.231f},{9.92f,-4.84f}}}){
         auto f=site.move(p.x,p.y);
         cord(h.d,f(0,.822f,0),f(0,10.23f,0),.046f,ashlar);
         cord(h.d,f(0,.822f,0),f(0,.629f,.233f),.046f,ashlar);
@@ -371,7 +344,7 @@ void gardenWall(Site& h,Frame site){
     h.wall(p,q,.133f,1.152f,2.22f);
     // Protective pipe, cellar grilles, and low tie rings on the water face.
     cord(h.d,site(-3.268f,1.974f,5.432f),site(8.938f,1.974f,5.432f),.035f,brass);
-    for(int j=0;j<8;++j){
+    for(int j=6;j<8;++j){
         auto f=site.move(-2.741f+1.597f*j,5.31f);
         box(h.d,f,1.653f,.197f,.159f,.154f,iron);
         box(h.d,f.move(0,.082f),1.867f,.047f,.211f,.091f,frame);

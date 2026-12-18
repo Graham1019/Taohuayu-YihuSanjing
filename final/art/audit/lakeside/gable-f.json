@@ -1,0 +1,63 @@
+{
+  "axis": "E,U,S",
+  "bytes": 418188,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "lakeside/gable-f",
+  "materials": {
+    "插销": {
+      "kind": 9,
+      "name": "插销",
+      "part": 464.0,
+      "rough_preview": 0.36000001430511475,
+      "srgb": [
+        0.7098039215686275,
+        0.592156862745098,
+        0.3803921568627451
+      ]
+    },
+    "泛水": {
+      "kind": 9,
+      "name": "泛水",
+      "part": 464.0,
+      "rough_preview": 0.4399999976158142,
+      "srgb": [
+        0.4,
+        0.403921568627451,
+        0.3843137254901961
+      ]
+    },
+    "锚环": {
+      "kind": 9,
+      "name": "锚环",
+      "part": 464.0,
+      "rough_preview": 0.4399999976158142,
+      "srgb": [
+        0.3176470588235294,
+        0.25882352941176473,
+        0.19215686274509805
+      ]
+    }
+  },
+  "max": [
+    4.6419997215271,
+    12.475160598754883,
+    0.47842299938201904
+  ],
+  "mikk_loops": 0,
+  "min": [
+    -4.922999858856201,
+    0.9399999976158142,
+    -0.027999993413686752
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "bc88b066e5294b1cb8f480e4c65f74c0aa4b5ce1e8c7077b11229e8f2f7f324c",
+  "source": "GableHouse.blend",
+  "source_sha256": "149babb2a5eb14f9cdb5335820aef00bd4bedafd38eb2a426cfe91bfbcbe6ce9",
+  "triangles": 5192,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 8896
+}

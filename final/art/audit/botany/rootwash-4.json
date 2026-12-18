@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 7100,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/rootwash-4",
+  "materials": {
+    "01 · 浅土": {
+      "kind": 1,
+      "name": "01 · 浅土",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    2.9740188121795654,
+    0.03982162103056908,
+    2.530402183532715
+  ],
+  "mikk_loops": 504,
+  "min": [
+    -2.6455466747283936,
+    -0.02623637765645981,
+    -2.5303549766540527
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "a916196052a296448c4bfd7c2e6054cb9bcb37a9ad244576a7cf55151d79b22c",
+  "source": "Verge.blend",
+  "source_sha256": "08d024a6e6c2a70daa27475109a6dc5bbf5ee5b28fb9fdce3b680734ed97f478",
+  "triangles": 168,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 126
+}

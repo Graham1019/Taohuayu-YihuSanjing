@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 3796,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/lance-1",
+  "materials": {
+    "48 · 落叶": {
+      "kind": 48,
+      "name": "48 · 落叶",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.06949999928474426,
+    0.019896704703569412,
+    0.021768132224678993
+  ],
+  "mikk_loops": 288,
+  "min": [
+    -0.06949999928474426,
+    -0.0012000000569969416,
+    -0.028404518961906433
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "56129692792f6052fe9a6b3d4ba47bc95a0389456e299fba1e016c91d9d60f41",
+  "source": "Bracken.blend",
+  "source_sha256": "818a90cda0d672d5f3ba70d4f9e6e3e625fecf3d3e918b2e6556ccad81cd3453",
+  "triangles": 96,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 65
+}

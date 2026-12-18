@@ -1,0 +1,63 @@
+{
+  "axis": "E,U,S",
+  "bytes": 420044,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/garland-2",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "43 · 单叶 · 灌丛": {
+      "kind": 43,
+      "name": "43 · 单叶 · 灌丛",
+      "part": 0.0,
+      "rough_preview": 0.4300000071525574,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "54 · 月季花瓣": {
+      "kind": 54,
+      "name": "54 · 月季花瓣",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    1.0767160654067993,
+    1.5249662399291992,
+    0.7726350426673889
+  ],
+  "mikk_loops": 19260,
+  "min": [
+    -0.494712769985199,
+    -0.3446033298969269,
+    -0.6619929671287537
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "241f756c3e53f6834f59ca03d62e14ac1ba268a9a8ad5019748dda56b83401e0",
+  "source": "Ramblers.blend",
+  "source_sha256": "0090fd1f19fda232256aff7fae05ca2e1c39a0763e540a47d50db4e18b1b97d4",
+  "triangles": 6420,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 8574
+}

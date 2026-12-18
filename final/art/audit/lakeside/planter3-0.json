@@ -1,0 +1,96 @@
+{
+  "axis": "E,U,S",
+  "bytes": 573916,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "lakeside/planter3-0",
+  "materials": {
+    "松针 | mulch": {
+      "kind": 5,
+      "name": "松针 | mulch",
+      "part": 319.0,
+      "rough_preview": 0.7400000095367432,
+      "srgb": [
+        0.48627450980392156,
+        0.3411764705882353,
+        0.19215686274509805
+      ]
+    },
+    "涩圈 | clay foot": {
+      "kind": 13,
+      "name": "涩圈 | clay foot",
+      "part": 316.0,
+      "rough_preview": 0.7799999713897705,
+      "srgb": [
+        0.5882352941176471,
+        0.40784313725490196,
+        0.29411764705882354
+      ]
+    },
+    "碎陶 | chips": {
+      "kind": 4,
+      "name": "碎陶 | chips",
+      "part": 318.0,
+      "rough_preview": 0.7400000095367432,
+      "srgb": [
+        0.6745098039215687,
+        0.5176470588235295,
+        0.3803921568627451
+      ]
+    },
+    "花泥 | compost": {
+      "kind": 15,
+      "name": "花泥 | compost",
+      "part": 317.0,
+      "rough_preview": 0.9200000166893005,
+      "srgb": [
+        0.3176470588235294,
+        0.2,
+        0.15294117647058825
+      ]
+    },
+    "霜痕 | smoke": {
+      "kind": 13,
+      "name": "霜痕 | smoke",
+      "part": 314.0,
+      "rough_preview": 0.3199999928474426,
+      "srgb": [
+        0.9529411764705882,
+        0.9058823529411765,
+        0.8313725490196079
+      ]
+    },
+    "青白釉 | blue-white": {
+      "kind": 13,
+      "name": "青白釉 | blue-white",
+      "part": 313.0,
+      "rough_preview": 0.3199999928474426,
+      "srgb": [
+        0.7490196078431373,
+        0.8117647058823529,
+        0.807843137254902
+      ]
+    }
+  },
+  "max": [
+    0.21633777022361755,
+    0.30752798914909363,
+    0.21584279835224152
+  ],
+  "mikk_loops": 18720,
+  "min": [
+    -0.21572905778884888,
+    0.0,
+    -0.2163027673959732
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "8cff1d3527b6c72940838217e7228ead7e0aff23bb4fda3eee3693950109e0b3",
+  "source": "Fluted.blend",
+  "source_sha256": "e21b5c2e1715c2743b19439cd837c5c50abb3ff7fe03c364d4266b56dfc0f44c",
+  "triangles": 9726,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 11429
+}

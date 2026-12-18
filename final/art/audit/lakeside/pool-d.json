@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 2571228,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "lakeside/pool-d",
+  "materials": {
+    "石绿 | tide": {
+      "kind": 15,
+      "name": "石绿 | tide",
+      "part": 320.0,
+      "rough_preview": 0.47999998927116394,
+      "srgb": [
+        0.3215686274509804,
+        0.3803921568627451,
+        0.23137254901960785
+      ]
+    }
+  },
+  "max": [
+    11.767433166503906,
+    0.16692674160003662,
+    24.710691452026367
+  ],
+  "mikk_loops": 0,
+  "min": [
+    -7.553634166717529,
+    0.019302845001220703,
+    -16.825634002685547
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "7646a5c7876cf09002dc02766282d419ec9bee8f61891cf3c937e3968f5d9419",
+  "source": "CarpPool.blend",
+  "source_sha256": "d2676417259c82524fdc0b817d811fb069b01fd03d3e5234c680fb2a03588dc7",
+  "triangles": 20832,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 58030
+}

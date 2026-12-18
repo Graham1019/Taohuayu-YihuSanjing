@@ -5,7 +5,9 @@
 #include <cstring>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <unordered_map>
+#include <unordered_set>
 #include <stdexcept>
 
 // Cooked local prototypes, little endian on the macOS arm64 and Win64 targets.
@@ -42,18 +44,25 @@ uint32_t digest(const unsigned char* bytes,size_t length){
 }
 }
 std::vector<unsigned char> loadSwatches(const std::filesystem::path& root){
-    std::ifstream file(root/"coats.bin",std::ios::binary);
-    std::array<uint32_t,4> h{};
-    std::vector<unsigned char> data(4*swatchSide*swatchSide*swatchCount);
-    if(!file.read(reinterpret_cast<char*>(h.data()),sizeof h)||h[0]!=0x31544c57u||
-        h[1]!=swatchSide||h[2]!=swatchCount||
-        !file.read(reinterpret_cast<char*>(data.data()),data.size())||file.peek()!=EOF||
-        digest(data.data(),data.size())!=h[3])throw std::runtime_error("Invalid studio material library");
+    constexpr size_t layer=4*swatchSide*swatchSide;
+    std::vector<unsigned char> data(layer*swatchCount);
+    auto read=[&](const char* name,size_t offset,size_t count){
+        std::ifstream file(root/name,std::ios::binary);
+        std::array<uint32_t,4> h{};
+        auto dst=data.data()+offset*layer;
+        if(!file.read(reinterpret_cast<char*>(h.data()),sizeof h)||h[0]!=0x31544c57u||
+            h[1]!=swatchSide||h[2]!=count||!file.read(reinterpret_cast<char*>(dst),layer*count)||
+            file.peek()!=EOF||digest(dst,layer*count)!=h[3])
+            throw std::runtime_error(std::string("Invalid studio material library ")+name);
+    };
+    read("coats.bin",0,finishCount);
+    read("scales.bin",finishCount,fishPatterns);
     return data;
 }
 void appendStudio(const Model& model,Mesh& mesh,const std::string& id,vec3 origin,vec2 axis){
     const auto fail=[&](const std::string& why){throw std::runtime_error("West Lake "+id+": "+why);};
-    if(id.empty()||id.front()=='/'||id.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-/")!=std::string::npos)
+    if(id.empty()||id.front()=='/'||id.back()=='/'||id.find("//")!=std::string::npos||
+       id.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-/")!=std::string::npos)
         fail("invalid asset id");
     if(model.studioRoot.empty())fail("asset directory unset");
     if(!(std::abs(dot(axis,axis)-1)<=1.e-4f) || !std::isfinite(dot(origin,origin)))fail("frame must be orthonormal");
@@ -64,12 +73,30 @@ void appendStudio(const Model& model,Mesh& mesh,const std::string& id,vec3 origi
     if(!input.read(reinterpret_cast<char*>(&h),sizeof h) || std::memcmp(h.magic,"WLM1",4) ||
        h.stride!=sizeof(Cooked)||!h.vertices||h.vertices>8000000||h.indices%3||!h.indices||h.indices>36000000)
         fail("mesh version or counts");
+    if(mesh.vertices.size()>std::numeric_limits<uint32_t>::max()-h.vertices)fail("merged index limit");
+    for(int j=0;j<3;++j)
+        if(!(h.lo[j]>=-12000.f&&h.lo[j]<=h.hi[j]&&h.hi[j]<=12000.f))fail("local bounds");
     size_t offset=sizeof(Cooked)*h.vertices,expected=offset+sizeof(uint32_t)*h.indices;
     if(bytes!=std::streampos(sizeof h+expected))fail("file size");
     std::vector<unsigned char> data(expected);
     if(!input.read(reinterpret_cast<char*>(data.data()),std::streamsize(expected))||
        digest(data.data(),expected)!=h.crc)fail("payload CRC");
     const auto basis=[&](vec3 p){return vec3(p.x*axis.x-p.z*axis.y,p.y,p.z*axis.x+p.x*axis.y);};
+    // Some users re-export a single edited panel into a running preview.
+    // Do not strand a prefix of that panel or its key in a shared batch
+    // when a later vertex, index or semantic fails validation.
+    struct Append {
+        Mesh& m;
+        size_t v,i,t;
+        uint64_t key;
+        bool keep=false;
+        ~Append(){
+            if(!keep){
+                m.vertices.resize(v);m.indices.resize(i);
+                m.studioTangents.resize(t);m.studioKey=key;
+            }
+        }
+    } append{mesh,mesh.vertices.size(),mesh.indices.size(),mesh.studioTangents.size(),mesh.studioKey};
     const auto start=uint32_t(mesh.vertices.size());
     // Indexing, paint and the local frame identify the optional near-field
     // stream. Round placement below visible precision for cross-compiler use.
@@ -83,17 +110,23 @@ void appendStudio(const Model& model,Mesh& mesh,const std::string& id,vec3 origi
     if(!start)mesh.vertices.reserve(h.vertices);
     if(mesh.indices.empty())mesh.indices.reserve(h.indices);
     auto& ts=mesh.studioTangents;
+    vec3 lower(12000),upper(-12000);
     for(unsigned i=0;i<h.vertices;++i){
         Cooked v;
         std::memcpy(&v,&data[i*sizeof(Cooked)],sizeof v);
         vec3 p{v.xyz[0],v.xyz[1],v.xyz[2]};
         vec3 n=vec3(v.normal[0],v.normal[1],v.normal[2])*(1.f/32767);
         vec3 t=vec3(v.tangent[0],v.tangent[1],v.tangent[2])*(1.f/127);
-        for(int j=0;j<3;++j)if(!(std::abs(p[j])<=12000 && h.lo[j]<=p[j]&&p[j]<=h.hi[j]))fail("bounds");
+        for(int j=0;j<3;++j)if(!(h.lo[j]<=p[j]&&p[j]<=h.hi[j]))fail("bounds");
+        lower=glm::min(lower,p);upper=glm::max(upper,p);
         if(!std::isfinite(v.uv[0])||!std::isfinite(v.uv[1])||!std::isfinite(v.part)||
            std::abs(dot(n,n)-1)>.001f||std::abs(dot(t,n))>.014f||std::abs(dot(t,t)-1)>.017f||
-           std::abs(int(v.tangent[3]))!=127||v.kind>63||v.zero||v.rgb[3]!=255)fail("invalid vertex");
+           std::abs(int(v.tangent[3]))!=127||v.kind>63||(v.kind>Glazing&&v.kind<Foliage)||
+           v.zero||v.rgb[3]!=255)fail("invalid vertex");
         vec3 color=vec3(v.rgb[0],v.rgb[1],v.rgb[2])*(1.f/255);
+        // The packed displacement of the two evaluated snow poses is a
+        // vector in asset space. Its sign and frame must follow this chair.
+        if(v.kind==Snowdrift && v.part==337.f)color=vec3(.5f)+basis(color-vec3(.5f));
         if(v.kind<32){
             if(ts.size()!=mesh.vertices.size())ts.resize(mesh.vertices.size(),glm::i8vec4(0));
             auto dir=glm::round(glm::clamp(basis(t),vec3(-1),vec3(1))*127.f);
@@ -101,14 +134,16 @@ void appendStudio(const Model& model,Mesh& mesh,const std::string& id,vec3 origi
         }
         mesh.vertices.push_back({origin+basis(p),basis(n),{v.uv[0],v.uv[1]},color,float(v.kind),v.part});
     }
+    for(int j=0;j<3;++j)if(lower[j]!=h.lo[j]||upper[j]!=h.hi[j])fail("loose bounds");
     for(unsigned i=0;i<h.indices;++i){
         uint32_t index;
         std::memcpy(&index,&data[offset+4*i],4);
         if(index>=h.vertices)fail("index out of range");
         mesh.indices.push_back(start+index);
     }
+    append.keep=true;
 }
-void loadDaylight(Model& m){
+void loadDaylight(Model& m,bool complete){
     // Unbaked work-in-progress meshes can be reviewed with sky probes alone.
     // A partial or corrupt stream must never be applied to different topology.
     std::unordered_map<uint64_t,Mesh*> meshes;
@@ -116,34 +151,61 @@ void loadDaylight(Model& m){
         if(b.mesh.studioKey&&!b.mesh.studioTangents.empty())
             meshes.emplace(b.mesh.studioKey,&b.mesh);
     std::ifstream f(m.studioRoot/"daylight.bin",std::ios::binary);
-    if(!f){std::cout<<"West Lake daylight pending "<<meshes.size()<<std::endl;return;}
+    if(!f){
+        if(complete)throw std::runtime_error("Missing indirect lighting stream");
+        std::cout<<"West Lake daylight pending "<<meshes.size()<<std::endl;
+        return;
+    }
     uint32_t info[4];
     if(!f.read(reinterpret_cast<char*>(info),sizeof info)||info[0]!=0x31424c57||
-       info[1]>2048||!info[2]||info[2]>2048||info[3]!=4)
+       !info[1]||info[1]>2048||!info[2]||info[2]>2048||info[3]!=4)
         throw std::runtime_error("Invalid indirect lighting header");
-    size_t applied=0;
+    std::unordered_set<uint64_t> seen;
+    using Pending=std::pair<Mesh*,std::vector<glm::u8vec4>>;
+    std::vector<Pending> pending;
+    pending.reserve(info[1]);
     for(unsigned j=0;j<info[1];++j){
         uint64_t key;
         uint32_t count,crc;
         if(!f.read(reinterpret_cast<char*>(&key),8)||!f.read(reinterpret_cast<char*>(&count),4)||
-           !f.read(reinterpret_cast<char*>(&crc),4)||count>8000000)
+           !f.read(reinterpret_cast<char*>(&crc),4)||!count||count>8000000||!key||!seen.insert(key).second)
             throw std::runtime_error("Invalid indirect lighting span");
         auto iter=meshes.find(key);
         std::vector<glm::u8vec4> bytes(count);
         if(!f.read(reinterpret_cast<char*>(bytes.data()),count*4)||
            digest(reinterpret_cast<unsigned char*>(bytes.data()),count*4)!=crc)
             throw std::runtime_error("Invalid indirect lighting block");
-        if(iter!=meshes.end()&&iter->second->vertices.size()==count){
-            iter->second->studioLight.swap(bytes);++applied;
-        }
+        if(iter!=meshes.end()&&iter->second->vertices.size()==count)
+            pending.emplace_back(iter->second,std::move(bytes));
     }
     if(f.peek()!=EOF)throw std::runtime_error("Excess indirect lighting data");
-    std::cout<<"West Lake daylight blocks "<<applied<<"/"<<meshes.size()
+    if(complete&&(pending.size()!=info[1]||pending.size()!=meshes.size()))
+        throw std::runtime_error("Indirect lighting stream and scene disagree");
+    for(auto& job:pending)job.first->studioLight.swap(job.second);
+    std::cout<<"West Lake daylight blocks "<<pending.size()<<"/"<<meshes.size()
              <<" file "<<info[1]<<" samples "<<info[2]<<std::endl;
 }
 Mesh loadStudioMesh(const Model& model,const std::string& id){
     Mesh result;
     appendStudio(model,result,id,vec3(0),vec2(1,0));
     return result;
+}
+// The roses and pots use the exact same placement, though only the roses
+// move with the wind. Do not tag these vessels as the interactive teapot.
+void carpPot(Model& m,vec2 feet,float y,float scale,float heading,int variant){
+    auto& slot=m.planterGroup.at(size_t(variant));
+    if(!slot){
+        Group g;g.center=vec3(0,.154f,0);g.radius=.348f;g.lensReach=209.f;
+        const float cuts[]={0.f,11.f,37.f,132.f};
+        for(int level=0;level<3;level++){
+            std::string id="lakeside/planter"+std::to_string(variant)+"-"+std::to_string(level);
+            g.levels.push_back({loadStudioMesh(m,id),cuts[level],cuts[level+1],true});
+        }
+        m.groups.push_back(std::move(g));
+        slot=m.groups.size();
+    }
+    float a=-.5f*heading;
+    m.groups[slot-1].instances.push_back({vec4(feet.x,y,feet.y,scale),{0,std::sin(a),0,std::cos(a)},vec4(0)});
+    m.walls.push_back({feet,feet,(variant==1?.224f:.201f)*scale,y,y+.307f*scale});
 }
 } // namespace wl

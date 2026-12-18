@@ -1,7 +1,9 @@
     // Quyuan. Four eroded bed profiles and three riparian clumps have
     // independent cuts. Solid stones use the same wet material as the
     // buried shore, while the plants retain wind and seasonal responses.
-    enum EdgeForm {Shelf,Slanted,Shingle,Bluff,ShortGrass,SpikedGrass,BladeTuft,EdgeCount};
+    enum EdgeForm {Shelf,Slanted,Shingle,Bluff,Heel,Cleave,Tread,Bedding,Pebbles,
+                   ShortGrass,SpikedGrass,BladeTuft,Plantain,Wireleaf,GoldRush,Basal,Shaded,
+                   SwordFern,FanFern,DryLeaf,FoldedLeaf,EdgeCount};
     struct EdgeSite { vec2 root,land; float length; };
     std::array<Group,EdgeCount> margin;
     std::vector<EdgeSite> waterEdge;
@@ -20,6 +22,11 @@
             if(inQuyuan(q))waterEdge.push_back({q,land,len/n});
         }
     }
+#include "BridgeReeds.inl"
+#include "Footing.inl"
+#include "GardenFloor.inl"
+#include "RidgeFloor.inl"
+#include "YudaiReeds.inl"
     void collectMargin() {
         // Migrate the actual first-round placement, including local scale,
         // tilt and hue. Leave all trees, walkways and deck colliders intact.
@@ -94,28 +101,44 @@
                       rush?s*.694f:s,turn+patch(-2.f,2.f));
             }
         }
+        causewayEdges(plant,vacancy);
+        hongchun(plant);
+        behindYudai(plant);
+        gardenFloor();
+        ridgeFloor();
     }
     void edgeLibrary() {
-        constexpr const char* keys[]={"schist","tilt","toe","crag","sedge","rush","tuft"};
+        constexpr const char* keys[]={"schist","tilt","toe","crag","heel","cleave","tread","rootwash",
+                                      "pebbles","sedge","rush","tuft","plantain","wireleaf","goldrush",
+                                      "plantain","wireleaf","sword","pinna","lance","cupped"};
         static_assert(sizeof(keys)/sizeof(*keys)==EdgeCount);
         constexpr float sizes[][5]={{5.46f,13.f,29.f,61.f,98.f},
-                                    {4.31f,11.f,23.f,47.f,92.f}};
+                                    {4.31f,11.f,23.f,47.f,92.f},
+                                    {2.85f,6.39f,14.f,24.f,41.f},
+                                    {4.78f,13.46f,41.f,102.f,274.f},
+                                    {1.071f,2.121f,4.31f,9.147f,26.42f},
+                                    {1.798f,4.31f,8.713f,17.286f,39.317f},
+                                    {1.13f,2.941f,5.266f,9.11f,15.926f}};
         for(int e=0;e<EdgeCount;++e){
             Group& g=margin[e];
             if(g.instances.empty())continue;
             bool stone=e<ShortGrass;
-            auto& cuts=sizes[stone?0:1];
-            g.center=Y*(stone?0.f:e==SpikedGrass?.539f:.217f);
-            g.lensReach=stone?286.f:218.f;
+            bool small=e==Pebbles||e==Plantain||e==Wireleaf;
+            bool floor=e==Basal||e==Shaded;
+            bool leaf=e==DryLeaf||e==FoldedLeaf;
+            bool fern=e==SwordFern||e==FanFern;
+            auto& cuts=sizes[leaf?6:fern?5:floor?4:e==GoldRush?3:small?2:stone?0:1];
+            g.center=Y*(leaf?.003f:stone?0.f:e==SpikedGrass?.539f:e==GoldRush?.69f:.217f);
+            g.lensReach=leaf?23.f:fern?69.f:floor?53.f:e==GoldRush?630.f:small?96.f:stone?286.f:218.f;
             g.shelter=stone;
             float radius=0.f;
             for(int i=0;i<5;++i){
                 Mesh mesh=loadStudioMesh(world,std::string("botany/")+keys[e]+"-"+std::to_string(i));
                 for(auto& v:mesh.vertices)radius=std::max(radius,length(v.p-g.center));
-                g.levels.push_back({std::move(mesh),i?cuts[i-1]:0.f,cuts[i],stone||i<3});
+                g.levels.push_back({std::move(mesh),i?cuts[i-1]:0.f,cuts[i],stone||i<(leaf?1:3)});
             }
-            g.radius=radius+(stone?.031f:.263f);
-            if(stone)for(const auto& item:g.instances){
+            g.radius=radius+(leaf?.004f:stone?.031f:.263f);
+            if(stone&&e<Bedding)for(const auto& item:g.instances){
                 auto p=item.posScale;
                 world.roots.emplace_back(p.x,p.z,.209f*p.w,-.643f*p.w);
             }

@@ -1,53 +1,68 @@
-// West bank service float on Yue Lake. Keep the two photographed runs of
-// moving heads separate from the lifting deck under the water. Only the
-// five breaks of the service walk are survey points (OSM w975869928).
+// West lake service float. These five original survey breaks (w975869928)
+// govern the approach, both mitres, the walking grade and the hardware.
+constexpr vec2 hinges[]={{-1454.37f,-747.58f},{-1449.63f,-748.97f},
+    {-1436.76f,-721.32f},{-1408.69f,-726.57f},{-1383.24f,-637.81f}};
+
+struct ServiceRow {
+    Frame f;
+    int count;
+    float pitch;
+    int rack;
+    float rise=0,scale=1;
+};
+std::array<ServiceRow,3> stageRails(){
+    Frame west(hinges[1],hinges[2]-hinges[1]);
+    Frame north(hinges[3],hinges[2]-hinges[3]);
+    // A foreground grate hid the immediate reflections in P1604. Six
+    // apertures and five reads on the tray edge constrain height and pitch
+    // but not the hidden stringers. Preserve both existing walk axes.
+    return {{{west.move(2.37f,.636f),27,.968f*.912f,0,.242f,.912f},
+             {north.move(1.63f,.664f),21,1.216f,1},
+             {north.move(-48*1.216f-1.34f,.664f),48,1.216f,1}}};
+}
+void mountHeads(Model& world){
+    // The two Blender edit trays display the alternatives side by side.
+    // Undo only that spacing. Local heights, the metre scale and live
+    // curves are evaluated on export. +S in WL1 faces the audience.
+    constexpr float cuts[]={0,6,23,98,410},tray[]={0,8,29,410};
+    std::array<Group,5> stock;
+    for(int i=0;i<5;++i){
+        const bool head=i<3;
+        const int k=head?i:i-3;
+        Group& g=stock[i];
+        g.center=head?vec3(0,.493f,0):vec3(0,.256f,-.078f);
+        g.radius=head?.61f:.84f;
+        g.shelter=true;
+        g.lensReach=630;
+        const auto* rings=head?cuts:tray;
+        std::string id=std::string("lakeside/")+(head?"fixture-":"rack-")+std::to_string(k)+"-";
+        for(int j=0;j<(head?4:3);++j){
+            Mesh m;
+            appendStudio(world,m,id+std::to_string(j),{head?.91f*(1-k):1.412f*(.5f-k),0,0});
+            g.levels.push_back({std::move(m),rings[j],rings[j+1],true,{},0,
+                                head?"yue.light":"yue.rack"});
+        }
+    }
+    int row=0;
+    for(auto r:stageRails()){
+        float a=-.5f*atan2f(r.f.u.y,r.f.u.x);
+        const vec4 q(0,sinf(a),0,cosf(a));
+        for(int j=0;j<r.count;j++){
+            const Instance t{vec4(r.f((j+.5f)*r.pitch,r.rise,0),r.scale),q,vec4(0)};
+            int variant=int(noise(135+j+row*71)*2.999f);
+            stock.at(variant).instances.push_back(t);
+            stock.at(3+r.rack).instances.push_back(t);
+        }
+        row++;
+    }
+    for(auto& g:stock)world.groups.push_back(std::move(g));
+}
 void yueService(Site& h){
-    const Paint iron(0x293336,Bronze),rubber(0x1a2021,Bronze),rim(0x445358,Bronze),
-        galvanised(0x6a7470,Bronze,231),lead(0x424a49,Bronze,231),
-        barrel(0x283436,Bronze),gasket(0x151b1c,Bronze),visor(0x475757,Bronze),
-        lens(0xefe2c8,Lantern,232),solder(0x979684,Bronze);
+    const Paint iron(0x293336,Bronze),rim(0x445358,Bronze),
+        galvanised(0x6a7470,Bronze,231),lead(0x424a49,Bronze,231),solder(0x979684,Bronze);
     constexpr float level=.106f;
-    auto fixture=[&](Frame f,int seed,float pitch,float spacing){
-        // Positive v faces the audience. Ring, lens and cooling barrel
-        // turn on the same spindle between the two cheeks of the yoke.
-        box(h.s,f,.166f,.419f,.119f,.333f,iron,31);
-        box(h.d,f,.231f,.352f,.042f,.286f,rubber,31);
-        for(float k:{-1.f,1.f}){
-            Frame a=f.move(k*.153f,0);
-            box(h.s,a,.421f,.054f,.384f,.138f,iron,31);
-            beam(h.m,a(0,.241f,-.12f),a(0,.538f,-.031f),.051f,.074f,barrel,15);
-            tube(h.d,a(0,.577f,0),a(k*.04f,.577f,0),.065f,.054f,10,rim,2);
-            tube(h.f,a(k*.04f,.577f,0),a(k*.044f,.577f,0),.016f,.014f,6,solder,2);
-            box(h.d,f.move(k*.124f,.168f),.169f,.092f,.047f,.012f,gasket);
-        }
-        vec3 axle=f(0,.577f,0),dir=at(f.v*cosf(pitch),sinf(pitch));
-        auto tip=[&](float d){return axle+dir*d;};
-        tube(h.s,tip(-.181f),tip(.158f),.126f,.102f,7,barrel,1);
-        tube(h.m,tip(.156f),tip(.202f),.108f,.086f,9,iron,0);
-        tube(h.d,tip(.201f),tip(.211f),.089f,.088f,14,gasket);
-        tube(h.m,tip(.205f),tip(.214f),.072f,.069f,9,lens,2);
-        for(int j=0;j<4;++j){
-            float t=j*.012f;
-            tube(h.f,tip(-.122f+t),tip(-.116f+t),.131f,.13f,12,visor,3);
-        }
-        drum(h.f,f.p,.251f,.271f,.11f,.094f,10,rim);
-        // Sloped kicker, short linear wash lights, individual diodes.
-        float w=spacing*.976f;
-        plank(h.m,f(-w*.5f,.261f,-.31f),f(w*.5f,.261f,-.31f),.228f,.052f,rim,19);
-        box(h.m,f.move(0,-.422f),.302f,w*.954f,.069f,.037f,gasket,19);
-        for(int j=-4;j<=4;++j)
-            tube(h.f,f(j*.1f*w,.303f,-.41f),f(j*.1f*w,.309f,-.387f),.017f,.016f,6,solder,2);
-        // A little slack in each lead, lying on the wet deck.
-        auto leadAt=[&](float t){
-            float a=t*tau;
-            return f((t-.5f)*spacing+.104f*sinf(a),.125f+.012f*cosf(a),
-                .192f+(.061f+.039f*noise(seed))*sinf(a)+.027f*sin(2*a));
-        };
-        for(int j=0;j<11;++j)
-            tube(h.d,leadAt(j/11.f),leadAt((j+1)/11.f),.011f,.011f,5,rubber);
-    };
-    const vec2 p[]={{-1454.37f,-747.58f},{-1449.63f,-748.97f},
-        {-1436.76f,-721.32f},{-1408.69f,-726.57f},{-1383.24f,-637.81f}};
+    auto& p=hinges;
+    const auto rails=stageRails();
     vec2 t[4],jointDir[5];
     for(int i=0;i<4;++i)t[i]=glm::normalize(p[i+1]-p[i]);
     jointDir[0]=turn(t[0]);jointDir[4]=turn(t[3]);
@@ -84,18 +99,75 @@ void yueService(Site& h){
             for(float k:{-half,half})
                 plank(h.m,run(0,.538f,k),start(k)-up*.044f,.054f,.101f,rim);
         }
-        face(h.s,start(half),stop(half),stop(-half),start(-half),lead);
+        // On the equipment runs the walking surface is a grated lane.
+        // Keep the full mitres. The middle is deliberately not filled by
+        // an occluding polygon. Gaps are smaller than a landing sample.
+        const bool grate=i==1||i==2;
+        float lo=0,hi=0;
+        if(grate){
+            const auto& row=rails[i-1];
+            float a=glm::dot(row.f.p-p[i],run.u);
+            float b=a+glm::dot(row.f.u,run.u)*row.pitch*row.count;
+            lo=std::min(a,b);hi=std::max(a,b);
+            face(h.s,start(half),run(lo,level,half),run(lo,level,-half),start(-half),lead);
+            face(h.s,run(hi,level,half),stop(half),stop(-half),run(hi,level,-half),lead);
+            float inner=i==1?-half+.006f:-.205f,outer=i==1?.212f:half-.006f;
+            if(i==1){
+                // Open sides between uprights leave an actual waterline.
+                for(float v:{.263f,.889f}){
+                    box(h.s,run.move((lo+hi)*.5f,v),.238f,hi-lo,.071f,.062f,iron);
+                    for(int k=0;k<=row.count;++k){
+                        float x=lo+row.pitch*k;
+                        box(h.m,run.move(x,v),.127f,.048f,.206f,.049f,rim);
+                        if(k<row.count&&k%2==0)
+                            plank(h.d,run(x,.026f,v),run(x+.286f,.222f,v),.023f,.032f,iron);
+                    }
+                }
+            }
+            int n=row.count*(i==1?12:15);
+            float pitch=(hi-lo)/n;
+            for(int j=0;j<n;++j){
+                float x=lo+pitch*(j+.5f);
+                auto paint=(j%5==0?rim:lead).shade(.87f+.177f*noise(j+235));
+                box(h.m,run.move(x,(inner+outer)*.5f),.086f,.021f,.04f,
+                    outer-inner,paint);
+            }
+            for(int j=0;j<=4;++j){
+                float v=inner+(outer-inner)*(j/4.f);
+                box(h.s,run.move((lo+hi)*.5f,v),.046f,hi-lo,.052f,.029f,iron);
+            }
+            // Every grating and both frames bear on the same cross ties.
+            // The two principal side girders sit above the survey piles.
+            for(int j=0;j<=row.count;++j){
+                float x=lo+row.pitch*j;
+                box(h.s,run.move(x,i==1?-.059f:0.f),.014f,.071f,.044f,2*half-(i==1?.138f:.018f),iron);
+                for(float v:{inner+.013f,outer-.028f})
+                    drum(h.d,run(x,v),.033f,.095f,.012f,.011f,6,solder,2);
+            }
+        }else face(h.s,start(half),stop(half),stop(-half),start(-half),lead);
         for(float k:{-half,half}){
-            plank(h.s,start(k)-up*.084f,stop(k)-up*.084f,.043f,.184f,iron);
-            plank(h.d,start(k)+up*.006f,stop(k)+up*.006f,.063f,.017f,galvanised,19);
+            auto cap=[&](vec3 a,vec3 b){
+                plank(h.s,a-up*.084f,b-up*.084f,.043f,.184f,iron);
+                plank(h.d,a+up*.006f,b+up*.006f,.063f,.017f,galvanised,19);
+            };
+            if(i==1&&k>0){
+                cap(start(k),run(lo,level,k));
+                cap(run(lo,level,.212f),run(hi,level,.212f));
+                cap(run(hi,level,k),stop(k));
+            }else cap(start(k),stop(k));
         }
         for(int j=0;j<24;++j){
             float v=half*((j+.5f)/12.f-1.f);
-            float width=glm::distance(start(v),stop(v))+.014f;
-            h.floor(Frame(xz((start(v)+stop(v))*.5f),t[i]),width,half/12+.002f,level);
+            float from=glm::dot(xz(start(v))-p[i],run.u);
+            float to=glm::dot(xz(stop(v))-p[i],run.u);
+            // Do not land on an empty opening under the moving heads.
+            if(grate&&(i==1?v>.212f:v<-.205f)){
+                h.floor(run.move((from+lo)*.5f,v),lo-from+.014f,half/12+.002f,level);
+                h.floor(run.move((hi+to)*.5f,v),to-hi+.014f,half/12+.002f,level);
+            }else h.floor(run.move((from+to)*.5f,v),to-from+.014f,half/12+.002f,level);
         }
         int plates=int(std::round((len-ramp)/1.55f));
-        for(int j=1;j<plates;++j){
+        for(int j=1;j<plates&&!grate;++j){
             float f=float(j)/plates;
             auto loc=[&](float v){return mix(start(v),stop(v),f)+up*.003f;};
             plank(h.d,loc(-half),loc(half),.018f,.008f,iron,19);
@@ -109,28 +181,19 @@ void yueService(Site& h){
             for(float k:{-.81f,.81f})drum(h.d,f(0,k),-2.81f,-.101f,.087f,.087f,6,iron);
         }
     }
-    auto line=[&](Frame a,int n,float pitch,float spacing){
-        for(int i=0;i<n;++i)
-            fixture(a.move((i+.5f)*spacing,0),135+i,pitch+.033f*(noise(i)-.5f),spacing);
-        h.wall(a(.06f,-.071f),a(spacing*n-.06f,-.071f),.382f,.102f,.818f);
-    };
-    Frame west(p[1],t[1]);
-    line(west.move(1.788f,-.562f),27,.737f,1.017f);
-    // Along the northern edge of the crosspiece and its lighter,
-    // non-walkable extension. A clear centreline reaches the last run.
-    Frame north(p[3],-t[2]);
-    float step=1.216f;
-    line(north.move(1.63f,.664f),21,.673f,step);
-    constexpr int count=48;
-    float len=count*step;
-    Frame extra=north.move(-len-1.34f,.664f);
-    box(h.s,extra.move(.5f*len,0),.037f,len,.138f,.815f,iron);
-    for(int j=0;j<=count;j+=3){
-        for(float k:{-.312f,.312f})
+    for(const auto& row:rails)
+        h.wall(row.f(.06f,-.061f*row.scale),row.f(row.pitch*row.count-.06f,-.061f*row.scale),
+               .39f*row.scale,.1f,row.rise+.979f*row.scale);
+    // Lost decking between the supports is intentional here. A non-
+    // walkable extension only carries a rack and its underwater props.
+    const auto& ext=rails.back();
+    const Frame& extra=ext.f;
+    float step=ext.pitch;
+    for(int j=0;j<=ext.count;j+=3){
+        for(float k:{-.312f,.263f})
             drum(h.m,extra(j*step,k),-2.99f,.022f,.052f,.052f,6,iron);
-        box(h.d,extra.move(j*step,0),.004f,.077f,.076f,.849f,rim);
+        box(h.s,extra.move(j*step,-.079f),.006f,.077f,.076f,.79f,rim);
     }
-    line(extra,count,.67f,step);
 
     // Submersible service deck. Estimated orientation and envelope from
     // imagery; daytime -0.80 / raised -0.03 m from the engineering account.

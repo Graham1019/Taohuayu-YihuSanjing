@@ -6,7 +6,8 @@
         const vec2 origin=anchor("yudai"),axis=unit(vec2(.955f,-.298f));
         const vec2 house(-1346.018f,-906.991f),rim=unit(vec2(.22f,.9755f));
         Pen piles[3];
-        auto block=[](Pen& p,Seed& r,vec2 c,vec2 u,float a,float b,float y0,float y1){
+        bool rebed=false;
+        auto block=[&](Pen& p,Seed& r,vec2 c,vec2 u,float a,float b,float y0,float y1){
             constexpr int n=10;
             vec2 v=perp(u);
             float tilt=r(-.176f,.171f),grade=r(-.15f,.147f);
@@ -28,6 +29,9 @@
                     point[k][j]=lift(c+u*(a*q.x)+v*(b*q.y+(k-2)*.028f),y);
                 }
             }
+            // Preserve the separate local sequence for shrubs and grasses.
+            // Near Dongpu this same bank is now dressed by causewayEdges.
+            if(rebed)return;
             auto facet=[&](vec3 e,vec3 f,vec3 g){
                 vec3 middle=(e+f+g)/3.f;
                 auto normal=unit(cross(f-e,g-e));
@@ -72,6 +76,10 @@
                     ((j>15.1f&&j<41.f)||(j>56.54f&&j<105.f)));
                 if(!bank&&!sub)continue;
                 if(!returnWall&&(pathDistance(p)<.562f||accessLane(p)||occupied(p,.386f)))continue;
+                vec2 fromDongpu=p-spans[4].center;
+                float toe=dot(fromDongpu,spans[4].axis);
+                float run=dot(fromDongpu,perp(spans[4].axis));
+                rebed=sub&&toe<-.5f*spans[4].clear&&toe> -11.f&&run> -37.11f&&run<10.1f;
                 Seed r(salt(p,953931u));
                 auto& rocks=piles[bank?2:s<0?0:1];
                 float turn=yaw(perp(land));

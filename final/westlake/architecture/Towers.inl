@@ -113,7 +113,7 @@ void causewayAtSunset(Model& model){
         {{508.74f,1125.13f},2.586f},{{510.98f,1126.77f},2.586f}},
         y,GardenStone::Sunset,7,&p);
     stoneBridge(h,{center,axis,10.44f,2.698f,4.07f,y},-1,1.892f,0,GardenStone::Sunset);
-    h.finish(2450,410,93,31);
+    h.finish(2450,410,93,31,"bridge.changqiao");
 }
 
 void southStairs(Model& model,Frame f){
@@ -146,35 +146,15 @@ void southStairs(Model& model,Frame f){
     h.finish(2490,615,109,26);
 }
 
-// A seam follows each arris of the octagon, with two inset stone bands in the
-// paving. Each voussoir is an actual trapezoid, so the joints survive oblique views.
-void towerPaving(Site& h,Frame side,float y,int sector){
-    constexpr float edges[]={15.57f,16.324f,16.738f,17.758f,18.826f,19.894f,20.971f,
-        22.017f,23.094f,24.171f,25.248f,25.661f,26.712f,27.407f};
-    const Paint field(0xb1a08c),stripe(0x7c7971),inside(0xbdb6a8),copper(0x82725a,Bronze);
-    auto point=[&](float r,float t,float d=0){
-        return side((2*t-1)*r*octTan,y+.031f+d,r);
-    };
-    for(int row=0;row<13;row++){
-        float r=edges[row]+.012f,q=edges[row+1]-.012f;
-        bool band=row==1||row==10;
-        int nx=band?18:14;
-        for(int j=0;j<nx;j++){
-            float x=(j+.01f)/nx,t=(j+.99f)/nx;
-            auto base=band?stripe:(row==0||row==12||j==0||j+1==nx)?inside:field;
-            auto mat=base.shade(.944f+.104f*noise(387*sector+row*24+j));
-            face(h.m,point(r,x),point(q,x),point(q,t),point(r,t),mat);
-            if(!band)continue;
-            // Brass lozenges are nearly flush with the threshold, and only visible close up.
-            float u=(x+t)*.5f,v=(r+q)*.5f,du=.14f/(v*octTan);
-            face(h.d,point(v,u-du,.007f),point(v+.106f,u,.007f),point(v,u+du,.007f),
-                point(v-.106f,u,.007f),copper);
-        }
-    }
-    for(float r:{16.273f,16.777f,25.188f,25.695f})
-        plank(h.m,point(r,0,.005f),point(r,1,.005f),.085f,.014f,stripe,16);
-    for(float u:{0.f,.07143f,.92857f})
-        plank(h.m,point(15.617f,u,.011f),point(27.264f,u,.011f),u==0?.169f:.088f,.016f,stripe,16);
+void towerPaving(Site& h,Site& stone,Frame side,float y){
+    // Cut slabs, recessed slot drain, bronze grating and a weathered drop edge.
+    // Each sector owns its positive corner. The landing remains flush on both axes.
+    auto origin=side(0,y,0);
+    appendStudio(h.world,stone.s,"architecture/lf-stone-s",origin,side.u);
+    appendStudio(h.world,stone.m,"architecture/lf-stone-m",origin,side.u);
+    appendStudio(h.world,stone.d,"architecture/lf-stone-d",origin,side.u);
+    appendStudio(h.world,stone.f,"architecture/lf-stone-f",origin,side.u);
+    const Paint inside(0xbdb6a8),copper(0x82725a,Bronze);
     // Low bronze lamps and corner finials stand on the parapet, leaving the stair clear.
     auto p=side.move(-27.464f*octTan,27.464f).rotate(pi/8);
     box(h.m,p,y+.545f,.592f,1.085f,.574f,inside);
@@ -255,14 +235,14 @@ void museumBay(Site& h,Frame f,float y,int j){
 }
 
 void platform(Model& model,Frame f){
-    Site h(model);
+    Site h(model),pavement(model);
     const Paint wall(0xafa99b),stone(0xcac6b9),trim(0x857d73);
     constexpr float low=40.19f,top=49.85f;
     octFloor(h,f,28.258f,low,.855f,slate);
     octFloor(h,f,27.88f,top,.669f,granite);
     for(int i=0;i<8;i++){
         auto side=f.rotate(i*pi/4);
-        towerPaving(h,side,top,i);
+        towerPaving(h,pavement,side,top);
         float span=27.671f*octTan*2;
         auto a=side.move(0,27.671f);
         auto wallBay=[&](float x,float width){
@@ -333,6 +313,7 @@ void platform(Model& model,Frame f){
             }
         }else stoneRail(h,a.move(0,-.167f),top,span,.998f,false);
     }
+    pavement.finish(6811,588,112,25,"tower-terrace");
     h.roof(f,52,52,49.42f);
     // Remains of the old masonry tower are interpreted inside the protective plinth.
     // Rings are intentionally incomplete. The public walk and the protected area never intersect.
@@ -398,14 +379,16 @@ void pagodaLevel(Model& model,Frame a,int i){
     constexpr float roofs[]={17.645f,14.034f,13.475f,12.694f,12.159f};
     constexpr float galleries[]={15.371f,12.031f,11.633f,11.053f,10.582f};
     constexpr float walls[]={12.011f,9.404f,8.963f,8.572f,7.905f};
-    const Paint copper(0x743c2e,Lacquer),copperShade(0x422621,Lacquer),jade(0x47706b,Bronze);
-    const Paint blueTile(0x313e48,Tile),blueRidge(0x494e51,Tile),oiled(0xa75940,Lacquer);
+    const Paint copper(0x743c2e,Lacquer),copperShade(0x422621,Lacquer);
     Site h(model);
     float y=levels[i],top=levels[i+1],eave=eaves[i],roof=roofs[i],r=walls[i],g=galleries[i];
     bool base=i==0,last=i==4;
 
     octFloor(h,a,g+.22f,y,base?.427f:.594f,base?granite:Paint(0x636259,Stone),!base);
-    octagon(h.s,a,y,eave+.384f,r-.061f,r-.123f,Paint(0x502f26,Lacquer),last?2:0);
+    // Recess the backing drum behind the transparent grilles. The
+    // original octagonal wall still protects the display and deck route.
+    constexpr float recess=.901f;
+    octagon(h.s,a,y,eave+.384f,r-.061f-recess,r-.123f-recess,Paint(0x502f26,Lacquer),last?2:0);
     octBoundary(h,a,r,y,top);
     if(!last){
         float g2=galleries[i+1];
@@ -416,89 +399,57 @@ void pagodaLevel(Model& model,Frame a,int i){
         octagon(h.s,a,top-1.267f,top-.61f,g2-.901f,g2+.173f,copper);
         octagon(h.s,a,top-.941f,top-.866f,g2-.137f,g2-.096f,Paint(0xb28a54,Lantern));
     }
-    float soffit=eave-.243f;
-    // The gallery ceiling runs from the enclosure to the outer purlin. Without
-    // this underside a view from the terrace looks through into the attic.
-    octagon(h.m,a,soffit+.044f,soffit+.119f,g+.539f,g+.749f,copperShade,1);
-    octagon(h.m,a,soffit-.021f,eave+.231f,g+.473f,g+.476f,copper);
-    octagon(h.m,a,eave+.169f,eave+.206f,g+.488f,g+.487f,brass);
-    auto finish=RoofFinish{blueTile,blueRidge,copper,(base?.926f:.697f),base?1.684f:1.487f,true,true};
-    radialRoof(h,a,8,eave,roof,last?1.927f:r-.023f,last?top-eave:base?4.157f:1.568f,finish);
-    if(last)octagon(h.s,a,eave+.155f,eave+.359f,r+.584f,r+.323f,copperShade,2);
-    for(int j=0;j<8;j++){
+    // The plus-X corner and bells belong to one field only.
+    // Rotate the same authored sector through the original eight axes.
+    Site course(model);
+    std::string code=std::to_string(i+1);
+    std::string field="architecture/lf"+code+"-";
+    float height=last?top-eave:base?4.157f:1.568f;
+    h.roof(a,2*roof,2*roof,eave+.38f*height);
+    for(int j=0;j<8;++j){
         auto b=a.rotate(j*pi/4);
-        auto guard=b.move(0,g);
         auto gallery=b.move(0,g-.439f);
         float width=2*(g-.439f)*octTan;
-        float facade=2*r*octTan;
-        // White upstands under the galleries, black bronze handrail above.
-        if(!base){
-            box(h.s,guard,y+.276f,2*g*octTan,.596f,.136f,granite.shade(1.1f));
-            box(h.m,guard,y+.498f,2*g*octTan,.093f,.179f,marble);
-            box(h.s,guard,y+1.018f,2*g*octTan,.119f,.111f,blueRidge);
-            h.wall(guard(-g*octTan,0),guard(g*octTan,0),.073f,y,y+1.069f);
-            for(int k=0;k<6;k++){
-                auto p=guard.move(2*g*octTan*(k/6.f-.5f),0);
-                box(h.m,p,y+.587f,.16f,1.183f,.16f,blueRidge);
-                drum(h.d,p.p,y+1.152f,y+1.241f,.127f,.041f,8,brass,2);
-                auto turn=p.move(g*octTan/6,0);
-                box(h.d,turn,y+.314f,g*octTan/3-.235f,.269f,.15f,ash);
-            }
-        }
-        bearing(h,gallery,soffit,width+.115f,1.127f,copper,true);
-        if(!last){
-            float t=top-(base?1.682f:1.511f);
-            float width=2*(r+.191f)*octTan;
-            for(int k=-4;k<=4;k++){
-                auto p=b.move(k*width/9,r+.191f);
-                box(h.m,p,t,.195f,1.518f,.207f,copper,15);
-                box(h.d,p.move(0,.096f),t+.224f,.364f,.237f,.337f,brass);
-            }
-        }
-        if(base||last){
-            for(int n=-6;n<6;n++){
-                float t=n/6.f*octTan;
-                plank(h.d,b(t*r,soffit+.018f,r),b(t*g,soffit+.018f,g),.117f,.157f,teak);
-            }
-        }
-        for(int k=0;k<3;k++){
-            float t=float(k)/3-.5f;
-            auto p=gallery.move(width*t,0);
-            column(h,p,y,soffit,base?.244f:.201f,copper,false,false,true);
-            bracket(h,p,soffit+.074f,base?1.397f:1.165f,copper,true);
-            bracket(h,p.move(width/6,0),soffit+.085f,.862f,jade);
-            box(h.d,p.move(0,.134f),soffit-.431f,.384f,.197f,.272f,oiled);
-            box(h.d,p.move(0,.276f),soffit-.34f,.357f,.062f,.046f,gold);
-            if(!last){
-                auto crown=b.move(2*galleries[i+1]*octTan*t,galleries[i+1]-.211f);
-                bracket(h,crown,top-.603f,1.171f,copper,false);
-            }
-            // Amber grilles behind projecting pillars light both the gallery and the lakeside silhouette.
-            auto room=b.move(facade*(t+1.f/6.f),r+.166f);
-            float opening=facade/3-.173f;
-            box(h.s,room,y+(eave-y)*.457f,opening,(eave-y)*.708f,.107f,
-                Paint(k==1?0xb29a77:0x9c8060,Window),3);
-            box(h.m,room.move(0,.051f),y+.352f,opening,.684f,.099f,teak,3);
-            for(float x:{-.486f,-.307f,0.f,.307f,.486f})
-                box(h.m,room.move(x*opening,.072f),y+(eave-y)*.461f,.074f,(eave-y)*.744f,.097f,copperShade,15);
-            for(int l=0;l<3;l++)box(h.d,room.move(0,.098f),y+.756f+(eave-y)*.21f*l,opening,.052f,.086f,copper);
-            if(last||base)fret(h,room.move(0,.131f),eave-.998f,opening,.454f,copperShade,1);
+        auto origin=b(0,y,0);
+        appendStudio(model,course.s,field+"s",origin,b.u);
+        appendStudio(model,course.m,field+"m",origin,b.u);
+        appendStudio(model,course.d,field+"d",origin,b.u);
+        appendStudio(model,course.f,field+"f",origin,b.u);
+        if(!base)h.wall(b(-g*octTan,g),b(g*octTan,g),.073f,y,y+1.069f);
+        for(int k=0;k<3;++k){
+            auto post=gallery(width*(float(k)/3-.5f),0);
+            h.wall(post,post,base?.244f:.201f,y,eave-.243f);
         }
         if(base&&j%2==0){
-            auto sign=gallery.move(0,.291f);
+            auto sign=gallery.move(0,1.116f);
             box(h.m,sign,eave-1.165f,4.347f,1.556f,.234f,brass);
-            inscription(h,sign.move(0,.119f),eave-1.165f,4.099f,1.32f,17,Paint(0x263d52,Lacquer));
+            inscription(h,sign.move(0,.119f),eave-1.165f,3.796f,1.171f,17,Paint(0x27487b,Lacquer));
+            // Brass-capped hooks over the original panel, with no new lettering.
+            for(float k:{-1.f,1.f}){
+                float axis=1.662f*k;
+                box(h.d,sign.move(axis,-.22f),eave-.663f,.179f,.863f,.163f,copperShade,15);
+                box(h.d,sign.move(axis,-.554f),eave-.429f,.135f,.114f,1.127f,brass,15);
+                auto r=sign.move(2.12f*k,.124f);
+                box(h.d,sign.move(1.986f*k,.128f),eave-1.165f,.128f,1.287f,.044f,Paint(0x92582d,Bronze),15);
+                box(h.d,sign.move(0,.128f),eave-1.165f+.664f*k,4.086f,.091f,.044f,Paint(0x92582d,Bronze),15);
+                for(int n=-10;n<=10;++n){
+                    auto pin=sign(.188f*n,eave-1.165f+.666f*k,.14f);
+                    tube(h.f,pin,pin+at(sign.v)*.031f,.044f,.028f,6,brass,2);
+                }
+                box(h.d,r,eave-1.165f,.076f,1.533f,.053f,gold,15);
+                box(h.d,sign.move(0,.124f),eave-1.165f+k*.731f,4.154f,.067f,.052f,gold,15);
+                for(int n=-3;n<=3;++n)
+                    drum(h.f,r.p,eave-1.191f+n*.183f,eave-1.123f+n*.183f,
+                         .052f,.037f,8,brass,3);
+            }
         }
-        if(base||last)for(float k:{-1.f,1.f})pendant(h,gallery(k*width*.311f,0),eave-.892f,.612f,false);
-        for(int k=0;k<9;k++){
-            float t=float(k)/9-.5f;
-            auto p=gallery.move(width*t,.709f);
-            box(h.d,p,soffit-.017f,.256f,.148f,.686f,copper,31);
-            box(h.d,p.move(0,.34f),soffit-.015f,.204f,.131f,.064f,brass,15);
-        }
+        if(base||last)for(float k:{-1.f,1.f})
+            pendant(h,gallery(k*width*.311f,0),eave-.892f,.612f,false);
     }
+    if(last)octagon(h.s,a,eave+.155f,eave+.359f,r+.584f,r+.323f,copperShade,2);
+    static constexpr const char* labels[]={"tower-1","tower-2","tower-3","tower-4","tower-5"};
+    course.finish(14500,694,base||last?112:44,24,labels[i]);
     h.finish(14500,694,base||last?112:44,24);
-
 }
 void towers(Model& model){
     baochu(model);

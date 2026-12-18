@@ -420,8 +420,9 @@ void bearing(Site& h,Frame f,float y,float width,float s,Paint mat,bool decorate
     if(decorated)box(h.m,f.move(0,.127f*s),y-.156f*s,width,.046f*s,.044f*s,brass);
 }
 
-void openHall(Site& h,Frame f,float y,float w,float depth,float wallHeight,int nx,int nz,
-              Paint mat,float s=1,bool rich=false,bool stone=false,Paint foot=granite){
+template<class PlacePost>
+void framedHall(Site& h,Frame f,float y,float w,float depth,float wallHeight,int nx,int nz,
+                Paint mat,float s,bool rich,PlacePost place){
     float top=y+wallHeight;
     for(int i=0;i<4;i++){
         auto side=f.rotate(pi*.5f*i);
@@ -431,13 +432,20 @@ void openHall(Site& h,Frame f,float y,float w,float depth,float wallHeight,int n
         bearing(h,row,top,width+.21f*s,s,mat,rich);
         for(int j=0;j<n;j++){
             auto p=row.move(width*(float(j)/n-.5f),0);
-            column(h,p,y,top,.146f*s,stone?granite:mat,stone,rich,true,foot);
+            place(p,i,j);
             bracket(h,p,top+.081f*s,.794f*s,mat,rich);
             vec3 post=p(0,top-.707f*s,0);
             for(float k:{-1.f,1.f})if(k>0||j>0)
                 beam(h.d,post,p(k*.598f*s,top-.205f*s,0),.102f*s,.119f*s,mat,51);
         }
     }
+}
+
+void openHall(Site& h,Frame f,float y,float w,float depth,float wallHeight,int nx,int nz,
+              Paint mat,float s=1,bool rich=false,bool stone=false,Paint foot=granite){
+    framedHall(h,f,y,w,depth,wallHeight,nx,nz,mat,s,rich,[&](Frame p,int,int){
+        column(h,p,y,y+wallHeight,.146f*s,stone?granite:mat,stone,rich,true,foot);
+    });
 }
 
 void belvedere(Site& h,Frame f,float y,float R,int sides,float wallHeight,float eave,float rise,

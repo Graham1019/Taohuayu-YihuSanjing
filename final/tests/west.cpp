@@ -81,12 +81,12 @@ void pendulum(World& w){
 // The rocking in westShape.glsl changes only height. A 10 m/s
 // restored gust plus a 4.55 m/s rain wind fit inside this 15 m/s
 // bound, so the lowest deck test covers every phase and heading.
-void quietWater(World& w){
-    const auto& boats=w.model.groups.at(w.mooringGroup);
+void boatDepth(World& w,bool island){
+    const auto& boats=w.model.groups.at(island?w.islandMooring:w.mooringGroup);
     const auto& fleet=boats.instances;
-    check(fleet.size()==10 && boats.levels.size()==2,"missing punts or LOD at Twin Peaks");
+    check(fleet.size()==(island?9:10) && boats.levels.size()==3,"missing punts or LOD at Twin Peaks");
     float lowest=9,bed=9,margin=9,rope=0;
-    const vec2 buoy(-474.5981f,-123.8056f);
+    const vec2 buoy=island?vec2(-538.40243f,-346.43125f):vec2(-474.5981f,-123.8056f);
     for(const auto& level:boats.levels){
         std::vector<std::vector<vec2>> profiles(fleet.size());
         for(size_t i=0;i<fleet.size();++i){
@@ -99,8 +99,8 @@ void quietWater(World& w){
                 auto p=v.p*a.posScale.w;
                 vec2 loc=xz(center+orientation*p);
                 if(v.part==9){
-                    if(p.x<-3.58f)
-                        line=std::min(line,distance(buoy,loc)+std::abs(p.y-.241f));
+                    if(v.p.x<(island?-4.055f:-3.58f))
+                        line=std::min(line,distance(buoy,loc)+std::abs(p.y-.241f*a.posScale.w));
                     continue;
                 }
                 float heave=std::abs(p.x)*.0093f+std::abs(p.z)*(.014f+.003f*15.f);
@@ -110,21 +110,31 @@ void quietWater(World& w){
             }
             check(deck<.2f&&profiles[i].size()>30,"empty deck or hull sample");
             lowest=std::min(lowest,deck);
-            if(&level==&boats.levels.front())rope=std::max(rope,line);
-            // Try the line of centres as a separating axis. This is
-            // conservative for the entire projected hull, including ends.
+            rope=std::max(rope,line);
+            // Equal-size punts use the original line of centres. Different
+            // rope runs shift the centres radially at the island. A common
+            // separating line through the shared pin can still prove a gap.
             for(size_t j=0;j<i;++j){
-                vec2 axis=normalize(xz(center-vec3(fleet[j].posScale)));
-                float lo=1e6f,hi=-1e6f;
-                for(auto p:profiles[i])lo=std::min(lo,dot(axis,p));
-                for(auto p:profiles[j])hi=std::max(hi,dot(axis,p));
-                margin=std::min(margin,lo-hi);
+                vec2 a=xz(center)-buoy,b=xz(vec3(fleet[j].posScale))-buoy;
+                auto gap=[&](vec2 axis){
+                    float lo=1e6f,hi=-1e6f;
+                    for(auto p:profiles[i])lo=std::min(lo,dot(axis,p-buoy));
+                    for(auto p:profiles[j])hi=std::max(hi,dot(axis,p-buoy));
+                    return lo-hi;
+                };
+                float dist=gap(normalize(a-b));
+                if(island)dist=std::max(dist,gap(normalize(normalize(a)-normalize(b))));
+                margin=std::min(margin,dist);
             }
         }
     }
-    std::cout<<"punt_gap_m="<<margin<<" minimum_freeboard_m="<<lowest
+    std::cout<<"berth="<<(island?"island":"open")<<" punt_gap_m="<<margin<<" minimum_freeboard_m="<<lowest
              <<" keel_clearance_m="<<bed<<" buoy_attachment_m="<<rope<<'\n';
     check(margin>.05f&&lowest>.02f&&bed>.15f&&bed<9.f&&rope<.099f,"grounded, wet, overlapping or unmoored punt");
+}
+void quietWater(World& w){
+    boatDepth(w,false);
+    boatDepth(w,true);
 }
 void survey(World& w){
     vec2 prior=anchor("yingbo");

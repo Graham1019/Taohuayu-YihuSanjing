@@ -43,3 +43,20 @@ Angular size, phase, orientation, exposure and atmospheric effects are artistic 
 This is not a scientific simulation or an ephemeris.
 Use follows [NASA images and media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/).
 No agency endorsement is implied. This file is separate from the geographic database.
+
+## Blender refinement · architectural and landscape studies
+
+The new carved panels, bridges, tiled roofs, bell, lanterns, plant forms,
+garden ornaments, fish, boats, service lights and painted surface layers
+were authored for this scene. The supplied photographs informed their
+shape, wear, scale and lighting. No photographic backdrop or crop of a
+reference photograph is used on an object. Dimensions inferred from
+images remain estimates. See the source package under `final/art` for the
+photo register, independent field notes and locations of uncertainties.
+
+The Jingci bell study used [净慈寺钟楼铜钟, Tyg728, 2016](https://commons.wikimedia.org/wiki/File:净慈寺钟楼铜钟.jpg)
+for visual reference. The photograph is licensed under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) and is not included.
+The inscriptions in this interpretation use the project’s existing font assets.
+The map, elevation, lunar and font credits above and in the source distribution
+continue to apply.

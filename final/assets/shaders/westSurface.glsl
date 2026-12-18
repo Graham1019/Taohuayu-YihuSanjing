@@ -10,7 +10,7 @@ in vec2 tex;
 flat in vec2 id;
 flat in vec4 objectInfo;
 layout(location=0) out vec4 scene;
-layout(location=1) out vec2 identity;
+layout(location=1) out vec4 identity;
 uniform sampler2D epigraphy,meadow,dust,moss;
 uniform float bellTime;
 uniform vec3 bellCentre;
@@ -24,6 +24,8 @@ uniform sampler2D foliageMap;
 #include "plantFragment.glsl"
 #else
 #include "relief.glsl"
+#include "duskBell.glsl"
+#include "stoneFlame.glsl"
 // Markings are in bind coordinates. They stay on the cat in the shadow,
 // colour and mirror passes as the muzzle turns or a paw moves.
 vec3 tabby(vec3 c,vec3 p,float part,vec2 uv){
@@ -125,23 +127,9 @@ vec3 china(int k){
     if(k<=16||k==26)return vec3(.862,.823,.748);
     return vec3(1.013,.781,.342);
 }
-vec3 carp(vec3 c,vec2 uv,float pattern){
-    if(id.y>1.5)return c;
-    int breed=int(pattern+.5);
-    vec3 red=vec3(1.286,.32,.06);
-    if(breed==3||breed==8)red=vec3(1.323,.692,.07);
-    if(breed==2)red=vec3(.282,.239,.193);
-    vec2 q=vec2(uv.x,cos(uv.y*6.283));
-    float d=ink(q*vec2(.372,.097)+pattern*.173);
-    float patches=smoothstep(.409,.477,d+.08*cos(uv.x*18.));
-    if(breed==0||breed==4||breed==5)patches=1.;
-    if(breed==6)patches=smoothstep(.45,.52,uv.x*.63+d-.24);
-    if(id.y>.5)return mix(c,red,.52);
-    vec3 body=mix(c*1.17,red*vec3(1.,.924,.935),patches);
-    if(breed==1||breed==6||breed==7)body=mix(body,vec3(.119,.113,.095),smoothstep(.618,.647,d));
-    float scales=sin(136.*uv.x+sin(135.*uv.y)*.92)*sin(135.*uv.y);
-    return body*(1.+.053*scales);
-}
+#ifndef GARDEN
+#include "koi.glsl"
+#endif
 vec2 surfaceCoord(vec3 p,vec3 n){
     vec3 a=abs(n);
     if(a.y>max(a.x,a.z))return p.xz;
@@ -154,6 +142,7 @@ float spots(vec2 p){
     float d=length(fract(s)-.5);
     return (1.-smoothstep(.019,.084,abs(d-.442*t)))*pow(1.-t,2.)*smoothstep(.67,1.,h);
 }
+#include "westBridge.glsl"
 #ifndef GARDEN
 #include "westTea.glsl"
 // A periodic light field reprojected into world coordinates. The
@@ -260,7 +249,7 @@ void main(){
     float distanceToEye=max(.001,length(v));
     v/=distanceToEye;
     bool spray=k>=33&&k<=42;
-    bool thin=k==24||k==22||(k>=33&&k!=46&&k!=50&&k!=53)||(k==46&&id.y>.6);
+    bool thin=k==24||k==22||(k>=33&&k!=46&&k!=50&&k!=53)||(k==46&&id.y>.32);
     float back=dot(v,n);
     if(back<0.&&!spray)n=-n;
     vec3 nearTea=world-teaCentre;
@@ -286,6 +275,7 @@ void main(){
         gloss=.064;
     }
     if(k==43||k==45||k==51)gloss=.18;
+    if(k==46&&id.y>.32&&id.y<.5)gloss=mix(.046,.09,moisture);
     if(k==44){
         // A waxy upper face, paler vein network on the underside. Keep
         // the backlighting, but do not turn every drooping rim to white.
@@ -302,6 +292,23 @@ void main(){
         if((name>16&&name!=24&&name!=26&&name<=28)||name==35){radiance=mark*.091;gloss=.26*mark;}
     }else if(k==22){
         gloss=.075;c*=.82+.18*smoothstep(0.,.13,world.y);
+        if(id.y<3.&&distanceToEye<11.){
+            vec2 q=tex-vec2(.5);
+            float side=q.y-.033*sin(tex.x*3.14)*(tex.x-.36);
+            float centre=abs(side);
+            // Tapered midrib and pairs of fine ascending lateral veins on
+            // lanceolate blades. Petals instead curl around a radial fan.
+            float run=q.x-.60*centre-.9*centre*centre;
+            if(id.y==0.)run=atan(q.y,q.x+.478)*.9;
+            if(id.y==1.)run=atan(q.y,q.x+.237)*.237;
+            float a=abs(fract(run*8.6+.055*sin(q.x*42.+q.y*17.))-.5);
+            float w=max(.024,fwidth(run)*8.);
+            float rib=1.-smoothstep(.009,.009+max(.004,fwidth(side)),centre);
+            float pair=(1.-smoothstep(.009,.009+w,a))*min(1.,.044/w);
+            float coverage=1.-smoothstep(.074,id.y==1.?.47:.195,centre);
+            float tissue=.81+.26*ink(tex*31.)+.17*ink(tex*79.);
+            c*=mix(1.,tissue+coverage*(pair*.33+rib*.19),1.-smoothstep(3.5,11.,distanceToEye));
+        }
     }else if(k==25){
         float slot=mod(id.y,10.);
         gloss=slot==3.?.062:.009;
@@ -325,7 +332,7 @@ void main(){
         if(id.y==6.)radiance=1.467;
         if(id.y==9.)gloss=.084;
     }else if(k==17){
-        c=carp(c,tex,objectInfo.z);gloss=.247;
+        c=carp(c,tex,objectInfo.z,n,gloss);
     }else if(k==19&&id.y==11.){
         // Linen over bowed bamboo. Irregular weft and spaced bindings
         // stay in local coordinates on the rolling boat.
@@ -337,6 +344,58 @@ void main(){
         c*=.873+.134*thread+.158*reed-.129*rib;
         c*=mix(vec3(1.),vec3(.811,.87,1.024),sat(objectInfo.z*.238));
         gloss=.045;thin=true;
+    }else if(k==19&&studio&&objectInfo.w>1.5){
+        // Local brushwork and a historic tide line move with each boat.
+        // The narrow, wet meniscus uses the current lake elevation instead.
+        float age=objectInfo.x;
+        float phase=objectInfo.z;
+        vec2 plank=tex+vec2(phase*.221,age*.873);
+        vec2 side=vec2(coat.x,coat.y)+vec2(phase,0.);
+        float brush=ink(plank*vec2(.326,4.59));
+        float oil=ink(plank*vec2(.186,.493)+.056*brush);
+        float worn=smoothstep(.414,.73,.63*oil+.37*brush+.045*sin(phase+coat.x*5.));
+        if(id.y==9.){
+            layer=-1;
+            float pitch=tex.x*82.3+23.*tex.y;
+            float fade=1.-smoothstep(.16,.72,fwidth(pitch));
+            float yarn=cos(pitch*6.283185)*fade;
+            c*=.75+.246*brush+.082*yarn;
+            n=normalize(n+.124*yarn*tangentW.xyz);
+            gloss=.037;
+        }else if(id.y==12.){
+            layer=5;reflection=.235;gloss=.38;
+        }else{
+            float outer=id.y==6.?1.:0.;
+            float rail=id.y==7.?1.:0.;
+            float scale=mix(.393,1.,max(outer,rail));
+            vec3 glaze=mix(vec3(.519,.626,.732),vec3(1.074,.804,.723),age);
+            glaze=mix(glaze,vec3(.753,.739,.643),.42*worn);
+            c*=mix(vec3(1.),glaze,scale);
+            float rake=ink(side*vec2(.49,6.7)+.043*brush);
+            float scar=smoothstep(.58,.737,.41*rake+.27*brush+.32*oil);
+            float ooze=smoothstep(.45,.863,ink(plank*vec2(1.93,.53)+phase*.17));
+            c*=.71+.252*brush+.17*(oil-.5)+.17*scar-.103*ooze;
+            if(id.y==10.)c*=mix(vec3(.817,.851,.91),vec3(1.),.26+.74*age);
+            if(id.y==6.||id.y==7.){
+                float shine=smoothstep(.33,.64,oil)*worn;
+                c=mix(c,vec3(.67,.444,.284),shine*(.13+.28*rail));
+                float tide=objectInfo.y+.031*(ink(side*vec2(.49,3.4))-.5)+.019*(brush-.5);
+                float band=coat.y-tide;
+                float stain=1.-smoothstep(-.027,.044,band);
+                float chalk=1.-smoothstep(.003,.019,abs(band));
+                c*=mix(vec3(1.),vec3(.51,.589,.605),stain);
+                c+=vec3(.274,.249,.172)*chalk*(.31+.71*worn);
+                // Sun-bleached repairs interrupt only the upper strakes;
+                // a lower, damp seam carries an uneven trace of duckweed.
+                float repair=smoothstep(.415,.61,abs(sin(1.29*coat.x+phase)*sin(.96*phase)));
+                float lacuna=smoothstep(.255,.412,coat.y)*max(0.,scar-.07)*repair;
+                c=mix(c,vec3(.616,.468,.34),.72*lacuna);
+                c=mix(c,vec3(.166,.183,.103),.63*stain*smoothstep(.466,.68,.31*oil+.69*rake));
+                float wet=1.-smoothstep(.004,.04,world.y-.011*brush);
+                reflection+=.214*rail*top+.17*wet;
+                c*=1.-.25*wet;
+            }
+        }
     }else if(k==19&&id.y>=6.){
         // Tangential grain and weathered lacquer in hull coordinates.
         // The worn gunwale reflects more sky than the soaked planks.
@@ -537,7 +596,7 @@ void main(){
             vec3 ridge=vec3(-n.z,0.,n.x)*(dots.a-.5)+vec3(0.,dots.b-.5,0.);
             n=normalize(n+ridge*(.218*textureNear));
         }
-        if(k==4&&!studio&&id.y==46.&&textureNear>.002){
+        if(k==4&&id.y==46.&&textureNear>.002){
             // Weathered limestone on the three lanterns. Blend over smooth
             // normals to carry each vein across the neck and carved ribs.
             vec3 t=abs(n);t*=t;t/=max(.001,t.x+t.y+t.z);
@@ -549,9 +608,14 @@ void main(){
             float chalk=smoothstep(.513,.676,trace);
             float pit=1.-smoothstep(.284,.441,trace);
             float quarry=.822+.34*stain.g+.467*(mineral.r-.503);
-            float line=smoothstep(.036,.194,p.y+.066*(stain.r-.5));
+            float line=smoothstep(.022,.171,p.y+.072*(stain.r-.5));
+            float calcium=smoothstep(.079,.156,p.y+.16*(stain.g-.5))*(1.-line);
+            float lichen=(1.-smoothstep(.14,.285,p.y+.13*(stain.g-.5)))*smoothstep(.368,.661,trace);
+            c=mix(c,vec3(.271,.292,.125),lichen*.741)+vec3(.159,.146,.139)*calcium;
             vec3 crust=mix(vec3(.49,.55,.395),vec3(1.293,1.342,1.453),.486+.49*chalk-.462*pit);
-            c*=mix(vec3(1.),crust*quarry*(.56+.44*line),textureNear);
+            float chalkEdge=1.-smoothstep(.012,.077,world.y);
+            vec3 worn=.908*mix(vec3(1.),crust*quarry,.735)*(.77+.23*line+.165*chalkEdge);
+            c*=mix(vec3(.921),worn,textureNear);
             vec2 slope=.66*mineral.ba+.34*stain.ba-.5;
             vec3 rough=vec3(slope.x*(1.-t.x),slope.y*(1.-t.y),dot(slope,t.xy));
             n=normalize(n+rough*(.53*textureNear));
@@ -605,6 +669,10 @@ void main(){
         float cut=ink(board*vec2(.72,.096));
         if(!studio)c*=1.+(cut-.5)*textureNear*(k==6?.29:.62);
         gloss=k==6?.114:.056;
+        if(studio&&id.y==221.){
+            float rubbed=.063*texture(paper,tex*vec2(.29,1.77)).g;
+            c*=(vec3(.871,.924,.983)+rubbed)*mix(vec3(1.),vec3(.617,.697,.874),snow);
+        }
     }else if(k==7){
         if(!studio)c*=.834+.331*ink(q*.116);
         gloss=.105;
@@ -633,57 +701,8 @@ void main(){
             c*=.926+fade*(knurl*.311-.051);
             gloss+=knurl*.19*fade;
         }
-        if(k==9&&distance(world,bellCentre)<2.04){
-            float h=world.y-bellCentre.y+1.5;
-            float band=0.;
-            vec2 uv=q;
-            if(id.y==2.){
-                // Five registers wrap the real shell. Columns run right to
-                // left and maintain filtering across the angular seam.
-                vec2 row=h<.78?vec2(.388,.754):h<1.31?vec2(.801,1.289):
-                    h<1.85?vec2(1.333,1.828):h<2.293?vec2(1.881,2.273):vec2(2.342,2.675);
-                float y=(row.y-tex.y)/(row.y-row.x);
-                float u=tex.x*9.+.317*floor(row.y*2.);
-                vec2 dims=vec2(textureSize(epigraphy,0));
-                vec2 sampleAt=(vec2(8,2304)+vec2(1008,648)*vec2(fract(u),sat(y)))/dims;
-                vec2 dx=vec2(dFdx(u)*1008.,-dFdx(tex.y)*648./(row.y-row.x))/dims;
-                vec2 dy=vec2(dFdy(u)*1008.,-dFdy(tex.y)*648./(row.y-row.x))/dims;
-                float stamp=textureGrad(epigraphy,sampleAt,dx,dy).r;
-                band=smoothstep(.0,.02,y)*(1.-smoothstep(.961,1.,y))*stamp;
-                uv=vec2(tex.x*6.214,tex.y);
-                float mask=1.-smoothstep(.19,.246,abs(h-2.062));
-                band*=1.-mask*(1.-smoothstep(.18,.24,abs(sin(tex.x*12.56637))*.5));
-            }
-            float aged=ink(uv*.37);
-            float oxide=ink(uv*vec2(.956,.316))*.72+ink(uv*.068)*.28;
-            float patina=smoothstep(.47,.831,oxide);
-            vec3 grain=texture(dust,uv*2.819).rgb;
-            c*=.788+.213*grain+.221*aged;
-            c=mix(c,c*vec3(.632,1.066,1.043),patina*.772);
-            c+=vec3(.414,.386,.239)*band*(.842+.29*aged);
-            float corona=pow(sat(dot(n,normalize(vec3(-.512,-.06,.855)))),4.)+
-                         .82*pow(sat(dot(n,normalize(vec3(.763,.05,-.617)))),6.);
-            float sky=.061+.856*smoothstep(.61,2.747,h);
-            vec3 bounce=diffuseSky*vec3(.611,.551,.503)*sky+vec3(.11,.056,.024)*night;
-            // Oxidized bronze catches the two warm bands of the belfry.
-            float stroke=pow(sat(.48+.496*dot(n,vec3(-.724,.225,-.653))),8.);
-            float edge=pow(1.-sat(dot(n,v)),3.);
-            float hazeLine=pow(sat(dot(n,vec3(.677,.014,-.73))),9.);
-            float grille=.73+.27*smoothstep(.36,.86,cos(32.*n.x+21.*n.z));
-            vec3 gilt=vec3(.086,.045,.018)+vec3(.144,.077,.022)*(night+.614*hours.y);
-            bounce+=(stroke*.514+hazeLine*grille+.613*edge)*gilt;
-            metalLight=bounce*(.116+corona*.441)*(1.341-.857*oxide+1.929*band);
-            vec3 view=reflect(-v,n);
-            float windowLight=smoothstep(.36,.74,abs(view.y))*(.271+.72*abs(view.x));
-            float rim=1.-smoothstep(.202,.761,h);
-            metalLight+=(vec3(.031,.019,.004)*(.37+.89*aged)+vec3(.36,.333,.197)*windowLight*windowLight*.52)
-                *rim*(1.-night*.78)*(.33+.66*sat(n.y+.86));
-            reflection=.203+.132*band;
-            if(bellTime>=0.&&bellTime<8.){
-                float ring=exp(-1.77*bellTime)*(.41+.18*cos(h*5.71-11.*bellTime));
-                metalLight+=vec3(.147,.074,.016)*ring*(.491+.4*aged+band*.293);
-            }
-        }
+        if(k==9&&(id.y==2.||(id.y>=350.&&id.y<=358.))&&distance(world,bellCentre)<2.35)
+            castBell(v,n,c,gloss,reflection,metalLight);
         if(id.y== -19.){
             float fiber=.5+.5*cos(44.*tex.x+world.y*321.);
             c*=vec3(.91,.873,.664)*(.496+.494*fiber);
@@ -701,6 +720,7 @@ void main(){
         emissive*=.829+.154*sin(0.83*world.x+0.341*world.z)+.166*ink(world.xy*.241);
         if(k==12&&id.y==213.)emissive*=7.4;
         if(k==12&&id.y==218.)emissive*=.279;
+        if(k==12&&id.y==246.)emissive=4.51*wickStrength(world.x);
         if(k==12&&(id.y==232.||id.y== -233.)){
             float on=smoothstep(.29,.93,night);
             c=mix(vec3(.074,.12,.143),c,on);
@@ -710,7 +730,24 @@ void main(){
         }
         if(k==11){
             reflection=.24;
-            float occupied=id.y>0.?.113+1.036*sqrt(id.y):1.;
+            // 0..1 is the older lamp occupancy field. Indexed glazing
+            // selects its own treatment and must never magnify that value.
+            float occupied=id.y>0.&&id.y<=1.?.113+1.036*sqrt(id.y):1.;
+            if(studio&&id.y==467.){
+                // An unoccupied gable light and a dim curtained room. Panes
+                // are physically recessed, so the shutters mask either side.
+                vec2 offset=world.xz-vec2(-1350.74045,-904.08076);
+                float along=dot(vec2(.220001,.9755),offset);
+                vec3 refl=reflect(-v,n);
+                float glancing=pow(1.-max(0.,dot(n,v)),4.);
+                float fold=.752+.199*ink(vec2(along*2.312,.061*world.y));
+                float floorWindow=smoothstep(2.3,2.57,world.y)*(1.-smoothstep(5.14,5.478,world.y));
+                float lampPool=exp(-.87*abs(along-2.9))*floorWindow;
+                occupied=.067+fold*(.31+.89*lampPool);
+                c*=vec3(.84,.871,.813)+(.082+.16*glancing)*smoothstep(-.12,.69,refl.y);
+                reflection=.163+.238*glancing;
+                gloss=.464;
+            }
             float lamp=.76+.245*sin(world.y*1.517+1.71)+.183*ink(q*.035);
             if(id.y==213.||id.y==214.){
                 // Reading room. A row of recessed lights beyond alternating
@@ -733,6 +770,25 @@ void main(){
     }else if(k==13||k==16||k==20){
         reflection=k==20?.284:.084;
         gloss=k==20?.62:.43;
+        if(k==13&&id.y>=310.&&id.y<=316.){
+            // Local metres from the potter's wheel. Keep glaze on the lip,
+            // let the iron in the clay show through near the unglazed foot.
+            float lap=ink(.784*tex+vec2(.18,.761));
+            float pit=ink(7.3*tex+.097*lap);
+            float drips=ink(tex*vec2(2.38,.43)+.073*lap);
+            float stain=(1.-smoothstep(.022,.138+drips*.04,tex.y))*(.27+.33*lap);
+            c*=1.018+.131*(lap-.5)+.102*(pit-.5)-stain;
+            float bare=id.y==316.?1.:0.;
+            gloss=mix(.716+.083*drips,.176,bare);
+            reflection=mix(.161+.041*lap,.045,bare);
+            if(distanceToEye<14.){
+                vec3 side=normalize(tangentW.xyz);
+                vec3 across=cross(n,side)*tangentW.w;
+                float marks=sin(1266.*tex.y+2.7*lap)*.014;
+                float close=1.-smoothstep(1.9,9.6,distanceToEye);
+                n=normalize(n+close*(side*(.037*pit-.018)+across*(marks+.034*(drips-.5))));
+            }
+        }
         if(onTray){
             c=glaze(c,nearTea,k);
             reflection=id.y==3.?.21:.156;
@@ -750,7 +806,74 @@ void main(){
         vec2 metric=tex;
         if(k==9&&id.y==2.)metric.x*=6.214;
         if(k==4&&(id.y==58.||id.y==59.))metric*=id.y==58.?vec2(.963,.324):vec2(.468,.417);
-        surfaceData=reliefAt(layer,k,metric,c,n,gloss,reflection);
+        // Hand dressed bridge posts and inscriptions use the same metric
+        // stone UV with finer pores and a shallower tool finish.
+        bool carvedRail=k==4&&id.y== -71.;
+        vec3 dressed=n;
+        surfaceData=reliefAt(layer,k,carvedRail?metric*1.9:metric,c,n,gloss,reflection);
+        if(k==19&&objectInfo.w>1.5){
+            if(id.y==7.)gloss+=.151*top;
+            if(id.y==6.)gloss+=.174*(1.-smoothstep(.01,.058,world.y));
+        }
+        if(carvedRail)n=normalize(mix(dressed,n,.55));
+    }
+    if(studio&&k==9&&id.y>=471.&&id.y<=478.){
+        // Powder coat, rubber, exposed pivots and blue glass on the
+        // moving-head fixtures share geometry but not a metal response.
+        float p=id.y;
+        float fleck=ink(q*5.3+world.xz*.272);
+        bool enamel=p==471.||p==472.||p==476.;
+        if(enamel){
+            float rub=smoothstep(.69,.868,fleck)*(.13+.18*max(n.y,0.));
+            c=mix(c*vec3(1.008,1.133,1.14),vec3(.389,.445,.447),rub);
+            reflection=.152+.102*rub;
+            gloss=.32+.182*rub;
+        }else if(p==473.){
+            reflection=.044;gloss=.117;
+        }else if(p==474.){
+            reflection=.293;gloss=.638;
+        }else if(p>=477.){
+            reflection=.28;gloss=.741;
+        }
+    }
+    if(studio&&k==7&&id.y>=453.&&id.y<=455.){
+        c*=vec3(.872,.918,.934);
+        float join=smoothstep(.52,.844,ink(world.xz*.137+.02*world.y));
+        c*=1.-join*.154;
+    }
+    if(studio&&k==8&&id.y==462.){
+        vec2 a=world.xz-vec2(-1350.74045,-904.08076);
+        float along=dot(a,vec2(.22,.9755));
+        float t=ink(vec2(along*1.62,world.y*.177));
+        float dark=smoothstep(.48,.815,t);
+        float run=1.-smoothstep(.01,.31,min(abs(along+4.84),abs(along-4.56)));
+        float low=1.-smoothstep(1.44,2.62,world.y);
+        c*=1.-(.16+.21*dark)*(.41*run+.91*low);
+    }
+    if(studio&&id.y>=441.&&id.y<=444.&&distanceToEye<52.){
+        // Water settles in the inset edges. Marks in exposed risers run
+        // downhill and the tread centres are worn a little smoother.
+        float shortRange=1.-smoothstep(25.,52.,distanceToEye);
+        vec2 a=world.xz-vec2(-792.946,2472.598);
+        vec2 off=vec2(dot(a,vec2(.64433,-.76475)),dot(a,vec2(.76475,.64433)))+vec2(3.906,.29);
+        float gutter=1.-smoothstep(.06,.183,abs(abs(off.y)-1.158));
+        gutter*=smoothstep(-.39,-.08,off.x)*(1.-smoothstep(1.25,1.46,off.x));
+        float outfall=1.-smoothstep(.045,.51,length(vec2(off.x+.146,abs(off.y)-1.158)));
+        float flutes=ink(vec2(.752*off.x+.651*off.y,.028*world.y)*1.971);
+        float grit=ink(world.xz*1.46+.656*world.y);
+        float wet=clamp(.69*gutter+.91*outfall+.32*flutes+.29*grit-.26,0.,1.);
+        if(id.y==442.){
+            float wear=clamp(.37+.59*grit-.37*flutes,0.,1.)*top;
+            c*=.812+.08*flutes+.092*grit;
+            gloss+=wear*.075*shortRange;
+            n=normalize(mix(n,normalize(normalW),wear*.23*shortRange));
+        }else if(id.y==443.){
+            c*=vec3(.71,.756,.67)*(.764+.53*grit);
+        }else{
+            float stain=wet*(.47+.34*moisture);
+            c*=mix(vec3(.92+.14*grit),vec3(.46,.586,.373),stain);
+            gloss+=.18*wet;
+        }
     }
     if(dot(nearTea,nearTea)<.98&&abs(nearTea.y)<.21)
         footOcclusion=teaWork(c,gloss,nearTea,n,k);
@@ -812,7 +935,7 @@ void main(){
             // timber below it instead of repeating stripes on the bevels.
             if(id.y==221.&&(k==5||k==6))cap=0.;
             if(k==3)cap*=.52+.421*smoothstep(.35,.67,ink(q*.052));
-            if((k==3||k==4)&&id.y>64.&&top>.8){
+            if((k==3||k==4)&&id.y>64.&&id.y<90.&&top>.8){
                 // Local coordinates of each actual span. Slush follows
                 // foot traffic over the crown. Keep snow by the parapets.
                 float radius=id.y-64.;
@@ -833,22 +956,53 @@ void main(){
                     float imprint=1.-smoothstep(.7,1.29,length(mark*vec2(7.86,15.8)));
                     cap-=width*smoothstep(.27,.74,chance)*.153*imprint*(1.-smoothstep(14.,26.,distanceToEye));
                 }
+                if(k==4&&abs(id.y-68.30)<.01)duanSnow(tex,edge,slush,cap,pattern);
             }
+            // Flow keeps the drain throat open while the thin iron edges
+            // carry only a trace of slush.
+            if(id.y== -73.&&(k==4||k==9))cap=k==4?0.:.148*top;
             if(k==3&&id.y==51.&&top>.8){
-                // Tread marks follow the actual north-shore paving. The
-                // brow of the quay catches deeper snow than the footway.
-                float h=ink(tex*.197);
-                float chip=ink(tex*1.126);
-                float soft=ink(tex*.048);
-                float before=tex.y+.12*sin(tex.x*.71)+.524*(soft-.51);
-                float line=.588+.987*(soft-.5);
-                float channel=smoothstep(.249,1.18,before+line*.37);
-                float swath=smoothstep(.941,1.86,before)*(1.-smoothstep(2.19,3.94,before));
-                float lane=tex.y-2.52+.28*sin(tex.x*1.43);
-                float worn=smoothstep(.17,.452,abs(lane))*(1.-smoothstep(.466,.61,abs(lane)));
-                cap=1.-channel*(.264+.534*swath+.14*worn);
-                cap+=(h-.493)*1.06+(chip-.45)*.53;
-                pattern=.64*h+.36*chip;
+                // Metric UVs are the easting and signed distance inland
+                // from the surveyed coping. Keep this continuous across slabs.
+                vec2 a=tex;
+                float bale=ink(a*vec2(.19,.227));
+                float scatter=ink(a*vec2(.891,1.623));
+                float drift=ink(a*vec2(.043,.214));
+                float spall=ink(a*3.768);
+                float runnel=a.y-.455+.226*(scatter-.5)+.045*sin(6.66*a.x);
+                float sweep=abs(a.y-2.742+.256*sin(.577*a.x)+1.47*(drift-.5)+.221*(bale-.5));
+                float walk=1.-smoothstep(.131,1.057,sweep);
+                float gutter=1.-smoothstep(.011,.186,abs(runnel));
+                float margin=1.-smoothstep(.21,1.13,a.y);
+                float runoff=ink(a*vec2(.118,.441)+.159);
+                float breaker=ink(a*vec2(.597,1.177));
+                float scour=1.-smoothstep(.0,.238,abs(a.y-.265+.35*(scatter-.5)+.089*sin(a.x*1.747)));
+                float tide=margin*scour*smoothstep(.366,.577,runoff+.42*(breaker-.5));
+                float leeward=.691+.157*margin+.468*(bale-.49)+.463*(scatter-.51)+.344*(spall-.5);
+                cap=leeward-.297*walk-.193*gutter*smoothstep(.381,.634,bale)-.77*tide;
+                pattern=.327*bale+.374*scatter+.259*spall+.041*drift;
+                if(abs(a.x-103.4)<2.){
+                    // Local shelter, wet footings and the small crescent
+                    // worn into the snow where a sitter puts their feet.
+                    vec2 offset=world.xz-vec2(103.396,-1863.891);
+                    vec2 q=vec2(dot(offset,vec2(.994,-.112)),dot(offset,vec2(.112,.994)));
+                    vec2 u=abs(q);
+                    float bench=(1.-smoothstep(.67,.98,u.x))*(1.-smoothstep(.16,.397,u.y));
+                    float drip=1.-smoothstep(.062,.173,length(u-vec2(.759,.219)));
+                    float foot=1.-smoothstep(.227,.49,length(vec2(q.x*.54,q.y-.403)));
+                    float sheltered=sat(.93*bench+.72*drip+.38*foot);
+                    cap-=sheltered*.752+.117*foot;
+                    film=max(film,sheltered*.349*snow);
+                    c*=mix(vec3(1.),vec3(.38,.453,.524),sheltered*snow);
+                    reflection+=.069*sheltered*snow;
+                }
+                // Slushy margins take up more light than clean new powder.
+                float slush=sat(.61-cap)*snow;
+                c*=vec3(1.)-vec3(.369,.217,.071)*slush;
+                // Blue-grey river stone under a film. Fresh snow drifts
+                // back across the channel long before it fills the track.
+                c*=mix(vec3(1.),vec3(.727,.859,1.097),snow);
+                film=max(film,.495*slush);
             }
             // Spring-facing stone loses snow first. Lower treads are wet and patchy.
             float thaw=.142*max(0.,dot(normalW,vec3(-.3,.7,.65)))+.06*max(0.,.4-world.y);
@@ -868,8 +1022,16 @@ void main(){
     if(k==26){
         float flake=ink(tex*1.971);
         float bump=ink(tex*.411);
-        c*=vec3(.823,.927,1.047)*(.743+.222*flake+.26*bump);
-        gloss=.041;cover=1.;
+        c*=id.y==337.?vec3(.946,.965,1.02)*(.806+.174*flake+.178*bump):
+                         vec3(.823,.927,1.047)*(.743+.222*flake+.26*bump);
+        if(id.y==337.){
+            float crystals=smoothstep(.038,.327,snow+.061*(bump-.5));
+            float skin=smoothstep(0.,.262,snow);
+            c*=mix(vec3(.537,.582,.639),vec3(1.),crystals);
+            gloss=mix(.34,.041,skin);
+            reflection+=.12*(1.-skin);
+        }else gloss=.041;
+        cover=1.;
     }
     // Bounce from warm earth, diffuse sky and direct light. Petals and leaf
     // sprays also intercept sunlight from behind.
@@ -1021,6 +1183,13 @@ void main(){
     if(k==4&&id.y==61.)light+=hazeSpring*skyTerm*vec3(.213,.161,.378);
     if(k>=33&&k<=39)
         light*=mix(vec3(1.),vec3(1.03,.951,1.186),hazeSpring);
+    if(k==9&&id.y>=471.&&id.y<=478.){
+        // Surface fill for the metal edges facing water. The reflected
+        // energy falls with cloud cover and vanishes with the sun.
+        float lightBand=.644+.356*ink(world.xz*.963+drift.xy*.036);
+        float scatter=(.62-.42*n.y)*lightBand*opening;
+        light+=scatter*vec3(.181,.367,.404)*(solar*.43+diffuseSky*.916);
+    }
     if(k==4&&id.y==46.){
         rgb*=vec3(.812,.827,.957);
         // The near sunlit plane of water returns a dancing band of
@@ -1035,7 +1204,10 @@ void main(){
         float birch=movingSun*(.168+.374*season.z)*(1.-smoothstep(26.,71.,world.y));
         float solarOpen=sat(.28+.92*occlusion)*shade;
         light+=birch*opening*vec3(.511,.513,.433)*solarOpen;
-        if(k==46)light+=solarOpen*birch*vec3(1.758,1.571,1.205);
+        if(k==46){
+            float fibre=(id.y>.32&&id.y<.5)?.19:1.;
+            light+=fibre*solarOpen*birch*vec3(1.758,1.571,1.205);
+        }
     }
     if(k>=32&&k<=46){
         float softness=opening*silverMist()*season.y;
@@ -1065,6 +1237,8 @@ void main(){
     if(spill>0.){
         float lampPower=night+.327*hours.y+.227*hours.w;
         vec3 energy=vec3(1.58,.719,.207)*lampPower*spill;
+        if(k==4&&top>.935&&(id.y== -72.||abs(id.y-65.349)<.0005))
+            energy*=sunsetCutoff(tex.y,id.y== -72.?1.181:1.241);
         // Marble parapets receive the upward grazing wash from
         // the segmented strip beneath them, including their lake face.
         if(k==4&&id.y==212.)energy*=1.+vec3(8.43,8.52,1.34)*(1.-.72*smoothstep(1.21,2.,world.y));
@@ -1075,6 +1249,7 @@ void main(){
         if(studio&&contactLight.r>.0001){
             float finish=(k==5||k==6||k==14||k==7)?1.:.25;
             float nearBulb=1.-.415*smoothstep(.18,.694,spill);
+            if(id.y== -18.||id.y== -19.)finish*=.133;
             energy*=mix(1.,4.91,finish)*nearBulb*vec3(1.048,.988,.896);
         }
 #endif
@@ -1115,6 +1290,21 @@ void main(){
 #endif
         }
     }
+#ifndef GARDEN
+    if(k==4&&id.y== -46.){
+        vec2 az;
+        vec2 d=stoneDelta(world.xz,az);
+        vec3 ray=vec3(-d.x,.833-world.y,-d.y);
+        float d2=dot(ray,ray);
+        float facing=max(0.,dot(normalize(ray),n));
+        float carbon=texture(paper,world.xy*.64+world.zy*vec2(.45,.38)).g;
+        float mantle=smoothstep(.40,.44,length(d));
+        float lip=1.-smoothstep(.435,.458,length(d));
+        result+=vec3(1.,.304,.061)*wickStrength(world.x-d.x)*(.655+.77*carbon)*
+            (.026+.167*facing)*(.146+.85*rgb)/(.027+d2)*
+            (.43+.57*lip)*(1.+.393*mantle);
+    }
+#endif
     result*=footOcclusion;
     if(emissive>0.){
         vec3 tint=k==11&&id.y>2.&&id.y!=214.?vec3(1.816,1.183,.531):vec3(1.568,.662,.195);
@@ -1126,7 +1316,24 @@ void main(){
         result+=(.143*rgb+vec3(.106,.087,.061)*velvet)*(.71+direct*.44)*(1.-night*.87);
     }
     if(k==25)result+=rgb*(.046+.092*pow(1.-ndv,3.))*(1.-.72*night);
-    if(k==17)result=rgb*(.428+solar*(.16+.36*direct)*(.67+.33*occlusion))*mix(vec3(1.),vec3(.08,.23,.44),night);
+    if(k==17){
+        // Diffuse falloff around a real gill section and soft fin transmission.
+        // The subsequent lake pass applies attenuation to the actual surface
+        // depth. Do not inject a second fixed opacity or duplicate the fog.
+        float backlit=sat(dot(-n,sun));
+        float facing=clamp(.5+.5*n.y,0.,1.);
+        float depth=smoothstep(.05,.51,-world.y);
+        float rim=pow(1.-ndv,2.);
+        float fin=float(id.y==1.);
+        vec3 room=vec3(.437,.526,.459)*(.417+.547*facing)*(.7+.3*opening);
+        vec3 key=solar*(.076+.656*direct)*(.193+.807*occlusion);
+        key+=solar*fin*(.19*backlit+.126*rim)*occlusion;
+        vec3 wet=solar*gloss*occlusion*(.38*pow(nh,72.)+.062*pow(nh,13.));
+        float opal=(1.-.36*depth)*(.687+.313*facing)*(1.-.113*rim);
+        vec3 underlight=(room+key)*rgb*opal;
+        result=(underlight+wet+fin*vec3(.008,.021,.023)*(.51+.49*facing))*
+               mix(vec3(1.),vec3(.079,.148,.26),night);
+    }
 #ifndef GARDEN
     // Dressed arch, submerged bed or koi. The two sides of a given
     // stone see one common caustic field, also in the mirror image.
@@ -1226,6 +1433,18 @@ void main(){
         if(studioView==12)result=contactLight.rgb;
         if(studioView==13)result=vec3(shield);
         if(studioView==14&&edited)result=surfaceData.rgb;
+        if(studioView==15){result=max(track,vec3(0.));film=0.;}
+        if(studioView==16){result=vec3(cover);film=0.;}
+        if(studioView==18){
+            // Isolate airborne/landed petals, songbirds and herons.
+            result=k==22?vec3(1.34,.01,min(distanceToEye/25.,.77)):
+                   k==18?vec3(.08,1.11,.13):k==24?vec3(.02,.04,1.3):vec3(.021);
+            film=0.;
+        }
+        if(studioView==17){
+            result=k==19&&objectInfo.w>1.5?.38+.351*cos(13.*objectInfo.x+vec3(0.,2.1,4.2)):vec3(.003);
+            film=0.;
+        }
     }
 #endif
     // Diagnostic swatch lighting retains the actual shadow direction.
@@ -1253,5 +1472,11 @@ void main(){
         scene=vec4(land,1.);
     }
     bool book=(k==21&&(id.y==33.||id.y==34.))||((k==8||k==14||k==5||k==10)&&id.y==201.);
-    identity=vec2(book?1.:0.,k==16?1.:0.);
+    // This attachment is written after vertex deformation and fragment
+    // rejection. The empty bell mouth, rope gaps, and occluding joinery
+    // therefore have no clickable area. The reflector has no ID target.
+    bool casting=k==9&&(id.y==2.||(id.y>=350.&&id.y<=358.))&&
+                 distance(world,bellCentre)<2.35;
+    bool striker=id.y== -18.||id.y== -19.;
+    identity=vec4(float(book),float(k==16),float(casting),float(striker));
 }
