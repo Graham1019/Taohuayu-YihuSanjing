@@ -10,7 +10,7 @@ constexpr RailShot tracks[]={
     {"sudi",-.47f,.31f,6.72f,.919f,.013f},
     {"sudi-arch",-3.5f,-.45f,2.4f,.91f,.025f},
     {"sudi-walk",.31f,.295f,3.02f,.87f,.008f},
-    {"quyuan",-5.73f,.83f,2.8f,.93f,.021f},
+    {"quyuan",2.77f,.64f,2.08f,.93f,.021f},
     {"quyuan-lotus",.691f,.21f,.621f,1.027f,-.015f},
     {"quyuan-fir",3.24f,.55f,2.21f,.94f,-.036f},
     {"pinghu",5.89f,-.59f,10.7f,.8f,.06f},

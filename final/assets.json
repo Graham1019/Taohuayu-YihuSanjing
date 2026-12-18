@@ -12,8 +12,8 @@
     "size": 5171
   },
   "Skylight.bin": {
-    "sha256": "0252ec324511b6e90f7f54859a53db254e5ef53ae653d9a91305204e54ee41cb",
-    "size": 51400460
+    "sha256": "c37a37a7e944cfe23333252d38a72d7a8eee4ceaf750de5e2f627a8c55b3971d",
+    "size": 51243212
   },
   "WestLake-credits.md": {
     "sha256": "77784719dc02f7dcb47524185c04338177eff6de3e18f068b578398ec61aee8a",
@@ -240,11 +240,11 @@
     "size": 15899272
   },
   "type.png": {
-    "sha256": "a02d889a8714964b5109bbb049550f0a0f0b7e1112b648b4e9df38406267e66b",
-    "size": 320760
+    "sha256": "4e31b78a36a6d793326e5a9e3bef269298da17e0dd23d1d41636dbc6f936ab7b",
+    "size": 321373
   },
   "type.txt": {
-    "sha256": "f1fc9a412f7114f204bf4c2748028649f33c43b9c6b12b6ec477f2046c74eb61",
-    "size": 11641
+    "sha256": "6f2bb9d3f50caf38fa3c1eb3eccb06d566e1e7a658189b29ea4bdffa7f8d8d5d",
+    "size": 11681
   }
 }

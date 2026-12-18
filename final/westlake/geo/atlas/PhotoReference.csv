@@ -1,8 +1,8 @@
 ﻿id,subject,credit,source,image_link,publication,capture,terms,visible_or_use,confidence,limit
 O01,苏堤春晓,景区管委会资料；杭州网,https://ywhz.hangzhou.com.cn/hssj/content/content_6220007.htm,https://ywhz.hangzhou.com.cn/hssj/images/2016-06/20/001ec94849ef190110d361.jpg,未逐图标明,未逐图标明,仅链接，未核开放再用,沿堤平视，花木交拱与长路,高，按图注,单一视角，背侧结构须交叉判断
 T01,苏堤春晓,苏堤照片署 Chen Zhenxian；TWOC,https://www.theworldofchinese.com/2017/04/top-10-scenes-of-west-lake/,https://cdn.theworldofchinese.com/media/images/1-Spring-Dawn.width-800.jpg,2017-04-29,未逐图标明,仅链接，未核开放再用,桃枝框住开阔湖面及远山细塔,中，按图集,跨渠道转载可能，未据图直接量距
-O02,曲院风荷,景区管委会资料；杭州网,https://ywhz.hangzhou.com.cn/hssj/content/content_6220007.htm,https://ywhz.hangzhou.com.cn/hssj/images/2016-06/20/001ec94849ef190110d962.jpg,未逐图标明,未逐图标明,仅链接，未核开放再用,隔水看双层亭阁与密林倒影,高，按图注,单一视角，背侧结构须交叉判断
-T02,曲院风荷,TWOC；单图原作者继续核查,https://www.theworldofchinese.com/2017/04/top-10-scenes-of-west-lake/,https://cdn.theworldofchinese.com/media/images/2-Breeze-ruffled-Lotus.width-800.jpg,2017-04-29,未逐图标明,仅链接，未核开放再用,荷面前桥与远处亭阁,中，按图集,跨渠道转载可能，未据图直接量距
+O02,曲院风荷,景区管委会资料；杭州网,https://ywhz.hangzhou.com.cn/hssj/content/content_6220007.htm,https://ywhz.hangzhou.com.cn/hssj/images/2016-06/20/001ec94849ef190110d962.jpg,未逐图标明,未逐图标明,仅链接，未核开放再用,阁楼南面、架空白台、树冠和倒影,位置见 Q01，名称待核,隔水眼点拟合，左缘遮挡有文字
+T02,曲院风荷,TWOC；单图原作者继续核查,https://www.theworldofchinese.com/2017/04/top-10-scenes-of-west-lake/,https://cdn.theworldofchinese.com/media/images/2-Breeze-ruffled-Lotus.width-800.jpg,2017-04-29,未逐图标明,仅链接，未核开放再用,夏日近荷、拱桥扶栏与远处亭的白色山面,茶台向东南望，正反视线印证,12 点构图拟合。檐角读点、平台标高、亭名待核
 O03,平湖秋月,景区管委会资料；杭州网,https://ywhz.hangzhou.com.cn/hssj/content/content_6220007.htm,https://ywhz.hangzhou.com.cn/hssj/images/2016-06/20/001ec94849ef190110de63.jpg,未逐图标明,未逐图标明,仅链接，未核开放再用,临湖横向平台与楼阁灯影,高，按图注,单一视角，背侧结构须交叉判断
 T03,平湖秋月,TWOC；单图原作者继续核查,https://www.theworldofchinese.com/2017/04/top-10-scenes-of-west-lake/,https://cdn.theworldofchinese.com/media/images/3-autumn-moon.width-800.jpg,2017-04-29,未逐图标明,仅链接，未核开放再用,树荫下侧看临湖平台,中，按图集,跨渠道转载可能，未据图直接量距
 O04,断桥残雪,景区管委会资料；杭州网,https://ywhz.hangzhou.com.cn/hssj/content/content_6220007.htm,https://ywhz.hangzhou.com.cn/hssj/images/2016-06/20/001ec94849ef190110e200.jpg,未逐图标明,未逐图标明,仅链接，未核开放再用,低角度侧望积雪坡道和双灯,高，按图注,单一视角，背侧结构须交叉判断
@@ -60,9 +60,9 @@ _K1A1471,用户实拍,用户,_K1A1471.jpg,,未发布,2026-12-05,授权本任务�
 _K1A1473,用户实拍,用户,_K1A1473.jpg,,未发布,2026-12-05,授权本任务参考,花窗框秋枝和水面，焦距 17 mm,画面可见，未测位置,不以照片代替地物坐标
 _K1A1503,用户实拍,用户,_K1A1503.jpg,,未发布,2026-12-05,授权本任务参考,林荫长路与纵深，焦距 40 mm,画面可见，未测位置,不以照片代替地物坐标
 _K1A1526,用户实拍,用户,_K1A1526.jpg,,未发布,2026-12-05,授权本任务参考,西泠桥、慕才亭与保俶塔，详校准表，焦距 79 mm,画面可见，未测位置,不以照片代替地物坐标
-_K1A1558,用户实拍,用户,_K1A1558.jpg,,未发布,2026-12-05,授权本任务参考,浅水前枯荷和落羽杉，焦距 40 mm,画面可见，未测位置,不以照片代替地物坐标
-_K1A1566,用户实拍,用户,_K1A1566.jpg,,未发布,2026-12-05,授权本任务参考,双层阁与前桥，和 1575 同一正面远近对照，焦距 40 mm,迎薰阁候选,短拱和岸边折线据画面推定
-_K1A1575,用户实拍,用户,_K1A1575.jpg,,未发布,2026-12-05,授权本任务参考,双层阁近景，原片匾额右起字形近似“迎薰閣”，焦距 150 mm,结合曲院导览与 w975869949 采用迎薰阁候选,楼后立面及桥路衔接仍属推定
+_K1A1558,用户实拍,用户,_K1A1558.jpg,,未发布,2026-12-05,授权本任务参考,40 mm，前后拱、残荷、四株杉树与枯叶的水影,九曲桥中段向西北偏西，推断,按导出裁切和缩放两解重投影，不能确定真实眼位
+_K1A1566,用户实拍,用户,_K1A1566.jpg,,未发布,2026-12-05,授权本任务参考,40 mm，双层阁与短拱，多株杉树对应 1558,九曲桥与 1575 同一站，推断,同点看向西北偏西，原片导出范围未知
+_K1A1575,用户实拍,用户,_K1A1575.jpg,,未发布,2026-12-05,授权本任务参考,150 mm，红阁匾额右起字形近似“迎薰閣”，短拱在右,结合航拍、导览和双视角采用迎薰阁候选,东向立面及白台近似，不将无名邻楼当作阁心
 _K1A1591,用户实拍,用户,_K1A1591.jpg,,未发布,2026-12-05,授权本任务参考,岳王庙门额，不能替代净慈寺山门，焦距 28 mm,画面可见，未测位置,不以照片代替地物坐标
 _K1A1595,用户实拍,用户,_K1A1595.jpg,,未发布,2026-12-05,授权本任务参考,重檐桥亭远眺，玉带桥候选，焦距 40 mm,画面可见，未测位置,不以照片代替地物坐标
 _K1A1601,用户实拍,用户,_K1A1601.jpg,,未发布,2026-12-05,授权本任务参考,西式建筑近岸映水，地址未定，焦距 40 mm,画面可见，未测位置,不以照片代替地物坐标
@@ -73,3 +73,8 @@ S01,断桥一带湖城关系,CatOnMars,https://commons.wikimedia.org/wiki/File:H
 S02,西湖文化广场,Huandy618,https://commons.wikimedia.org/wiki/File:Westlake_Cultural_Square_29.jpg,,2015-10-04,2015-10-03,CC BY-SA 4.0,环球中心立面与上部收放,高,街景仰视
 S03,杭州全景,Hutong School,https://www.hutong-school.com/choosing-between-beijing-shanghai-hangzhou-chengdu,,未核,未核,仅链接,俯看近岸建筑错落层次,低,未核拍摄年代
 S04,北高峰发射塔,北高峰，不只是一座山 / 搜狐,https://www.sohu.com/a/592588183_349109,,2022-10-14,未核,仅链接,山顶塔群与历史高度说明,中,75 米为历史记录，今日各塔高度待测
+Q01,曲院航拍，茶台、红阁与两座短拱,新华社 翁忻旸,https://www.news.cn/foto/20230612/df1ea1517733427495bbe9e02aca4b8b/c.html,https://zsrbapp.zsnews.cn/upload/20230612/bb7a324c56062e49d107971d0203e05a.jpeg,2023-06-12,2023-06-11,仅链接，未核开放再用,斜俯视，红顶、低屋、东短桥与西后拱，南侧开阔水面,高，同图多站转载计一张,正射配准有误差，无法据图读出准确标高
+Q02,曲院东拱与荷塘,新华社 黄宗治,https://www.xinhuanet.com/english/2019-07/22/c_138248338.htm,https://www.xinhuanet.com/english/2019-07/22/138248338_15638001145571n.jpg,2019-07-22,2019-07-22,仅链接，未核开放再用,俯视，东短桥与池岸构造,高，独立角度,遮挡部分与台阶数量据比例推定
+Q03,九曲桥与转折前的桥亭,新华社 翁忻旸,https://www.xinhuanet.com/english/2018-08/14/c_137389982.htm,https://www.xinhuanet.com/english/2018-08/14/137389982_15342503649861n.jpg,2018-08-14,未逐图标明,仅链接，未核开放再用,斜俯视南段，歇山亭两侧开敞，亭西有荷,高，亭位由折点印证,不能确认当前栏杆和斗拱细节
+Q04,环水楼阁的顺序,杭州新闻,https://apiv4.cst123.cn/cst/news/shareDetail?id=395214228333527040,,2019-12-27,不适用,导览文字，仅引述事实,红绡翠盖、风徽亭、迎薰阁、波香亭的游览顺序,导览佐证,次序无法单独确定楼体中心或方位
+Q05,曲院与东拱的正射对照,Esri World Imagery 及影像提供方,https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer,https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/19/215882/437092,采集版本未确认,未确认,仅用于目视研究，不附瓦片或贴图,北向在上，建筑方向、桥头和岸线对照,仅作候选检验,配准误差、树冠遮挡及拍摄斜率未知

@@ -26,9 +26,13 @@
 
 ## 曲院风荷的楼阁与园界
 
-实拍 1566 与 1575 为同一正面的远近对照。复看 1575 原片檐下局部，右起字形近似“迎薰閣”。结合[杭州新闻曲院导览](https://apiv4.cst123.cn/cst/news/shareDetail?id=395214228333527040)（2019-12-27，陈栋撰文、叶丛制图）列出的风荷区楼阁次序与 [w975869949 建筑轮廓](https://www.openstreetmap.org/way/975869949)，按迎薰阁候选登记。该轮廓在北湖提取快照中只有 building=yes 标签，没有楼名。模型中心与轮廓重心相差约 0.0024 m，反映建模坐标的取整。照片中的楼阁身份、背面门窗、前方短拱与水院接线仍有不确定性。
+用户实拍 1566 和 1575 从近似同一方向观察双层红阁。原片右起匾额近似“迎薰閣”。[杭州新闻的曲院导览](https://apiv4.cst123.cn/cst/news/shareDetail?id=395214228333527040)（2019-12-27，陈栋撰文、叶丛制图）和[杭州网的曲院记述](https://ori.hangzhou.com.cn/ornews/content/2012-08/13/content_4333878.htm)可解释楼、桥、荷池的关系。楼名仍列为候选。[园界](https://www.openstreetmap.org/way/975710351)与苏堤旁的御碑均另行登记。
 
-[w975710351](https://www.openstreetmap.org/way/975710351) 标记曲院风荷园界，保留为园区及园内推定短桥的范围依据。D02 记录苏堤北端的御碑附近，未用作亭阁单体定位。补录楼阁轮廓写入 SiteRegion.geojson.gz 的 yingxun_candidate，未改正式地形。
+将[新华社 2023 年翁忻旸的航拍](https://www.news.cn/foto/20230612/df1ea1517733427495bbe9e02aca4b8b/c.html)同[2019 年黄宗治的一组照片](https://www.xinhuanet.com/english/2019-07/22/c_138248338.htm)、[2018 年的折桥俯视](https://www.xinhuanet.com/english/2018-08/14/c_137389982.htm)、[正射影像](https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer)及两焦段视线合看，红阁坐在约 7 米见方的白台上。阁南能看到连续水面，阁东有低屋和茶台。1575 中与阁相叠的是[东短拱](https://www.openstreetmap.org/way/51714392)。沿岸另有[西短拱](https://www.openstreetmap.org/way/51714399)，两拱同时出现在 1558 左缘。旧候选[未具名建筑](https://www.openstreetmap.org/way/975869949)仅有 building=yes 标记，距模型台心约 16.30 米，保留在 unnamed_949 对照层中。
+
+从[九曲桥](https://www.openstreetmap.org/way/51714396)向西北偏西看，红阁和东短拱分别在约 191 和 142 米外。只计 350 米外的工程地形，望阁方向山脊仰角约 3.28°。反过来从阁东茶台看，T02 中东拱栏柱后露出的白山面属于九曲桥南段歇山亭这一解释，与正脊、檐角、桥栏及约略水线相符。亭位取自折桥最南端沿线 24.75 米处。两座小拱东西分布，均沿各自桥段接岸。
+
+这组关系仍属推定。楼背面、各阶标高和植物位置未现场量测，旅行照片无可靠经纬度，原图裁切和导出缩放亦不明。两焦段共享眼点、另一机位的缩放假设和 T02 十二个读点都可复核。照片只供观察，程序没有使用照片或影像瓦片作纹理。
 
 ## 城市与实拍限制
 

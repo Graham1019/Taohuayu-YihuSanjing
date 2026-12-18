@@ -5,6 +5,10 @@ Frame courttower(){return Frame(anchor("bell"),courtyard().u);}
 Frame imprint(){return Frame(anchor("woxin"),{.836f,.5487f});}
 Frame willowGate(){return Frame({810.5f,354.8f},{.135f,.991f});}
 Frame broken(){return Frame(anchor("duan"),spans[7].axis);}
+Frame lotusIslet(){return Frame({-1697.8f,-893.4f},{.998f,.058f});}
+Frame lotusPavilion(){return Frame(lotusIslet().p,{.98915f,.14695f});}
+Frame lotusFront(){return Frame({-1653.4306f,-871.7632f},{7.1995f,36.5472f});}
+Frame lotusRear(){return Frame({-1764.4691f,-881.277f},{2.903f,16.76f});}
 float baseHeight(vec2 p){return std::max(1.05f,ground(p));}
 
 void cameras(Model& m){
@@ -13,9 +17,9 @@ void cameras(Model& m){
     view(m,"sudi",su(-117,2.66f,.12f),su(-15,3.38f,0),24);
     view(m,"sudi-walk",su(-28,2.68f,0),su(0,5.24f,.1f),45);
     // 《迎薰阁》 and the fan of bridge decks in the lotus pond, T02, IMG 1566 / 1575.
-    view(m,"quyuan",{-1706.8f,2.2f,-807.8f},{-1689.2f,5.5f,-901.2f},15);
-    view(m,"quyuan-walk",{-1709.5f,2.58f,-881.3f},{-1688,3.66f,-901.6f},43);
-    view(m,"quyuan-lotus",{-1698.8f,1.21f,-867.4f},{-1690,3.46f,-896},40);
+    view(m,"quyuan",{-1529.1017f,2.63f,-803.4078f},{-1650.1494f,11.23f,-877.4186f},13.747f);
+    view(m,"quyuan-walk",lotusIslet()(13.16f,2.79f,1.88f),lotusIslet()(0,5.57f,0),51);
+    view(m,"quyuan-lotus",{-1682.67237f,2.47059f,-888.09684f},{-1654.22571f,3.21499f,-870.41475f},9.7982f);
     view(m,"yudai",{-1430,2.38f,-882},{-1347.5f,8,-579},8.5f);
     // O03. Southeast terrace, southern viewing gallery and eastern gable.
     auto ph=readingRoom();
@@ -48,7 +52,7 @@ void cameras(Model& m){
     view(m,"shuangfeng-ridge",{-485,1.95f,-131},{-3222,57,1042},34);
     view(m,"sudi-arch",{-1190,2.45f,-144},{-1120.5f,3,-152.55f},15);
     view(m,"leifeng-roof",{69,79,1284},at(lf,74.5f),54);
-    view(m,"quyuan-fir",{-1726.8f,2.8f,-778},{-1671,6.75f,-900},16.8f);
+    view(m,"quyuan-fir",{-1496.59125f,2.63f,-836.45f},{-1647.42106f,3.0768054f,-889.83884f},26.97064f);
     view(m,"santan-circle",{-460.77f,2.98f,544.43f},{-475.53f,3.75f,566.92f},52);
     view(m,"pinghu-rain",{-330.01f,1.50f,-1031.68f},{-336.4f,1.88f,-1037.51f},58);
     view(m,"jingci-rain",{-73.85f,6.424f,1457.04f},{-72,8.96f,1477.02f},57);

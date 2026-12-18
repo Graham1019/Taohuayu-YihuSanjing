@@ -38,7 +38,7 @@ def plates():
         f = settings.split(",")
         result.append(Plate(name, eye, forward, float(angle.rstrip("f")), *map(int, f[:6]),
                             float(f[6].rstrip("f")), float(f[7].rstrip("f")), f[8].strip() == "true"))
-    expected = "O01 T02 O03 T04 T05 T06 O07 T08 O09 O10 T10 K1A1526 K1A1566 K1A1575 K1A1595 K1A1603"
+    expected = "O01 T02 O03 T04 T05 T06 O07 T08 O09 O10 T10 K1A1526 K1A1566 K1A1575 K1A1595 K1A1603 O02 K1A1558"
     if [x.name for x in result] != ["retake-" + i for i in expected.split()]:
         raise ValueError("取景卡片名称、排列或数据格式已改变")
     return result
@@ -75,7 +75,7 @@ class Replay:
         self.cue("button", 0, 0, .04)
 
     def choose(self, i):
-        self.click(146 + (i % 2) * 202, 145 + 38 * (i // 2) if i < 10 else 374 + 38 * ((i - 10) // 2))
+        self.click(146 + (i % 2) * 202, 138 + 35 * (i // 2) if i < 10 else 343 + 35 * ((i - 10) // 2))
         self.barrier()
 
     def photo(self, label, original=False, button=False):

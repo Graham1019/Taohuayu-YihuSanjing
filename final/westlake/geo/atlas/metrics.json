@@ -30,18 +30,60 @@
     "min_bank": 0.645
   },
   "yingxun_candidate": {
-    "ref": "w975869949",
-    "building_tag": "yes",
-    "mapped_center": {
+    "ref": "w975710351",
+    "building_tag": null,
+    "axes": {
+      "lotus_bridge": {
+        "way": 51714392,
+        "chainage": 18.624808169242876,
+        "line_point": {
+          "longitude": 120.1278215,
+          "latitude": 30.2528643,
+          "x_m": -1653.431,
+          "z_m": -871.763
+        },
+        "computed_delta_m": 3e-05
+      },
+      "lotus_rear": {
+        "way": 51714399,
+        "chainage": 12.417817689162048,
+        "line_point": {
+          "longitude": 120.1266679,
+          "latitude": 30.2529502,
+          "x_m": -1764.469,
+          "z_m": -881.277
+        },
+        "computed_delta_m": 5e-05
+      },
+      "jiuqu_roof": {
+        "way": 51714396,
+        "chainage": 24.75,
+        "line_point": {
+          "longitude": 120.1291124,
+          "latitude": 30.2522035,
+          "x_m": -1529.18,
+          "z_m": -798.513
+        },
+        "computed_delta_m": 0.00383
+      }
+    },
+    "rejected_ref": "w975869949",
+    "rejected_center": {
       "longitude": 120.1274877,
       "latitude": 30.2531567,
       "x_m": -1685.56,
       "z_m": -904.168
     },
-    "model_center_delta_m": 0.0024,
+    "model_center": {
+      "longitude": 120.1273605,
+      "latitude": 30.2530595,
+      "x_m": -1697.8,
+      "z_m": -893.4
+    },
+    "rejected_distance_m": 16.30196,
     "guide": "https://apiv4.cst123.cn/cst/news/shareDetail?id=395214228333527040"
   },
-  "anchors": 68,
+  "anchors": 70,
   "wgs_roundtrip_m": 0.0071,
   "controls": {
     "leifeng": {
@@ -512,7 +554,7 @@
     "jindai": 1.5,
     "duan": 4.339
   },
-  "regions": 29,
+  "regions": 33,
   "city": {
     "candidate": 805,
     "modelled": 804,

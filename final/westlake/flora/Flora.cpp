@@ -61,8 +61,12 @@ std::vector<unsigned char> leafAtlas() {
 
 void flora(Model& model) {
     const auto first=model.groups.size();
-    Garden{model}.sow();
+    Garden garden{model};
+    garden.sow();
     avenue::train(model,first);
+    // Existing groups own flower and leaf sources by index. Append the
+    // new lotus cultivars after those groups have their permanent slots.
+    garden.lotusCrowns();
     // Western arm of Red Fish Pond. A composed view inspired by the
     // photographic series, without asserting a surveyed camera location.
     model.views.push_back({"huagang-maple",{-927.91f,2.39f,1368.69f},

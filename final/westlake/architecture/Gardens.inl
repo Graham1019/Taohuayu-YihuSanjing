@@ -436,56 +436,18 @@ void yudaiGarden(Model& model){
 #include "GardenWalk.inl"
 #include "Yingxun.inl"
 
+#include "LotusCourt.inl"
+
 void lotusCourt(Model& model){
-    // W975869949. The frame is turned to match the surveyed outer walls, not the camera.
-    Site h(model);
-    Frame a({-1685.56f,-904.17f},{.998f,.058f});
-    float y=std::max(1.16f,ground(a.p)+.164f);
-    quay(h,a,11.5f,8.725f,y);
-    yingxun(h,a,y);
-    h.finish(2050,433,152,47);
+    lotusBuildings(model);
+    lotusCrossings(model);
+    constexpr float ht=1.078f;
 
-    // The short arch on the near edge, visible in IMG 1566 and IMG 1575, joins the deck at both ends.
-    // Its intermediate bends are estimated from photographs between the surveyed island shore and path.
-    Site path(model);
-    // The final straight meets a skew north–south trestle. Share its two
-    // casing stones and keep the entire access between them free of rails.
-    const vec2 northEnd(-1657.44f,-892.05f),southEnd(-1649.61f,-852.28f);
-    Frame landing(northEnd,southEnd-northEnd);
-    auto edge=landing(0,2.363f*.5f-.071f);
-    auto hinge=[&](float k){
-        return edge+landing.u*((-886.05f+k*(2.124f*.5f-.108f)-edge.y)/landing.u.y);
-    };
-    const std::array<vec2,2> opening{hinge(-1),hinge(1)};
-    gardenWalk(path,{{{-1726.17f,-896.5f},2.139f},{{-1726.17f,-885.82f},2.139f},
-        {{-1718.4f,-885.82f},2.139f},{{-1718.4f,-881.3f},2.139f},{{-1695.f,-881.3f},2.131f},
-        {{-1684.4f,-881.3f},2.131f},{{-1672.3f,-881.3f},2.124f},{{-1672.3f,-886.05f},2.124f},
-        {{-1656.35f,-886.05f},2.124f}},1.025f,GardenStone::Lotus,4,nullptr,&opening);
-    stoneBridge(path,{{-1689.7f,-881.3f},east,10.6f,2.131f,4.12f,1.025f},
-        -1,1.85f,0,GardenStone::Lotus);
-    path.finish(1712,346,91,31);
-    Site western(model);
-    float ht=1.078f;
-    // W51714392, W51714393, W51714397, W51714399 and the crooked west end.
-    trestle(western,northEnd,southEnd,2.363f,ht,ht,
-        Rail::Low,false,false,false,Paint(0x60645b),&opening);
-    trestle(western,{-1659.71f,-931.18f},{-1665.82f,-915.79f},2.219f,ht,ht,Rail::Rock);
-    trestle(western,{-1755.37f,-794.46f},{-1751.29f,-814.86f},2.23f,ht,ht,Rail::Wood);
-    trestle(western,{-1762.26f,-868.13f},{-1765.43f,-886.41f},2.31f,ht,ht,Rail::Low);
-    walkway(western,{{-1755.22f,-897.84f},{-1747.41f,-897.92f},{-1747.26f,-904.04f},
-        {-1741.57f,-903.89f},{-1741.58f,-901.01f},{-1730.98f,-900.96f}},1.712f,ht,Rail::Low);
-    western.finish(1012,285,74,24);
-
-    // Complete the zigzag walk across Yue Lake, including the two T-junctions.
     Site jiuqu(model);
-    walkway(jiuqu,{{-1529.58f,-773.77f},{-1528.83f,-820.07f},{-1506.96f,-820.3f},
-        {-1502.4f,-820.35f},{-1502.01f,-826.89f},{-1496.59f,-827.15f},
-        {-1496.59f,-842.81f},{-1492.59f,-842.81f},{-1493.23f,-849.75f},
-        {-1487.17f,-850.65f},{-1488.2f,-859.9f},{-1491.17f,-864.52f},
-        {-1488.58f,-882.11f},{-1486.63f,-900.37f},{-1486.14f,-904.97f}},2.29f,ht,Rail::Low);
-    walkway(jiuqu,{{-1506.96f,-820.3f},{-1500.82f,-782.43f}},2.12f,ht,Rail::Wood);
+    nineTurns(jiuqu,ht);
     walkway(jiuqu,{{-1461.04f,-797.28f},{-1468.06f,-775.45f},{-1472.13f,-773.94f}},2.27f,ht,Rail::Wood);
     trestle(jiuqu,{-1546.03f,-936.28f},{-1543.99f,-947.2f},2.14f,ht,ht,Rail::Rock);
+    joinBridgeDetail(jiuqu);
     jiuqu.finish(1315,318,65,19);
     Site eastPond(model);
     walkway(eastPond,{{-1454.37f,-747.58f},{-1449.63f,-748.97f},

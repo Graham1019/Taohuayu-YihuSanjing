@@ -29,9 +29,14 @@ def verify():
         if 'id' in data[0]:assert len({r['id'] for r in data})==len(data),file
     assert all(r['photo'] in photos and r['view'] in views for r in rows('PhotoFit'))
     assert '迎薰閣' in photos['_K1A1575']['visible_or_use']
-    assert index('GeoAnchor')['yingxun']['ref']=='w975869949'
+    assert index('GeoAnchor')['yingxun']['ref']=='w975710351'
+    assert m['yingxun_candidate']['rejected_distance_m']>15
+    for k,item in m['yingxun_candidate']['axes'].items():
+        assert index('GeoAnchor')[k]['ref']=='w'+str(item['way'])
+        assert item['computed_delta_m']<.04
     assert index('GeoAnchor')['quyuan']['ref']=='w975710351'
-    assert index('SiteRegion')['yingxun_candidate']['ref']=='w975869949'
+    assert index('SiteRegion')['unnamed_949']['ref']=='w975869949'
+    assert index('SiteRegion')['yingxun_candidate']['sourceCRS']=='WL1 local'
     assert len(rows('Piers'))==sum(x['pier_count'] for x in m['cruise']['docks'])
     assert min(float(r['above_terrain_m']) for r in rows('Piers'))>0
     assert all(r['blocked']=='0' for r in rows('Traversal'))

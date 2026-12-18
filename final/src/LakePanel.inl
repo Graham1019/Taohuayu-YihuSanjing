@@ -31,7 +31,7 @@ constexpr const char32_t* timeName[]={U"正午",U"晚霞",U"星夜",U"晨曦"};
 constexpr const char32_t* plant[]={U"春",U"夏",U"秋",U"冬"};
 constexpr const char32_t* plateName[]={
     titles[0],titles[1],titles[2],titles[3],titles[4],titles[5],titles[6],titles[7],titles[8],titles[9],
-    U"月门借景",U"西泠摇橹",U"杉岸远阁",U"迎薰近眺",U"玉带横波",U"一竖秋水"
+    U"月门借景",U"西泠摇橹",U"杉岸远阁",U"迎薰近眺",U"玉带横波",U"一竖秋水",U"南窗倒影",U"双拱秋汀"
 };
 static_assert(std::size(plateName)==wl::plates.size());
 constexpr int plateScale=3;
@@ -118,8 +118,8 @@ struct Panel {
             int plate=wl::plateIndex(w.current);
             add(x+180,y+14,78,35,Studio,U"返回");
             for(int j=0;j<int(wl::plates.size());++j){
-                float row=j<10?99.f+38*(j/2):328.f+38*((j-10)/2);
-                add(x+20+(j%2)*202,y+row,194,34,FirstPlate+j,plateName[j],j==plate);
+                float row=j<10?93.f+35*(j/2):298.f+35*((j-10)/2);
+                add(x+20+(j%2)*202,y+row,194,32,FirstPlate+j,plateName[j],j==plate);
             }
             if(plate>=0){
                 const auto& p=wl::plates[plate];

@@ -91,7 +91,8 @@ void yingxunRoof(Site& h,Frame f,float y,vec2 size,vec2 upper,float rise,float c
             for(int k=0;k<5;k++){
                 float t=k*.2f,z=(k+1)*.2f;
                 auto l0=sample(l,t),r0=sample(r,t),l1=sample(l,z),r1=sample(r,z);
-                face(h.s,l0,r0,r1,l1,pan,.91f,1.f);
+                if(k==4&&w==0)tri(h.s,l0,r0,a(0,y+rise,d),pan);
+                else face(h.s,l0,r0,r1,l1,pan,.91f,1.f);
                 if(k<4){
                     auto s=up*.148f;
                     face(h.m,r0-s,l0-s,l1-s,r1-s,wood.shade(.72f),.92f,.79f);
@@ -111,64 +112,103 @@ void yingxunRoof(Site& h,Frame f,float y,vec2 size,vec2 upper,float rise,float c
     h.roof(f,2*size.x,2*size.y,y+.38f*rise);
 }
 
+// East and west doors form the through passage. On the water side the wide
+// middle bay looks out over the low rail. Its corner returns read in O02.
+void lotusRoom(Site& h,Frame a,float y,float ht,float W,float D,bool upper,Paint fir,Paint wood){
+    const float size=upper?.736f:.891f;
+    const Paint pane(0x454939,Window),field(0x574332,Timber),quiet(0x38362c,Window);
+    for(int i=0;i<4;i++){
+        Frame face0=a.rotate(i*pi*.5f);
+        float w=i%2?D:W,d=i%2?W:D;
+        const bool front=i==0,south=i==1,door=i%2==0&&!upper;
+        auto row=face0.move(0,d);
+        bearing(h,row,y+ht-.053f,2*w+.236f*size,size,wood);
+        // The centre opening is wider than the two flanking shutter bays.
+        float mid=w*(south?.436f:.399f);
+        float cuts[]={-w,-mid,mid,w};
+        for(int j=0;j<3;j++){
+            float step=cuts[j+1]-cuts[j],x=(cuts[j]+cuts[j+1])*.5f;
+            auto bay=row.move(x,-.153f),post=row.move(cuts[j],0);
+            column(h,post,y,y+ht,.139f*size,fir,false,false,true,upper?field:ash);
+            bracket(h,post,y+ht+.019f,.714f*size,wood);
+            if(!upper){
+                for(int k:{-1,1}){
+                    if(k<0&&j==0)continue;
+                    beam(h.d,post(0,y+ht-.691f,0),post(k*.433f,y+ht-.254f,0),
+                        .113f,.083f,wood,51);
+                }
+            }
+            bool aperture=j==1&&(front||south||door);
+            float height=ht-.195f;
+            if(aperture){
+                float transom=upper?.258f:.385f;
+                auto line=bay.move(0,-.04f);
+                fret(h,line,y+height-transom,step-.066f,transom,wood,2);
+                box(h.m,line,y+height-transom,step,.076f,.135f,wood,51);
+                for(float k:{-1.f,1.f}){
+                    // Folding leaves turn into the room at each jamb, protecting
+                    // the unobstructed axis through the ground-floor doors.
+                    auto folded=bay.move(k*(step*.5f-.174f),-.302f).rotate(1.416f*k);
+                    screenWall(h,folded,y,.523f,height-transom-.027f,wood,quiet,true,false,1,false);
+                }
+                if(upper){
+                    box(h.m,bay,y+.079f,step,.159f,.214f,fir);
+                    h.wall(bay(-step*.5f,0),bay(step*.5f,0),.092f,y,y+.169f);
+                }
+            }else{
+                screenWall(h,bay,y,step-.036f,height,wood,i==3?quiet:pane,true,false,2,false);
+                // Fine light catching bars stay legible at the 150 mm station.
+                int count=int(std::round(step/.169f));
+                for(int t=1;t<count;t++){
+                    auto p=bay.move((float(t)/count-.5f)*step,.059f);
+                    float h0=upper?.508f:.762f,h1=height-.502f;
+                    box(h.d,p,y+(h0+h1)*.5f,.022f,h1-h0,.027f,wood.shade(1.162f),15);
+                }
+            }
+            if(!upper&&((door&&j!=1)||(!door&&j==1))){
+                auto railing=row.move(x,.155f);
+                float span=door?step:2*w;
+                woodGuard(h,railing,y,span,.594f,wood,false);
+                box(h.m,railing,y+.583f,span+.026f,.063f,.177f,fir);
+                box(h.m,railing,y+.438f,span,.039f,.125f,wood);
+                if(south&&j==1){
+                    // The low sill is also a seat facing the lake.
+                    auto seat=bay.move(0,-.157f);
+                    box(h.m,seat,y+.385f,step-.38f,.089f,.379f,wood);
+                    for(float k:{-1.f,1.f})
+                        box(h.d,seat.move(k*.74f,0),y+.185f,.095f,.376f,.294f,wood);
+                    h.wall(seat(-.9f,0),seat(.9f,0),.19f,y,y+.431f);
+                }
+            }
+        }
+        if(!upper&&front)gardenBoard(h,row.move(0,.356f),y+ht-.561f,wood,25,1.787f,.456f);
+    }
+    if(!upper){
+        // Timber coffers under the upper room. Their seams follow its bays.
+        box(h.s,a,y+ht-.069f,2*W+.223f,.145f,2*D+.28f,field,63);
+        for(int i=-3;i<=3;i++){
+            auto beamFrame=a.move(0,i*.811f);
+            box(h.d,beamFrame,y+ht-.192f,2*W,.11f,.13f,wood);
+        }
+        for(int j=-2;j<=2;j++)
+            box(h.d,a.move(j*1.191f,0),y+ht-.128f,.093f,.143f,2*D,wood,15);
+    }
+}
+
 void yingxun(Site& h,Frame a,float y){
     const Paint fir(0x79523d,Timber),frame(0x573b2b,Timber),reed(0x88644a,Timber);
-    const Paint pan(0x635d50,Stone),pane(0x344039,Window);
-    constexpr float eave=4.084f,landing=5.426f,upper=7.446f,peak=9.923f;
-    openHall(h,a,y,9.924f,6.697f,eave+.012f,3,2,fir,1.09f);
-    interior(h,a,y,9.071f,6.26f,eave-.166f,3,2,frame,pane,true,true);
-    box(h.m,a,y+eave-.145f,10.126f,.159f,6.969f,frame,32);
-    for(float k:{-1.f,1.f}){
-        auto front=a.face(0,k*3.432f,k);
-        gardenBoard(h,front.move(0,.226f),y+3.529f,frame,25,1.776f,.468f);
-        for(float j:{-1.f,1.f}){
-            auto side=front.move(j*3.188f,0);
-            woodGuard(h,side,y,3.05f,.669f,fir,true);
-            // The turn of the first-floor balustrade is visible to the left
-            // of the pond bridge, beneath the open screens at the corner.
-            auto wing=a.rotate(k*pi*.5f).move(j*1.672f,4.979f);
-            woodGuard(h,wing,y,3.199f,.624f,frame,true,false);
-            auto out=wing.move(0,.092f);
-            box(h.m,out,y+.619f,3.191f,.077f,.233f,reed);
-        }
-        for(int j=-1;j<=1;j++){
-            auto strut=front.move(j*3.151f,-.107f);
-            beam(h.d,strut(0,y+eave-.113f,0),strut(0,y+eave-.021f,1.754f),
-                .118f,.152f,fir);
-        }
-    }
-    yingxunRoof(h,a,y+eave,{5.987f,5.354f},{3.504f,3.438f},1.245f,.684f,fir);
-    // Narrow plaster reveal and projecting sill below the shuttered upper room.
-    box(h.s,a,y+4.941f,7.228f,.917f,7.017f,frame,15);
-    box(h.m,a,y+5.267f,7.346f,.16f,7.179f,Paint(0xc2b49e,Wall),15);
-    box(h.m,a,y+5.364f,7.582f,.122f,7.425f,pan);
-    box(h.d,a,y+5.413f,7.607f,.04f,7.456f,reed);
-    openHall(h,a,y+landing,7.229f,7.064f,upper-landing,3,3,fir,.877f,false,false,pan);
-    for(int j=0;j<4;j++){
-        float width=j%2?6.791f:6.99f,depth=j%2?6.99f:6.791f;
-        auto row=a.rotate(j*pi*.5f).move(0,depth*.5f);
-        float bottom=y+landing+.024f,ht=upper-landing-.148f;
-        for(int i=-1;i<=1;i++){
-            auto q=row.move(width*i/3,0);
-            if(i||j>=2){
-                screenWall(h,q,bottom,width/3,ht,frame,pane,true,false,2,false);
-            }else{
-                // One open bay on the front and west elevations. The leaves
-                // are folded back against the jambs, exposing the far lattice.
-                fret(h,q,bottom+ht-.242f,width/3,.208f,frame,1);
-                for(float k:{-1.f,1.f}){
-                    auto folded=q.move(k*(width/6-.097f),-.257f).rotate(k*1.352f);
-                    screenWall(h,folded,bottom,.538f,ht-.264f,frame,pane,true,false,2,false);
-                }
-                box(h.m,q,bottom+.046f,width/3,.092f,.19f,reed);
-                h.wall(q(-width/6,0),q(width/6,0),.081f,bottom,bottom+.201f);
-            }
-            for(float s:{0.f,1.f})
-                box(h.d,q.move(0,.084f),bottom+.073f+s*(ht-.178f),width/3,.036f,.033f,reed);
-        }
-    }
-    box(h.m,a,y+upper-.118f,7.645f,.118f,7.451f,frame,32);
-    yingxunRoof(h,a,y+upper,{4.713f,4.624f},{0,0},peak-upper,.716f,fir);
+    const Paint pan(0x635d50,Stone);
+    constexpr float eave=3.585f,landing=4.735f,upper=6.755f,peak=9.136f;
+    lotusRoom(h,a,y,eave,3.307f,2.994f,false,fir,frame);
+    yingxunRoof(h,a,y+eave,{5.26f,4.694f},{2.617f,2.497f},1.052f,.742f,fir);
+    // Plaster strip and dark sill under the upper shutters.
+    box(h.s,a,y+landing-.427f,5.184f,.889f,4.958f,frame,15);
+    box(h.m,a,y+landing-.162f,5.273f,.159f,5.062f,Paint(0xc2b9a1,Wall),15);
+    box(h.m,a,y+landing-.065f,5.423f,.13f,5.212f,pan);
+    box(h.d,a,y+landing-.023f,5.446f,.038f,5.239f,reed);
+    lotusRoom(h,a,y+landing,upper-landing,2.596f,2.488f,true,fir,frame);
+    box(h.m,a,y+upper-.109f,5.462f,.172f,5.193f,frame,32);
+    yingxunRoof(h,a,y+upper,{4.302f,4.052f},{0,0},peak-upper,.756f,fir);
     // One terracotta drop on a short foot, wider at the haunches and
     // pinched toward the lip. This is distinct from the paired stone gourds.
     const Paint earthen(0xa55539,Ceramic);

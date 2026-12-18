@@ -6,8 +6,15 @@ struct GardenStation {
     float width;
 };
 
+// An oblique side arm opens in the south rail of the walk across Yue Lake.
+// Side edges and post centres are intersected separately at their true offsets.
+struct GardenBranch {
+    int index;
+    vec2 junction,end;
+    float width;
+};
 void gardenWalk(Site& h,std::initializer_list<GardenStation> path,float y,GardenStone style,
-                int arch=-1,const Frame* pavilion=nullptr,const std::array<vec2,2>* exit=nullptr){
+                int arch=-1,const Frame* pavilion=nullptr,const GardenBranch* spur=nullptr){
     const bool lit=style==GardenStone::Sunset;
     const Paint stone(lit?0x73736e:0x5c6159),rail(lit?0x646561:0x50554e);
     const Paint edge(lit?0x545653:0x474b46);
@@ -105,8 +112,7 @@ void gardenWalk(Site& h,std::initializer_list<GardenStation> path,float y,Garden
                 if(i==0)to=branch(-1,border);
                 if(i==1)from=branch(1,border);
             }
-            if(exit&&i==last-1)
-                to=(k<0?exit->front():exit->back())+m*(k*(inset-border));
+
             return std::make_pair(from,to);
         };
         auto l=side(-1,0),r=side(1,0);
@@ -123,8 +129,42 @@ void gardenWalk(Site& h,std::initializer_list<GardenStation> path,float y,Garden
         int count=std::max(1,int(std::round(len/(lit?2.082f:2.033f))));
         for(float k:{-1.f,1.f}){
             auto railEnds=side(k,inset);
-            guard(railEnds.first,railEnds.second,k,i!=arch+1,
-                (i==last-1&&!exit)||(pavilion&&i==0&&k>0),count);
+            if(!spur||i!=spur->index||k<0){
+                guard(railEnds.first,railEnds.second,k,arch<0||i!=arch+1,
+                    i==last-1||(pavilion&&i==0&&k>0),count);
+                continue;
+            }
+            auto stem=glm::normalize(spur->end-spur->junction);
+            auto across=turn(stem),v=turn(u);
+            float half=spur->width*.5f;
+            auto intersection=[&](float sign,float margin){
+                auto p=spur->junction+across*(sign*(half-margin));
+                auto t=glm::dot(a+v*(w0-margin)-p,v)/glm::dot(stem,v);
+                return p+stem*t;
+            };
+            auto post1=intersection(1,inset),post2=intersection(-1,inset);
+            auto sections=[](vec2 p,vec2 q){return std::max(1,int(std::round(glm::distance(p,q)/2.035f)));};
+            guard(railEnds.first,post1,k,true,false,sections(railEnds.first,post1));
+            guard(post2,railEnds.second,k,false,false,sections(post2,railEnds.second));
+            slab(intersection(-1,0),intersection(1,0),spur->end-across*half,spur->end+across*half);
+            auto spurWalk=Frame((spur->junction+spur->end)*.5f,stem);
+            float span=glm::distance(spur->junction,spur->end);
+            h.floor(spurWalk,span+.024f,spur->width,y);
+            h.roof(spurWalk,span,spur->width,y-.251f);
+            for(float sign:{-1.f,1.f}){
+                auto p=intersection(sign,inset),q=spur->end+across*(sign*(half-inset));
+                guard(p,q,sign,true,true,sections(p,q));
+            }
+            int piers=std::max(1,int(std::round(span/3.83f)));
+            for(int j=1;j<=piers;j++){
+                auto f=Frame(glm::mix(spur->junction,spur->end,float(j)/piers),stem);
+                box(h.m,f,y-.32f,.333f,.175f,spur->width,edge);
+                for(float sign:{-1.f,1.f}){
+                    auto d=f.move(0,sign*(half-.252f));
+                    box(h.s,d,.5f*y-.304f,.274f,y-.134f,.288f,edge,15);
+                    box(h.d,d,.035f,.297f,.236f,.314f,moss,15);
+                }
+            }
         }
         for(int j=0;j<count;j++){
             if(i==arch+1&&!j)continue;

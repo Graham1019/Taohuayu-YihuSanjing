@@ -1,3 +1,4 @@
+#include "LotusGrove.inl"
     // Understorey between trunks. A longer final LOD is confined to these
     // few clumps so the hedges elsewhere still disappear at their old range.
     void copse(vec2 p,vec2 axis,float halfLength,float spread,float scale) {
@@ -23,6 +24,7 @@
         // two conifer forms share Cypress's trunk and height. The row
         // beside the dam is in shade, the open-water grove in the north
         // sheds its copper foliage in winter.
+        gardenColour();
         auto& old=groups[Cypress].instances;
         old.erase(std::remove_if(old.begin(),old.end(),[&](Instance i){
             vec2 p(i.posScale.x,i.posScale.z);
@@ -74,33 +76,7 @@
         tree(LakeFir,bank(-79,-7),1.866f,-.333f,.128f);
         tree(LakeFir,bank(-85.25f,-3.5f),1.654f,-2.766f,.132f);
 
-        // Yingxun. The side branches overhang the south bank. Taller
-        // spires grow behind the hall or on the opposite peninsula.
-        narrow({-1680.54f,-892.36f},.954f,.682f,.671f,false);
-        // A small row of willows growing clear of the approach and
-        // the sightline through the centre of the arched bridge.
-        tree(Willow,{-1673.f,-890.5f},2.245f,1.78f,.341f,0,2.2f);
-        tree(Willow,{-1677.75f,-891.125f},1.849f,1.331f,.528f,0,2.72f);
-        tree(Willow,{-1667.625f,-890.f},2.115f,2.617f,.184f,0,2.7f);
-        tree(LakeCamphor,{-1698.75f,-904},.846f,-2.377f,.65f);
-        tree(LakeCamphor,{-1696.25f,-917},1.161f,-2.471f,.719f);
-        tree(LakeCamphor,{-1687.5f,-917.9f},1.155f,-2.294f,.622f);
-        tree(LakeCamphor,{-1669.25f,-898.75f},1.19f,2.041f,.682f);
-        tree(Redwood,{-1697.75f,-928.75f},1.114f,-2.391f,.665f);
-        tree(Redwood,{-1691,-929},1.157f,1.618f,.483f);
-        tree(Redwood,{-1684,-926},1.079f,-2.32f,.384f);
-        tree(Redwood,{-1679,-927},1.169f,1.13f,.572f);
-        tree(Redwood,{-1683.15f,-922.03f},1.254f,.763f,.653f);
-        tree(Redwood,{-1679.75f,-923.07f},1.215f,-1.316f,.473f);
-        tree(Redwood,{-1674.75f,-923.75f},1.218f,.056f,.719f);
-        tree(Redwood,{-1668.75f,-894},1.223f,-.569f,.562f);
-        tree(Redwood,{-1661,-904},1.501f,2.813f,.492f);
-        tree(Redwood,{-1664.75f,-890.5f},1.916f,1.313f,.642f);
-        tree(Redwood,{-1656.5f,-895},1.828f,-.356f,.471f);
-        tree(Redwood,{-1636.25f,-920.5f},1.994f,1.369f,.639f);
-        tree(Redwood,{-1627.75f,-913.5f},2.049f,-1.921f,.397f);
-        tree(Redwood,{-1643,-928.25f},1.931f,-2.972f,.559f);
-        tree(Redwood,{-1644.75f,-920.25f},1.611f,1.485f,.431f);
+        wetBanks();
 
         // Xiling. Framing trees stay outside the through route and a
         // stretch of open water under the arch leads to the distant hill.
@@ -123,11 +99,6 @@
         copse(bank(32,-8.05f),axis,12.1f,1.661f,2.481f);
         copse(bank(56,-5.3f),axis,25.21f,3.31f,3.454f);
         copse(bank(76,-7.37f),axis,10.3f,1.43f,2.731f);
-        copse({-1712,-908},{1,0},17.45f,3.118f,2.671f);
-        copse({-1703,-900},{1,0},9.61f,1.222f,2.563f);
-        copse({-1671,-901},{1,0},10.27f,2.824f,2.714f);
-        copse({-1664,-893},{1,0},7.45f,1.192f,1.964f);
-        copse({-1633,-921},{1,0},11.61f,2.493f,2.883f);
         copse(avenue(46,19),u,15.452f,4.11f,2.731f);
         copse(avenue(40,-8.9f),u,11.37f,1.26f,2.571f);
         copse(avenue(-35,-11),u,9.18f,2.16f,2.34f);

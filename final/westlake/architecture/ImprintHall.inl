@@ -2,14 +2,22 @@
 // the side of the central bay. Their ends are housed in the timber header.
 void attachImprintRoof(Mesh& dst,const Mesh& src,Frame hall,float side){
     auto distance=[&](const Vertex& v){return glm::dot(xz(v.p)-hall.p,hall.u)*side-6.56f;};
-    auto put=[&](const Vertex& v){
-        dst.vertices.push_back(v);
-        return std::uint32_t(dst.vertices.size()-1);
-    };
     constexpr std::uint32_t unused=~0u;
     std::vector<std::uint32_t> map(src.vertices.size(),unused);
     for(std::size_t i=0;i<src.indices.size();i+=3){
-        std::uint32_t polygon[4];
+        // A thin sliver may vanish at float precision near the mitre. Keep
+        // its vertices local until the triangle passes the area test.
+        Vertex polygon[4];
+        std::uint32_t indexOf[4]={unused,unused,unused,unused};
+        std::uint32_t clipped[4]={unused,unused,unused,unused};
+        auto emit=[&](int j){
+            auto& id=indexOf[j]==unused?clipped[j]:map[indexOf[j]];
+            if(id==unused){
+                id=std::uint32_t(dst.vertices.size());
+                dst.vertices.push_back(polygon[j]);
+            }
+            return id;
+        };
         int count=0;
         for(int j=0;j<3;j++){
             auto index=src.indices[i+j];
@@ -17,19 +25,18 @@ void attachImprintRoof(Mesh& dst,const Mesh& src,Frame hall,float side){
             const auto& b=src.vertices[src.indices[i+(j+1)%3]];
             float d=distance(a),e=distance(b);
             if(d>=0){
-                if(map[index]==unused)map[index]=put(a);
-                polygon[count++]=map[index];
+                indexOf[count]=index;
+                polygon[count++]=a;
             }
             if((d<0&&e>0)||(d>0&&e<0)){
                 float t=d/(d-e);
-                polygon[count++]=put({glm::mix(a.p,b.p,t),glm::normalize(glm::mix(a.n,b.n,t)),
-                                      glm::mix(a.uv,b.uv,t),glm::mix(a.color,b.color,t),a.kind,a.part});
+                polygon[count++]={glm::mix(a.p,b.p,t),glm::normalize(glm::mix(a.n,b.n,t)),
+                                      glm::mix(a.uv,b.uv,t),glm::mix(a.color,b.color,t),a.kind,a.part};
             }
         }
         for(int j=2;j<count;j++){
-            auto a=polygon[0],b=polygon[j-1],c=polygon[j];
-            auto n=glm::cross(dst.vertices[b].p-dst.vertices[a].p,dst.vertices[c].p-dst.vertices[a].p);
-            if(glm::dot(n,n)>1.e-15f)dst.indices.insert(dst.indices.end(),{a,b,c});
+            auto n=glm::cross(polygon[j-1].p-polygon[0].p,polygon[j].p-polygon[0].p);
+            if(glm::dot(n,n)>1.e-15f)dst.indices.insert(dst.indices.end(),{emit(0),emit(j-1),emit(j)});
         }
     }
 }

@@ -6,7 +6,7 @@ inline constexpr AssetRecord assetList[] = {
     {"ATTRIBUTION.md", 4917u, 0xa22cf5c0u},
     {"OFL-NotoSansSC.txt", 4387u, 0x947c4283u},
     {"OFL-WenKai.txt", 5171u, 0xc84c7998u},
-    {"Skylight.bin", 51400460u, 0xfdf26f6bu},
+    {"Skylight.bin", 51243212u, 0x213c2a05u},
     {"WestLake-credits.md", 2589u, 0xea28ce59u},
     {"WestLake.bin", 10723044u, 0x317941ffu},
     {"WindWaves.bin", 11796500u, 0x230c7ce3u},
@@ -63,7 +63,7 @@ inline constexpr AssetRecord assetList[] = {
     {"textures/grass/grass_02.jpg", 955945u, 0x0156053eu},
     {"textures/grass/grass_03.jpg", 1138384u, 0x1e1984a3u},
     {"textures/sky/sky_panorama.jpg", 15899272u, 0xac700c8cu},
-    {"type.png", 320760u, 0x5cf5a039u},
-    {"type.txt", 11641u, 0xde7cdd07u},
+    {"type.png", 321373u, 0x4c6246a0u},
+    {"type.txt", 11681u, 0xd8526fc2u},
 };
 }

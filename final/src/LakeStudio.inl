@@ -8,8 +8,8 @@ auto flushRight=[&](float base,float size,const Text& captionText,vec4 tint){
 };
 text(left+22,top+86,19,U"十景同幅",brass);
 flushRight(86,16,U"点选只换机位与镜头",dim);
-text(left+22,top+314,19,U"借景与旅拍",brass);
-flushRight(314,16,U"月门    /    五帧旅照",dim);
+text(left+22,top+286,19,U"借景与旅拍",brass);
+flushRight(286,16,U"两处借景    /    六帧旅照",dim);
 if(activePlate>=0){
     const auto& lens=wl::plates[activePlate];
     text(left+22,top+480,19,lakeUI::plateName[activePlate],white);

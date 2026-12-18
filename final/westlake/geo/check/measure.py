@@ -18,13 +18,17 @@ GEOD=Geod(ellps='WGS84')
 SITES=['sudi','quyuan','pinghu','duanqiao','liulang','huagang','leifeng','shuangfeng','jingci','santan']
 LABELS=['苏堤春晓','曲院风荷','平湖秋月','断桥残雪','柳浪闻莺','花港观鱼','雷峰夕照','双峰插云','南屏晚钟','三潭印月']
 TARGETS=['sudi','quyuan_marker','pinghu','duan','orioles','fishpond','leifeng','hongchun','bell','xiaoying']
-# OSM w975869949, recorded in lake_n.osm. This extra candidate footprint was
-# identified after terrain lock. Do not insert a new vertex into the terrain.
-YINGXUN=Polygon(project([[120.1274420,30.2531896],[120.1274298,30.2531290],
+# w975869949 is a nearby unnamed footprint, kept as a rejected match.
+# The red two-storey pavilion sits over water on a rotated white plinth.
+UNNAMED=Polygon(project([[120.1274420,30.2531896],[120.1274298,30.2531290],
                          [120.1275334,30.2531238],[120.1275456,30.2531843]]))
+YINGXUN=rect(np.array([-1697.8,-893.4]),unit(np.array([.98915,.14695])),6.936/2,7.063/2)
+POND_AXES={'lotus_bridge':(51714392,.5,[-1653.4306,-871.7632]),
+           'lotus_rear':(51714399,.73,[-1764.4691,-881.277]),
+           'jiuqu_roof':(51714396,24.75,[-1529.1791,-798.5168])}
 OTHER={
     'sudi':'向北看压堤桥','sudi-walk':'堤上近看桥面','sudi-arch':'西侧看压堤桥孔',
-    'quyuan':'荷塘与迎薰阁候选','quyuan-fir':'杉林中的双檐阁','quyuan-walk':'临荷栈桥','quyuan-lotus':'低看荷叶','yudai':'玉带桥',
+    'quyuan':'九曲桥远望迎薰阁候选','quyuan-fir':'杉岸与两拱','quyuan-walk':'阁东茶台','quyuan-lotus':'隔荷望九曲桥','yudai':'玉带桥',
     'pinghu':'临水御书楼','pinghu-walk':'沿平台向东北望','pinghu-windows':'窗内借景','pinghu-maple':'窗边秋枫',
     'pinghu-rain':'灯影与湿石','jingci-rain':'净慈山门听雨','jingci-strike':'悬木与铜钟',
     'pinghu-fret':'月波亭花窗','pinghu-cat':'窗旁狸花猫','pinghu-portrait':'狸花猫肖像',
@@ -53,7 +57,10 @@ def refs(view):
     index=zone(view)
     if view=='sudi-arch':return 'P01/P09/D04'
     if view=='shuangfeng-ridge':return 'T08/O08/S04'
-    if view=='quyuan-fir':return '_K1A1558/_K1A1566/_K1A1575'
+    if view=='quyuan':return '_K1A1566/_K1A1575/Q01/Q02'
+    if view=='quyuan-fir':return '_K1A1558/_K1A1566/Q01'
+    if view=='quyuan-lotus':return 'T02/Q01/Q02/Q03'
+    if view=='quyuan-walk':return 'O02/T02/Q01/Q04'
     if view=='leifeng-roof':return 'D03/O07/T07'
     if view=='santan-circle':return 'T10/P07'
     if view=='pinghu-cat':return '_K1A1438/_K1A1443'
@@ -168,16 +175,28 @@ class Inspector:
               '东北曲桥头，另保留数据库名点 pinghu_marker')
         model('yuebo_model','月波亭模型','building',frame(center,u,[-9,-7]),'n13686504506','7-15','D10/T03',
               '对侧桥头，另保留数据库名点 yuebo')
-        model_center=np.array([-1685.56,-904.17])
-        err=np.linalg.norm(model_center-pt(YINGXUN))
-        assert err<.01 and way(975710351).covers(YINGXUN)
-        self.info['yingxun_candidate']={'ref':'w975869949','building_tag':'yes',
-               'mapped_center':loc(pt(YINGXUN)),'model_center_delta_m':tofloat(err,5),
+        model_center=pt(YINGXUN)
+        err=np.linalg.norm(model_center-pt(UNNAMED))
+        assert err>15 and way(975710351).covers(YINGXUN)
+        fit={}
+        for k,(ref,t,center) in POND_AXES.items():
+            line=way(ref)
+            point=np.array(line.interpolate(t,normalized=(t<=1)).coords[0])
+            fit[k]=dict(way=ref,chainage=t if t>1 else t*line.length,
+                        line_point=loc(point),computed_delta_m=tofloat(np.linalg.norm(center-point),5))
+            assert fit[k]['computed_delta_m']<.04,fit[k]
+        self.info['yingxun_candidate']={'ref':'w975710351','building_tag':None,'axes':fit,
+               'rejected_ref':'w975869949','rejected_center':loc(pt(UNNAMED)),
+               'model_center':loc(model_center),'rejected_distance_m':tofloat(err,5),
                'guide':'https://apiv4.cst123.cn/cst/news/shareDetail?id=395214228333527040'}
-        model('yingxun','迎薰阁模型（候选）','building',model_center,'w975869949','10-25','_K1A1566/_K1A1575',
-              '1575 匾额右起字形近似“迎薰閣”，结合导览和未具名建筑轮廓推定，背面待核')
-        model('lotus_bridge','荷塘短拱桥模型','bridge',[-1689.7,-881.3],'w975710351','10-25','_K1A1566/_K1A1575',
-              'w975710351 仅为园区范围，桥心及水院接线依两岸路径和亭桥实拍推定')
+        model('yingxun','迎薰阁模型（候选）','building',model_center,'w975710351','5-15','O02/_K1A1566/_K1A1575/Q01/Q04/Q05',
+              '用航拍、正射与两焦段视线定位。w975710351 只标园区，未具名楼 w975869949 与双拱、匾额朝向及白台不合')
+        model('lotus_bridge','荷塘东短拱','bridge',POND_AXES['lotus_bridge'][2],'w51714392','3-12','_K1A1558/_K1A1566/_K1A1575/T02/Q01/Q02',
+              '桥段中点，正反视线经过同一座桥，跨径、阶高及接岸依据航拍与栏柱尺度推定')
+        model('lotus_rear','荷塘西短拱','bridge',POND_AXES['lotus_rear'][2],'w51714399','5-15','_K1A1558/Q01',
+              '从南向北约 73% 处。拱顶偏离中点，西岸尽端植被遮蔽，形制推定')
+        model('jiuqu_roof','九曲桥南段歇山亭','building',POND_AXES['jiuqu_roof'][2],'w51714396','4-12','T02/Q01/Q02/Q03',
+              '自南端沿折桥 24.75 米，T02 白山面与正脊按此视线相交，名称未定')
         model('willow_gate','柳浪闻莺门楼','building',[810.5,354.8],'r13132005','15-40','O05/T05',
               '东入口方向，区别于闻莺碑亭')
         model('willow_bridge','柳浪小桥','bridge',[541.51,339.19],'w1391161158','6-16','T05',
@@ -470,8 +489,13 @@ class Inspector:
                      ('huagang','w975340430'),('fishpond','r2134798'),('jingci','w445291616'),
                      ('xiaoying','w4335999'),('huxin','w4337963'),('ruan','w4337964'),('santan','w975360503')]:
             a=A[k];add(k,a['name'],a['type'],G[id],id,a['range_m'],a['refs'],'示意轮廓，面积重心不作为导航点')
-        add('yingxun_candidate','迎薰阁候选轮廓','building',YINGXUN,'w975869949','10-25','_K1A1566/_K1A1575',
-            '补录自北湖原始快照，仅标建筑，名称由导览和匾额推定，与园区及御碑区分')
+        add('yingxun_candidate','迎薰阁白台推定轮廓','building',YINGXUN,'WL1/Q01/Q05','5-15','O02/_K1A1566/_K1A1575/Q01/Q05',
+            '7 米见方，沿建筑轴投影，位置和方向来自航拍、正射与相反视线。名称待现场核对')
+        add('unnamed_949','未具名邻楼（对照）','building',UNNAMED,'w975869949','10-25','_K1A1575/Q01',
+            '保留旧候选用于对照，不再作为壶中双檐楼的定位依据')
+        for k,(ref,_,_) in POND_AXES.items():
+            add(k+'_axis',{'lotus_bridge':'东短拱','lotus_rear':'西短拱','jiuqu_roof':'九曲桥'}[k]+'轴线',
+                'bridge',way(ref),'w'+str(ref),'3-15','Q01/Q02/_K1A1558','实际采用的步道线，拱形、接岸段与桥亭为模型细化')
         add('leifeng','雷峰夕照园区','region',way(975360504),'w975360504','15-40','D03/O07','南岸夕照山一带')
         add('inner','小瀛洲内湖','water',min(sh.get_parts(G['r2308774']),key=lambda x:x.area),'r2308774','4-15','P06','岛内独立外环，保留局部陆地孔')
         for i in OMITTED:

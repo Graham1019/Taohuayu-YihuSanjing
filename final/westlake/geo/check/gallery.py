@@ -89,7 +89,7 @@ def write_page():
         parts.extend(['<details><summary>全湖俯瞰机位</summary>',tab(extra,[
             ('id','机位'),('name','内容'),('x_m','东向 m'),('z_m','南向 m'),('eye_y','机位高 m'),('pitch_deg','仰角 °'),
             ('FOV_vertical_deg','垂直视场 °'),('refs','参考')]),'</details>'])
-    parts.append(f'<p>共 {len(views)} 个机位。曲院风荷的双檐楼依据实拍 1575 的局部字形、导览与楼体轮廓登记为迎薰阁候选。照片中未确定的桥路和背面结构另见来源说明。</p>')
+    parts.append(f'<p>共 {len(views)} 个机位。曲院采用东、西两座短拱与九曲桥的步道轴。双檐阁的定位依据航拍及正反向实拍，名称仍为候选。来源说明保留了另一座无名楼为何被排除的证据。</p>')
     parts.append(cross)
     parts.append(tab(read('Bridges'),[('name','桥名'),('station_m','中轴里程'),('published_clear_m','文献净跨'),('terrain_gap_m','地形开口'),('top_y','桥面'),('bed_y','湖床')]))
     cr=metrics['cruise'];count=sum(x['count'] for x in metrics['walks'])
