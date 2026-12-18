@@ -1,4 +1,5 @@
 #include "Flora.hpp"
+#include "WillowLane.hpp"
 #include "geo/Geo.hpp"
 
 #include <algorithm>
@@ -50,6 +51,7 @@ vec2 unit(vec2 d,vec2 fallback={1,0}) {
 #include "Pond.inl"
 #include "Groundcover.inl"
 #include "Planting.inl"
+#include "Avenue.inl"
 
 } // namespace
 
@@ -58,7 +60,9 @@ std::vector<unsigned char> leafAtlas() {
 }
 
 void flora(Model& model) {
+    const auto first=model.groups.size();
     Garden{model}.sow();
+    avenue::train(model,first);
     // Western arm of Red Fish Pond. A composed view inspired by the
     // photographic series, without asserting a surveyed camera location.
     model.views.push_back({"huagang-maple",{-927.91f,2.39f,1368.69f},

@@ -204,8 +204,8 @@
     "size": 211
   },
   "shaders/westSurface.glsl": {
-    "sha256": "4920258789f94a449352cc062adf54870f98a73c37fe4736442c4e19ef972183",
-    "size": 45990
+    "sha256": "0ba872fff71f38ccc3beb0c2aef9e991274e8434d3186ab4a385585fecb483d0",
+    "size": 47660
   },
   "shaders/westTea.glsl": {
     "sha256": "e4a481c5b43af29800214de0d5611ccdc5b2c135ee8d759c57e52e9406270bd4",

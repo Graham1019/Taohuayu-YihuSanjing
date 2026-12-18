@@ -143,7 +143,7 @@ void overlooks(World& w){
     visit(3,-6.01f,-21.672f,south+.378f*east,.978f,{.31f,.211f,.174f},4.356f);
     vec2 willows=normalize(vec2(-26.3f,-30.7f));
     auto reader=vec2(573,376)+willows*27.65f+perpendicular(willows)*.627f;
-    guest(1,reader,paving(reader),-willows,.979f,{.602f,.482f,.426f},.897f);
+    guest(1,reader,paving(reader)+.0075f,-willows,.979f,{.602f,.482f,.426f},.897f);
     // Both bicycles share the visitors switch, including their collision.
     auto park=[&](vec2 p,vec2 forward,bool basket,float lift){
         auto make=[&](bool near){return basket?cycle(near,true):cycle(near,false,{.693f,.272f,.142f});};

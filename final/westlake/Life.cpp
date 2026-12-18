@@ -1,4 +1,5 @@
 #include "West.hpp"
+#include "WillowLane.hpp"
 #include "Pavilion.hpp"
 #include "Egret.hpp"
 #include <glm/gtc/constants.hpp>
@@ -152,6 +153,7 @@ Mesh ferry(){
 #include "Watchers.inl"
 #include "LandingCycle.inl"
 #include "Coach.inl"
+#include "WillowCourt.inl"
 #include "Overlooks.inl"
 #include "LakeTraffic.inl"
 #include "Tabby.inl"
@@ -469,6 +471,7 @@ void World::assemble(){
     moorings(model);
     aviary(*this);
     overlooks(*this);
+    WillowCourt{}.make(model);
     model.views.push_back({"canal",at(cruise.position+vec2(4.4f,12.f),1.85f),at(cruise.position,.99f),26});
     model.views.push_back({"lake",{-252,409,-1360},{-233,0,11},55});
     model.views.push_back({"liulang-bird",{529.2f,2.56f,369.2f},{522.1f,4.12f,366.3f},37});

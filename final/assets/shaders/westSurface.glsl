@@ -325,6 +325,22 @@ void main(){
             vec3 variation=newGrass*(.144+.646*pile+.496*mossy+.698*tufts+.151*blades.g);
             c=mix(c,mix(c*variation,ochre,.68*bare),textureNear);
             n=normalize(n+vec3(blades.b-.5,0.,blades.a-.5)*(.288*textureNear));
+            // The island between the western rows at Liulang is a bed of
+            // trodden earth, gravel and grass at the edge of the tree pits.
+            vec2 north=vec2(-.65079129,-.75925666);
+            vec2 li=world.xz-vec2(575.94,379.38);
+            vec2 verge=vec2(dot(north,li),dot(vec2(-north.y,north.x),li));
+            if(verge.x> -1.&&verge.x<46.&&verge.y< -1.6&&verge.y> -11.){
+                float alley= -verge.y;
+                float lengthwise=smoothstep(-1.,2.9,verge.x)*(1.-smoothstep(42.4,46.,verge.x));
+                float boundary=lengthwise*smoothstep(1.7,2.57,alley)*(1.-smoothstep(8.91,10.98,alley));
+                float bed=ink(verge*.376);
+                float dirt=smoothstep(.166,.554,bed*.297+.32*root+.233*tufts+.314*blades.r);
+                vec3 chips=texture(dust,q*2.037).rgb;
+                vec3 soil=mix(vec3(.251,.237,.206),vec3(.451,.426,.402),.71*root+.29*tufts);
+                soil*=.508+.537*chips+.442*blades.r+.149*mossy;
+                c=mix(c,soil,boundary*mix(.699,1.,dirt));
+            }
         }
     }else if(k<=4||k==15||k==8){
         float s=k==8?.063:k==2?.219:.41;
@@ -366,11 +382,22 @@ void main(){
             float slope=sign(edge.x<edge.y?local.x:local.y);
             stoneColor*=1.+seams*(.108*shoulder*slope-.424*joint);
             stoneColor*=.941+.153*chip;
-            c=mix(c,stoneColor,textureNear);
+            if(id.y==-33.&&tex.y> -1.&&tex.y<43.21){
+                vec3 jointColor=vec3(.267,.276,.298)*(.798+.395*chip);
+                c=mix(jointColor,c*vec3(.881,.909,.999),smoothstep(38.,83.,distanceToEye));
+            }else c=mix(c,stoneColor,textureNear);
             n=normalize(n+vec3(grit2.b-.5,0.,grit2.a-.5)*(.147*textureNear));
         }
         if(k==0&&world.y<0.)c*=.81;
         gloss=k==4?.046:.022;
+        if(k==4&&(id.y==61.||id.y==62.)){
+            vec4 quarry=texture(paper,world.xz*1.472);
+            float fine=texture(moss,world.xz*1.938).r;
+            float groove=ink(world.xz*vec2(.656,.986));
+            c*=vec3(.937,.946,1.055)*(.684+.217*groove+.301*quarry.r+.198*fine);
+            n=normalize(n+vec3(quarry.b-.5,0.,quarry.a-.5)*.247);
+            gloss=.062;
+        }
         if(k==4&&id.y==60.){
             float wetEdge=ink(tex*vec2(2.13,.078));
             float stain=ink(tex*vec2(.938,.27)+vec2(.43,.032));

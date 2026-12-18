@@ -54,7 +54,7 @@ inline constexpr AssetRecord assetList[] = {
     {"shaders/westShape.glsl", 11562u, 0xc46f6b5bu},
     {"shaders/westSky.frag", 9777u, 0x0c2afa3bu},
     {"shaders/westSky.vert", 211u, 0x2123426cu},
-    {"shaders/westSurface.glsl", 45990u, 0xfffc0661u},
+    {"shaders/westSurface.glsl", 47660u, 0x92ff7c7cu},
     {"shaders/westTea.glsl", 9121u, 0x9f4769bau},
     {"shaders/westWave.glsl", 490u, 0x84c9be93u},
     {"shaders/wind.glsl", 1576u, 0x34828e80u},

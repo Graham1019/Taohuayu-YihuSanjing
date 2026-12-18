@@ -1,4 +1,5 @@
 #include "West.hpp"
+#include "WillowLane.hpp"
 #include "Renderer.hpp"
 #include "../src/LakePanel.inl"
 #include <iostream>
@@ -10,6 +11,45 @@ namespace {
 using namespace glm;
 using namespace wl;
 void check(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
+void courtyard(const World& w){
+    using namespace willowLane;
+    const vec2 axis=normalize(endPoint-origin),left(-axis.y,axis.x);
+    int cobbles=0,flagstones=0,faces=0;
+    float area=0,worst=1,highest=0;
+    for(const auto& b:w.model.batches){
+        auto& v=b.mesh.vertices;
+        if(v.empty()||v.front().kind!=Stone||(v.front().part!=61.f&&v.front().part!=62.f))continue;
+        check(b.far>=85&&!b.casts,"near road must cover the approach");
+        auto& ids=b.mesh.indices;
+        check(ids.size()%9==0,"unfinished bevel");
+        unsigned last=~0u;
+        for(size_t j=0;j<ids.size();j+=9){
+            if(ids[j]!=last){
+                auto& a=v.at(ids[j]);last=ids[j];
+                vec2 delta=xz(a.p)-origin;
+                float x=dot(delta,axis),z=dot(delta,left);
+                check(x>start-.001f&&x<end+.001f,"beyond end of dry lane");
+                if(a.part==61.f){
+                    check(std::abs(z)<edge,"stone in planting bed");++cobbles;
+                }else{
+                    check(clearance(z)<-.236f,"unregistered verge stone");++flagstones;
+                }
+                highest=std::max(highest,a.p.y-ground(xz(a.p)));
+            }
+            for(size_t t=j;t<j+9;t+=3){
+                auto p=v.at(ids[t]).p,q=v.at(ids[t+1]).p,r=v.at(ids[t+2]).p;
+                float a=.5f*cross(q-p,r-p).y;
+                check(a>1.e-7f,"inverted or degenerate stone");
+                if(v.at(ids[j]).part==61.f)area+=a;
+                worst=std::min(worst,a);++faces;
+            }
+        }
+    }
+    float cover=area/(2.f*edge*(end-start));
+    std::cout<<"Liulang stones="<<cobbles<<" verge="<<flagstones<<" faces="<<faces
+             <<" min_xz_area="<<worst<<" road_cover="<<cover<<" max_rise="<<highest<<'\n';
+    check(cobbles==2595&&flagstones>=105&&cover>.89f&&cover<1&&highest<.014f,"broken stone path");
+}
 void pendulum(World& w){
     const vec2 axis=normalize(templeEast);
     float face=20, lip=0;
@@ -433,7 +473,7 @@ void life(World& w){
 }
 int main(int argc,char** argv)try{
     auto w=wl::create(argc>1?std::filesystem::u8path(argv[1]):"final/assets");
-    pendulum(*w);quietWater(*w);survey(*w);boats(*w);variations(*w);life(*w);promenade(*w);evening(*w);tracks(*w);
+    courtyard(*w);pendulum(*w);quietWater(*w);survey(*w);boats(*w);variations(*w);life(*w);promenade(*w);evening(*w);tracks(*w);
     std::cout<<"West Lake checks passed\n";
     return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
