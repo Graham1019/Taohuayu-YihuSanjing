@@ -244,6 +244,54 @@ void variations(World& w){
     }
     std::cout<<"weather=12 residual_snow="<<snow<<" retarget_steps=25000\n";
 }
+void tracks(World& w){
+    const auto original=w.weather;
+    auto path=[&](int rate,int weather,bool sprint){
+        Controls c;c.width=1280;c.height=720;
+        w.trail={};w.setView("duanqiao-walk",c,true);
+        w.weather.set(weather,0,true);
+        c.shift=sprint;c.forward=true;
+        float dt=1.f/rate;
+        for(int i=0;i<rate*4;++i)w.control(c,dt,dt);
+        return w.trail;
+    };
+    auto standard=path(60,3,false);
+    check(standard.stamps.size()==10&&standard.serial==10,"snow step count");
+    float error=0;
+    for(int rate:{30,90,144}){
+        auto t=path(rate,3,false);
+        check(t.stamps.size()==standard.stamps.size(),"cadence changed with frame rate");
+        for(size_t i=0;i<t.stamps.size();++i){
+            auto& s=t.stamps[i];
+            check(s.side==((i&1)?-1:1)&&s.pressure>.9f,"feet failed to alternate");
+            check(std::abs(w.surface(xz(s.p))-s.p.y)<.007f,"footprint left deck");
+            error=std::max(error,distance(s.p,standard.stamps[i].p));
+        }
+    }
+    check(error<.025f,"footprints drifted with frame rate");
+    auto dry=path(60,0,false),rain=path(60,1,false),sprint=path(60,3,true);
+    check(dry.serial==10&&dry.stamps.empty(),"dry ground or muted contact");
+    check(rain.stamps.size()==10&&rain.stamps[0].pressure==0&&rain.stamps[0].moisture>.9f,"rain tread");
+    check(sprint.serial==16&&sprint.stamps.size()==16,"sprint spacing");
+    Controls c;
+    w.setView("pinghu",c);c.forward=true;
+    for(int i=0;i<120;++i)w.control(c,1.f/60,1./60);
+    check(w.trail.serial==16,"false marks across a jump or flight");
+    auto start=w.trail.stamps[0];
+    w.trail.settle(w.weather,0);
+    check(start.pressure==w.trail.stamps[0].pressure,"paused trail changed");
+    for(int i=0;i<120;++i)w.trail.settle(w.weather,.01f);
+    auto reduced=w.trail.stamps[0].pressure;
+    check(reduced<start.pressure&&reduced>.66f,"snow did not refill gradually");
+    w.weather.set(1,0);
+    for(int i=0;i<1500;++i){
+        w.weather.step(.01,vec4(0,1,0,0));
+        w.trail.settle(w.weather,.01f);
+    }
+    check(w.trail.stamps.empty(),"rain did not wash out weight marks");
+    w.weather=original;w.trail={};
+    std::cout<<"steps=10 sprint=16 step_delta_m="<<error<<" residual_after_1.2="<<reduced<<'\n';
+}
 void promenade(World& w){
     Controls walk;
     walk.mode=Controls::Mode::Walk;
@@ -385,7 +433,7 @@ void life(World& w){
 }
 int main(int argc,char** argv)try{
     auto w=wl::create(argc>1?std::filesystem::u8path(argv[1]):"final/assets");
-    pendulum(*w);quietWater(*w);survey(*w);boats(*w);variations(*w);life(*w);promenade(*w);evening(*w);
+    pendulum(*w);quietWater(*w);survey(*w);boats(*w);variations(*w);life(*w);promenade(*w);evening(*w);tracks(*w);
     std::cout<<"West Lake checks passed\n";
     return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

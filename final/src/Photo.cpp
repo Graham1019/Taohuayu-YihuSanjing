@@ -121,7 +121,7 @@ fs::path postcard(const fs::path& album,const Frame& f,const Renderer& renderer,
       <<",\n  \"exposure\": "<<f.exposure*(f.west?1.f:daylight(f.season).exposure);
     if(f.west){
         auto& w=*f.west;auto& a=w.weather;
-        os<<",\n  \"profile_version\": 7,\n  \"bridge_visitors\": "<<w.visitors<<",\n  \"walking\": "<<(controls.mode==Controls::Mode::Walk)
+        os<<",\n  \"profile_version\": 8,\n  \"bridge_visitors\": "<<w.visitors<<",\n  \"walking\": "<<(controls.mode==Controls::Mode::Walk)
           <<",\n  \"foot_height\": "<<controls.approach<<",\n  \"grey\": "<<w.grey
           <<",\n  \"season_target\": "<<seasons.destination<<",\n  \"season_progress\": "<<seasons.transition
           <<",\n  \"season_from\": ";tuple(seasons.before);
@@ -141,7 +141,13 @@ fs::path postcard(const fs::path& album,const Frame& f,const Renderer& renderer,
           <<",\n  \"lens_radians\": ";tuple(glm::vec2(f.camera.yaw,f.camera.pitch));
         os<<",\n  \"voyage\": ";tuple(glm::vec4(w.cruise.yawOffset,w.cruise.elapsed,w.cruise.direction,w.cruise.automatic?1:0));
         os<<",\n  \"seat\": ";tuple(glm::vec3(w.cruise.facing,w.cruise.turn,w.cruise.previousDrive));
-        os<<",\n  \"ripples_x_z_age_strength\": [";
+        os<<",\n  \"gait_phase\": "<<w.trail.phase<<",\n  \"right_print\": "<<w.trail.right;
+        os<<",\n  \"footprints_xyz_toe_side_snow_wet\": [";
+        for(size_t j=0;j<w.trail.stamps.size();++j){
+            auto& m=w.trail.stamps[j];if(j)os<<", ";
+            os<<'['<<m.p.x<<','<<m.p.y<<','<<m.p.z<<','<<m.axis.x<<','<<m.axis.y<<','<<m.side<<','<<m.pressure<<','<<m.moisture<<']';
+        }
+        os<<"],\n  \"ripples_x_z_age_strength\": [";
         for(size_t j=0;j<w.rings.size();++j){if(j)os<<", ";tuple(w.rings[j]);}
         os<<"],\n  \"dorsal_x_z_age_strength\": [";
         for(size_t j=0;j<w.finMarks.size();++j){if(j)os<<", ";tuple(w.finMarks[j]);}

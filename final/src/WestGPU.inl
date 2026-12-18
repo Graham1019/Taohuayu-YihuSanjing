@@ -408,6 +408,13 @@ struct WestGPU {
         s.setFloat("air",d.air);s.setFloat("haze",d.weather.visibility);
         s.setBool("chart",f.west->chart);s.setBool("study",f.west->grey);s.setBool("economy",eco);
         s.setVec3("rootTile",rootField.tile);
+        s.setVec3("walkTile",rootField.nearGround);
+        s.setVec3("heelTile",rootField.printTile);
+        s.setBool("hasTrail",rootField.hasPrints);
+        if(rootField.hasPrints&&(&s==solid.get()||&s==foliage.get())){
+            auto& steps=rootField.footprints;
+            glUniform4fv(glGetUniformLocation(s.handle(),"shoe[0]"),GLsizei(steps.size()),&steps.front().x);
+        }
         s.setVec3("shadowOrigin",sunOrigin);s.setMat4("sunlight",sunlight);
         s.setMat4("distantLight",distantLight);s.setVec3("distantOrigin",distantOrigin);
         s.setFloat("biasNear",biasNear);s.setFloat("biasFar",biasFar);
@@ -705,10 +712,10 @@ struct WestGPU {
         }
         chooseLevels(frame);
         glEnable(GL_DEPTH_TEST);glDepthMask(GL_TRUE);glDisable(GL_BLEND);
-        bindMap(13,0);
+        rootField.bind(false);
         rootField.update(frame,work);
         updateHorizon(frame.west->relief,day.sun,work);
-        bindMap(13,rootField.map);bindMap(14,moon?moon:ink);
+        rootField.bind(true);bindMap(14,moon?moon:ink);
         glActiveTexture(GL_TEXTURE15);glBindTexture(GL_TEXTURE_3D,clouds);
         bindMap(0,ink);for(int i=1;i<=3;++i)bindMap(i,textures[i]);
         // The top-down depth pass suppresses displacement. Keep a
@@ -749,7 +756,7 @@ struct WestGPU {
         work.draws+=m.draws+r.draws;work.uploaded+=m.uploaded+r.uploaded;
         work.triangles+=m.triangles+r.triangles;work.visible=m.visible;
         work.instances+=m.instances+r.instances;mark(2);
-        bindMap(13,0);bindMap(14,0);
+        rootField.bind(false);bindMap(14,0);
         glActiveTexture(GL_TEXTURE15);glBindTexture(GL_TEXTURE_3D,0);
         enclosure.bind(5,false);
         enclosure.bind(1,true);

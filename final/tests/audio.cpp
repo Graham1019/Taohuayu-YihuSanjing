@@ -276,7 +276,7 @@ void lakeVisit(){
 void groundMemory(){
     // Same clear sky, seeded mixer, listener path and one heel strike at
     // 23/60 s. Difference the real stereo output to cancel the ambient bed.
-    auto walk=[](bool stone,float wet,float pack,bool sheltered=false,bool lake=true){
+    auto walk=[](bool stone,float wet,float pack,bool sheltered=false,bool lake=true,bool paced=false){
         SampleFile file;
         Audio audio(false,file.path);
         Wind wind;
@@ -284,8 +284,11 @@ void groundMemory(){
         st.walking=true;st.island=!lake;st.season={0,0,0,1};
         st.lake.live=lake;st.lake.sheltered=sheltered;st.lake.stone=stone;
         st.lake.wet=wet;st.lake.snowpack=pack;
+        st.lake.paced=paced;st.lake.soleStone=stone;st.lake.soleSheltered=sheltered;
         for(int i=0;i<48;++i){
             st.eye={.03f*std::min(i,26),1.57f,0};
+            st.lake.soleSerial=i>=23?23:22;
+            st.lake.sole=st.eye+V(.22f,-1.55f,0);
             audio.update(i/60.,st,wind);
             check(audio.events()==unsigned(i>=23),"ground changed footstep timing or count");
         }
@@ -305,6 +308,8 @@ void groundMemory(){
     auto stone=walk(true,0,0),turf=walk(false,0,0);
     auto damp=walk(true,.475f,0),wet=walk(true,1,0);
     auto snow=walk(true,1,.92f),drift=walk(false,0,.92f);
+    check(walk(true,1,.92f,false,true,true).pcm==snow.pcm,"serial footfall changed the snow cue");
+    check(walk(true,1,0,false,true,true).pcm==wet.pcm,"serial footfall changed the rain cue");
     double film=difference(stone,wet),half=difference(stone,damp);
     double crunch=difference(snow,turf);
     check(difference(stone,turf)>.001,"dry ground types indistinguishable");

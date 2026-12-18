@@ -410,6 +410,62 @@ void World::tour(Controls& c,Seasons& season,float seconds){
     if(before!=i||tourTime<=seconds){setView(sites[i],c);effect(i,season);}
     c.camera=glide(views.at(sites[i]),(tourTime-9*i)/9.f);
 }
+void Trail::settle(const Weather& w,float dt){
+    if(dt<=0||stamps.empty())return;
+    const float snowLoss=.014f+.107f*w.cover.w+.42f*w.cover.y+.193f*(1-w.snow);
+    const float waterLoss=.159f+.527f*w.cover.y+.209f*w.light.x+.539f*(1-w.wet);
+    const float cover=std::exp(-snowLoss*dt),evaporate=std::exp(-waterLoss*dt);
+    for(auto& s:stamps){
+        s.pressure=std::min(s.pressure*cover,w.snow*1.8f);
+        s.moisture=std::min(s.moisture*evaporate,w.wet*1.7f);
+    }
+    stamps.erase(std::remove_if(stamps.begin(),stamps.end(),[](const auto& s){
+        return std::max(s.pressure,s.moisture)<.008f;
+    }),stamps.end());
+}
+void World::leaveTrail(vec2 a,vec2 b,float oldFloor,float newFloor,vec2 facing,bool fast){
+    auto step=b-a;
+    float meters=length(step);
+    if(meters<.00001f||meters>2.1f)return;
+    vec2 travel=step/meters;
+    double used=0;
+    // A partial step carries across render ticks. Measure the travelled
+    // length, including slide along a wall but excluding blocked motion.
+    while(used<meters){
+        double stride=(fast?1.161:.696)*(trail.right?1.021:.979);
+        double span=stride*(1.-trail.phase);
+        if(used+span>meters){
+            trail.phase=std::min(.999999999,(trail.phase+(meters-used)/stride));
+            break;
+        }
+        used+=span;
+        trail.phase=0;
+        trail.right=!trail.right;
+        float t=float(used/meters),side=trail.right?1.f:-1.f;
+        vec2 toe=normalize(facing+.171f*travel);
+        vec2 across(-toe.y,toe.x);
+        vec2 p=mix(a,b,t)+across*(side*(fast?.084f:.095f));
+        float base=mix(oldFloor,newFloor,t);
+        float y=surface(p,base+.217f);
+        if(y<base-.197f||!clear(p,y)){
+            p=mix(a,b,t);
+            y=surface(p,base+.217f);
+            if(std::abs(y-base)>.21f)continue;
+        }
+        auto point=at(p,y);
+        ++trail.serial;
+        trail.last=point;
+        trail.stone=pathDistance(p)<.2f||y>ground(p)+.07f;
+        trail.sheltered=shelter(point+vec3(0,.7f,0));
+        if(trail.sheltered)continue;
+        float press=smoothstep(.08f,.67f,weather.snow);
+        float wet=smoothstep(.07f,.63f,weather.wet)*(1.f-.73f*press);
+        if(std::max(press,wet)<.008f)continue;
+        auto direction=normalize(toe+across*(side*.112f));
+        if(trail.stamps.size()>=Trail::capacity)trail.stamps.erase(trail.stamps.begin());
+        trail.stamps.push_back({point,direction,side,press,wet});
+    }
+}
 WindInput World::control(Controls& c,float dt,double gestureSeconds){
     auto& a=c.camera;
     if(!c.focused){c.cancelAll();return {};}
@@ -437,7 +493,9 @@ WindInput World::control(Controls& c,float dt,double gestureSeconds){
         // a step. Keep the exact exposure until the user walks or resumes.
         auto move=delta*dt*(c.shift?4.8f:1.78f)+zoom*.25f*f;
         if(!c.paused||sq(move)>0){
+            float oldFloor=c.approach;
             auto p=walk(xz(a.eye),move,c.approach);
+            leaveTrail(xz(a.eye),p,oldFloor,c.approach,f,c.shift);
             float y=c.approach+1.57f;
             a.eye=at(p,clamp(mix(a.eye.y,y,follow(dt,.058)),y-.15f,y+.14f));
         }
@@ -493,6 +551,7 @@ bool World::ring(vec3 p){
 }
 void World::update(Controls& c,float dt,float time,vec4 season){
     weather.step(dt,season);
+    trail.settle(weather,dt);
     bellAge+=dt;
     catAge=std::min(12.f,catAge+dt);
     for(auto& r:rings)r.z+=dt;

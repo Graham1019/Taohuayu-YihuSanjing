@@ -81,11 +81,29 @@ struct Strike {
     float sinceContact;
 };
 Strike strike(float age);
+// A trail belongs to the lake, not the display camera or its screen space.
+// Gait phase survives a stop. Only an actual displacement on a walked
+// surface can add a contact. Accumulation and redistribution use sim time.
+struct Footfall {
+    vec3 p{};
+    vec2 axis{1,0};
+    float side=1, pressure=0, moisture=0;
+};
+struct Trail {
+    static constexpr size_t capacity=96;
+    std::vector<Footfall> stamps;
+    vec3 last{};
+    double phase=0;
+    unsigned serial=0;
+    bool right=false,sheltered=false,stone=false;
+    void settle(const Weather& weather,float dt);
+};
 struct World {
     Model model;
     Relief relief;
     SkyVolume skyVolume;
     Weather weather;
+    Trail trail;
     Cruise cruise;
     std::vector<unsigned char> leaves, noise, lunar, epigraphy, cloudNoise, waveNoise;
     std::vector<Animal> fish;
@@ -120,6 +138,7 @@ struct World {
     CameraPose followBird(float time,float elapsed)const;
     void animate(float seconds);
     WindInput control(Controls&,float dt,double gestureSeconds);
+    void leaveTrail(vec2 a,vec2 b,float oldFloor,float newFloor,vec2 facing,bool fast);
     void update(Controls&,float dt,float time,vec4 season);
     bool water(vec2 p);
     bool ring(vec3 p);

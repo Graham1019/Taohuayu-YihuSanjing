@@ -148,12 +148,12 @@
     "size": 3934
   },
   "shaders/understory.frag": {
-    "sha256": "0652458c04907db1d8381fe2bfe9101dbd3796a2a9d242d14133137dbab06ff9",
-    "size": 702
+    "sha256": "8e68ab14651878375da20d8861fe0750f54ba1718497506cd3617b171caf61b2",
+    "size": 1287
   },
   "shaders/understory.vert": {
-    "sha256": "99298f5d12c12c7c0403460e4acf50ba16e0e417b605fb0d4dd60c2c0d4927cc",
-    "size": 531
+    "sha256": "67e7820eef6dd3bc6e196a35e06959e923cb228a4bec94510d53c643e76b3184",
+    "size": 960
   },
   "shaders/veil.frag": {
     "sha256": "012ce5d9431f1191c137ced5a4338b907fd14feba745a3c197bebd312b206a27",
@@ -204,8 +204,8 @@
     "size": 211
   },
   "shaders/westSurface.glsl": {
-    "sha256": "80ca549babdbb5eaab43b2bd580a676ebf40267a805dbc17370dd10744675611",
-    "size": 42551
+    "sha256": "4920258789f94a449352cc062adf54870f98a73c37fe4736442c4e19ef972183",
+    "size": 45990
   },
   "shaders/westTea.glsl": {
     "sha256": "e4a481c5b43af29800214de0d5611ccdc5b2c135ee8d759c57e52e9406270bd4",

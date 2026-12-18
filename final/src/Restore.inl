@@ -13,7 +13,7 @@ struct Negative {
         source.resize(std::size_t(count));
         if(!file.seekg(0).read(source.data(),count))bad("read");
         if(field("place")!="\"westlake\""||field("west_lake_seed")!=std::to_string(wl::seed)
-           ||(field("profile_version")!="1"&&field("profile_version")!="2"&&field("profile_version")!="3"&&field("profile_version")!="4"&&field("profile_version")!="5"&&field("profile_version")!="6"&&field("profile_version")!="7"))bad("scene or version");
+           ||(field("profile_version")!="1"&&field("profile_version")!="2"&&field("profile_version")!="3"&&field("profile_version")!="4"&&field("profile_version")!="5"&&field("profile_version")!="6"&&field("profile_version")!="7"&&field("profile_version")!="8"))bad("scene or version");
     }
     // Our writer uses one property per line, including for nested arrays.
     std::string field(const std::string& key) const {
@@ -130,6 +130,21 @@ void recoverLake(const fs::path& file,Frame& frame,Controls& controls,Clock& clo
     b.sample();
     w.catAge=version>=4?p.number("cat_age_s",0,13):12;
     w.bellAge=p.number("bell_age_s",0,1000000);
+    w.trail={};
+    if(version>=8){
+        w.trail.phase=std::min(.999999999,double(p.number("gait_phase",0,1)));
+        w.trail.right=p.flag("right_print");
+        auto prints=p.values("footprints_xyz_toe_side_snow_wet",-1);
+        if(prints.size()>8*wl::Trail::capacity||prints.size()%8)p.bad("footprint count");
+        for(size_t i=0;i<prints.size();i+=8){
+            const auto* q=prints.data()+i;
+            wl::Footfall mark{{q[0],q[1],q[2]},{q[3],q[4]},q[5],q[6],q[7]};
+            if(std::abs(q[0])>10000||q[1]<-1||q[1]>4800||std::abs(q[2])>10000||
+               std::abs(glm::length(mark.axis)-1.f)>.002f||std::abs(q[5])!=1||
+               q[6]<0||q[6]>1||q[7]<0||q[7]>1)p.bad("footprint");
+            w.trail.stamps.push_back(mark);
+        }
+    }
     auto taps=p.values("ripples_x_z_age_strength",-1);
     if(taps.size()>4*8||taps.size()%4)p.bad("rings");
     w.rings.clear();

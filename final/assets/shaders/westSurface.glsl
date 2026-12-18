@@ -10,8 +10,9 @@ layout(location=1) out vec2 identity;
 uniform sampler2D foliageMap,epigraphy,meadow,dust,moss;
 uniform float bellTime;
 uniform vec3 bellCentre;
-uniform sampler2D groundShade;
-uniform vec3 rootTile;
+uniform sampler2DArray groundShade;
+uniform vec3 rootTile,walkTile,heelTile;
+uniform bool hasTrail;
 in vec3 coat;
 #ifdef GARDEN
 #include "plantFragment.glsl"
@@ -162,6 +163,53 @@ vec3 waveRays(vec2 p){
     return textureLod(photonSheet,(fract(flow/9.6)*192.+3.)/198.,0.).rgb;
 }
 
+#endif
+
+#ifndef GARDEN
+// A rolled print in wet snow. Distances and edge widths are in metres.
+// The heel is narrower than the ball. The concavity of the instep swaps
+// sides on alternate steps. Both tread and rim disappear under new snow.
+uniform vec4 shoe[96];
+float pressureAt(vec2 p,float feather){
+    float angle=smoothstep(-.111,.092,p.x);
+    p.y+=mix(.002,-.005,angle)+.013*smoothstep(.074,.147,p.x);
+    float heel=length((p+vec2(.094,0.))*vec2(.81,1.))-.041;
+    float toe=length((p-vec2(.071,0.))*vec2(.736,1.))-.054;
+    float arch=abs(p.y-.013)-mix(.022,.041,smoothstep(-.061,.037,p.x));
+    arch=max(arch,abs(p.x+.025)-.061);
+    float d=min(min(heel,toe),arch);
+    float sole=1.-smoothstep(-feather,feather,d);
+    float inner=1.-smoothstep(-.009-feather,-.009+feather,d);
+    float stripe=abs(fract(51.*(p.x-.438*abs(p.y))+.24)-.5)*.01961;
+    float grooves=1.-smoothstep(.0017-feather,.0017+feather,stripe);
+    float pad=1.-smoothstep(.0014-feather,.0014+feather,abs(abs(p.y)-.026));
+    float archDepth=1.-smoothstep(-.018,.008,min(heel,toe));
+    float tooth=max(grooves,pad*.67)*(1.-smoothstep(.002,.009,feather));
+    float depth=mix(.519,1.,archDepth)-inner*tooth*.41;
+    float lip=(1.-sole)*(1.-smoothstep(.003,.011+feather,d));
+    return depth*sole-.19*lip;
+}
+vec3 stampAt(vec4 stamp,float pixel,inout vec3 n){
+    int j=clamp(int(abs(stamp.y)+.5)-1,0,95);
+    vec4 shoePose=shoe[j];
+    vec2 u=shoePose.zw,v=sign(stamp.y)*vec2(-u.y,u.x);
+    vec2 d=world.xz-shoePose.xy;
+    vec2 q=vec2(dot(d,u),dot(d,v));
+    float m=1.-smoothstep(.065,.144,abs(world.y-stamp.x));
+    float edge=clamp(pixel*.573+.0009,.001,.009);
+    float grain=textureLod(paper,world.xz*.208,0.).b-.5;
+    q+=grain*vec2(.0083,.0091);
+    float press=pressureAt(q,edge);
+    float ice=m*stamp.z;
+    if(ice>.01&&abs(press)>.006){
+        const float eps=.0035;
+        vec2 slope=vec2(pressureAt(q+vec2(eps,0.),edge)-pressureAt(q-vec2(eps,0.),edge),
+                        pressureAt(q+vec2(0.,eps),edge)-pressureAt(q-vec2(0.,eps),edge));
+        n.xz+=(u*slope.x+v*slope.y)*(.757*ice);
+        n=normalize(n);
+    }
+    return vec3(max(0.,press)*m*stamp.zw,max(-press,0.)*ice);
+}
 #endif
 void main(){
     int k=int(id.x+.5);
@@ -535,6 +583,27 @@ void main(){
         footOcclusion=teaWork(c,gloss,nearTea,n,k);
 #endif
     float exposed=1.,film=0.;
+    vec3 track=vec3(0.);
+#ifndef GARDEN
+    bool paving=(k<=5||k==8||k==14)&&top>.39;
+    if(paving&&distanceToEye<16.){
+        vec2 nearUV=(world.xz-walkTile.xy)*walkTile.z+.5;
+        vec4 a=textureLod(groundShade,vec3(nearUV,1.),0.);
+        float threshold=abs(world.y-a.x/max(a.w,.0001));
+        float shadow=a.w*(1.-smoothstep(.078,.214,threshold));
+        footOcclusion*=1.-.756*shadow*(1.-smoothstep(8.7,11.83,distanceToEye));
+    }
+    float groundPixel=max(length(dFdx(world.xz)),length(dFdy(world.xz)));
+    if(hasTrail&&paving&&distanceToEye<5.4){
+        vec2 uv=(world.xz-heelTile.xy)*heelTile.z+.5;
+        ivec2 dims=textureSize(groundShade,0).xy;
+        ivec2 xy=clamp(ivec2(uv*vec2(dims)),ivec2(0),dims-1);
+        vec4 stamp=texelFetch(groundShade,ivec3(xy,2),0);
+        if(abs(stamp.y)>.5)
+            track=stampAt(stamp,groundPixel,n)*(1.-smoothstep(4.4,5.31,distanceToEye));
+    }
+
+#endif
     if((moisture>.003||snow>.003)&&k!=17&&k!=18&&k!=23&&k!=24&&k!=26&&(k!=25||id.y==24.)){
         exposed=1.-rainCover(world);
         moisture*=exposed;
@@ -552,7 +621,10 @@ void main(){
             float smoothStone=ink(world.xz*.537);
             film=(wet*.267+puddle*.733)*smoothstep(.90,.99,top)*(.57+.63*smoothStone);
         }
-        reflection+=wet*(.062+.314*puddle);
+        float slick=track.y*exposed*min(1.,wet*2.11);
+        c*=1.-.226*slick;
+        film*=1.-.631*slick;
+        reflection+=wet*(.062+.314*puddle)+.043*slick;
         gloss+=wet*.251;
         if(climate.x>.001&&distanceToEye<25.&&top>.5){
             c+=spots(world.xz)*climate.x*exposed*vec3(.126,.162,.18);
@@ -611,7 +683,11 @@ void main(){
             if(onTray&&(k==13||k==16))cover=0.;
             if(dot(nearTea,nearTea)<.81&&world.y>teaCentre.y-.12&&world.y<teaCentre.y+.11)
                 cover*=smoothstep(.27,.69,length(nearTea.xz));
+            float sole=track.x*exposed*cover;
+            cover*=1.-.901*sole;
+            c*=1.-.274*sole;
             c=mix(c,vec3(.898,.939,.973)*(.89+.18*pattern),cover);
+            c*=(1.-.156*sole)*(1.+.515*track.z*cover);
             gloss=mix(gloss,.038,cover);
             reflection*=1.-cover;
         }
@@ -690,7 +766,7 @@ void main(){
     float street=0.;
     bool avenue=night+.18*hours.y+.08*hours.w>.001 && world.y<14. && (k>=32||k==3||k==4||k==9||soil);
     if(distanceToEye<46.&&(soil||k==40||k==47||avenue)){
-        vec4 field=texture(groundShade,(world.xz-rootTile.xy)*rootTile.z+.5);
+        vec4 field=texture(groundShade,vec3((world.xz-rootTile.xy)*rootTile.z+.5,0.));
         float influence=1.-smoothstep(7.22,14.,world.y);
         float heightWeight=mix(.573,1.,smoothstep(.83,3.4,world.y));
         street=field.a*heightWeight*influence*(night+.18*hours.y+.08*hours.w)*

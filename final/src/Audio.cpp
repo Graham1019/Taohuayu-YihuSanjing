@@ -83,7 +83,7 @@ struct Director {
     V previous{};
     bool foot=false,approachingBell=false;
     float distance=0;
-    unsigned bellSerial=0,tapSerial=0,catSerial=0;
+    unsigned bellSerial=0,tapSerial=0,catSerial=0,soleSerial=0;
     int lastStroke=0;
     double eave=0;
     double nextBird=3.14,nextBell=6.3,bellRest=0,nextDrop=0,nextStep=0,previousTime=0;
@@ -166,31 +166,34 @@ struct Director {
             target.water*=world;target.leaf*=world;
             target.shower*=world;target.eaves*=world;target.bell*=world;
         }
+        const bool paced=lake.live&&lake.paced;
+        const bool onGround=paced&&initialized&&!changed&&!wake&&soleSerial!=lake.soleSerial;
+        soleSerial=lake.soleSerial;
         if(!initialized) {initialized=true;previous=ear;}
         V change=ear-previous;
         previous=ear;
         float stepLength=glm::length(Pair(change.x,change.z));
-        if(quiet||!state.walking||stepLength>.85f) {
+        if(quiet||!state.walking||(!paced&&stepLength>.85f)) {
             travelling=false;
             distance=0;
         } else {
-            if(travelling)distance+=stepLength;
+            if(travelling&&!paced)distance+=stepLength;
             travelling=true;
-            if(distance>(foot?.72f:.67f)&&t>=nextStep) {
+            if(paced?onGround:(distance>(foot?.72f:.67f)&&t>=nextStep)) {
                 distance=0;nextStep=t+.235;foot=!foot;
                 Pair r=Pair(ear.x,ear.z)-hall;
                 float a=glm::dot(r,outward);
                 bool stone=state.island&&(glm::length(r)<2.4f||
                                   (a>=2.f&&a<9.23f&&std::abs(glm::dot(r,across))<=1.09f));
-                if(lake.live)stone=lake.stone;
+                if(lake.live)stone=paced?lake.soleStone:lake.stone;
                 // Sample the surface once at contact. An eave crossing can't
                 // change a step halfway through its decay. Snow hides the wet
                 // substrate progressively, even after the sky has cleared.
-                bool exposed=lake.live&&!lake.sheltered;
+                bool exposed=lake.live&&!(paced?lake.soleSheltered:lake.sheltered);
                 float pack=exposed?glm::smoothstep(.10f,.58f,lake.snowpack):0.f;
                 float wet=exposed?glm::smoothstep(.08f,.87f,lake.wet)*(1.f-pack):0.f;
                 Kind shoe=stone?Kind::StoneStep:(!lake.live&&winter>.61f)?Kind::Snow:Kind::Turf;
-                V sole=ear+V(0,-1.55f,0)+state.right*(foot?.22f:-.22f);
+                V sole=paced?lake.sole:ear+V(0,-1.55f,0)+state.right*(foot?.22f:-.22f);
                 emit(shoe,sole,2.f,glm::mix(stone?.225f:.19f,.19f,pack),.13f,wet,pack);
             }
         }
