@@ -532,7 +532,9 @@ void causeways(Model& model){
     for(size_t i=0;i<spans.size();i++){
         Site h(model);
         stoneBridge(h,spans[i],int(i),openings[i],i<6?8.55f:0);
-        h.finish(2950,465,133,23);
+        // Kuahong's dressed west face is still individually legible
+        // in a long lens across Yue Lake. Keep the grooves near-only.
+        h.finish(2950,465,i==5?204:133,23);
     }
     Site h(model);
     stoneBridge(h,{anchor("xiling"),{.6796f,.7336f},47.45f,8.5f,7.4f,1.06f},8,openings[8],11.45f);

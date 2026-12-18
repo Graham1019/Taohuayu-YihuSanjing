@@ -61,9 +61,17 @@
                 float s=dot(p-origin,axis),q=dot(p-origin,perp(axis));
                 float j=dot(p-house,rim),z=dot(p-house,perp(rim));
                 bool sub=s> -109.f&&s<113.f&&std::abs(s)>15.75f&&q< -3.f&&q> -24.1f;
-                bool bank=z> -8.f&&z<13.f&&((j>15.1f&&j<33.f)||(j>61.74f&&j<105.f));
+                // Continue around the returns at Kuahong. Stop the
+                // facing outside both the dressed wall and the clear
+                // span, including the overhang of the lower course.
+                vec2 d=p-spans[5].center;
+                float along=std::abs(dot(d,spans[5].axis));
+                float across=-dot(d,perp(spans[5].axis));
+                bool returnWall=along>7.22f&&along<17.f&&across>2.524f&&across<9.8f;
+                bool bank=returnWall||(z> -8.f&&z<13.f&&
+                    ((j>15.1f&&j<41.f)||(j>56.54f&&j<105.f)));
                 if(!bank&&!sub)continue;
-                if(pathDistance(p)<.562f||accessLane(p)||occupied(p,.386f))continue;
+                if(!returnWall&&(pathDistance(p)<.562f||accessLane(p)||occupied(p,.386f)))continue;
                 Seed r(salt(p,953931u));
                 auto& rocks=piles[bank?2:s<0?0:1];
                 float turn=yaw(perp(land));
@@ -71,8 +79,9 @@
                 float depth=r(.384f,.636f);
                 float rise=clamp(ground(p+land*.84f),.291f,.919f);
                 float tide=r(-.127f,.182f);
-                bool shelf=r()<.76f;
+                bool shelf=r()<.76f||returnWall;
                 float crest=clamp(.6f*rise+tide,.168f,.697f);
+                if(returnWall)crest=std::max(crest,.584f+.573f*tide);
                 vec2 u=spin(turn+r(-.164f,.093f));
                 block(rocks,r,p-land*r(-.129f,.172f),u,unitWidth*.573f+.041f,depth,
                       -.431f,crest);

@@ -141,6 +141,39 @@
             harvest(p+spin(yaw)*.19f,h*pick(.802f,1.18f),yaw+2.396f,age);
         }
     }
+    // Dry lotus gathered against the Chang quay, below the vents.
+    // The small return of clear water at the gangway is deliberate.
+    // Along and away follow precisely the quay used by gardenWall().
+    void quayLotus(){
+        const vec2 o(-1346.018f,-906.991f),axis=unit(vec2(.22f,.9755f));
+        const vec2 v=perp(axis);
+        for(int j=0;j<8;++j)for(int i=0;i<92;++i){
+            Seed r(salt(vec2(i,j),3876615u));
+            float s=-3.714f+.209f*(i+r(.03f,.97f));
+            float depth=.272f*(j+r(.22f,.986f))+.312f;
+            float t=9.125f-.125f*s;
+            float row=1.283f+.611f*std::cos(.687f*s)+.346f*std::sin(2.184f*s);
+            float lobe=.692f+.307f*std::sin(.89f*s-.54f*depth);
+            if(depth>row+r(-.168f,.334f)||r()>.497f+.49f*lobe)continue;
+            vec2 p=o+axis*s+(t+depth)*v;
+            if(ground(p)>-.118f)continue;
+            float fade=.435f+.576f*smoothstep(.17f,1.31f,row-depth+.37f);
+            float scale=r(.667f,1.244f)*fade;
+            float turn=r(0,tau),age=r(.413f,.943f);
+            if(r()<.491f){
+                float type=r();
+                place(type<.22f?Pads:type<.291f?Folded:PadRise,p,0,scale,turn);
+                if(r()<.131f)place(r()<.6f?Blossom:Pod,p,0,scale,turn+.762f);
+            }
+            float high=r(.766f,1.518f)*fade;
+            if(r()<.556f)spentLeaf(r()<.712f?Dry:Shredded,p-.092f*spin(turn),high,turn,age);
+            float spinRate=r(0,tau);
+            place(ReedStem,p,0,r(.651f,1.826f)*fade,spinRate,age);
+            auto& stems=groups[ReedStem].instances;
+            curls.instances.push_back(stems.back());
+            stems.pop_back();
+        }
+    }
     void finishYudai() {
         constexpr float ranges[]={5.8f,17.f,41.f,116.f,310.f};
         for(int k=0;k<5;++k){

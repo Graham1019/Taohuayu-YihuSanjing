@@ -405,4 +405,5 @@
         // Smaller interior pools on Xiaoying.
         lotus({{-396,399},{19,6.3f},-.252f,.686f,.871f,false});
         lotus({{-421,485},{22.3f,8.8f},.357f,.698f,.913f,false});
+        quayLotus();
     }

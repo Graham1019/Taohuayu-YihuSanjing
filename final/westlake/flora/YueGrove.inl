@@ -33,10 +33,10 @@
         specimen(Camphor,13.241f,1.084f,.691f,2.22f,.236f);
         specimen(LowMaple,18.97f,.576f,.724f,1.54f,.245f);
         specimen(Maple,22.51f,-.843f,.827f,2.124f,.313f);
-        specimen(DamCamphor,19.148f,-5.136f,1.407f,.832f,.137f);
-        specimen(LakeCamphor,24.162f,-4.859f,1.117f,2.392f,.364f);
+        specimen(DamCamphor,19.148f,-5.136f,1.075f,1.786f,.739f);
+        specimen(LakeCamphor,24.162f,-4.859f,.677f,2.095f,.751f);
         specimen(Willow,30.581f,-4.134f,1.312f,2.965f,.369f);
-        specimen(Camphor,34.293f,-7.731f,.789f,2.492f,.206f);
+        specimen(Willow,34.293f,-7.731f,1.542f,1.255f,.786f);
         specimen(LakePlane,-72.543f,-19.219f,1.993f,.312f,.374f);
         specimen(LakePlane,-58.364f,-22.819f,1.862f,1.768f,.456f);
         specimen(LakePlane,-48.138f,-19.443f,1.747f,-1.161f,.378f);
@@ -49,12 +49,12 @@
         specimen(LakePlane,9.442f,-20.982f,1.376f,1.886f,.236f);
         specimen(LakePlane,20.748f,-21.85f,1.362f,2.876f,.389f);
         specimen(Willow,24.836f,-21.837f,1.537f,1.343f,.614f);
-        specimen(DamCamphor,30.422f,-23.58f,1.318f,3.143f,.32f);
+        specimen(LakePlane,30.422f,-23.58f,1.093f,2.463f,.48f);
         // Leave the arched opening and its boat route free.
         specimen(ShoreAlder,57.464f,-9.413f,.899f,-1.93f,.274f);
-        specimen(DamCamphor,60.311f,-6.353f,1.649f,3.791f,.132f);
-        specimen(LakeCamphor,64.391f,-1.479f,1.551f,2.701f,.244f);
-        specimen(DamCamphor,65.421f,-9.22f,1.428f,2.953f,.151f);
+        specimen(DamCamphor,60.311f,-6.353f,1.343f,1.475f,.674f);
+        specimen(LakeCamphor,64.391f,-1.479f,1.403f,1.224f,.363f);
+        specimen(DamCamphor,65.421f,-9.22f,1.268f,1.253f,.247f);
         copse(bank(17.542f,-.75f),axis,6.38f,1.48f,1.302f);
         copse(bank(26.323f,-3.67f),axis,6.491f,1.106f,2.086f);
         copse(bank(31.451f,-5.527f),axis,3.573f,1.435f,1.724f);
@@ -69,12 +69,12 @@
     void yueBough(){
         vec2 axis=unit(vec2(.22f,.9755f)),west=perp(axis);
         vec2 p=vec2(-1346.018f,-906.991f)+58.621f*axis-7.461f*west;
-        vec2 dir=unit(west-.463f*axis);
+        vec2 dir=unit(west-.562f*axis);
         float y=ground(p)-.039f;
         if(y<.17f||pathDistance(p)<1.11f||!room(p,1.64f)||occupied(p,.538f))return;
         Group tree;
         quat q=angleAxis(-yaw(dir),Y);
-        tree.instances.push_back({{p.x,y,p.y,1},{q.x,q.y,q.z,q.w},{.137f,.412f,0,Live}});
+        tree.instances.push_back({{p.x,y,p.y,1},{q.x,q.y,q.z,q.w},{.364f,.412f,0,Live}});
         world.roots.emplace_back(p.x,p.y,.241f,-3.71f);
         world.walls.push_back({p,p+1.168f*dir,.244f,y-.24f,y+.913f});
         const std::array<vec3,9> bole{{{0,-.314f,0},{.282f,.281f,0},{1.096f,.431f,-.29f},
@@ -85,7 +85,7 @@
             {3,{4.272f,3.861f,1.643f}},{4,{7.384f,5.872f,-.28f}},
             {5,{6.712f,4.989f,1.791f}},{6,{9.837f,4.11f,-1.558f}},
             {6,{8.59f,4.136f,.822f}},{7,{11.213f,3.524f,-.814f}}};
-        vec3 bark(.241f,.212f,.172f);
+        vec3 bark(.316f,.278f,.242f);
         tree.center={5.218f,2.173f,0};
         tree.radius=8.43f;
         constexpr float ranges[]={37,123,492};
@@ -108,12 +108,12 @@
                     if(lod<2)m.branch(std::array<vec3,3>{root,bit,tip},.037f,.009f,lod?3:5,bark);
                     else m.stem(root,tip,.038f,.009f,bark);
                     Seed leaves(sprout.next());
-                    for(int k=0;k<(lod==2?5:12);++k){
+                    for(int k=0;k<(lod==2?4:9);++k){
                         vec3 base=mix(bit,tip,leaves(.15f,1.f));
                         vec3 ray=unit(direction(k*phyllo+j)+.611f*line+leaves(-.61f,.731f)*Y);
-                        float span=lod==2?1.284f:.89f;
+                        float span=lod==2?.951f:.749f;
                         vec3 normal=unit(ray+Y);
-                        vec3 tint=vec3(.843f,.858f,.946f)*leaves(.441f,.832f);
+                        vec3 tint=vec3(1.09f,1.23f,1.27f)*leaves(.728f,1.031f);
                         m.spray(base,base+ray*span,cross(Y,ray)*span,.047f*Y,normal,tint,
                                 Live,k%3?8:9,leaves(),lod==0?2:1,lod==0?2:1);
                     }
