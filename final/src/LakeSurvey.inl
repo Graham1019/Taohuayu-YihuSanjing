@@ -5,10 +5,10 @@
         fs::create_directories(opt.survey);
         std::ofstream csv(opt.survey/"stations.csv");
         csv.exceptions(std::ios::badbit|std::ios::failbit);
-        csv<<"frame,bookmark,seed,spring,summer,autumn,winter,weather,hour,study,sim_s,width,height,msaa,quality,eye_x,eye_y,eye_z,longitude,latitude,dir_x,dir_y,dir_z,fov_y,near,far,draws,instances,triangles,shadow_size,reflection_width,reflection_height,hour_from,light_elapsed_s,light_noon,light_sunset,light_night,light_dawn,focus_m,aperture\n";
+        csv<<"frame,bookmark,seed,spring,summer,autumn,winter,weather,hour,study,sim_s,width,height,msaa,quality,eye_x,eye_y,eye_z,longitude,latitude,dir_x,dir_y,dir_z,fov_y,near,far,draws,instances,triangles,shadow_size,reflection_width,reflection_height,hour_from,light_elapsed_s,light_noon,light_sunset,light_night,light_dawn,focus_m,aperture,bridge_visitors,evening_target,snow_clearing,extinction_scale\n";
         csv<<std::setprecision(11);
         auto& w=*west;
-        struct Shot {std::string name,id;int season=-1,sky=-1,hour=-1,study=0,toHour=-1;float time=3.125f,track=0,lightTime=0,focus=0;wl::View custom;};
+        struct Shot {std::string name,id;int season=-1,sky=-1,hour=-1,study=0,toHour=-1;float time=3.125f,track=0,lightTime=0,focus=0,evening=-1,haze=-1;bool visitors=true,clearing=false;wl::View custom;};
         std::vector<Shot> frames;
         if(!opt.slate.empty()){
             std::ifstream file(opt.slate);
@@ -34,7 +34,15 @@
                         tracked=true;
                     }else if(cue=="focus"&&s.focus==0&&line>>s.focus&&s.focus>=.09f&&s.focus<=focusLimit()){
                         // Use the same lens as the C key; reset on every new still.
-                    }else if(cue=="hour-to"&&s.hour>=0&&s.toHour<0&&line>>s.toHour>>s.lightTime&&
+                    }else if(cue=="empty"&&s.visitors){
+                        s.visitors=false;
+                    }else if(cue=="clearing"&&!s.clearing&&s.sky==3){
+                        s.clearing=true;
+                    }else if(cue=="haze"&&s.haze<0&&line>>s.haze&&s.haze>=.22f&&s.haze<=2.6f){
+                        // Independent optical depth, matching the observer's fog buttons.
+                    }else if(cue=="evening"&&s.evening<0&&s.toHour<0&&line>>s.evening&&s.evening>=0&&s.evening<=1){
+                        // A stationary hour still permits the wind and boats to move.
+                    }else if(cue=="hour-to"&&s.evening<0&&s.hour>=0&&s.toHour<0&&line>>s.toHour>>s.lightTime&&
                              s.toHour>=0&&s.toHour<=3&&s.lightTime>=0&&s.lightTime<=10&&s.lightTime<=s.time){
                         // Pre-roll light with the same relaxation as a live key change.
                     }else throw std::invalid_argument("Invalid lens or time transition: "+row);
@@ -56,15 +64,25 @@
             if(glfwWindowShouldClose(window))break;
             w.fish=initialFish;w.finMarks.clear();w.cruise=initialBoat;w.site=2;
             if(shot.id=="@"){
-                w.cruise.aboard=false;
+                w.cruise.aboard=w.cruise.automatic=false;
+                w.current.clear();
                 auto v=shot.custom;controls.camera.look(v.eye,v.target,v.fov);
             }else w.setView(shot.id,controls,false);
             if(shot.track>0)controls.camera=wl::glide(shot.id=="@"?shot.custom:w.views.at(shot.id),shot.track);
             seasons.set(2,true);w.weather.set(0,0,true);
-            if((opt.intent||!opt.slate.empty())&&shot.id!="@")w.effect(w.site,seasons,true);
+            w.weather.visibility=1.f;
+            if((opt.intent||!opt.slate.empty())&&shot.id!="@"){
+                int i=wl::plateIndex(shot.id);
+                if(i>=0)w.applyPlate(i,seasons,true);
+                else w.effect(w.site,seasons,true);
+            }
             if(shot.season>=0)seasons.set(shot.season,true);
             w.weather.set(shot.sky,shot.hour,true);
             const int from=w.weather.hour;
+            w.visitors=shot.visitors;
+            if(shot.clearing)w.weather.flurries(true);
+            if(shot.haze>=0)w.weather.visibility=shot.haze;
+            if(shot.evening>=0)w.weather.evening(shot.evening,true);
             w.weather.fetch=(shot.time-shot.lightTime)*w.weather.windSpeed;
             if(shot.toHour>=0){
                 w.weather.set(-1,shot.toHour);
@@ -89,7 +107,7 @@
                 <<stat.draws<<','<<stat.mainPass.instances<<','<<stat.triangles<<','<<stat.shadowSize<<','
                 <<stat.reflectW<<','<<stat.reflectH<<','<<from<<','<<shot.lightTime;
             for(int i=0;i<4;++i)csv<<','<<w.weather.light[i];
-            csv<<','<<frame.focus<<','<<frame.aperture<<'\n';
+            csv<<','<<frame.focus<<','<<frame.aperture<<','<<w.visitors<<','<<w.weather.twilight<<','<<w.weather.clearing<<','<<w.weather.visibility<<'\n';
             saveFrame(opt.survey/(shot.name+".ppm"),frame.width,frame.height);
             if(glGetError()!=GL_NO_ERROR)throw std::runtime_error("Lake survey failed "+shot.name);
             glfwSwapBuffers(window);

@@ -82,32 +82,37 @@ void baochu(Model& model){
 void causewayAtSunset(Model& model){
     // W1465334694, the reed-edged walk, its single raised middle section and the spur to Xiying.
     Site h(model);
-    auto p=Frame(anchor("xiying"),{.996f,.108f});
+    vec2 junction(497.09f,1036.17f);
+    auto p=Frame(anchor("xiying"),junction-anchor("xiying"));
     float y=.942f;
-    drum(h.s,p.p,y-.395f,y,4.423f,4.419f,6,granite,3,pi/6,false);
-    h.floor(p,6.67f,7.023f,y);
-    for(int j=0;j<6;j++){
-        auto a=p.rotate(j*pi/3).move(0,2.607f);
-        box(h.s,a,y*.5f-.157f,.334f,y+.241f,.329f,shadow);
-        if(j!=4)woodGuard(h,a,y,2.97f,.729f,beams);
+    float faceAngle=atan2f(p.u.y,p.u.x)+pi/8;
+    drum(h.s,p.p,y-.395f,y,4.423f,4.419f,8,ash,3,faceAngle,false);
+    h.floor(p,7.747f,7.747f,y);
+    for(int j=0;j<8;j++){
+        auto a=p.rotate(j*pi/4);
+        auto corner=a.move(-1.124f,2.713f);
+        box(h.s,corner,y*.5f-.157f,.374f,y+.241f,.369f,shadow);
+        box(h.d,corner,.112f,.404f,.32f,.4f,moss,31);
+        if(j!=6)woodGuard(h,a.move(0,2.713f),y,2.244f,.729f,beams,true);
     }
-    belvedere(h,p,y,2.713f,6,3.084f,1.338f,2.141f,beams,false,true,true);
-    for(int j=0;j<6;j++){
-        auto a=p.rotate(j*pi/3);
-        pendant(h,a(1.489f,2.652f),3.49f,.495f,false);
+    // The 2025 conservation notice identifies an eight-post timber pavilion.
+    belvedere(h,p,y,2.713f,8,3.401f,1.338f,2.773f,beams,false,true,true);
+    for(int j=0;j<8;j++){
+        auto a=p.rotate(j*pi/4);
+        pendant(h,a(.842f,2.733f),3.937f,.482f,false);
     }
-    trestle(h,p(2.81f,0),{497.43f,1036.18f},2.384f,y,y,Rail::Low,true);
-    walkway(h,{{501.97f,1023.81f},{497.09f,1036.17f},{498.42f,1044.09f},{500.63f,1051.48f},
-        {503.72f,1053.36f},{506.56f,1056.84f},{499.64f,1070.51f}},2.574f,y,Rail::Low,true);
     vec2 start(499.64f,1070.51f),end(512.9f,1100.95f);
     vec2 axis=glm::normalize(end-start);
     auto center=start+axis*14.02f;
     auto first=center-axis*5.22f,last=center+axis*5.22f;
-    trestle(h,start,first,2.761f,y,y,Rail::Low,true,true);
-    stoneBridge(h,{center,axis,10.44f,2.698f,4.07f,y},-1,1.892f);
-    trestle(h,last,end,2.78f,y,y,Rail::Low,true,false,true);
-    walkway(h,{{512.9f,1100.95f},{512.23f,1106.83f},{510.87f,1109.71f},
-        {508.74f,1125.13f},{510.98f,1126.77f}},2.586f,y,Rail::Low,true);
+    gardenWalk(h,{{{501.97f,1023.81f},2.574f},{junction,2.574f},
+        {{498.42f,1044.09f},2.574f},{{500.63f,1051.48f},2.574f},
+        {{503.72f,1053.36f},2.574f},{{506.56f,1056.84f},2.574f},
+        {start,2.655f},{first,2.698f},{last,2.698f},{end,2.684f},
+        {{512.23f,1106.83f},2.586f},{{510.87f,1109.71f},2.586f},
+        {{508.74f,1125.13f},2.586f},{{510.98f,1126.77f},2.586f}},
+        y,GardenStone::Sunset,7,&p);
+    stoneBridge(h,{center,axis,10.44f,2.698f,4.07f,y},-1,1.892f,0,GardenStone::Sunset);
     h.finish(2450,410,93,31);
 }
 

@@ -13,7 +13,7 @@ struct Negative {
         source.resize(std::size_t(count));
         if(!file.seekg(0).read(source.data(),count))bad("read");
         if(field("place")!="\"westlake\""||field("west_lake_seed")!=std::to_string(wl::seed)
-           ||(field("profile_version")!="1"&&field("profile_version")!="2"&&field("profile_version")!="3"&&field("profile_version")!="4"&&field("profile_version")!="5"))bad("scene or version");
+           ||(field("profile_version")!="1"&&field("profile_version")!="2"&&field("profile_version")!="3"&&field("profile_version")!="4"&&field("profile_version")!="5"&&field("profile_version")!="6"&&field("profile_version")!="7"))bad("scene or version");
     }
     // Our writer uses one property per line, including for nested arrays.
     std::string field(const std::string& key) const {
@@ -78,6 +78,8 @@ void photoWindow(Options& o){
 void recoverLake(const fs::path& file,Frame& frame,Controls& controls,Clock& clock,Seasons& seasons,Wind& wind){
     Negative p(file);
     auto& w=*frame.west;auto& a=w.weather;auto& b=w.cruise;
+    const auto version=p.field("profile_version")[0]-'0';
+    w.visitors=version>=6&&p.flag("bridge_visitors");
     auto id=p.field("last_bookmark");
     if(id.size()<3||id.size()>80||id.front()!='"'||id.back()!='"')p.bad("bookmark");
     w.setView(id.substr(1,id.size()-2),controls);
@@ -85,7 +87,9 @@ void recoverLake(const fs::path& file,Frame& frame,Controls& controls,Clock& clo
     view.eye=p.triple("eye_m");
     if(glm::length(view.eye)>12000||view.eye.y<.05f)p.bad("camera");
     auto lens=p.values("lens_radians",2);
-    view.yaw=lens[0];view.pitch=lens[1];view.fov=p.number("vertical_fov_degrees",1,118);
+    view.yaw=lens[0];view.pitch=lens[1];view.fov=p.number("vertical_fov_degrees",1,170);
+    if(version>=7&&wl::plateIndex(w.current)>=0)view.fov=p.number("plate_fov_degrees",1,118);
+    else if(view.fov>118)p.bad("vertical_fov_degrees");
     if(std::abs(view.pitch)>1.571f)p.bad("pitch");
     frame.focus=p.number("focus_m",0,30000);frame.aperture=p.number("aperture",0,9);
     frame.exposure=p.number("exposure",.05f,8);
@@ -98,10 +102,14 @@ void recoverLake(const fs::path& file,Frame& frame,Controls& controls,Clock& clo
     seasons.weights=p.weights("season_weights");seasons.before=p.weights("season_from");
     clock.time=p.number("time_s",0,1000000);clock.bloom=p.number("bloom_s",-1,1000000);
     a.sky=p.axis("sky_id");a.hour=p.axis("time_of_day_id");
+    a.clearing=version>=7&&p.flag("snow_clearing");
+    if(a.clearing&&a.sky!=3)p.bad("snow_clearing");
+    a.twilight=version>=6?p.number("evening_target",-1,1):-1.f;
+    if(a.twilight<0&&a.twilight!=-1)p.bad("evening_target");
     a.cover=p.weights("weather_weights");a.light=p.weights("light_weights");
     a.wet=p.number("wetness",0,1.001f);a.snow=p.number("snowpack",0,1.001f);
     a.windSpeed=p.number("mean_wind_m_s",0,50);a.visibility=p.number("extinction_scale",.01f,20);
-    if(p.field("profile_version")!="1"){
+    if(version>=2){
         auto travel=p.triple("advection_m");a.gust=glm::dvec2(travel);a.fetch=travel.z;
     }else a.fetch=a.windSpeed*clock.time;
     wind.restoreGust(p.triple("wind_m_s"));
@@ -111,7 +119,7 @@ void recoverLake(const fs::path& file,Frame& frame,Controls& controls,Clock& clo
     auto route=p.values("voyage",4);
     b.yawOffset=route[0];b.elapsed=route[1];b.direction=route[2];b.automatic=route[3]>0;
     if(std::abs(b.direction)!=1.f||b.elapsed<0)p.bad("voyage");
-    if(p.field("profile_version")=="3"||(p.field("profile_version")=="4"||p.field("profile_version")=="5")){
+    if(version>=3){
         auto seat=p.triple("seat");
         b.facing=seat.x;b.turn=seat.y;b.previousDrive=seat.z;
         if(std::abs(b.facing)!=1.f||b.turn<0||b.turn>3.142f||std::abs(b.previousDrive)>1)p.bad("seat");
@@ -120,7 +128,7 @@ void recoverLake(const fs::path& file,Frame& frame,Controls& controls,Clock& clo
         b.turn=b.facing<0?3.14159265f:0;b.yawOffset-=b.turn;
     }
     b.sample();
-    w.catAge=(p.field("profile_version")=="4"||p.field("profile_version")=="5")?p.number("cat_age_s",0,13):12;
+    w.catAge=version>=4?p.number("cat_age_s",0,13):12;
     w.bellAge=p.number("bell_age_s",0,1000000);
     auto taps=p.values("ripples_x_z_age_strength",-1);
     if(taps.size()>4*8||taps.size()%4)p.bad("rings");
@@ -130,7 +138,7 @@ void recoverLake(const fs::path& file,Frame& frame,Controls& controls,Clock& clo
         w.rings.emplace_back(taps[i],taps[i+1],taps[i+2],taps[i+3]);
     }
     w.finMarks.clear();
-    if(p.field("profile_version")=="5"){
+    if(version>=5){
         auto contacts=p.values("dorsal_x_z_age_strength",-1);
         if(contacts.size()>40||contacts.size()%4)p.bad("dorsal ripple count");
         for(size_t i=0;i<contacts.size();i+=4){

@@ -1,12 +1,29 @@
     // The mouse panel and key commands share the same visitor actions.
     int menuHeld=-1,menuButton=-1;
     vec2 menuStart{};
+    vec2 menuPoint(double x,double y)const{
+        auto extent=lakeUI::canvas(frame.width,frame.height);
+        return vec2(x/controls.width,y/controls.height)*extent/lakeUI::panelScale(*west,extent);
+    }
     int menuHit(double x,double y)const{
-        if(place!=Place::WestLake||!west||display.clean||display.help||crossing.busy())return lakeUI::Outside;
-        glm::vec2 p=glm::vec2(x/controls.width,y/controls.height)*lakeUI::canvas(frame.width,frame.height);
-        if(west->chart)return lakeUI::Chart(lakeUI::canvas(frame.width,frame.height)).at(p);
+        if(place!=Place::WestLake||!west||display.clean||display.help||crossing.busy()||
+           controls.width<=0||controls.height<=0||frame.width<=0||frame.height<=0)return lakeUI::Outside;
+        if(west->chart){
+            auto extent=lakeUI::canvas(frame.width,frame.height);
+            return lakeUI::Chart(extent).at(vec2(x/controls.width,y/controls.height)*extent);
+        }
+        vec2 p=menuPoint(x,y);
         if(!west->panel&&(p.x>248||p.y>88))return lakeUI::Outside;
-        return lakeUI::Panel(*west,seasons.destination,controls.paused,opt.eco,audio.muted()).at(p);
+        int id=lakeUI::Panel(*west,seasons.destination,controls.paused,opt.eco,audio.muted()).at(p);
+        if(id<0){
+            auto box=previewArea();
+            if(box.z>0){
+                auto at=mapCursor(x,y,controls.width,controls.height,frame.width,frame.height);
+                int top=frame.height-1-at.y;
+                if(!at||at.x<box.x||at.x>=box.x+box.z||top<box.y||top>=box.y+box.w)return lakeUI::Background;
+            }
+        }
+        return id;
     }
     void endLakeTour(){
         if(place!=Place::WestLake||!west->guided)return;
@@ -34,9 +51,32 @@
             return;
         }
         if(w.chart){w.chart=false;boundary();invalidate();}
-        if(id==Toggle){
-            w.panel=!w.panel;display.clean=false;
+        if(id==Toggle||id==Studio){
+            if(id==Toggle){w.panel=!w.panel;w.studio=false;}
+            else{w.studio=!(w.panel&&w.studio);w.panel=true;}
+            display.clean=false;
             controls.clearPointer();pressCandidate.cancel();
+            return;
+        }
+        if(id==Lines){w.frameLines=!w.frameLines;return;}
+        if(id==Reprint){
+            int index=wl::plateIndex(w.current);
+            if(index>=0)savePlate=index;
+            else{
+                w.panel=w.studio=true;display.clean=false;
+                notify(U"先选一幅，再按 Enter 原幅留影");
+            }
+            return;
+        }
+        if(id>=FirstPlate&&id<FirstPlate+int(wl::plates.size())){
+            int index=id-FirstPlate;
+            travel(wl::plates[index].view.id);
+            notify(Text(plateName[index])+U"    ·    保留当前时令",1.68);
+            return;
+        }
+        if(id>=Dusk&&id<=Dusk+Panel::ticks){
+            endLakeTour();sky.evening(Panel::railLight(id));
+            event("evening "+std::to_string(sky.twilight));
             return;
         }
         if(id==EgretRide){
@@ -65,7 +105,7 @@
             }
             return;
         }
-        if(id!=Photo&&id!=Pause&&id!=Sound&&id!=Quality)endLakeTour();
+        if(id!=Photo&&id!=Pause&&id!=Sound&&id!=Quality&&id!=People)endLakeTour();
         if(id>=FirstSite&&id<FirstSite+10){
             int i=id-FirstSite;travel(wl::sites[i]);
             notify(titles[i],1.92);
@@ -90,6 +130,20 @@
             break;
         }
         case Poem:w.effect(w.site,seasons);notify(Text(titles[w.site])+U"    ·    "+intent[w.site]);break;
+        case PlateMood:{
+            int index=wl::plateIndex(w.current);
+            if(index>=0){
+                w.applyPlate(index,seasons);
+                event("plate atmosphere "+w.current);
+                notify(controls.paused?U"时光暂停中   ·   空格继续":U"正在变换时令",1.5);
+            }
+            break;
+        }
+        case Flurries:
+            if(sky.clearing)sky.set(3,-1);
+            else sky.flurries();
+            event(sky.clearing?"snow easing":"snow falling");
+            break;
         case Fly:
             boundary();boat.aboard=boat.automatic=false;boat.speed=0;w.animate(float(clock.time));
             controls.mode=Controls::Mode::Flight;notify(U"自由飞行    ·    E 升   Q 降   G 落地");
@@ -122,6 +176,13 @@
             else if(w.ring(controls.camera.eye)){notify(U"南屏晚钟",3);event("bell "+std::to_string(w.bellSerial));}
             else notify(U"余音未尽",1.3);
             break;
+        case People:
+            if(!w.visitorsShown(!w.visitors,controls)){
+                notify(U"此处正有游人    ·    请先挪步");break;
+            }
+            event(w.visitors?"visitors on":"visitors off");
+            invalidate();notify(w.visitors?U"桥上有人":U"空桥留影");
+            break;
         case Photo:savePhoto=true;break;
         case Pause:controls.paused=!controls.paused;boundary(true);break;
         case Quality:qualityToggle=true;break;
@@ -149,6 +210,9 @@
         if(w.chart&&code!=GLFW_KEY_SPACE&&code!=GLFW_KEY_K){w.chart=false;boundary();invalidate();}
         if(code==GLFW_KEY_F10){lakeAction(EgretRide);return true;}
         if(code==GLFW_KEY_Z){lakeAction(Toggle);return true;}
+        if(code==GLFW_KEY_P){lakeAction(w.panel&&w.studio?Toggle:Studio);return true;}
+        if(code==GLFW_KEY_BACKSPACE&&w.panel&&w.studio){lakeAction(Studio);return true;}
+        if(code==GLFW_KEY_ENTER||code==GLFW_KEY_KP_ENTER){lakeAction(Reprint);return true;}
         if(code==GLFW_KEY_F4||code==GLFW_KEY_F9){lakeAction(code==GLFW_KEY_F9?Glide:lakeUI::Tour);return true;}
         if(code==GLFW_KEY_H||code==GLFW_KEY_X||code==GLFW_KEY_K||code==GLFW_KEY_F2||code==GLFW_KEY_SPACE)return false;
         endLakeTour();
@@ -179,8 +243,23 @@
         if(code==GLFW_KEY_TAB)return stop(Season+(seasons.destination+1)%4);
         if(code>=GLFW_KEY_F5&&code<=GLFW_KEY_F8)return stop(Season+code-GLFW_KEY_F5);
         if(code==GLFW_KEY_HOME)return stop(Teapot);
-        if(code==GLFW_KEY_P||code==GLFW_KEY_T||code==GLFW_KEY_L)return true;
+        if(code==GLFW_KEY_T||code==GLFW_KEY_L)return true;
         return false;
+    }
+    void menuDrag(double x,double y){
+        if(menuHeld<lakeUI::Dusk||menuButton!=GLFW_MOUSE_BUTTON_LEFT){
+            if(distance(menuStart,vec2(x,y))>ShortPress::radius)menuHeld=-1;
+            return;
+        }
+        // Pointer capture belongs to the track, even over the lake. The
+        // release is consumed here and cannot turn into a tap on the water.
+        if(place!=Place::WestLake||!west||!west->panel||!west->studio||west->chart||
+           heldRight||!controls.focused||display.clean||display.help||crossing.busy()||requested>=0){
+            menuHeld=-1;
+            return;
+        }
+        int id=lakeUI::Panel::railHit(menuPoint(x,y).x);
+        if(id!=menuHeld){menuHeld=id;lakeAction(id);}
     }
     bool menuInput(int b,bool down,double x,double y){
         if(place!=Place::WestLake||!controls.focused||crossing.busy())return false;
@@ -188,15 +267,29 @@
             if(!down&&b==GLFW_MOUSE_BUTTON_LEFT){display.help=false;boundary();invalidate();}
             return true;
         }
-        if(down&&!pointerLocked&&!controls.left&&!controls.right&&menuHit(x,y)>=0){
-            menuHeld=menuHit(x,y);menuButton=b;menuStart={float(x),float(y)};
-            controls.clearPointer();pressCandidate.cancel();return true;
+        if(down&&menuButton>=0){
+            // A simultaneous wind gesture cancels a pending menu click.
+            if(b!=menuButton)menuHeld=-1;
+            return true;
+        }
+        if(down&&!pointerLocked&&!controls.left&&!controls.right){
+            int hit=menuHit(x,y);
+            if(hit>=0){
+                menuHeld=hit;menuButton=b;menuStart={float(x),float(y)};
+                controls.clearPointer();pressCandidate.cancel();
+                if(b==GLFW_MOUSE_BUTTON_LEFT){
+                    if(heldRight)menuHeld=-1;
+                    else if(hit>=lakeUI::Dusk)lakeAction(hit);
+                }
+                return true;
+            }
         }
         if(menuButton<0)return false;
         if(!down&&b==menuButton){
+            if(menuHeld>=lakeUI::Dusk)menuDrag(x,y);
             int id=menuHeld;
             menuHeld=menuButton=-1;
-            if(id>0&&id==menuHit(x,y)&&b==GLFW_MOUSE_BUTTON_LEFT&&
+            if(id>0&&id<lakeUI::Dusk&&id==menuHit(x,y)&&b==GLFW_MOUSE_BUTTON_LEFT&&
                 distance(menuStart,vec2(x,y))<=ShortPress::radius)lakeAction(id);
         }
         return true;

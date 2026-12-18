@@ -3,7 +3,7 @@
 struct RoofFinish{
     Paint pan=tile,edge=ridge,wood=beams;
     float curl=.63f,scale=1;
-    bool lit=false,detail=true,outline=false;
+    bool lit=false,detail=true,outline=false,sealRidge=false;
 };
 void cord(Mesh& m,vec3 a,vec3 b,float radius,Paint mat,int n=6){
     tube(m,a,b,radius,radius,n,mat);
@@ -52,11 +52,11 @@ void bracket(Site& h,Frame f,float y,float s,Paint color,bool rich=false){
     }
 }
 void column(Site& h,Frame p,float y,float top,float r,Paint mat,bool stone=false,
-            bool rich=false,bool collision=true){
+            bool rich=false,bool collision=true,Paint foot=granite){
     if(collision)h.wall(p.p,p.p,r,y,top);
     if(stone)box(h.s,p,(top+y)*.5f,r*1.76f,top-y,r*1.76f,mat,15);
     else drum(h.s,p.p,y,top,r,r*.883f,10,mat);
-    lathe(h.m,p.p,y,r,10,granite,{{0,1.47f},{.346f,1.49f},{.66f,1.24f},
+    lathe(h.m,p.p,y,r,10,foot,{{0,1.47f},{.346f,1.49f},{.66f,1.24f},
         {.88f,1.41f},{1.26f,1.33f},{1.47f,1.018f}},2);
     if(rich){
         drum(h.d,p.p,y+1.48f*r,y+1.69f*r,r*1.07f,r*1.09f,12,brass,2);
@@ -244,6 +244,16 @@ void xieshan(Site& h,Frame f,float eave,float w,float depth,float rise,RoofFinis
         vec3 a=crest(i*.25f),b=crest((i+1)*.25f);
         plank(h.s,a+up*.126f*s,b+up*.126f*s,.237f*s,.316f*s,style.edge,51);
         plank(h.m,a+up*.269f*s,b+up*.269f*s,.311f*s,.084f*s,style.edge.shade(1.1f));
+        if(style.sealRidge){
+            // The swept coping rises above the level saddle at the ends.
+            // Bed its two sides down into the tiles instead of exposing sky.
+            for(float k:{-1.f,1.f}){
+                auto c=a+at(f.v)*(.097f*s*k),d=b+at(f.v)*(.097f*s*k);
+                auto low=vec3(0,eave+rise-.143f*s,0);
+                face(h.m,at(xz(c))+low,at(xz(d))+low,d+up*.014f,c+up*.014f,
+                     style.edge.shade(.89f));
+            }
+        }
         if(style.lit)plank(h.m,a+up*.305f*s,b+up*.305f*s,.288f*s,.034f*s,lamp);
     }
     for(float k:{-1.f,1.f}){
@@ -259,11 +269,12 @@ void xieshan(Site& h,Frame f,float eave,float w,float depth,float rise,RoofFinis
 
 
 // Lattice panels. Thin strips are genuine openings wherever the patterned fret is used alone.
-void fret(Site& h,Frame f,float y,float width,float height,Paint color,int pattern=0){
+void fret(Site& h,Frame f,float y,float width,float height,Paint color,int pattern=0,
+          bool medium=false){
     float limb=std::min(.043f,.067f*height),d=limb*1.52f;
     auto strip=[&](float a,float b,float x,float z){
         // Stiles and rails have the same dark end grain as the frame.
-        box(h.d,f.move((a+x)*.5f,0),y+(b+z)*.5f,fabsf(x-a)+limb,fabsf(z-b)+limb,d,color,3);
+        box(medium?h.m:h.d,f.move((a+x)*.5f,0),y+(b+z)*.5f,fabsf(x-a)+limb,fabsf(z-b)+limb,d,color,3);
     };
     float W=width*.5f;
     box(h.m,f,y+height-.03f,width,.06f,.094f,color);
@@ -303,7 +314,7 @@ void fret(Site& h,Frame f,float y,float width,float height,Paint color,int patte
 }
 
 void screenWall(Site& h,Frame f,float y,float w,float ht,Paint wood,Paint field=glass,
-                bool door=false,bool translucent=false,int density=1){
+                bool door=false,bool translucent=false,int density=1,bool handles=true){
     float threshold=door?.209f:std::min(.725f,ht*.27f);
     float transom=std::min(.51f,ht*.22f),upper=ht-transom;
     if(!translucent){
@@ -336,7 +347,8 @@ void screenWall(Site& h,Frame f,float y,float w,float ht,Paint wood,Paint field=
             box(h.m,bay,y+low*.5f,dx-.04f,low,.139f,wood);
             for(float k:{-1.f,1.f}){
                 box(h.d,bay.move(0,k*.079f),y+low*.5f,dx-.153f,low-.092f,.031f,wood.shade(.878f));
-                if(i==n/2||i==n/2-1)box(h.d,bay.move(k*dx*.32f,.104f),y+.977f,.042f,.164f,.044f,brass);
+                if(handles&&(i==n/2||i==n/2-1))
+                    box(h.d,bay.move(k*dx*.32f,.104f),y+.977f,.042f,.164f,.044f,brass);
             }
         }
         for(float v:{low+.043f,low+.161f,upper-.172f})
@@ -376,7 +388,7 @@ void bearing(Site& h,Frame f,float y,float width,float s,Paint mat,bool decorate
 }
 
 void openHall(Site& h,Frame f,float y,float w,float depth,float wallHeight,int nx,int nz,
-              Paint mat,float s=1,bool rich=false,bool stone=false){
+              Paint mat,float s=1,bool rich=false,bool stone=false,Paint foot=granite){
     float top=y+wallHeight;
     for(int i=0;i<4;i++){
         auto side=f.rotate(pi*.5f*i);
@@ -386,7 +398,7 @@ void openHall(Site& h,Frame f,float y,float w,float depth,float wallHeight,int n
         bearing(h,row,top,width+.21f*s,s,mat,rich);
         for(int j=0;j<n;j++){
             auto p=row.move(width*(float(j)/n-.5f),0);
-            column(h,p,y,top,.146f*s,stone?granite:mat,stone,rich);
+            column(h,p,y,top,.146f*s,stone?granite:mat,stone,rich,true,foot);
             bracket(h,p,top+.081f*s,.794f*s,mat,rich);
             vec3 post=p(0,top-.707f*s,0);
             for(float k:{-1.f,1.f})if(k>0||j>0)
@@ -457,14 +469,15 @@ void stoneRail(Site& h,Frame a,float y,float width,float ht=.78f,bool pierce=tru
 // Width, freeboard, rail style, stilts and clear steps are specific to each route.
 enum class Rail { None, Rock, Wood, Low };
 void trestle(Site& h,vec2 start,vec2 end,float width,float y,float y2,Rail rail=Rail::Rock,
-             bool lights=false,bool cap0=false,bool cap1=false){
+             bool lights=false,bool cap0=false,bool cap1=false,Paint dressed=granite,
+             const std::array<vec2,2>* sideOpening=nullptr){
     float len=glm::distance(start,end);
     if(len<.09f)return;
     Frame f((start+end)*.5f,end-start);
     float W=.5f*width,side=W-.071f;
     auto p=at(start,y),q=at(end,y2);
     float d=y2-y;
-    auto stone=rail==Rail::Wood?oak:granite;
+    auto stone=rail==Rail::Wood?oak:dressed;
     plank(h.s,p-up*.153f,q-up*.153f,width,.306f,stone);
     h.floor(f,len+.036f,width,.5f*(y+y2),d/len);
     h.roof(f,len,width,.5f*(y+y2)-.28f);
@@ -497,11 +510,8 @@ void trestle(Site& h,vec2 start,vec2 end,float width,float y,float y2,Rail rail=
         face(h.d,v-wide-a,v+wide-a,v+wide+a,v-wide+a,stone.shade(.929f+.118f*noise(i)));
     }
     if(rail==Rail::None)return;
-    for(float k:{-1.f,1.f}){
-        auto margin=at(f.v)*(k*side);
+    auto guard=[&](vec3 a,vec3 b,float k){
         float ht=rail==Rail::Wood?.818f:rail==Rail::Low?.503f:.705f;
-        float l=cap0?std::min(W,len*.377f):0,r=cap1?std::min(W,len*.377f):0;
-        auto a=p+margin+(q-p)*(l/len),b=q+margin-(q-p)*(r/len);
         auto mat=rail==Rail::Wood?beams:stone;
         plank(h.m,a+up*.074f,b+up*.074f,.172f,.135f,mat);
         plank(h.m,a+up*ht,b+up*ht,.134f,.132f,mat);
@@ -529,6 +539,18 @@ void trestle(Site& h,vec2 start,vec2 end,float width,float y,float y2,Rail rail=
                 box(h.d,s,center.y+ht-.139f,.361f,.121f,.139f,mat,15);
             }
         }
+    };
+    for(float k:{-1.f,1.f}){
+        auto margin=at(f.v)*(k*side);
+        float l=cap0?std::min(W,len*.377f):0,r=cap1?std::min(W,len*.377f):0;
+        auto a=p+margin+(q-p)*(l/len),b=q+margin-(q-p)*(r/len);
+        if(k>0&&sideOpening){
+            auto hinge=[&](vec2 position){
+                return at(position,y+d*glm::dot(position-start,f.u)/len);
+            };
+            guard(a,hinge(sideOpening->front()),k);
+            guard(hinge(sideOpening->back()),b,k);
+        }else guard(a,b,k);
     }
 }
 void walkway(Site& h,std::initializer_list<vec2> points,float width,float y,

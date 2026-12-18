@@ -1,5 +1,7 @@
 // Single source of truth for layout and hit-testing. Logical GLFW coordinates
 // and GL pixels both map to this type space, including mixed Retina displays.
+#include <algorithm>
+#include <cmath>
 namespace lakeUI {
 using namespace glm;
 using Text=std::u32string;
@@ -27,12 +29,37 @@ inline Station nextStation(const wl::World& w){
 constexpr const char32_t* weather[]={U"晴",U"雨",U"雾",U"雪"};
 constexpr const char32_t* timeName[]={U"正午",U"晚霞",U"星夜",U"晨曦"};
 constexpr const char32_t* plant[]={U"春",U"夏",U"秋",U"冬"};
+constexpr const char32_t* plateName[]={
+    titles[0],titles[1],titles[2],titles[3],titles[4],titles[5],titles[6],titles[7],titles[8],titles[9],
+    U"月门借景",U"西泠摇橹",U"杉岸远阁",U"迎薰近眺",U"玉带横波",U"一竖秋水"
+};
+static_assert(std::size(plateName)==wl::plates.size());
+constexpr int plateScale=3;
+// Fit a gate inside the window without changing the optical axis. On a
+// portrait display a landscape gate needs *more* sky and water, not less
+// of either bank. Keep the reference FOV in Controls for zoom and export.
+inline float previewFov(float fov,int index,float aspect){
+    if(index<0||aspect<=0)return fov;
+    const auto& plate=wl::plates[index];
+    float ratio=float(plate.width)/plate.height;
+    if(ratio<=aspect)return fov;
+    return std::min(170.f,degrees(2.f*std::atan(std::tan(radians(fov)*.5f)*ratio/aspect)));
+}
+inline Text weatherLabel(int sky,bool clearing){
+    return clearing?U"雪霁":weather[sky];
+}
+constexpr const char32_t* sunsetLabel[]={U"晚霞",U"落日",U"暮色",U"灯起",U"星夜"};
+inline Text timeLabel(int hour,float evening){
+    if(evening<0)return timeName[hour];
+    return sunsetLabel[evening<.075f?0:evening<.256f?1:evening<.52f?2:evening<.84f?3:4];
+}
 constexpr const char32_t* intent[]={U"春  晴  晨曦",U"夏  晴  正午",U"秋  晴  星夜",U"冬  雪  正午",U"春  晴  正午",
     U"秋  晴  正午",U"秋  晴  晚霞",U"春  雾  晨曦",U"秋  晴  晚霞",U"秋  晴  星夜"};
 enum Code {
     Outside=-1,Background,Toggle,Walk,Detail,Poem,Fly,Boat,BoatPlay,Bell,Return,Teapot,Photo,Tour,Pause,
-    DistanceUp,DistanceDown,Pitch,Quality,Map,Sound,Glide,EgretRide,
-    FirstSite=30,Sky=40,Hour=50,Season=60,Extra=70
+    DistanceUp,DistanceDown,Pitch,Quality,Map,Sound,Glide,EgretRide,People,
+    Studio,PlateMood,Lines,Reprint,Flurries,
+    FirstSite=30,Sky=40,Hour=50,Season=60,Extra=70,FirstPlate=80,Dusk=100
 };
 struct Item {
     vec4 box;
@@ -43,10 +70,35 @@ struct Item {
 inline vec2 canvas(int width,int height){
     return vec2(width,height)*std::max(900.f/height,1280.f/width);
 }
+// The card has its own coordinate frame so its labels stay readable on
+// tall windows. The chart and the viewfinder always use the full screen.
+inline float panelScale(const wl::World& w,vec2 extent){
+    return w.panel&&w.studio?clamp(extent.y/1090.f,1.f,1.44f):1.f;
+}
 struct Panel {
     static constexpr float x=29,y=29,width=438,height=836;
+    // Give the sun more travel near the skyline. Ruler, thumb, drag and
+    // saved lighting targets all refer to this one piecewise-linear scale.
+    static constexpr float railLeft=x+39,railRight=x+399,railY=y+594;
+    static constexpr float stopsDusk[]={0.f,.15f,.36f,.68f,1.f};
+    static constexpr int ticks=1024;
+    static int railHit(float px){
+        return Dusk+int(std::lround(ticks*clamp((px-railLeft)/(railRight-railLeft),0.f,1.f)));
+    }
+    static float railLight(int hit){
+        float t=float(hit-Dusk)*(4.f/ticks);
+        int j=std::min(3,int(t));
+        return mix(stopsDusk[j],stopsDusk[j+1],t-j);
+    }
+    static float railPosition(float light){
+        int j=0;
+        while(j<3&&light>stopsDusk[j+1])++j;
+        float t=(light-stopsDusk[j])/(stopsDusk[j+1]-stopsDusk[j]);
+        return mix(railLeft,railRight,.25f*(j+clamp(t,0.f,1.f)));
+    }
     std::vector<Item> items;
     vec4 card{};
+    bool studio=false;
     explicit Panel(const wl::World& w,int season,bool paused,bool eco,bool mute){
         int i=w.site;
         const auto& sky=w.weather;
@@ -59,7 +111,28 @@ struct Panel {
             return;
         }
         card={x,y,width,height};
+        add(x+267,y+14,79,35,People,U"游人",w.visitors);
         add(x+355,y+14,66,35,Toggle,U"收起");
+        if(w.studio){
+            studio=true;
+            int plate=wl::plateIndex(w.current);
+            add(x+180,y+14,78,35,Studio,U"返回");
+            for(int j=0;j<int(wl::plates.size());++j){
+                float row=j<10?99.f+38*(j/2):328.f+38*((j-10)/2);
+                add(x+20+(j%2)*202,y+row,194,34,FirstPlate+j,plateName[j],j==plate);
+            }
+            if(plate>=0){
+                const auto& p=wl::plates[plate];
+                Text mood=Text(U"应用时令     ")+plant[p.season]+U"   "+weatherLabel(p.sky,p.clearing)+U"   "+timeLabel(p.hour,p.twilight);
+                add(x+20,y+490,396,39,PlateMood,mood);
+                add(x+20,y+697,138,37,Lines,w.frameLines?U"隐藏取景框":U"显示取景框",w.frameLines);
+                add(x+20,y+748,242,42,Reprint,U"原幅留影     Enter");
+            }
+            add(x+(plate<0?20:166),y+697,plate<0?194:122,37,Flurries,sky.clearing?U"改为飞雪":U"雪霁",sky.clearing);
+            add(x+(plate<0?222:296),y+697,plate<0?194:120,37,Pause,paused?U"继续":U"暂停",paused);
+            add(x+(plate<0?20:270),y+748,plate<0?396:146,42,Photo,U"全窗留影    X");
+            return;
+        }
         for(int j=0;j<10;++j)
             add(x+20+(j%2)*202,y+68+(j/2)*39,194,35,FirstSite+j,titles[j],i==j);
         add(x+20,y+273,62,37,Walk,U"步行");
@@ -70,12 +143,13 @@ struct Panel {
         add(x+20,y+318,396,38,Poem,Text(U"应用意境      ")+intent[i]);
         for(int j=0;j<4;++j){
             float l=x+97+j*81;
-            add(l,y+380,76,35,Sky+j,weather[j],j==sky.sky);
-            add(l,y+423,76,35,Hour+j,timeName[j],j==sky.hour);
+            add(l,y+380,76,35,Sky+j,weather[j],j==sky.sky&&!sky.clearing);
+            add(l,y+423,76,35,Hour+j,timeName[j],j==sky.hour&&sky.twilight<0);
             add(l,y+466,76,35,Season+j,plant[j],j==season);
         }
         add(x+20,y+513,100,33,DistanceUp,U"雾更浓");
         add(x+128,y+513,100,33,DistanceDown,U"望更远");
+        add(x+313,y+513,103,33,Studio,U"取景    P");
         add(x+20,y+571,95,37,Extra,U"西泠桥");
         add(x+121,y+571,95,37,Extra+1,U"玉带桥");
         add(x+222,y+571,95,37,Extra+2,U"小瀛洲");
@@ -96,10 +170,45 @@ struct Panel {
     int at(vec2 p)const{
         auto in=[&](vec4 r){return p.x>=r.x&&p.y>=r.y&&p.x<r.x+r.z&&p.y<r.y+r.w;};
         if(!in(card))return Outside;
+        if(studio&&in({x+20,railY-18,396,36}))return railHit(p.x);
         for(const auto& item:items)if(in(item.box))return item.id;
         return Background;
     }
 };
+// One world draw. An open studio fits the central gate beside the card
+// (below it on tall displays). All input uses this same pair of rectangles.
+inline ivec4 fitGate(ivec4 bounds,float ratio){
+    int w=std::min(bounds.z,int(std::lround(bounds.w*ratio)));
+    int h=std::min(bounds.w,int(std::lround(bounds.z/ratio)));
+    return {bounds.x+(bounds.z-w)/2,bounds.y+(bounds.w-h)/2,w,h};
+}
+inline ivec4 previewBox(const wl::World& w,int fw,int fh){
+    if(!w.panel||!w.studio||!w.frameLines||w.guided||w.chart||fw<=0||fh<=0)return ivec4(0);
+    int index=wl::plateIndex(w.current);
+    if(index<0)return ivec4(0);
+    const auto& plate=wl::plates[index];
+    float ratio=float(plate.width)/plate.height;
+    auto extent=canvas(fw,fh);
+    float card=panelScale(w,extent),scale=fw/extent.x;
+    float side=(Panel::x+Panel::width)*card+36.f;
+    float below=(Panel::y+Panel::height)*card+62.f;
+    auto fitted=[&](float l,float t){
+        vec4 box={l,t,extent.x-l-36.f,extent.y-t-109.f};
+        if(box.z*scale<96||box.w*scale<96)return ivec4(0);
+        return fitGate(ivec4(round(box*scale)),ratio);
+    };
+    ivec4 right=fitted(side,112),bottom=fitted(36,below);
+    auto selected=right.z>=bottom.z?right:bottom;
+    return selected.z>=96&&selected.w>=96?selected:ivec4(0);
+}
+inline grove::Pixel mapped(const grove::Frame& f,double px,double py,int width,int height){
+    auto at=grove::mapCursor(px,py,width,height,f.width,f.height);
+    auto b=f.printBox,g=f.gate;
+    if(!at||b.z==0)return at;
+    int x=at.x-b.x,y=(f.height-1-at.y)-b.y;
+    if(x<0||y<0||x>=b.z||y>=b.w)return {};
+    return {g.x+int((x+.5)*g.z/b.z),f.height-1-g.y-int((y+.5)*g.w/b.w)};
+}
 }
 namespace lakeUI {
 // The chart uses the live terrain and physical water, not a separate map

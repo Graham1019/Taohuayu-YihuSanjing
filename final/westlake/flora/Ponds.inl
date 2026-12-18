@@ -6,6 +6,7 @@
         float turn,pitch,height;
         bool rails;
         bool yingxun=false;
+        float southScale()const {return yingxun?1.112f:1.f;}
         vec2 at(float x,float y)const {
             vec2 u=spin(turn);
             return p+x*u+y*perp(u);
@@ -14,10 +15,11 @@
         // to a broad reflection on the east. Invert the same deformation
         // for the root test instead of compressing the roots against it.
         float bankFactor(float z)const {
-            return .365f+.024f*std::sin(.216f*z+.41f)-.0058f*z;
+            return .541f+.024f*std::sin(.216f*z+.41f)-.0058f*z;
         }
         vec2 boundary(float a)const {
-            vec2 q=at(radius.x*std::cos(a),radius.y*std::sin(a));
+            float dy=radius.y*std::sin(a);
+            vec2 q=at(radius.x*std::cos(a),dy>0?dy*southScale():dy);
             if(yingxun&&q.x>p.x)q.x=p.x+(q.x-p.x)*bankFactor(q.y-p.y);
             return q;
         }
@@ -29,6 +31,7 @@
                 dx=dot(q,axis);
                 dy=dot(q,perp(axis));
             }
+            if(dy>0)dy/=southScale();
             vec2 r=vec2(dx,dy)/radius;
             return dot(r,r);
         }
@@ -46,7 +49,9 @@
             float a=tau*(i%n)/n;
             return bed.boundary(a);
         };
-        auto height=[rail](int i){return (rail?.573f:.437f)+.047f*std::sin(i*41.174f);};
+        auto height=[&](int i){
+            return (rail?.573f:bed.yingxun?.497f:.437f)+.047f*std::sin(i*41.174f);
+        };
         for(int i=0;i<n;++i) {
             auto p=point(i),q=point(i+1);
             if(bankDistance(p)>-.27f||occupied(p,.83f))continue;
@@ -60,7 +65,7 @@
             };
             for(int k=0;k<4;++k) {
                 vec3 x=wire(k*.25f),y=wire((k+1)*.25f);
-                float width=rail?.035f:.008f;
+                float width=rail?.035f:bed.yingxun?.013f:.008f;
                 post.stem(x,y,width,width,fiber,Timber,-1);
                 if(rail)post.stem(x-Y*.351f,y-Y*.351f,.014f,.014f,fiber,Timber,-1);
                 for(int j=1;j<4;++j) {
@@ -74,7 +79,7 @@
             }
         }
         world.add(std::move(post.mesh),0,250.f,false);
-        world.add(std::move(net.mesh),0,42.f,false);
+        world.add(std::move(net.mesh),0,bed.yingxun?156.f:42.f,false);
     }
     void inlet(vec2 p,float edge,float wave,float height) {
         vec2 delta=p-vec2(-1698.8f,-867.4f);
@@ -123,7 +128,8 @@
         if(bed.rails)fence(bed);
         float pr=bed.pitch;
         // Patchy emergence, with floating leaves in the less dense gaps.
-        for(float y=-bed.radius.y;y<bed.radius.y;y+=pr)
+        float edgeY=bed.radius.y*bed.southScale();
+        for(float y=-bed.radius.y;y<edgeY;y+=pr)
         for(float x=-bed.radius.x;x<bed.radius.x;x+=pr) {
             dice=Seed(salt(bed.at(x,y),7844693u));
             float dx=x+dice(-.361f,.361f)*pr,dy=y+dice(-.363f,.363f)*pr;
@@ -169,13 +175,17 @@
         lotus({{-1544,-780},{29,15.3f},.348f,.963f,1.07f,false});
         lotus({{-1467,-853},{31.2f,13.9f},1.13f,.795f,1.127f,true});
         lotus({{-1388,-591},{27.6f,9.47f},-.41f,.733f,1.137f,true});
+        // Inside the bend of the east-pond walk, off the three lintel
+        // openings. The stems and containment posts are fixed in the pond.
+        lotus({{-1392.86f,-702.9f},{6.39f,13.9f},-.289f,.491f,1.391f,true});
         // Broken Bridge and the Inner Lake, _K1A1526 Xiling foreground.
         fence({{},{1,1},0,1,1,false},true);
         lotus({{145,-1736},{47.2f,13.6f},-.921f,.661f,1.143f,true});
         lotus({{194,-1812},{21.4f,9.7f},-.851f,.825f,.997f,true});
         lotus({{171,-1851},{24.1f,9.6f},-.16f,.981f,.819f,false});
         lotus({{-80,-1444},{44,13.6f},-.921f,.824f,1.221f,false});
-        lotus({{-1061.3f,-955},{39,9.4f},1.351f,.745f,1.14f,true});
+        // Keep the southern end and pull back from the Xiling arch.
+        lotus({{-1060.17f,-949.93f},{33.8f,9.4f},1.351f,.612f,1.431f,true});
         lotus({{-401,-1112},{26,16},-.476f,.808f,1.02f,false});
         // Smaller interior pools on Xiaoying.
         lotus({{-396,399},{19,6.3f},-.252f,.686f,.871f,false});

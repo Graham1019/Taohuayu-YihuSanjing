@@ -1,14 +1,17 @@
 #version 330 core
 #include "atmosphere.glsl"
 #include "sunprint.glsl"
-uniform sampler2D mirror,behind,zBuffer;
+#include "westWave.glsl"
+in vec2 longSlope;
+uniform sampler2D mirror,behind,zBuffer,mirrorDepth;
+uniform mat4 vp;
 uniform float nearClip,farClip;
 uniform vec3 axisX,axisY;
 uniform vec4 hull;
 uniform float speed;
 uniform vec4 ripples[8], shoal[16];
 uniform int rippleCount,koiCount,boats;
-uniform vec4 passing[6],stroke[6];
+uniform vec4 passing[7],stroke[7];
 in vec3 world;
 layout(location=0) out vec4 scene;
 layout(location=1) out vec2 identity;
@@ -31,6 +34,108 @@ vec2 rainfall(vec2 p,float t){
     float slope=sin(k*114.)*exp(-19.*abs(k))*smoothstep(.16,.79,seed);
     return slope*(1.-a)*delta/max(.057,r);
 }
+// Small wavelets ride on the gravity field. Smooth the footprint
+// before Nyquist, especially where a ray grazes the far shore.
+// On a grazing ray one pixel can span metres along the lake but only
+// centimetres across it. Filter along that longer footprint instead of
+// washing out the structure of the little cross-wind waves.
+vec2 rippleBand(vec2 q){
+    vec2 dx=dFdx(q),dy=dFdy(q);
+    if(economy)return textureGrad(paper,q,dx,dy*.77).ab*2.-1.;
+    vec2 v=dy*.182;
+    vec2 a=textureGrad(paper,q-v*2.,dx,v).ab+textureGrad(paper,q+v*2.,dx,v).ab;
+    vec2 b=textureGrad(paper,q-v*.655,dx,v).ab+textureGrad(paper,q+v*.655,dx,v).ab;
+    return a*.451+b*.549-1.;
+}
+// Directional wind spectrum. The paired samples blend cyclic time
+// layers without ever filtering time into a neighbouring wavelength.
+// Move the two wave bands along different currents. The second band
+// runs sqrt(3.391) times faster at the smaller spatial scale.
+uniform sampler2DArray surfaceSpectrum;
+vec2 atLayer(vec2 p,vec2 dx,vec2 dy,float layer){
+    if(economy)return textureGrad(surfaceSpectrum,vec3(p,layer),dx,dy*.82).rg;
+    vec2 stepY=dy*.25;
+    vec2 a=textureGrad(surfaceSpectrum,vec3(p-stepY,layer),dx,dy*.51).rg;
+    vec2 b=textureGrad(surfaceSpectrum,vec3(p+stepY,layer),dx,dy*.51).rg;
+    return (a+b)*.5;
+}
+vec2 fetchSpectrum(vec2 m,float age){
+    vec2 p=m*(1./9.6);
+    vec2 dx=dFdx(p),dy=dFdy(p);
+    float time=fract(age*(1./7.25))*160.;
+    float early=floor(time),late=early>=159.?0.:early+1.;
+    vec2 a=atLayer(p,dx,dy,early),b=atLayer(p,dx,dy,late);
+    float u=fract(time);
+    vec2 field=mix(a,b,u);
+    if(!economy){
+        // Cubic B-spline interpolation with a continuous first
+        // derivative. The first pair crosses a cyclic boundary too.
+        vec2 p0=atLayer(p,dx,dy,early==0.?159.:early-1.);
+        vec2 p3=atLayer(p,dx,dy,late>=159.?0.:late+1.);
+        float v=1.-u;
+        field=(p0*v*v*v+p3*u*u*u+
+               a*(4.-6.*u*u+3.*u*u*u)+b*(4.-6.*v*v+3.*v*v*v))*(1./6.);
+    }
+    return (field*255.-128.)/28.;
+}
+vec2 windSpectrum(vec2 flow,vec2 waver,vec2 crest,float spray){
+    vec2 phase=flow+(.119*waver.yx+.018*crest)-drift.z*vec2(.085,.012);
+    vec2 s=fetchSpectrum(phase,seconds);
+    if(economy)return s*.925;
+    mat2 crossBreeze=mat2(.912,.410,-.410,.912);
+    vec2 fine=crossBreeze*(flow+.043*waver-.03*crest.yx)*3.391-drift.z*vec2(.194,-.036);
+    vec2 q=fetchSpectrum(fine,seconds*1.84147+1.91)*crossBreeze;
+    return s*.772+q*(.122+.31*spray);
+}
+float reflectedDepth(vec2 uv){
+    float z=texture(mirrorDepth,uv).x;
+    return nearClip*farClip/max(nearClip,farClip*(1.-z)+z*nearClip);
+}
+// Re-project the reflected ray, then correct its origin using the
+// mirror's first-hit distance. A piling at the point of contact hardly
+// moves, but the same local wave can break a cloud or tower reflection.
+vec3 lakeMirror(vec2 uv,float surface,vec3 r,float rough,float scale,out float openWater){
+    // Rays that fold beneath the mean plane meet the facing slope
+    // of the next crest, rather than the unrendered mirror sky below it.
+    float height=max(r.y,.315*abs(r.y));
+    vec4 hc=vp*vec4(r.x,-height,r.z,0.);
+    vec2 offset=hc.xy/max(.103,2.*hc.w)+.5-uv;
+    offset*=scale/(1.+6.6*length(offset));
+    vec2 margin=min(uv,1.-uv);
+    offset*=smoothstep(vec2(.0),vec2(.066),margin);
+    float depth=reflectedDepth(uv);
+    float vertical=sat(1.-surface/depth);
+    openWater=smoothstep(.02,.434,vertical);
+    vec2 shift=offset*vertical;
+    vec2 probe=uv+shift;
+    if(!economy){
+        float revised=sat(1.-surface/reflectedDepth(probe));
+        shift=offset*mix(vertical,revised,.37*smoothstep(.0,.39,vertical));
+        probe=uv+shift;
+    }
+    float gap=reflectedDepth(probe)/max(.03,surface);
+    float valid=smoothstep(.968,1.023,gap);
+    vec3 rightHere=texture(mirror,uv).rgb;
+    vec3 color=texture(mirror,probe).rgb;
+    if(!economy){
+        // The reflected ray sweeps many pixels as its normal changes
+        // over a single footprint. Filter an anisotropic patch in the
+        // mirror, with a short cap to avoid smearing at pilings.
+        vec2 uvPerPixel=1./vec2(textureSize(mirror,0));
+        vec2 footprintRadius=uvPerPixel*(1.2+6.6*rough);
+        vec2 x=dFdx(shift),y=dFdy(shift);
+        float distance2=dot(x,x)+dot(y,y);
+        vec2 span=footprintRadius*(.334+.666*smoothstep(.000001,.0016,distance2));
+        float filterScale=mix(.094,.394,smoothstep(.37,1.06,eye.y));
+        vec2 dx=clamp(filterScale*x,-span,span);
+        vec2 dy=clamp(filterScale*y,-span,span);
+        vec2 blur=(rough*.273+.064+.151*(1.-smoothstep(.37,1.06,eye.y)))*shift;
+        vec2 left=dy+.36*dx+blur,right=dx-.36*dy+.193*blur.yx;
+        color=color*.264+.184*(texture(mirror,probe+left).rgb+texture(mirror,probe-left).rgb+
+                              texture(mirror,probe+right).rgb+texture(mirror,probe-right).rgb);
+    }
+    return mix(rightHere,color,valid);
+}
 void main(){
     identity=vec2(0);
     vec3 v=eye-world;
@@ -44,28 +149,34 @@ void main(){
     float depth=gap*max(.01,v.y);
     float edge=smoothstep(.004,.27,depth);
     float close=1.-smoothstep(13.,54.,distanceToEye);
-    float pond=1.-smoothstep(25.,85.,length(p-vec2(-901.,1361.)));
-    float inlets=max(pond,1.-smoothstep(170.,240.,length(p-vec2(-401.,354.))));
-    inlets=max(inlets,1.-smoothstep(153.,310.,length(p-vec2(-1639.,-827.))));
+    float pond=fishPool(p),inlets=inletAt(p,pond);
     float shelter=1.-.57*inlets;
     vec2 w=wind.xz;
     float windSpeed=length(w);
     vec2 e=w/max(.16,windSpeed);
     vec2 f=vec2(-e.y,e.x);
     float strength=((.016+.0092*windSpeed)*shelter+.0044)*(.47+.53*edge);
-    strength*=1.-.478*climate.y/(1.+.189*windSpeed*windSpeed);
+    strength*=1.-.736*quietSnow();
+    strength*=1.-.517*climate.y/(1.+.189*windSpeed*windSpeed);
     // Fixed wave bases preserve phase when the local gust rotates the normals.
     vec2 east=normalize(vec2(.91,.42)),eastSide=vec2(-east.y,east.x);
     vec2 local=p-drift.xy*.294;
     vec2 flow=vec2(dot(local,east),dot(local,eastSide));
     vec2 q=flow*vec2(.222,.111);
     vec2 a=texture(paper,q*.0217-drift.z*vec2(.0028,.00022),-.86).ba*2.-1.;
-    vec2 b=texture(paper,q*.136-drift.z*vec2(.0042,-.0026),-.73).ab*2.-1.;
+    vec2 b=rippleBand(q*.098-drift.z*vec2(.00342,-.0019));
     vec2 c=texture(paper,vec2(q.y,q.x)*.314+drift.z*vec2(.0078,-.0069)).ab*2.-1.;
-    vec2 wave=a*.96+b*.724+c*.46;
+    vec2 wave=a*.636+b*.462+c*.24;
     float flurry=ink(p*.0133-pressurePath()*.00062);
-    vec2 slope=(e*wave.x+f*wave.y)*strength*(.64+1.036*flurry);
-    slope+=.26*strength*cos(flow.x*2.133+3.6*a.y-seconds*1.85)*e;
+    vec2 slope=.725*longSlope+(e*wave.x+f*wave.y)*strength*(.64+1.036*flurry);
+    vec2 fleck=windSpectrum(flow,a,b,flurry);
+    float reach=hours.x*(1.-obscured)*shelter*smoothstep(.42,1.275,windSpeed);
+    slope+=((.388+.376*reach)*(.72+.28*smoothstep(.31,.912,eye.y)))*strength*(e*fleck.x+f*fleck.y);
+    slope*=1.+.306*reach;
+    slope*=.658+.342*smoothstep(.016,.147,v.y);
+    float carrier=flow.x*2.133;
+    slope+=.263*strength*cos(carrier+3.6*a.y-seconds*1.85)*e*
+        (1.-smoothstep(.75,3.5,fwidth(carrier)));
     if(close>.001){
         if(climate.x>.001){
             float rain=climate.x*(1.-rainCover(world));
@@ -124,46 +235,72 @@ void main(){
     float nv=sat(dot(n,v));
     vec3 r=reflect(-v,n);
     float facing=1.-nv;
-    float f0=.028+.946*pow(facing,4.33);
+    float f0=.027+.927*pow(facing,4.57);
     float fresnel=mix(f0,.46+.48*f0,(.216+.068*climate.x)*smoothstep(.17,1.,facing));
     fresnel=mix(fresnel,max(fresnel,.112+.142*flurry),pond);
     vec2 distort=vec2(dot(axisX,n-vec3(0,1,0)),dot(axisY,n-vec3(0,1,0)));
-    float fade=1.-smoothstep(25.,710.,distanceToEye);
-    fade+=pond*.418;
-    vec2 ripple=vec2(distort.x*.36,distort.y*.35+slope.x*.65+slope.y*.39);
-    vec2 mirrorUv=uv+ripple*(.112+.381*fade)*(.57+.43*edge);
-    vec3 reflected=texture(mirror,mirrorUv).rgb;
-    if(!economy){
-        vec2 blur=ripple*.08;
-        reflected=reflected*.58+.21*(texture(mirror,mirrorUv+blur).rgb+texture(mirror,mirrorUv-blur).rgb);
-    }
+    float rough=sat(windSpeed*.096+.361*climate.x+.247*flurry+.32*(1.-smoothstep(.023,.166,v.y)));
+    float sharp=(1.-.777*smoothstep(24.,380.,distanceToEye))*(.51+.49*edge);
+    sharp*=.18+.82*smoothstep(.001,.049,v.y);
+    sharp*=1.-.395*climate.y;
+    sharp*=1.-.658*quietSnow();
+    float openWater;
+    vec3 reflected=lakeMirror(uv,surface,r,rough,.834*sharp,openWater);
     float dusk=hours.y+.51*hours.w;
     float day=hours.x*(1.-obscured);
     float density=smoothstep(16.,364.,distanceToEye);
-    float calm=1.-smoothstep(0.,4.86,windSpeed);
-    float breakup=sat(.072+.138*flurry+climate.x*.24+.216*density+.026*windSpeed);
+    float velocity=sat((windSpeed-.3)*.213);
+    float breakup=sat(.097+.189*flurry+climate.x*.24+.216*density+.026*windSpeed);
     breakup*=mix(.98,.54,inlets);
     float mirrorMist=morningMist()*(1.-pond)*smoothstep(.11,.83,facing);
-    breakup*=1.-.76*mirrorMist;
-    reflected*=mix(vec3(.694,.827,.90),vec3(.407,.762,.81),day);
+    breakup*=1.-.818*mirrorMist;
+    reflected*=mix(vec3(.694,.827,.90),vec3(.397,.712,.799),day);
     reflected*=mix(vec3(1.),vec3(1.072,1.046,1.134),mirrorMist);
     float sunsetHue=smoothstep(.623,.995,sat(dot(-v,dayAxis)));
-    vec3 twilight=mix(vec3(.77,.92,1.087),vec3(1.096,.964,.883),sunsetHue);
+    vec3 twilight=mix(vec3(1.19,1.128,.985),vec3(1.096,.964,.883),sunsetHue);
     reflected*=mix(vec3(1.),twilight,dusk);
-    reflected=mix(reflected,mix(horizonColor(-v)*vec3(.42,.69,.702),vec3(.028,.148,.139),.643*day),breakup);
-    float shade=sunprint(world,sun.y);
+    reflected*=mix(vec3(1.),vec3(1.346,1.221,1.73),afterglow());
+    vec3 scattered=mix(horizonColor(-v)*vec3(.332,.562,.584),vec3(.019,.142,.141),.644*day);
+    float amber=amberArc(-v);
+    float fetch=(1.-.96*inlets)*smoothstep(.47,1.48,windSpeed);
+    float away=1.-smoothstep(-.46,.35,dot(-v,dayAxis));
+    float noonRake=fetch*day*(.247+.753*away);
+    float graze=1.-smoothstep(.072,.226,v.y);
+    float crestLight=sat(.47-.19*dot(v.xz,slope)/max(.014,strength)+.41*(flurry-.5));
+    float caustic=sat(.214+.55*crestLight+.298*b.x+.204*b.y+.168*c.x);
+    caustic*=openWater*(1.-.272*flurry);
+    // Unresolved short waves broaden the specular lobe at a grazing
+    // angle. Exposed reaches collect more sky than the sheltered ponds.
+    breakup*=(1.-.725*amber)*(.21+.79*openWater);
+    reflected=mix(reflected,scattered,breakup);
+    vec3 openSky=horizonColor(-v)*vec3(.429,.643,.817);
+    reflected=mix(reflected,openSky,graze*noonRake*caustic);
+    float lagoon=noonRake*away*season.z;
+    reflected*=mix(vec3(1.),vec3(.641,1.093,1.023),lagoon);
+    reflected+=vec3(.01,.052,.057)*caustic*lagoon;
+    reflected*=mix(vec3(1.),vec3(.897,.946,.913),amber);
+    reflected*=mix(vec3(1.),vec3(1.041,.738,.836),day*(1.-away));
+    reflected*=mix(vec3(1.),vec3(.62,.678,.815),quietSnow());
+    reflected*=1.-.128*(1.-openWater);
+    float shade=sunprint(world,sun.y)*cloudShade(world);
     vec2 refraction=uv-distort*(.155*edge+pond*.267);
     float zend=depthOf(refraction);
     if(zend<=surface){refraction=uv;zend=depthOf(uv);}
     float through=max(0.,(zend-surface)*distFactor);
     vec3 extinction=mix(vec3(1.778,1.234,.94),vec3(3.47,2.33,2.01),pond);
     vec3 transfer=exp(-extinction*min(through,9.));
-    vec3 deep=mix(vec3(.016,.142,.139),vec3(.058,.126,.064),pond);
+    vec3 deep=mix(vec3(.009,.111,.118),vec3(.058,.126,.064),pond);
     deep=mix(deep,vec3(.026,.142,.128),season.z*.47);
     deep=mix(deep,vec3(.009,.072,.114),season.w*.33);
     deep=mix(deep,vec3(.014,.076,.153),mirrorMist);
     fresnel=mix(fresnel,.689*fresnel+.331*facing*facing,mirrorMist);
+    deep=mix(deep,vec3(.021,.055,.093),.974*quietSnow());
+    deep=mix(deep,vec3(.02,.042,.036),pond*.875);
+    deep=mix(deep,vec3(.011,.026,.053),day*(1.-away)*.726);
     deep*=diffuseSky*1.13+solar*(.251*shade*sun.y)+vec3(.018);
+    fresnel=mix(fresnel,max(fresnel,.17*openWater+.031),pond);
+    float opening=skyOpening(world,vec3(0.,1.,0.),distanceToEye);
+    deep*=mix(.146,1.,opening);
     vec3 immersed=texture(behind,refraction).rgb;
     if(pond>.01){
         float dazzle=.5+.5*sin(flow.x*5.7+seconds*.97+ink(p*.36)*3.14);
@@ -171,10 +308,22 @@ void main(){
     }
     vec3 body=mix(aerial(deep,world),immersed,transfer);
     vec3 result=mix(body,reflected,fresnel);
-    float glint=pow(sat(dot(r,sun)),mix(1233.,427.,sat(.15*windSpeed)));
+    // Contrasting dark faces of capillary waves and sunward crests.
+    // Damp the effect beyond the ray footprint and in lee water.
+    float localSlope=dot(v.xz,slope)/max(.012,strength);
+    float glitter=reach*(.27+.73*openWater)*(1.-smoothstep(28.,154.,distanceToEye));
+    float back=smoothstep(-.45,.99,localSlope);
+    float skim=smoothstep(.188,.548,nv);
+    result*=mix(vec3(1.),vec3(1.041,.984,1.062),reach);
+    result*=1.-glitter*(.529*back+.229*skim);
+    vec3 wakecoat=mix(vec3(1.),vec3(.73,.853,.889),back*back);
+    result*=mix(vec3(1.),wakecoat,lagoon);
+    float disc=sat(dot(r,sun));
+    float glint=pow(disc,mix(1836.,510.,velocity));
+    glint+=.081*pow(disc,86.)*(.52+.48*velocity);
     vec3 shine=mix(vec3(1.03,.92,.682),vec3(1.08,.417,.095),hours.y+.43*hours.w);
     shine=mix(shine,vec3(.67,.86,1.),night);
-    result+=sourceVisibility()*shade*shine*glint*(2.26-1.32*night)*(1.-.985*obscured)*(.28+.72*fresnel);
+    result+=sourceVisibility()*shade*shine*glint*(2.04-1.28*night)*(1.-.985*obscured)*(.28+.72*fresnel);
     result+=vec3(.33,.53,.54)*foam*diffuseSky;
     if(study)result=mix(vec3(.187,.26,.28),reflected,.4);
     if(chart){

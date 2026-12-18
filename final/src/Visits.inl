@@ -1,16 +1,27 @@
 // Methods of Session. The active Visit and each parked Visit uniquely own a
 // stable Garden and Wind. Raw pointers into a field never change addresses.
     float aspect()const{return float(frame.width)/std::max(1,frame.height);}
+    CameraPose previewCamera()const{
+        auto c=controls.camera;
+        if(place==Place::WestLake&&west&&!west->chart)
+            c.fov=lakeUI::previewFov(c.fov,wl::plateIndex(west->current),aspect());
+        return c;
+    }
+    ivec4 previewArea()const{
+        if(place!=Place::WestLake||!west||display.clean||display.help||display.statistics||
+           previewDisabled||crossing.busy()||!opt.record.empty())return ivec4(0);
+        return lakeUI::previewBox(*west,frame.width,frame.height);
+    }
     bool validImage()const{
         const auto& from=presented.camera;
-        const auto& now=controls.camera;
+        const auto now=previewCamera();
         return drawn&&presented.sceneEpoch==epoch&&presented.place==place&&
             frame.width==presented.width&&frame.height==presented.height&&
-            logicalWidth==controls.width&&logicalHeight==controls.height&&
+            logicalWidth==controls.width&&logicalHeight==controls.height&&presented.printBox==previewArea()&&
             from.eye==now.eye&&from.yaw==now.yaw&&from.pitch==now.pitch&&from.fov==now.fov;
     }
     Pixel pixel(double x,double y)const {
-        return validImage()?mapCursor(x,y,logicalWidth,logicalHeight,presented.width,presented.height):Pixel{};
+        return validImage()?lakeUI::mapped(presented,x,y,logicalWidth,logicalHeight):Pixel{};
     }
     void invalidate(){
         drawn=false;pressCandidate.cancel();frame.pointer={};
@@ -138,7 +149,7 @@
         // across a viewport change. A first visit uses the transformed shell.
         if(hasAnchor)return {anchor.x/aspect()+.5f,anchor.y};
         if(crossing.object==Pick::Teapot){
-            auto lens=place==Place::WestLake?wl::lens(controls.camera,aspect()):controls.camera.matrix(aspect());
+            auto lens=place==Place::WestLake?wl::lens(previewCamera(),aspect()):controls.camera.matrix(aspect());
             auto v=lens*vec4(place==Place::WestLake?west->tea:potCenter(),1);
             return v.w>0?.5f+.5f*vec2(v)/v.w:vec2(-1);
         }
@@ -154,7 +165,7 @@
         event("passage failed: source retained");
     }
     void requestPassage(Pixel hit,Pick by=Pick::Stone){
-        if(!hit||place==Place::Stress||crossing.busy()||requested>=0||qualityToggle||savePhoto)return;
+        if(!hit||place==Place::Stress||crossing.busy()||requested>=0||qualityToggle||savePhoto||savePlate>=0)return;
         if(!crossing.accepted(place,hit.uv(frame.width,frame.height),by))return;
         event("passage "+std::to_string(crossing.serial)+" accepted from "+placeName(place));
         auto& next=rooms[unsigned(crossing.destination)];
@@ -208,7 +219,7 @@
     void resizeGrove(){
         // An accepted photo belongs to the current world even if X and
         // F3 arrived together. Change worlds after the readback completes.
-        if(requested<0||crossing.busy()||savePhoto)return;
+        if(requested<0||crossing.busy()||savePhoto||savePlate>=0)return;
         auto begin=Timer::now();
         int n=std::exchange(requested,-1);
         bool open=clock.bloom>=world().layout.lastBloom;

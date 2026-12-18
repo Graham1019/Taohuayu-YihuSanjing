@@ -18,20 +18,76 @@ out vec2 tex;
 flat out vec2 id;
 flat out vec4 objectInfo;
 vec3 rotateBy(vec3 p){return p+2.*cross(rotate.xyz,cross(rotate.xyz,p)+rotate.w*p);}
+out vec3 coat;
 #ifdef GARDEN
 #include "plantVertex.glsl"
 #else
-out vec3 coat;
+uniform vec3 lakeViewer;
+uniform sampler2D rooftops;
+uniform vec4 roofBounds;
+// Displace a welded point equally across every split normal or UV seam.
+// The height map is drawn once with snow disabled. For an eave with
+// hard normals this keeps its side attached as the upper edge rises.
+float accretion(vec3 p){
+    vec2 local=p.xz-lakeViewer.xz;
+    float d=max(abs(local.x),abs(local.y));
+    if(d>33.)return 0.;
+    vec2 uv=(p.xz-roofBounds.xy)*vec2(roofBounds.z,-roofBounds.z)+.5;
+    if(any(lessThan(uv,vec2(.002)))||any(greaterThan(uv,vec2(.998))))return 0.;
+    vec2 at=uv*vec2(textureSize(rooftops,0))-.5;
+    ivec2 ij=ivec2(floor(at));
+    vec4 near=vec4(texelFetch(rooftops,ij,0).r,texelFetch(rooftops,ij+ivec2(1,0),0).r,
+                   texelFetch(rooftops,ij+ivec2(0,1),0).r,texelFetch(rooftops,ij+ivec2(1),0).r);
+    vec4 loaded=smoothstep(-.073,.006,vec4(p.y-512.)+near*576.);
+    vec2 f=fract(at);
+    vec2 row=mix(loaded.xz,loaded.yw,f.x);
+    return mix(row.x,row.y,f.y)*(1.-smoothstep(22.,33.,d));
+}
+
 #endif
 void main(){
     vec3 p=vertex,n=normal,col=albedo;
     int k=int(skin.x+.5);
-#ifndef GARDEN
     coat=vertex;
+#ifndef GARDEN
     // The top pair of rope ends is fixed to the transverse beam.
     if(skin.y == -18.)p+=hammer;
     if(skin.y == -19. && p.y < 13.5)p+=hammer;
-    if(k==23){
+    if(k==25){
+        int type=int(skin.y*.1+.002);
+        int slot=int(skin.y+.5)-10*type;
+        float beat=seconds*(1.+.039*info.w)+info.w;
+        if(slot==6||slot==7){
+            vec3 baseCoat=type==0?vec3(.895,.371,.155):type==1?
+                vec3(.196,.293,.389):vec3(.975,.872,.724);
+            col=clamp(col/baseCoat*info.rgb,.002,.985);
+        }
+        // The photographer's head, hands, lens and sleeves share a
+        // pivot. The shutter never slips between the eye and the camera.
+        if(slot==2||(type==0&&(slot==3||slot==7))){
+            vec3 pivot=type==0?vec3(0.,1.422,0.):type==1?
+                vec3(-.0436,1.447,.005):vec3(-.0279,1.403,-.0096);
+            float yaw=type==0?.041*sin(.994*beat)+.016*sin(.397*beat):
+                .142*sin(.739*beat)+.074*cos(.393*beat);
+            float pitch=type==0?.024+.032*sin(.49*beat):.028*sin(.517*beat+.5);
+            mat2 turn=mat2(cos(yaw),sin(yaw),-sin(yaw),cos(yaw));
+            mat2 tilt=mat2(cos(pitch),sin(pitch),-sin(pitch),cos(pitch));
+            p-=pivot;p.xy=tilt*p.xy;p.xz=turn*p.xz;p+=pivot;
+            n.xy=tilt*n.xy;n.xz=turn*n.xz;
+        }
+        float gust=min(1.,length(wind.xz)*.247);
+        if(slot==4){
+            vec3 pivot=vec3(.177785,1.14359,.183551);
+            float tilt=.023*sin(1.57*beat)+.029*gust*cos(4.16*beat);
+            mat2 lean=mat2(cos(tilt),sin(tilt),-sin(tilt),cos(tilt));
+            p-=pivot;p.zy=lean*p.zy;p+=pivot;n.zy=lean*n.zy;
+        }
+        if(slot==5){
+            float hem=1.-smoothstep(.27,.91,p.y);
+            p.z+=hem*hem*(.004+gust*.017)*sin(2.42*beat-6.95*p.y+6.*p.x);
+        }
+        p.y+=.0042*sin(2.093*beat)*smoothstep(.925,1.427,p.y);
+    }else if(k==23){
         float t=seconds;
         float hello=smoothstep(.0,.176,info.x)*(1.-smoothstep(.66,1.51,info.x));
         float part=skin.y;
@@ -140,15 +196,37 @@ void main(){
     }
 #endif
     if(instanced){
-        p=base.xyz+rotateBy(p*base.w);
-        n=rotateBy(n);
+        if(k==25&&dot(rotate.xz,rotate.xz)>1.e-10){
+            // The shortest swing component stores the deck normal. Twist
+            // gives upright heading. Only soles follow both cross slopes.
+            vec3 surface=rotateBy(vec3(0,1,0));
+            vec2 slope=-surface.xz/surface.y;
+            vec2 yaw=normalize(rotate.yw);
+            float c=1.-2.*yaw.x*yaw.x,s=2.*yaw.x*yaw.y;
+            mat2 frame=mat2(c,-s,s,c);
+            p.xz=frame*p.xz;n.xz=frame*n.xz;
+            float ankle=1.-smoothstep(.072,.283,p.y);
+            p.y+=dot(slope,p.xz)*ankle;
+            n.xz-=n.y*slope*ankle;
+            p=p*base.w+base.xyz;
+        }else{
+            p=base.xyz+rotateBy(p*base.w);
+            n=rotateBy(n);
+        }
     }
 #ifdef GARDEN
     plantVertex(p,n,col,coord,skin.x,skin.y,info,base);
 #else
+    if(k==26){
+        // The wind-polished edge disappears into the real slat below it.
+        float depth=smoothstep(.014,.953,snow);
+        p-=(albedo-.5)*(.25*(1.-depth));
+        if(depth<.0001)p=vec3(0.,-20.,0.);
+        col=vec3(.89,.931,.971);
+    }
     // An actual lip on tiles, masonry coping and timber rails.
-    if(snow>0.&&k>=4&&k<=7){
-        p.y+=snow*snow*smoothstep(.29,.956,n.y)*(k==7?.047:.026);
+    if(snow>.002&&!instanced&&k>=4&&k<=7&&skin.y!=221.){
+        p.y+=snow*snow*accretion(p)*.036;
     }
 #endif
     gl_Position=vp*vec4(p-origin,1.);

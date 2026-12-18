@@ -1,6 +1,9 @@
 #pragma once
 #include "Model.hpp"
+#include "FramePlates.hpp"
 #include "geo/Geo.hpp"
+#include "RidgeShadow.hpp"
+#include "SkyVolume.hpp"
 #include "Controls.hpp"
 #include "Environment.hpp"
 #include <array>
@@ -16,6 +19,8 @@ using grove::WindInput;
 using glm::mat4;
 constexpr unsigned seed=20261218;
 constexpr float farClip=14500;
+constexpr int cloudSide=80;
+constexpr int waveSide=192,waveFrames=160;
 inline float nearClip(float y){return y<10?.11f:y<70?.26f:y<340?.85f:3.f;}
 inline vec2 xz(vec3 p){return {p.x,p.z};}
 inline vec3 at(vec2 p,float y){return {p.x,y,p.y};}
@@ -23,6 +28,16 @@ inline const char* sites[]={"sudi","quyuan","pinghu","duanqiao","liulang","huaga
 CameraPose glide(const View&,float phase);
 struct Weather {
     int sky=0, hour=0;
+    // -1 selects the ordinary four-position light. [0,1] pins a
+    // particular sunset/night mixture without stopping the simulation.
+    float twilight=-1;
+    // Still receiving a light dusting through lake fog. Leaving this
+    // phase keeps the stored snow and ground moisture.
+    bool clearing=false;
+    vec4 target()const;
+    vec4 coverTarget()const;
+    void flurries(bool snap=false);
+    void evening(float proportion,bool snap=false);
     float visibility=1, snow=0, wet=0, windSpeed=1.28f;
     // Integrals, not current velocity times scene age. A gust at minute
     // twelve must not move twelve minutes of clouds in a single frame.
@@ -68,9 +83,11 @@ struct Strike {
 Strike strike(float age);
 struct World {
     Model model;
+    Relief relief;
+    SkyVolume skyVolume;
     Weather weather;
     Cruise cruise;
-    std::vector<unsigned char> leaves, noise, lunar, epigraphy;
+    std::vector<unsigned char> leaves, noise, lunar, epigraphy, cloudNoise, waveNoise;
     std::vector<Animal> fish;
     std::vector<vec4> rings,finMarks;
     vec3 tea{}, bell{}, bird{}, cat{};
@@ -82,6 +99,11 @@ struct World {
     std::vector<std::vector<vec3>> shoots;
     unsigned driftBase=0,aloft=0,down=0,afloat=0;
     std::vector<vec4> contacts;
+    unsigned observerBase=0,visitorEnd=0;
+    bool visitors=true;
+    bool studio=false,frameLines=true;
+    bool observerSpace(vec2 p,float floor)const;
+    bool visitorsShown(bool value,Controls&);
     unsigned boatGroup=0,fishGroup=0,birdGroup=0,mooringGroup=0,catGroup=0,scullGroup=0,heronGroup=0;
     float scare=0, catAge=12, bellAge=60, tourTime=0, poseTime=0;
     unsigned bellSerial=0,tapSerial=0,catSerial=0;
@@ -92,6 +114,7 @@ struct World {
     void build(const std::filesystem::path& dir);
     void setView(const std::string&,Controls&,bool walk=false);
     void effect(int index,Seasons&,bool snap=false);
+    void applyPlate(int index,Seasons&,bool snap=false);
     void tour(Controls&,Seasons&,float seconds);
     CameraPose followBird(float time,float elapsed)const;
     void animate(float seconds);
@@ -111,6 +134,8 @@ struct World {
     void stepFish(float dt,float t);
     void assemble();
     void prepareDrift();
+    unsigned shadeGroup=0;
+    void hangShades();
     void flutter(vec3 eye,float time,vec4 season,vec3 gust);
 };
 std::unique_ptr<World> create(const std::filesystem::path& assets);

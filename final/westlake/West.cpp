@@ -8,6 +8,7 @@
 #include <chrono>
 #include <fstream>
 namespace wl {
+void winterTender(Model&);
 using namespace glm;
 namespace {
 vec4 axis(int i){vec4 v(0);v[i]=1;return v;}
@@ -45,6 +46,7 @@ std::vector<unsigned char> paperTexture(){
     }
     return pixels;
 }
+#include "CloudField.inl"
 int cell(float x){return int(std::floor(x/16));}
 int hashCell(int x,int z){return z*2048+x;}
 }
@@ -60,11 +62,25 @@ vec3 unproject(const CameraPose& c,int w,int h,float x,float y,float z){
     float sy=tan(radians(c.fov)*.5f);
     return c.eye+float(d)*(f+(r*(2*x+1-w)+cross(r,f)*(2*y+1-h))*(sy/h));
 }
+vec4 Weather::target()const{
+    return twilight<0?axis(hour):vec4(0,1-twilight,twilight,0);
+}
+void Weather::evening(float proportion,bool snap){
+    twilight=std::clamp(proportion,0.f,1.f);
+    hour=twilight<.5f?1:2;
+    if(snap)light=target();
+}
+vec4 Weather::coverTarget()const{
+    return clearing?vec4(.053f,0,.832f,.115f):axis(sky);
+}
+void Weather::flurries(bool snap){
+    sky=3;clearing=true;set(-1,-1,snap);
+}
 void Weather::set(int w,int h,bool snap){
-    if(w>=0&&w<4)sky=w;
-    if(h>=0&&h<4)hour=h;
+    if(w>=0&&w<4){sky=w;clearing=false;}
+    if(h>=0&&h<4){hour=h;twilight=-1;}
     if(snap){
-        cover=axis(sky);light=axis(hour);fetch=0;gust=glm::dvec2(0);
+        cover=coverTarget();light=target();fetch=0;gust=glm::dvec2(0);
         wet=sky==1?.91f:sky==3?.52f:0;
         snow=sky==3?.92f:0;
         windSpeed=dot(cover,vec4(1.28f,4.55f,.62f,2.55f));
@@ -72,14 +88,14 @@ void Weather::set(int w,int h,bool snap){
 }
 void Weather::step(double seconds,vec4 season){
     double dt=std::clamp(seconds,0.,.1);
-    auto blend=[&](vec4 value,int index,double span){
-        value=mix(value,axis(index),follow(dt,span));
+    auto blend=[&](vec4 value,vec4 destination,double span){
+        value=mix(value,destination,follow(dt,span));
         for(int k=0;k<4;++k)if(value[k]<1.e-7f)value[k]=0;
         return value/dot(value,vec4(1));
     };
     if(dt==0)return;
-    cover=blend(cover,sky,.86);
-    light=blend(light,hour,1.04);
+    cover=blend(cover,coverTarget(),.86);
+    light=blend(light,target(),1.04);
     windSpeed=mix(windSpeed,dot(cover,vec4(1.28f,4.55f,.62f,2.55f)),follow(dt,1.25));
     fetch+=dt*windSpeed;
     // Analytical gain/loss on [0,1]. Rates are presentation seconds, not weather forecasts.
@@ -102,7 +118,10 @@ vec3 Weather::dayAxis()const{
     float day=std::max(.0001f,light.x+light.y+light.w);
     float yaw=dot(light,vec4(-.36f,-1.82f,0,1.68f))/day;
     float high=dot(light,vec4(.88f,.121f,0,.137f))/day;
-    return sourceAxis(yaw,mix(high,.099f,smoothstep(0.f,.42f,light.z)));
+    // The lower limb reaches the actual skyline before blue hour.
+    // Keep its bearing, so the sun cannot slide across the horizon.
+    float descend=smoothstep(.009f,.214f,light.z);
+    return sourceAxis(yaw,mix(high,.0258f,descend));
 }
 vec3 Weather::moonAxis()const{
     return sourceAxis(.81f,mix(.133f,.19f,smoothstep(.63f,.989f,light.z)));
@@ -113,6 +132,27 @@ vec3 Weather::sun()const{
 }
 vec3 Weather::wind(vec3 gust)const{return windSpeed*vec3(.91f,0,.42f)+gust;}
 
+void SkyVolume::load(const std::filesystem::path& dir){
+    std::ifstream f(dir/"Skylight.bin",std::ios::binary);
+    uint32_t h[5]{};
+    if(!f.read(reinterpret_cast<char*>(h),sizeof h)||h[0]!=version||h[1]<1||h[1]>cap||
+       h[2]!=brick||h[3]!=cells||h[4]<4||h[4]>4096)
+        throw std::runtime_error("Invalid West Lake sky probes");
+    entries=int(h[1]);planes=(slab(entries-1)+1)*side;
+    grid.assign(count,0);
+    data.resize(size_t(plane)*plane*planes*4);
+    std::array<unsigned char,bytes> buffer;
+    for(int k=0;k<entries;++k){
+        uint32_t index=0;
+        if(!f.read(reinterpret_cast<char*>(&index),sizeof index)||index>=count||grid[index]||
+           !f.read(reinterpret_cast<char*>(buffer.data()),bytes))
+            throw std::runtime_error("Invalid West Lake sky brick");
+        grid[index]=uint16_t(k+1);
+        for(int z=0;z<side;z++)for(int y=0;y<side;y++)
+            std::copy_n(buffer.data()+rowBytes*(y+z*side),rowBytes,data.data()+offset(k,y,z));
+    }
+    if(f.peek()!=std::char_traits<char>::eof())throw std::runtime_error("Unexpected sky payload");
+}
 std::unique_ptr<World> create(const std::filesystem::path& dir){
     auto w=std::make_unique<World>();
     w->build(dir);
@@ -131,13 +171,30 @@ void World::build(const std::filesystem::path& dir){
             <<" s | "<<model.batches.size()<<" static | "<<model.groups.size()<<" groups | "<<inst<<" instances | "
             <<tri<<" source triangles | "<<(mb>>20)<<" MiB"<<std::endl;
     };
-    geography(model,dir);stats("terrain");
+    geography(model,dir);relief.sample();stats("terrain");
     architecture(model);stats("architecture");
     for(const auto& v:model.views)views[v.id]=v;
     cruise.build(model);
     assemble();
-    flora(model);prepareDrift();shoreLamps(model);lamplight(model);leaves=leafAtlas();noise=paperTexture();stats("garden");
+    flora(model);prepareDrift();
+    hangShades();winterTender(model);
+    shoreLamps(model);lamplight(model);leaves=leafAtlas();noise=paperTexture();stats("garden");
+    skyVolume.load(dir);stats("probes");
+    cloudNoise=cloudVolume();stats("cloud");
+    {
+        std::ifstream waves(dir/"WindWaves.bin",std::ios::binary);
+        uint32_t header[3]{};
+        float sizes[2]{};
+        waveNoise.resize(waveFrames*waveSide*waveSide*2);
+        if(!waves.read(reinterpret_cast<char*>(header),sizeof header)||header[0]!=0x31574c57u||
+            header[1]!=waveSide||header[2]!=waveFrames||
+            !waves.read(reinterpret_cast<char*>(sizes),sizeof sizes)||sizes[0]!=9.6f||sizes[1]!=7.25f||
+            !waves.read(reinterpret_cast<char*>(waveNoise.data()),waveNoise.size())||waves.peek()!=EOF)
+            throw std::runtime_error("Invalid lake wind spectrum");
+    }
     for(const auto& v:model.views)views[v.id]=v;
+    for(const auto& p:plates)
+        if(!views.emplace(p.view.id,p.view).second)throw std::logic_error("Duplicate plate");
     for(auto id:sites)if(!views.count(id))throw std::runtime_error(std::string("Missing landscape viewpoint ")+id);
     for(unsigned i=0;i<model.walls.size();++i){
         const auto& w=model.walls[i];
@@ -204,7 +261,37 @@ float World::obstruction(vec3 source,vec3 listener)const{
     }
     return 1.f-std::exp(-opacity);
 }
+bool World::observerSpace(vec2 p,float floor)const{
+    // Use the same instances as colour, shadow and mirror passes. The
+    // parasol reaches a little farther at head height than the other two.
+    if(!observerBase)return true;
+    for(unsigned i=0;observerBase+i<visitorEnd;i++){
+        for(const auto& actor:model.groups[observerBase+i].instances){
+            const auto& a=actor.posScale;
+            if(a.y>floor+1.77f||a.y+1.76f*a.w<floor+.09f)continue;
+            if(i>=3){
+                float y=actor.rotation.y;
+                vec2 dir(1-2*y*y,-2*y*actor.rotation.w);
+                vec2 v=p-vec2(a.x,a.z);
+                // Tyres and bars form two different envelopes.
+                float t=dot(v,dir);
+                if(sq(v-dir*clamp(t,-.756f,.744f))<.358f*.358f||
+                   sq(v-.44f*dir)<.482f*.482f)return false;
+                continue;
+            }
+            float r=.195f+a.w*(i==2?.435f:.243f);
+            if(sq(p-vec2(a.x,a.z))<r*r)return false;
+        }
+    }
+    return true;
+}
+bool World::visitorsShown(bool value,Controls& c){
+    if(value&&!visitors&&c.mode==Controls::Mode::Walk&&!observerSpace(xz(c.camera.eye),c.approach))return false;
+    visitors=value;
+    return true;
+}
 bool World::clear(vec2 p,float floor)const{
+    if(visitors&&!observerSpace(p,floor))return false;
     if(!(floor>.045f)||abs(p.x)>6800||abs(p.y)>5360)return false;
     auto it=solidGrid.find(hashCell(cell(p.x),cell(p.y)));
     if(it==solidGrid.end())return true;
@@ -272,6 +359,8 @@ void World::setView(const std::string& id,Controls& c,bool walkMode){
     if(id=="landing-su")site=0;
     if(id=="xiling"||id=="skiff")site=3;
     if(id=="yudai")site=1;
+    int plate=plateIndex(id);
+    if(plate>=0)site=plates[plate].site;
     c.cancelAll();c.closeUp=false;
     c.mode=Controls::Mode::Flight;cruise.aboard=cruise.automatic=false;
     c.camera.look(v.eye,v.target,v.fov);
@@ -288,6 +377,14 @@ void World::effect(int i,Seasons& season,bool snap){
     static const int intent[10][3]={{0,0,3},{1,0,0},{2,0,2},{3,3,0},{0,0,0},
         {2,0,0},{2,0,1},{0,2,3},{2,0,1},{2,0,2}};
     auto a=intent[i];season.set(a[0],snap);weather.set(a[1],a[2],snap);
+}
+void World::applyPlate(int index,Seasons& season,bool snap){
+    const auto& pose=plates.at(index);
+    season.set(pose.season,snap);
+    weather.visibility=pose.visibility;
+    weather.set(pose.sky,pose.hour,snap);
+    if(pose.twilight>=0)weather.evening(pose.twilight,snap);
+    if(pose.clearing)weather.flurries(snap);
 }
 #include "CameraRails.inl"
 void World::tour(Controls& c,Seasons& season,float seconds){
@@ -322,7 +419,7 @@ WindInput World::control(Controls& c,float dt,double gestureSeconds){
         }
     }
     if(cruise.aboard){
-        a.fov=clamp(a.fov*exp(-zoom*.076f),12.f,79.f);
+        if(zoom!=0)a.fov=clamp(a.fov*exp(-zoom*.076f),12.f,79.f);
         cruise.pilot(c,c.paused?0:dt);
     }else if(c.mode==Controls::Mode::Walk){
         vec2 f(sin(a.yaw),-cos(a.yaw));
@@ -340,7 +437,7 @@ WindInput World::control(Controls& c,float dt,double gestureSeconds){
         vec3 delta=a.forward()*front+a.right()*right+vec3(0,float(c.lift)-float(c.lower),0);
         float speed=clamp(2.3f+.38f*a.eye.y,2.3f,170.f)*(c.shift?6.5f:1.f);
         a.eye+=delta/max(1.f,length(delta))*speed*dt;
-        if(c.shift)a.fov=clamp(a.fov*exp(-zoom*.083f),5.f,95.f);
+        if(c.shift&&zoom!=0)a.fov=clamp(a.fov*exp(-zoom*.083f),2.5f,110.f);
         else a.eye+=a.forward()*(zoom*clamp(.16f*a.eye.y,.11f,70.f));
         a.eye=clamp(a.eye,vec3(-6780,.16f,-4750),vec3(3650,5500,4800));
         a.eye.y=max(a.eye.y,ground(xz(a.eye))+.14f);

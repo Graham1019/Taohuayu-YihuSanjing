@@ -113,7 +113,7 @@ struct Garden {
         return unit(vec3(ground(p-a)-ground(p+a),2*step,ground(p-b)-ground(p+b)));
     }
     void place(Form f,vec2 p,float y,float scale,float angle,float hue=-1,float paint=0,vec3 up=Y) {
-        int mat=woody(f)?shapeOf(f).material:f==Rosebush||f==Hedge?Shrub:Meadow;
+        int mat=woody(f)?shapeOf(f).material:f==Rosebush||f==Hedge||f==BankShrub?Shrub:Meadow;
         // Retain the grove's appearance when adding individual specimens.
         unsigned variety=f>=PoolMaple?f-2:f==Forecourt?61:f==TeaMaple?62:int(f);
         Seed traits(salt(p,61137u+variety*319u));
@@ -181,6 +181,8 @@ struct Garden {
             place(f,p,y,scale,angle);
         }
     }
+#include "WinterBank.inl"
+
     void specimens() {
         for(int i=0;i<FormCount;++i) {
             auto f=Form(i);
@@ -193,9 +195,11 @@ struct Garden {
             // telephoto lens, even across the lake. No solid winter crowns.
             else if(f==WindowMaple)ranges={10.f,23.f,70.f,282.f};
             else if(f==Terrace)ranges={10.f,29.f,92.f,1480.f};
+            else if(bankForm(f)||spireForm(f))ranges={7.2f,22.f,69.f,176.f,1860.f};
             else if(f<Terrace)ranges={5.9f,24.f,74.f,210.f,3980.f};
             else if(f==Rosebush)ranges={7.f,23.f,115.f};
             else if(f==ClippedBush||f==TemplePine)ranges={7.8f,19.f,63.f,252.f};
+            else if(f==BankShrub)ranges={6.f,21.f,62.f,465.f};
             else if(f==Hedge)ranges={6.f,21.f,56.f,156.f};
             else if(f==Plume)ranges={7.4f,19.3f,44.f,76.f};
             else if(f==Rush)ranges={5.f,16.f,39.f,92.f};
@@ -207,13 +211,15 @@ struct Garden {
             vec3 lo(1.e5f),hi(-1.e5f);
             for(int j=0;j<5&&ranges[j]>0;++j) {
                 Mesh mesh;
-                if(woody(f))mesh=Sapling(f,j).grow();
+                if(f==Overhang)mesh=WinterPlane(j).crown();
+                else if(woody(f))mesh=Sapling(f,j).grow();
                 else if(f>=Pads&&f<=Dry)mesh=Nelumbo(f,j).grow();
-                else mesh=Border(f,j).grow();
+                else mesh=Border(f==BankShrub?Hedge:f,j).grow();
                 for(auto& v:mesh.vertices) {
                     lo=min(lo,v.p);hi=max(hi,v.p);
                 }
-                bool casts=((f<Litter||f==ClippedBush||f==TemplePine||f==ShoreAlder||f==Plume||f==WindowMaple) && j<4 && !(f==Tussock&&j>=2));
+                bool casts=(f<Litter||woody(f)||f==ClippedBush||f==TemplePine||f==Plume||f==BankShrub)
+                           && j<4 && !(f==Tussock&&j>=2);
                 g.levels.push_back({std::move(mesh),j?ranges[j-1]:0.f,ranges[j],casts});
             }
             g.center=Y*((lo.y+hi.y)*.5f);
@@ -232,6 +238,7 @@ struct Garden {
 #include "Woodland.inl"
 #include "Landings.inl"
 #include "Verge.inl"
+#include "LakeBanks.inl"
 
     void sow() {
         specimens();
@@ -246,12 +253,13 @@ struct Garden {
         dice=Seed(217516);woodsAndGardens();
         dice=Seed(7119842);landings();
         verges();
+        lakeBanks();
         // Use final, culled planting positions, including the terrace
         // exclusions and independent scale of each specimen.
         for(int code=0;code<FormCount;++code){
             Form kind=Form(code);
             bool treeForm=woody(kind)&&kind!=TeaMaple;
-            if(!treeForm&&kind!=Hedge&&kind!=ClippedBush&&kind!=TemplePine&&kind!=MossRock&&kind!=Cairn)continue;
+            if(!treeForm&&kind!=Hedge&&kind!=BankShrub&&kind!=ClippedBush&&kind!=TemplePine&&kind!=MossRock&&kind!=Cairn)continue;
             float trunk=.209f,radius=-.643f;
             if(treeForm){
                 const auto& t=shapeOf(kind);
@@ -265,5 +273,6 @@ struct Garden {
         }
         world.groups.reserve(begin+groups.size());
         for(auto& g:groups)if(!g.instances.empty())world.groups.push_back(std::move(g));
+        winterBank();
     }
 };

@@ -123,6 +123,7 @@ struct Session : Visit {
     bool qualityToggle=false,shoreline=false,touring=false,discontinuity=true;
     int requested=-1;
     bool savePhoto=false,drawn=false,initialNegative=false;
+    int savePlate=-1;
     double notifyUntil=0;
     std::u32string note;
     void notify(std::u32string message,double seconds=2.6){
@@ -219,7 +220,11 @@ struct Session : Visit {
             if(!lakeReady)throw std::runtime_error("Cannot start West Lake");
             activate(Place::WestLake);
             west->setView(opt.lake,controls);
-            if(opt.intent)west->effect(west->site,seasons,true);
+            if(opt.intent){
+                int plate=wl::plateIndex(opt.lake);
+                if(plate>=0)west->applyPlate(plate,seasons,true);
+                else west->effect(west->site,seasons,true);
+            }
             if(opt.seasonSet)seasons.set(opt.season,true);
             west->weather.set(opt.weather,opt.hour,true);west->grey=opt.grey;
             composeFrame(0,0);
@@ -292,6 +297,7 @@ struct Session : Visit {
     }
 #include "Visits.inl"
 #include "LakeVisitor.inl"
+#include "LakePhoto.inl"
 #include "LakeSurvey.inl"
 #include "Visitor.inl"
     static Session& get(GLFWwindow* w){return *static_cast<Session*>(glfwGetWindowUserPointer(w));}
@@ -574,8 +580,14 @@ struct Session : Visit {
         bool hover=visitorMode()&&inside&&controls.focused&&!pointerLocked&&!controls.right&&!display.help&&
             (!controls.left||pressCandidate.pending())&&!crossing.busy()&&place!=Place::Stress;
         display.panelHover=hover?menuHit(pointerX,pointerY):-1;
-        frame.pointer=hover&&display.panelHover<0?mapCursor(pointerX,pointerY,controls.width,controls.height,frame.width,frame.height):Pixel{};
-        frame.camera=controls.camera;frame.seconds=float(clock.time);frame.bloom=float(clock.bloom);
+        frame.printBox=previewArea();
+        frame.gate=ivec4(0);
+        if(frame.printBox.z>0){
+            const auto& lens=wl::plates[wl::plateIndex(west->current)];
+            frame.gate=lakeUI::fitGate({0,0,frame.width,frame.height},float(lens.width)/lens.height);
+        }
+        frame.pointer=hover&&display.panelHover<0?lakeUI::mapped(frame,pointerX,pointerY,controls.width,controls.height):Pixel{};
+        frame.camera=previewCamera();frame.seconds=float(clock.time);frame.bloom=float(clock.bloom);
         frame.season=seasons.weights;frame.hand=wind.userWind();frame.inspection=display.lighting;
         frame.sun=frame.west?west->weather.sun():world().island&&!display.lighting?daylight(frame.season).sun:keyLight(display.lighting,world());
         frame.focus=controls.mode==Controls::Mode::Orbit?length(controls.orbitTarget-controls.camera.eye):0;
@@ -741,6 +753,8 @@ struct Session : Visit {
                 audio.update(elapsed,sound,wind);
             }
             display.frameMs=float(average*1000);
+            if(savePlate>=0)takePlate(std::exchange(savePlate,-1));
+            preparePreview();
             const unsigned* queries=meter.begin();
             if(extraX||extraY){
                 glBindFramebuffer(GL_DRAW_FRAMEBUFFER,0);glClear(GL_COLOR_BUFFER_BIT);
@@ -760,6 +774,13 @@ struct Session : Visit {
                     notify(U"保存失败，请检查图片文件夹");
                     if(opt.smoke)throw;
                 }
+            }
+            if(frame.printBox.z>0){
+                // Finish once at window resolution, then scale that same
+                // gate for the unobscured, interactive view beside the card.
+                previewTarget.present(frame.gate,frame.printBox);
+                frame.deliver=0;
+                if(frame.pointer)frame.pointer=mapCursor(pointerX,pointerY,controls.width,controls.height,frame.width,frame.height);
             }
             display.pointer=opt.pointer&&inside&&!pointerLocked?
                 vec2(pointerX/controls.width,pointerY/controls.height):vec2(-1);

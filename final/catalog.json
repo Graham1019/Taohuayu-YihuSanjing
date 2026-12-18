@@ -29,6 +29,30 @@
       ]
     },
     {
+      "role": "西湖风纹频谱",
+      "files": [
+        "WindWaves.bin"
+      ],
+      "origin": "按风向设计频谱并离线逆变换，模型不代表当地实测波候",
+      "sources": [
+        "final/tools/westlake/wind_waves.py",
+        "final/src/WindWaveTexture.inl",
+        "final/assets/shaders/westLake.frag"
+      ]
+    },
+    {
+      "role": "亭廊桥塔的半球天空遮蔽",
+      "files": [
+        "Skylight.bin"
+      ],
+      "origin": "从本作建筑网格离线追踪上半球方向。地理基底与建筑锚点来源见 WestLake-credits.md",
+      "sources": [
+        "final/tools/westlake/skylight.cpp",
+        "final/westlake/SkyVolume.hpp",
+        "final/westlake/architecture/Architecture.cpp"
+      ]
+    },
+    {
       "role": "西湖亭额与题碑字形",
       "files": [
         "plaques.png",
@@ -195,6 +219,11 @@
         "final/westlake/architecture/Architecture.cpp",
         "final/westlake/architecture/ArchitectureViews.inl",
         "final/westlake/architecture/Causeways.inl",
+        "final/westlake/architecture/GardenWalk.inl",
+        "final/westlake/architecture/Yudai.inl",
+        "final/westlake/architecture/Yingxun.inl",
+        "final/westlake/architecture/ImprintHall.inl",
+        "final/westlake/architecture/BeishanSeat.inl",
         "final/westlake/architecture/DragonSteps.inl",
         "final/westlake/architecture/Gardens.inl",
         "final/westlake/architecture/Guardian.inl",
@@ -211,6 +240,9 @@
       "sources": [
         "final/westlake/flora/Flora.cpp",
         "final/westlake/flora/BoatTree.inl",
+        "final/westlake/flora/LakeBanks.inl",
+        "final/westlake/flora/BankTrees.inl",
+        "final/westlake/flora/WinterBank.inl",
         "final/westlake/flora/Courtyard.inl",
         "final/westlake/flora/Groundcover.inl",
         "final/westlake/flora/Landings.inl",
@@ -240,6 +272,10 @@
         "final/westlake/West.cpp",
         "final/westlake/West.hpp",
         "final/westlake/CameraRails.inl",
+        "final/westlake/FramePlates.hpp",
+        "final/westlake/RidgeShadow.hpp",
+        "final/westlake/SkyVolume.hpp",
+        "final/westlake/CloudField.inl",
         "final/westlake/Model.hpp"
       ]
     },
@@ -252,6 +288,11 @@
         "final/westlake/LakeTraffic.inl",
         "final/westlake/Moorings.inl",
         "final/westlake/Scull.inl",
+        "final/westlake/Watchers.inl",
+        "final/westlake/Overlooks.inl",
+        "final/westlake/FerryTender.inl",
+        "final/westlake/ReedShade.inl",
+        "final/westlake/LandingCycle.inl",
         "final/westlake/SmallMesh.inl"
       ]
     },
@@ -260,6 +301,10 @@
       "sources": [
         "final/src/WestGPU.inl",
         "final/src/RootLight.inl",
+        "final/src/PondFlux.inl",
+        "final/src/RippleGrid.inl",
+        "final/src/WindWaveTexture.inl",
+        "final/src/ProbeTextures.inl",
         "final/src/LampFlux.inl",
         "final/westlake/Light.cpp",
         "final/assets/shaders/west.frag",
@@ -267,6 +312,10 @@
         "final/assets/shaders/westAir.frag",
         "final/assets/shaders/westDepth.frag",
         "final/assets/shaders/westGlow.frag",
+        "final/assets/shaders/pondFlux.vert",
+        "final/assets/shaders/pondFlux.frag",
+        "final/assets/shaders/sunprint.glsl",
+        "final/assets/shaders/westWave.glsl",
         "final/assets/shaders/westLake.frag",
         "final/assets/shaders/westLake.vert",
         "final/assets/shaders/westPuddles.frag",
@@ -283,6 +332,9 @@
       "sources": [
         "final/src/LakeChart.inl",
         "final/src/LakeHelp.inl",
+        "final/src/LakeFinder.inl",
+        "final/src/LakePhoto.inl",
+        "final/src/LakeStudio.inl",
         "final/src/LakeOverlay.inl",
         "final/src/LakePanel.inl",
         "final/src/LakeSurvey.inl",

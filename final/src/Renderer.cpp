@@ -570,7 +570,7 @@ struct Renderer::Impl {
             glDrawArrays(GL_TRIANGLES,0,3);++w.draws;++w.triangles;
             cursorIndex=next;selectedEpoch=f.sceneEpoch;
         }
-        hasSelection=selecting;
+        if(!f.deliver||f.printBox.z)hasSelection=selecting;
         bindMap(9,selection[cursorIndex].image);
         if(!eco&&f.west){
             west->bloom(w,scene,veil);
@@ -583,7 +583,7 @@ struct Renderer::Impl {
             // complete on drivers that validate the whole linked program.
             bindMap(7,scene.image);
         }
-        glBindFramebuffer(GL_FRAMEBUFFER,0);glViewport(0,0,f.width,f.height);
+        glBindFramebuffer(GL_FRAMEBUFFER,f.deliver);glViewport(0,0,f.width,f.height);
         finish.use();finish.setFloat("exposure",day.exposure*f.exposure);
         finish.setFloat("tangentY",std::tan(radians(f.camera.fov)*.5f));
         finish.setBool("economical",eco);finish.setFloat("focus",f.focus);finish.setFloat("aperture",f.aperture);

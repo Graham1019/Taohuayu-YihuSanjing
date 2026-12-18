@@ -11,7 +11,8 @@ constexpr Circuit circuits[]={
     {{160,826},{-53,-18},{14,-39},0.0335f,3.73f}, // leifeng
     {{-845,136},{-81,31},{24,62},0.0211f,2.61f}, // shuangfeng
     {{350,-123},{61,146},{-116,49},0.0115f,4.8f}, // eastern
-    {{-696,775},{64,-15},{12,52},0.0267f,2.65f}, // santan
+    {{-696,775},{64,-15},{12,52},0.0267f,2.65f}, // santan, west of the island
+    {{-387.4f,663.6f},{39.5f,0},{0,39.5f},.037f,-2.725f}, // east of the three stones
 };
 void aviary(World& w){
     // Reuse the original lofted body, flight feathers and resting span. On
@@ -48,6 +49,8 @@ FlyBy orbit(unsigned i,unsigned j,float seconds){
 void traffic(World& w,float seconds){
     auto& skiffs=w.model.groups[w.scullGroup].instances;
     skiffs.resize(1);
+    auto& shades=w.model.groups[w.shadeGroup].instances;
+    shades.clear();
     auto& flock=w.model.groups[w.heronGroup].instances;
     flock.clear();
     for(unsigned i=0;i<std::size(circuits);++i){
@@ -60,7 +63,10 @@ void traffic(World& w,float seconds){
         skiffs.push_back({vec4(at(p,rise),1),faceAlong(v),{speed,phase,i*.819f,-1}});
         // Elevation relative to the birds' course, not to the camera. Keep
         // 2.9 m of clearance over boats, and leave open reaches between pairs.
-        if(i==1||i==3)continue;
+        if(i==1||i==3||i==5){
+            shades.push_back(skiffs.back());
+            continue;
+        }
         float wind=clamp(w.weather.windSpeed*.124f,0.f,.62f);
         for(unsigned j=0;j<(i==0?3u:2u);++j){
             auto flight=orbit(i,j,seconds);

@@ -41,7 +41,7 @@ struct WestUnit {
             for(const auto& v:m.vertices){
                 lo=min(lo,v.p);hi=max(hi,v.p);
                 plants=plants||v.kind>=32.f;
-                kinetic=kinetic||v.kind==wl::Tabby||v.kind==wl::Bird||v.kind==wl::Hull||v.kind==wl::Fish;
+                kinetic=kinetic||v.kind==wl::Tabby||v.kind==wl::Bird||v.kind==wl::Hull||v.kind==wl::Fish||v.kind==wl::Observer;
             }
             center=(lo+hi)*.5f;halfBox=(hi-lo)*.5f+vec3(.24f);
             nearD=b.near;farD=b.far;casts=b.casts;count=GLsizei(m.indices.size());
@@ -137,7 +137,32 @@ struct WestLight {
 };
 #include "RootLight.inl"
 #include "LampFlux.inl"
+#include "RippleGrid.inl"
+#include "ProbeTextures.inl"
+#include "WindWaveTexture.inl"
+#include "PondFlux.inl"
 struct WestGPU {
+    wl::RidgeShadow ridge;
+    GLuint ridgeDepth=0;
+    void landscapeShadow(){
+        glGenTextures(1,&ridgeDepth);glBindTexture(GL_TEXTURE_2D,ridgeDepth);
+        glTexImage2D(GL_TEXTURE_2D,0,GL_RG16F,ridge.width,ridge.rows,0,GL_RG,GL_FLOAT,nullptr);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+    }
+    void updateHorizon(const wl::Relief& field,vec3 direction,Work& stats){
+        bindMap(12,ridgeDepth);
+        if(ridge.advance(field,direction)){
+            glTexSubImage2D(GL_TEXTURE_2D,0,0,0,ridge.width,ridge.rows,GL_RG,GL_FLOAT,ridge.field.data());
+            stats.uploaded+=ridge.field.size()*sizeof(vec2);
+        }
+    }
+    ProbeTextures enclosure;
+    WindWaveTexture spectrum;
+    PondFlux caustics;
+    RippleGrid rippleGrid;
     RootLight rootField;
     LampFlux lamps;
     Target glowHalf,glowFull;
@@ -161,7 +186,7 @@ struct WestGPU {
     std::vector<wl::Batch*> sources;
     size_t next=0,uploaded=0;
     GLuint leaves=0,ink=0,plaques=0,roof=0,roofFBO=0;
-    GLuint farShadow=0,farFBO=0,moon=0;
+    GLuint farShadow=0,farFBO=0,moon=0,clouds=0;
     static constexpr int farMapSize=2304;
     static constexpr int roofSize=1024;
     vec4 roofBounds{1e6,1e6,1.f/112.f,0};
@@ -169,8 +194,8 @@ struct WestGPU {
     bool ready=false,priming=false;
     explicit WestGPU(const Path& dir):assets(dir){}
     ~WestGPU(){
-        GLuint names[]={leaves,ink,plaques,roof,farShadow,moon};
-        glDeleteTextures(6,names);glDeleteFramebuffers(1,&roofFBO);glDeleteFramebuffers(1,&farFBO);
+        GLuint names[]={leaves,ink,plaques,roof,farShadow,moon,clouds,ridgeDepth};
+        glDeleteTextures(8,names);glDeleteFramebuffers(1,&roofFBO);glDeleteFramebuffers(1,&farFBO);
     }
     void farMap(){
         glGenTextures(1,&farShadow);glBindTexture(GL_TEXTURE_2D,farShadow);
@@ -209,8 +234,16 @@ struct WestGPU {
         const char* slots[]={"paper","meadow","moss","dust","shadowMap","behind","zBuffer","mirror","rooftops","foliageMap","epigraphy"};
         for(int i=0;i<11;++i)shader->setInt(slots[i],i);
         shader->setInt("distantShadow",11);
+        shader->setInt("ridgeMap",12);
         shader->setInt("groundShade",13);
         shader->setInt("lunarMap",14);
+        shader->setInt("cloudField",15);
+        shader->setInt("mirrorDepth",14);
+        shader->setInt("surfaceSpectrum",3);
+        shader->setInt("photonSheet",7);
+        int volumeSlot=std::string(f)=="westLake.frag"?1:5;
+        shader->setInt("skyPages",volumeSlot);
+        shader->setInt("skyProbes",volumeSlot+1);
     }
     static GLuint pixels(std::vector<unsigned char>& source,int size,int levels){
         if(source.size()!=unsigned(size*size*4))throw std::runtime_error("Invalid procedural foliage or noise map");
@@ -222,6 +255,21 @@ struct WestGPU {
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
         std::vector<unsigned char>().swap(source);
         return name;
+    }
+    static GLuint volume(std::vector<unsigned char>& source,bool prime){
+        const int n=prime?4:wl::cloudSide;
+        if(prime)source.assign(n*n*n*2,128);
+        if(source.size()!=size_t(n*n*n*2))throw std::runtime_error("Invalid cloud volume");
+        GLuint texture=0;
+        glGenTextures(1,&texture);
+        glBindTexture(GL_TEXTURE_3D,texture);
+        glTexImage3D(GL_TEXTURE_3D,0,GL_RG8,n,n,n,0,GL_RG,GL_UNSIGNED_BYTE,source.data());
+        glGenerateMipmap(GL_TEXTURE_3D);
+        glTexParameteri(GL_TEXTURE_3D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+        glTexParameteri(GL_TEXTURE_3D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+        glBindTexture(GL_TEXTURE_3D,0);
+        std::vector<unsigned char>().swap(source);
+        return texture;
     }
     static GLuint monochrome(std::vector<unsigned char>& texels,int width,int height,bool clampT){
         if(texels.size()!=size_t(width)*height)throw std::runtime_error("Unexpected R8 texture size");
@@ -254,7 +302,7 @@ struct WestGPU {
         case 6:programs(rain,"rain.vert","rain.frag");break;
         case 7:
             if(!priming)plaques=monochrome(w.epigraphy,1024,3072,false);
-            roofMap();farMap();break;
+            roofMap();farMap();landscapeShadow();break;
         case 8:leaves=pixels(w.leaves,priming?4:1024,priming?2:5);break;
         case 9:
             ink=pixels(w.noise,priming?4:512,priming?2:9);
@@ -262,7 +310,8 @@ struct WestGPU {
             for(auto& g:w.model.groups){
                 unsigned j=unsigned(prototypes.size());
                 bool dynamic=j>=w.driftBase||j==w.boatGroup||j==w.fishGroup||
-                             j==w.catGroup||j==w.birdGroup||j==w.scullGroup||j==w.heronGroup;
+                             j==w.catGroup||j==w.birdGroup||j==w.scullGroup||j==w.heronGroup||
+                             (w.observerBase&&j>=w.observerBase&&j<w.visitorEnd);
                 prototypes.push_back({sources.size(),{},{},dynamic});
                 for(auto& b:g.levels)registerUnit(b);
             }
@@ -281,8 +330,20 @@ struct WestGPU {
             programs(diffusion,"screen.vert","westGlow.frag");
             break;
         case 15:if(!priming)moon=monochrome(w.lunar,2048,1024,true);break;
+        case 16:
+            uploaded+=w.cloudNoise.size();
+            clouds=volume(w.cloudNoise,priming);
+            uploaded+=rippleGrid.build();
+            break;
+        case 17:enclosure.begin(w.skyVolume,priming);break;
+        case 18:spectrum.begin(priming);break;
+        case 19:
+            programs(caustics.program,"pondFlux.vert","pondFlux.frag");
+            caustics.build();break;
         default:
             const size_t initial=budget;
+            if(!spectrum.transfer(w.waveNoise,budget)||budget==0){uploaded+=initial;break;}
+            if(!enclosure.transfer(w.skyVolume,budget)){uploaded+=initial-budget;break;}
             while(budget&&next<units.size()&&units[next]->upload(*sources[next],budget))++next;
             uploaded+=initial-budget;
             if(next==units.size()){
@@ -321,7 +382,10 @@ struct WestGPU {
         auto point=sunlight*vec4(-sunOrigin,1);
         for(int i:{0,1})sunlight[3][i]+=std::round(point[i]*.5f*size)*2.f/size-point[i];
         shadowSize=size;biasNear=width/(size*reach);
-        float radius=clamp(169.f+tangent*54+max(.0f,eye.y-30)*.43f,154.f,565.f);
+        // A narrow lens resolves silhouettes several hundred metres ahead.
+        // Extend the outer cascade without giving up local texel density.
+        float tele=1.f-smoothstep(.105f,.404f,tangent);
+        float radius=clamp(169.f+tangent*54+134.f*tele+max(.0f,eye.y-30)*.43f,154.f,565.f);
         float limit=radius*1.72f+42;
         distantOrigin=eye+direction*(.676f*radius);
         if(eye.y>84&&direction.y<-.29f)distantOrigin=eye-direction*(eye.y/direction.y);
@@ -346,6 +410,9 @@ struct WestGPU {
         s.setVec3("shadowOrigin",sunOrigin);s.setMat4("sunlight",sunlight);
         s.setMat4("distantLight",distantLight);s.setVec3("distantOrigin",distantOrigin);
         s.setFloat("biasNear",biasNear);s.setFloat("biasFar",biasFar);
+        set4(s,"ridgeBasis",ridge.basis);
+        s.setVec3("lakeViewer",eye);
+        s.setFloat("poolEnergy",caustics.energy);
         s.setFloat("stepShadow",1.f/float(shadowSize));set4(s,"roofBounds",roofBounds);
         auto strike=wl::strike(f.west->bellAge);
         s.setFloat("bellTime",strike.sinceContact);
@@ -366,6 +433,8 @@ struct WestGPU {
             auto& g=groups[j];auto& meta=prototypes[j];
             if(levelsMatch&&!meta.dynamic)continue;
             meta.active.clear();
+            auto first=frame.west->observerBase;
+            if(first&&j>=first&&j<frame.west->visitorEnd&&(!frame.west->visitors||frame.west->chart))continue;
             auto& old=meta.previous;
             old.resize(g.instances.size(),255);
             if(g.levels.empty())continue;
@@ -496,7 +565,7 @@ struct WestGPU {
     }
     void waterPass(const Frame& f,const WestLight& d,Work& w,GLuint empty,Target& hdr,Target& opaque,Target& mirror){
         hdr.resolveTo(opaque);hdr.bind();
-        bindMap(5,opaque.image);bindMap(6,opaque.depth);bindMap(7,mirror.image);
+        bindMap(5,opaque.image);bindMap(6,opaque.depth);bindMap(7,mirror.image);bindMap(14,mirror.depth);
         if(d.weather.wet>.027f&&!f.west->grey&&!f.west->chart&&!eco&&eye.y<145.f){
             set(*puddles,f,d,eye,false);
             puddles->setFloat("nearClip",wl::nearClip(eye.y));puddles->setFloat("farClip",wl::farClip);
@@ -509,6 +578,7 @@ struct WestGPU {
             glDrawBuffers(2,attachments);++w.draws;++w.triangles;
         }
         set(*water,f,d,eye,false);
+        spectrum.bind();
         auto& room=*f.west;
         water->setMat4("vp",view);
         water->setVec3("axisX",right);water->setVec3("axisY",up);
@@ -520,15 +590,15 @@ struct WestGPU {
             if(count)glUniform4fv(glGetUniformLocation(water->handle(),name),count,&data->x);
         };
         if(!priming){
-            // One moored workboat, five background skiffs. Send only their
+            // One moored workboat, six background skiffs. Send only their
             // transforms, never displaced camera-space silhouettes.
             const auto& craft=room.model.groups[room.scullGroup].instances;
-            std::array<vec4,6> nearby{};
-            std::array<vec4,6> stroke{};
+            std::array<vec4,7> nearby{};
+            std::array<vec4,7> stroke{};
             int n=0;
             for(const auto& b:craft){
                 vec2 p=wl::xz(vec3(b.posScale));
-                if(n>=6||length(p-wl::xz(eye))>645.f)continue;
+                if(n>=int(nearby.size())||length(p-wl::xz(eye))>645.f)continue;
                 float s=b.rotation.y,c=b.rotation.w;
                 nearby[n]=vec4(p,1-2*s*s,-2*s*c);
                 stroke[n++]=b.info;
@@ -544,10 +614,10 @@ struct WestGPU {
         for(auto r:room.contacts)if(count<16)koi[count++]=r;
         array("shoal[0]","koiCount",count,koi.data());
         glEnable(GL_STENCIL_TEST);glStencilFunc(GL_ALWAYS,1,0xff);glStencilOp(GL_KEEP,GL_KEEP,GL_REPLACE);
-        glBindVertexArray(empty);glDrawArrays(GL_TRIANGLES,0,6);
+        w.waterFaces=rippleGrid.draw(*water,eye,empty,room.chart);
         glDisable(GL_STENCIL_TEST);
-        w.waterFaces=2;w.triangles+=2;w.draws++;
-        bindMap(5,0);bindMap(6,0);bindMap(7,0);
+        w.triangles+=w.waterFaces;w.draws++;
+        bindMap(5,0);bindMap(6,0);bindMap(7,0);bindMap(14,0);
         const int steam=distance(eye,room.tea)<6.f?144:0;
         const int drips=(d.climate.x>.001f||d.climate.w>.10f)&&d.climate.z<.87f?4096:0;
         if((d.climate.x>.001f||d.climate.z>.001f||steam||drips)&&!room.grey&&!room.chart){
@@ -578,7 +648,7 @@ struct WestGPU {
         bindMap(12,0);
         int ratio=eco?4:3;
         atmosphere.init(std::max(1,(f.width+ratio-1)/ratio),std::max(1,(f.height+ratio-1)/ratio),0,true,false);
-        atmosphere.bind();
+        atmosphere.bind();bindMap(12,ridgeDepth);
         set(*aerosol,f,WestLight(f),eye,false);
         aerosol->setFloat("nearClip",wl::nearClip(eye.y));
         aerosol->setFloat("farClip",wl::farClip);
@@ -606,16 +676,24 @@ struct WestGPU {
         glEnable(GL_DEPTH_TEST);glDepthMask(GL_TRUE);glDisable(GL_BLEND);
         bindMap(13,0);
         rootField.update(frame,work);
+        updateHorizon(frame.west->relief,day.sun,work);
         bindMap(13,rootField.map);bindMap(14,moon?moon:ink);
+        glActiveTexture(GL_TEXTURE15);glBindTexture(GL_TEXTURE_3D,clouds);
         bindMap(0,ink);for(int i=1;i<=3;++i)bindMap(i,textures[i]);
-        bindMap(4,0);bindMap(8,0);bindMap(9,leaves);bindMap(10,plaques?plaques:ink);
+        // The top-down depth pass suppresses displacement. Keep a
+        // complete, non-feedback texture bound for its vertex sampler.
+        bindMap(4,0);bindMap(8,ink);bindMap(9,leaves);bindMap(10,plaques?plaques:ink);
         if((day.climate.w>.002f||day.climate.x>.002f||day.climate.z>.002f||day.weather.snow>.002f)&&
            distance(vec2(roofBounds),wl::xz(eye))>18){
-            roofBounds.x=round(eye.x/12.f)*12.f;roofBounds.y=round(eye.z/12.f)*12.f;
+            // 96 complete height texels per step. At the old 12 m step
+            // the data would slide by a fraction of a texel when rebuilt.
+            constexpr float jump=112.f*96.f/roofSize;
+            roofBounds.x=round(eye.x/jump)*jump;roofBounds.y=round(eye.z/jump)*jump;
             glBindFramebuffer(GL_FRAMEBUFFER,roofFBO);glViewport(0,0,roofSize,roofSize);
             mat4 plan=ortho(-56.f,56.f,-56.f,56.f,0.f,576.f)*lookAt(vec3(0),vec3(0,-1,0),vec3(0,0,-1));
             submit(frame,day,work,4,plan,vec3(roofBounds.x,512,roofBounds.y),empty);
         }
+        bindMap(8,roof);
         glBindFramebuffer(GL_FRAMEBUFFER,shadowFBO);glViewport(0,0,size,size);
         submit(frame,day,work,0,sunlight,sunOrigin,empty);
         bindMap(11,0);
@@ -624,6 +702,13 @@ struct WestGPU {
         bindMap(11,farShadow);
         work.shadows=work.draws;work.shadowTriangles=work.triangles;mark(0);
         bindMap(4,shadow);bindMap(8,roof);
+        // In the geometry passes slot 7 is free. In the water pass
+        // it returns to the mirror. The texture is never its own input.
+        bindMap(7,0);spectrum.bind();
+        caustics.render(day.sun,day.wind,day.obscured,frame.camera.eye.y,frame.seconds,
+                        !eco&&!frame.west->grey&&!frame.west->chart,work,empty);
+        bindMap(7,caustics.tile);
+        enclosure.bind(5,true);
         mirror.bind();submit(frame,day,work.reflected,1,reflection,eye*vec3(1,-1,1),empty);
         work.reflectW=mirror.w;work.reflectH=mirror.h;mark(1);
         hdr.bind();submit(frame,day,work.mainPass,2,view,eye,empty);
@@ -632,7 +717,11 @@ struct WestGPU {
         work.triangles+=m.triangles+r.triangles;work.visible=m.visible;
         work.instances+=m.instances+r.instances;mark(2);
         bindMap(13,0);bindMap(14,0);
+        glActiveTexture(GL_TEXTURE15);glBindTexture(GL_TEXTURE_3D,0);
+        enclosure.bind(5,false);
+        enclosure.bind(1,true);
         waterPass(frame,day,work,empty,hdr,opaque,mirror);
+        enclosure.bind(1,false);
         mark(3);
     }
 };

@@ -12,10 +12,10 @@ uniform float bellTime;
 uniform vec3 bellCentre;
 uniform sampler2D groundShade;
 uniform vec3 rootTile;
+in vec3 coat;
 #ifdef GARDEN
 #include "plantFragment.glsl"
 #else
-in vec3 coat;
 // Markings are in bind coordinates. They stay on the cat in the shadow,
 // colour and mirror passes as the muzzle turns or a paw moves.
 vec3 tabby(vec3 c,vec3 p,float part,vec2 uv){
@@ -148,6 +148,20 @@ float spots(vec2 p){
 }
 #ifndef GARDEN
 #include "westTea.glsl"
+// A periodic light field reprojected into world coordinates. The
+// envelope of the tiling is evaluated in space, not in screen UVs.
+uniform sampler2D photonSheet;
+uniform float poolEnergy;
+vec3 waveRays(vec2 p){
+    vec2 east=normalize(vec2(.91,.42));
+    vec2 local=p-drift.xy*.294;
+    vec2 flow=vec2(dot(local,east),dot(local,vec2(-east.y,east.x)));
+    vec2 q=flow*vec2(.222,.111);
+    vec2 windage=textureLod(paper,q*.0217-drift.z*vec2(.0028,.00022),.46).ba*2.-1.;
+    flow+=.119*windage.yx-drift.z*vec2(.085,.012);
+    return textureLod(photonSheet,(fract(flow/9.6)*192.+3.)/198.,0.).rgb;
+}
+
 #endif
 void main(){
     int k=int(id.x+.5);
@@ -182,6 +196,14 @@ void main(){
         if((name>16&&name!=24&&name!=26&&name<=28)||name==35){radiance=mark*.091;gloss=.26*mark;}
     }else if(k==22){
         gloss=.075;c*=.82+.18*smoothstep(0.,.13,world.y);
+    }else if(k==25){
+        float slot=mod(id.y,10.);
+        gloss=slot==3.?.062:.009;
+        if(slot==6.||slot==7.||slot==5.){
+            float thread=.897+.159*ink(coat.xy*1.36+coat.z*.377);
+            c*=mix(1.,thread,1.-smoothstep(1.,6.,distanceToEye));
+        }
+        if(id.y==24.)thin=true;
     }else if(k==23){
         c=tabby(c,coat,id.y,tex);
         if(id.y==5.){gloss=.462;reflection=.091;radiance=.109;}
@@ -189,6 +211,17 @@ void main(){
         if(id.y==9.)gloss=.084;
     }else if(k==17){
         c=carp(c,tex,objectInfo.z);gloss=.247;
+    }else if(k==19&&id.y==11.){
+        // Linen over bowed bamboo. Irregular weft and spaced bindings
+        // stay in local coordinates on the rolling boat.
+        vec2 plane=vec2(coat.x,coat.z+.44*coat.y);
+        float thread=ink(plane*vec2(.348,1.961));
+        float reed=ink(plane*vec2(3.95,.217));
+        float beam=(plane.x+1.757)/1.18466667;
+        float rib=1.-smoothstep(.006,.019,abs(fract(beam+.5)-.5));
+        c*=.873+.134*thread+.158*reed-.129*rib;
+        c*=mix(vec3(1.),vec3(.811,.87,1.024),sat(objectInfo.z*.238));
+        gloss=.045;thin=true;
     }else if(k==19&&id.y>=6.){
         // Tangential grain and weathered lacquer in hull coordinates.
         // The worn gunwale reflects more sky than the soaked planks.
@@ -281,6 +314,74 @@ void main(){
         }
         if(k==0&&world.y<0.)c*=.81;
         gloss=k==4?.046:.022;
+        if(k==4&&id.y==60.){
+            float wetEdge=ink(tex*vec2(2.13,.078));
+            float stain=ink(tex*vec2(.938,.27)+vec2(.43,.032));
+            float run=smoothstep(.39,.743,.46*wetEdge+.54*stain);
+            c*=vec3(.956+.123*run,.943+.178*run,.901+.182*run);
+            c*=.768+.23*smoothstep(.148,1.21,world.y-.51*run+.181*stain);
+        }
+        if(k==4&&(id.y==58.||id.y==59.)){
+            // The four edges of each restored ashlar and each wedge in
+            // the arch ring are mesh seams. Integrate the narrow mortar
+            // shadow over the projected width, including telephoto views.
+            vec2 f=id.y==58.?vec2(.963,.324):vec2(.468,.417);
+            vec2 st=clamp(tex,0.,1.);
+            vec2 cell=(min(st,1.-st))*f;
+            vec2 unit=fwidth(tex)*f;
+            vec2 grain=vec2(world.x+.394*world.z,world.y+world.z*.041);
+            vec2 cut=st*f;
+            float seed=pigment.r+.19*pigment.g+.26*pigment.b;
+            // Return part of the vertex edge darkening before deriving
+            // a grain phase. Derivatives never cross a slice boundary.
+            if(id.y==58.)seed/=.91+.09*st.y;
+            vec2 plane=cut+vec2(seed,seed*1.619)*21.39;
+            vec4 coarse=texture(paper,plane*vec2(.469,.729));
+            vec4 dots=texture(paper,plane*vec2(2.291,2.262));
+            float wear=.61*coarse.g+.39*dots.r;
+            float chip=.009*(coarse.r-.48)+.008*(dots.r-.47);
+            float side=cell.x<cell.y?1.:0.;
+            float d=min(cell.x,cell.y)+chip;
+            float px=clamp(mix(unit.y,unit.x,side),.001,.56);
+            float groove=(1.-smoothstep(.004-.59*px,.011+.59*px,d))*sat(.039/px);
+            float shoulder=(1.-smoothstep(.009,.031+.44*px,d))*sat(.123/px);
+            float rise=mix(st.y-.5,.63*(.5-st.x),side);
+            float eroded=.89+.177*smoothstep(.293,.681,wear);
+            float scrape=smoothstep(.389,.683,coarse.r+.131*(dots.g-.43));
+            float vein=.214*(dots.r-.494)*(1.-smoothstep(.019,.202,px));
+            vec3 loam=mix(vec3(.736,.693,.631),vec3(1.178,1.229,1.236),.453+.477*scrape);
+            float gully=ink(grain*vec2(.319,.063));
+            float run=.53*wear+.47*gully;
+            float moss=(1.-smoothstep(.056,.286+.992*run,world.y))*smoothstep(.363,.68,run);
+            c=mix(c*loam,vec3(.291,.267,.183)*(.64+.769*wear),moss);
+            c*=eroded+vein+.164*rise*shoulder-.333*groove;
+            c*=.69+.31*smoothstep(.024,.237,world.y+chip*4.);
+            // Slight local changes in the face, with the stone's original
+            // cut normal as the dominant lobe, including at the foot.
+            vec3 ridge=vec3(-n.z,0.,n.x)*(dots.a-.5)+vec3(0.,dots.b-.5,0.);
+            n=normalize(n+ridge*(.218*textureNear));
+        }
+        if(k==4&&id.y==46.&&textureNear>.002){
+            // Weathered limestone on the three lanterns. Blend over smooth
+            // normals to carry each vein across the neck and carved ribs.
+            vec3 t=abs(n);t*=t;t/=max(.001,t.x+t.y+t.z);
+            vec3 p=world*vec3(1.,.84,1.);
+            vec2 a=p.zy,b=p.xz,d=p.xy;
+            vec4 stain=texture(paper,a*.541)*t.x+texture(paper,b*.541)*t.y+texture(paper,d*.541)*t.z;
+            vec4 mineral=texture(paper,a*2.47)*t.x+texture(paper,b*2.47)*t.y+texture(paper,d*2.47)*t.z;
+            float trace=stain.r*.71+mineral.r*.29;
+            float chalk=smoothstep(.513,.676,trace);
+            float pit=1.-smoothstep(.284,.441,trace);
+            float quarry=.822+.34*stain.g+.467*(mineral.r-.503);
+            float line=smoothstep(.036,.194,p.y+.066*(stain.r-.5));
+            vec3 crust=mix(vec3(.49,.55,.395),vec3(1.293,1.342,1.453),.486+.49*chalk-.462*pit);
+            c*=mix(vec3(1.),crust*quarry*(.56+.44*line),textureNear);
+            vec2 slope=.66*mineral.ba+.34*stain.ba-.5;
+            vec3 rough=vec3(slope.x*(1.-t.x),slope.y*(1.-t.y),dot(slope,t.xy));
+            n=normalize(n+rough*(.53*textureNear));
+            gloss+=.112*textureNear*(1.-line);
+            reflection+=.046*textureNear*(1.-line);
+        }
         if(k==8&&id.y==211.){
             // White lime over the reading room is wall-washed from the
             // recessed lamp at its base. The timber frame interrupts it.
@@ -360,12 +461,19 @@ void main(){
             vec3 grain=texture(dust,uv*2.819).rgb;
             c*=.788+.213*grain+.221*aged;
             c=mix(c,c*vec3(.632,1.066,1.043),patina*.772);
-            c+=vec3(.328,.31,.213)*band*(.842+.29*aged);
+            c+=vec3(.414,.386,.239)*band*(.842+.29*aged);
             float corona=pow(sat(dot(n,normalize(vec3(-.512,-.06,.855)))),4.)+
                          .82*pow(sat(dot(n,normalize(vec3(.763,.05,-.617)))),6.);
             float sky=.061+.856*smoothstep(.61,2.747,h);
-            vec3 bounce=diffuseSky*vec3(.711,.613,.559)*sky+vec3(.093,.043,.012)*night;
-            metalLight=bounce*(.146+corona*.459)*(1.413-.79*oxide+.531*band);
+            vec3 bounce=diffuseSky*vec3(.611,.551,.503)*sky+vec3(.11,.056,.024)*night;
+            // Oxidized bronze catches the two warm bands of the belfry.
+            float stroke=pow(sat(.48+.496*dot(n,vec3(-.724,.225,-.653))),8.);
+            float edge=pow(1.-sat(dot(n,v)),3.);
+            float hazeLine=pow(sat(dot(n,vec3(.677,.014,-.73))),9.);
+            float grille=.73+.27*smoothstep(.36,.86,cos(32.*n.x+21.*n.z));
+            vec3 gilt=vec3(.086,.045,.018)+vec3(.144,.077,.022)*(night+.614*hours.y);
+            bounce+=(stroke*.514+hazeLine*grille+.613*edge)*gilt;
+            metalLight=bounce*(.116+corona*.441)*(1.341-.857*oxide+1.929*band);
             vec3 view=reflect(-v,n);
             float windowLight=smoothstep(.36,.74,abs(view.y))*(.271+.72*abs(view.x));
             float rim=1.-smoothstep(.202,.761,h);
@@ -418,7 +526,7 @@ void main(){
         footOcclusion=teaWork(c,gloss,nearTea,n,k);
 #endif
     float exposed=1.,film=0.;
-    if((moisture>.003||snow>.003)&&k!=17&&k!=18&&k!=23&&k!=24){
+    if((moisture>.003||snow>.003)&&k!=17&&k!=18&&k!=23&&k!=24&&k!=26&&(k!=25||id.y==24.)){
         exposed=1.-rainCover(world);
         moisture*=exposed;
         float wet=moisture*(.271+.729*top);
@@ -446,6 +554,9 @@ void main(){
             if(spray)cap*=.62;
             if(k==22&&objectInfo.w>0.)cap=0.;
             if(k==7)cap=sqrt(top);
+            // The bench has separate snow geometry. Darken the wet
+            // timber below it instead of repeating stripes on the bevels.
+            if(id.y==221.&&(k==5||k==6))cap=0.;
             if(k==3)cap*=.52+.421*smoothstep(.35,.67,ink(q*.052));
             if((k==3||k==4)&&id.y>64.&&top>.8){
                 // Local coordinates of each actual span. Slush follows
@@ -469,6 +580,22 @@ void main(){
                     cap-=width*smoothstep(.27,.74,chance)*.153*imprint*(1.-smoothstep(14.,26.,distanceToEye));
                 }
             }
+            if(k==3&&id.y==51.&&top>.8){
+                // Tread marks follow the actual north-shore paving. The
+                // brow of the quay catches deeper snow than the footway.
+                float h=ink(tex*.197);
+                float chip=ink(tex*1.126);
+                float soft=ink(tex*.048);
+                float before=tex.y+.12*sin(tex.x*.71)+.524*(soft-.51);
+                float line=.588+.987*(soft-.5);
+                float channel=smoothstep(.249,1.18,before+line*.37);
+                float swath=smoothstep(.941,1.86,before)*(1.-smoothstep(2.19,3.94,before));
+                float lane=tex.y-2.52+.28*sin(tex.x*1.43);
+                float worn=smoothstep(.17,.452,abs(lane))*(1.-smoothstep(.466,.61,abs(lane)));
+                cap=1.-channel*(.264+.534*swath+.14*worn);
+                cap+=(h-.493)*1.06+(chip-.45)*.53;
+                pattern=.64*h+.36*chip;
+            }
             // Spring-facing stone loses snow first. Lower treads are wet and patchy.
             float thaw=.142*max(0.,dot(normalW,vec3(-.3,.7,.65)))+.06*max(0.,.4-world.y);
             cover=smoothstep(.18,.481,snow*cap+(.51*pattern-.246)-thaw)*exposed;
@@ -479,6 +606,12 @@ void main(){
             gloss=mix(gloss,.038,cover);
             reflection*=1.-cover;
         }
+    }
+    if(k==26){
+        float flake=ink(tex*1.971);
+        float bump=ink(tex*.411);
+        c*=vec3(.823,.927,1.047)*(.743+.222*flake+.26*bump);
+        gloss=.041;cover=1.;
     }
     // Bounce from warm earth, diffuse sky and direct light. Petals and leaf
     // sprays also intercept sunlight from behind.
@@ -493,13 +626,54 @@ void main(){
         bool crown=k>=33&&k<=43;
         float value=dot(c,vec3(.266,.596,.138));
         c=mix(c,vec3(value)*vec3(.969,1.013,1.04),.087+.154*distant);
-        if(crown)c*=mix(1.,.876-.16*distant,1.-cover);
+        if(crown)c*=mix(1.,.841-.168*distant,1.-cover);
+        if(crown){
+            // Read under-leaf value and tilted breaks at the same local
+            // branch position, before deformation. No screen-space seed
+            // or normal-dependent texture axis for a spray or its mirror.
+            float family=objectInfo.w;
+            vec2 field=vec2(coat.x+.476*coat.z,coat.y-.629*coat.z);
+            vec2 uvTip=tex*5.+vec2(id.y*.017,objectInfo.y*.817);
+            vec4 bits=texture(paper,uvTip*vec2(.866,1.327));
+            float branch=ink(field*.182+objectInfo.y*.574);
+            float curl=ink(field*.717+objectInfo.x*.721);
+            float minute=bits.g-.5;
+            float patchV=smoothstep(.33,.817,curl*.63+branch*.37);
+            float sunward=smoothstep(.162,.863,nl*.35+patchV*.313+branch*.705);
+            float child=sat(.367+.67*sunward+minute*.53);
+            float weight=hours.x*(1.-.466*obscured)*(1.-.92*cover)*(1.-smoothstep(17.,85.,world.y));
+            float lift=smoothstep(.8,4.1,world.y);
+            // Warm tips among older split leaves and a cooler underside
+            // in open shade. Upper limit is reduced on red maple sprays.
+            float bronze=(family==38.||k==38)?1.:0.;
+            float evergreen=family==33.||family==39.||k==33||k==39?1.:0.;
+            float flaming=family==35.?1.:0.;
+            vec3 leaf=mix(vec3(.817,.853,.906),vec3(1.311,1.312,1.24),patchV);
+            leaf*=vec3(.867,.873,.938)+child*vec3(.297,.29,.123);
+            leaf*=mix(vec3(1.),vec3(1.12,1.126,1.27),season.z*evergreen*lift);
+            leaf*=mix(vec3(1.),vec3(.908,1.063,1.243),season.z*bronze);
+            leaf*=mix(vec3(1.),vec3(.871,.912,1.),season.z*flaming);
+            c*=mix(vec3(1.),leaf,weight);
+            c*=1.+(.152*(bits.b-.5)+.14*minute)*(1.-night);
+            direct+=.461*sunward*sat(.19+abs(nl))*(1.-.77*flaming)*weight;
+        }
+
         if(k==32)c*=vec3(.879,.924,.904);
     }
     vec3 rgb=pow(max(c,vec3(.001)),vec3(2.18));
     float bounce=.71+.29*n.y;
     vec3 skyTerm=diffuseSky*mix(.57,1.,bounce);
-    float shade=mix(.68,1.,smoothstep(.28,.543,ink(world.xz*.00134-pressurePath()*.000148)));
+    skyTerm*=mix(vec3(1.),vec3(.802,.892,1.166),quietSnow());
+    skyTerm*=mix(vec3(1.),vec3(.394,.481,.783),afterglow()*.659);
+    float opening=skyOpening(world,n,distanceToEye);
+    float bounceLight=.116+.183*night;
+    if(k==9||k==10)bounceLight+=.191;
+    // Warm fill returned by the lacquered upper belfry.
+    bounceLight+=.089*(1.-smoothstep(3.1,7.6,distance(world,bellCentre)));
+    if(k==4||k==5||k==6||k==8)bounceLight+=.034;
+    skyTerm*=mix(bounceLight,1.,opening*(.29+.71*opening));
+    skyTerm*=mix(1.,.143+.857*opening*opening,silverMist());
+    float shade=cloudShade(world);
     shade=mix(shade,1.,night);
     // Hemispherical sky visibility follows planting, not view direction.
     // Separate seasonal crown loss from the contact of the same trunk.
@@ -521,6 +695,28 @@ void main(){
         shade*=1.-.38*contact;
     }
     vec3 light=skyTerm+solar*(direct*occlusion)*shade;
+    if(k==4&&id.y==46.){
+        rgb*=vec3(.812,.827,.957);
+        // The near sunlit plane of water returns a dancing band of
+        // diffuse warmth to the shaded sides of the island stone lamps.
+        float shimmer=ink(world.xz*.392+drift.xy*.027);
+        float facingLake=(.81-.67*n.y)*(1.-smoothstep(.0,2.72,world.y));
+        light+=opening*vec3(1.,.897,.763)*solar*(.266+.431*shimmer)*facingLake;
+        light+=skyTerm*vec3(.215,.197,.164)*hours.x*(1.-obscured);
+    }
+    if(k>=32&&k<=46){
+        float movingSun=hours.x*(1.-obscured);
+        float birch=movingSun*(.168+.374*season.z)*(1.-smoothstep(26.,71.,world.y));
+        float solarOpen=sat(.28+.92*occlusion)*shade;
+        light+=birch*opening*vec3(.511,.513,.433)*solarOpen;
+        if(k==46)light+=solarOpen*birch*vec3(1.758,1.571,1.205);
+    }
+    if(k>=32&&k<=46){
+        float softness=opening*silverMist()*season.y;
+        vec3 fogLight=vec3(.377,.717,.626);
+        if(k>=40)fogLight=vec3(.271,.791,.87);
+        light+=softness*fogLight;
+    }
     vec3 result=rgb*light+metalLight;
     // Buildings and coping already carry per-vertex lamp irradiance.
     // Use only a small fraction of the ground pool on these materials.
@@ -545,7 +741,7 @@ void main(){
     if(reflection>.001){
         vec3 r=reflect(-v,n);
         float f=reflection*(.19+.81*pow(max(0.,1.-ndv),3.));
-        result=mix(result,baseSky(r)*(.54+.37*occlusion),f);
+        result=mix(result,baseSky(r)*(.54+.37*occlusion)*(.131+.869*opening),f);
     }
     if(dot(nearTea,nearTea)<3.7){
         // Local analytical lantern. Unlike the vertex bounce field, it can
@@ -563,7 +759,7 @@ void main(){
         if((k==13||k==16)&&onTray){
             vec3 r=reflect(-v,n);
             float gleam=pow(sat(dot(r,normalize(vec3(-.483,.731,-.49)))),28.);
-            result+=diffuseSky*(gleam*.161+.12*pow(1.-ndv,3.));
+            result+=diffuseSky*(.47+.53*opening)*(gleam*.161+.12*pow(1.-ndv,3.));
 #ifndef GARDEN
             result+=kilnLight(r,toLamp,flame,ndv)*(id.y==3.?.526:1.);
 #endif
@@ -579,7 +775,49 @@ void main(){
         float velvet=pow(1.-ndv,3.);
         result+=(.143*rgb+vec3(.106,.087,.061)*velvet)*(.71+direct*.44)*(1.-night*.87);
     }
+    if(k==25)result+=rgb*(.046+.092*pow(1.-ndv,3.))*(1.-.72*night);
     if(k==17)result=rgb*(.428+solar*(.16+.36*direct)*(.67+.33*occlusion))*mix(vec3(1.),vec3(.08,.23,.44),night);
+#ifndef GARDEN
+    // Dressed arch, submerged bed or koi. The two sides of a given
+    // stone see one common caustic field, also in the mirror image.
+    bool vault=k==4&&id.y==60.;
+    bool rim=k==4&&(id.y==58.||id.y==59.||id.y==46.);
+    bool sunken=(k==0||k==17)&&world.y<0.&&world.y>-2.81;
+    if(poolEnergy>0.&&distanceToEye<62.&&(vault||rim||sunken)){
+        float fade=poolEnergy*(1.-smoothstep(27.,62.,distanceToEye));
+        if(sunken){
+            vec3 through=refract(-sun,vec3(0,1,0),.75);
+            vec2 incident=world.xz-world.y*through.xz/through.y;
+            float energy=waveRays(incident).b;
+            float depth=smoothstep(.015,.126,-world.y)*(1.-smoothstep(.74,2.74,-world.y));
+            float illumination=sat(-dot(n,through))*sunprint(vec3(incident.x,.024,incident.y),sun.y);
+            float focus=clamp(energy-1.,-.58,.841);
+            result*=1.+vec3(1.121,1.272,1.422)*focus*depth*fade*illumination;
+        }else{
+            float y=max(.0,world.y);
+            vec2 incident=world.xz+y*sun.xz/max(.18,sun.y);
+            vec3 lightPath=vec3(incident.x,.039,incident.y);
+            float sky=sunprint(lightPath,sun.y);
+            vec3 flux=waveRays(incident);
+            float raw=mix(flux.r,flux.g,smoothstep(.54,2.91,y));
+            raw=min(4.1,raw);
+            float peak=smoothstep(1.264,2.39,raw);
+            vec3 reflected=vec3(-sun.x,sun.y,-sun.z);
+            float view=sat(.194+.958*dot(-reflected,n));
+            // A much wider low-frequency return survives when the
+            // direct light at the foot is interrupted by the crown.
+            float spring=smoothstep(.016,.251,y)*(1.-smoothstep(2.5,4.45,y));
+            float caustic=(.118+1.36*sky)*(.184+.274*raw+.887*peak);
+            float boost=vault?.263:.05;
+            float opening=vault?smoothstep(.041,1.03,abs(tex.x)):1.;
+            float lift=smoothstep(.0,1.15,y);
+            float diffuse=vault?.067*lift+.125*opening:.013;
+            caustic*=vault?(.286+.714*opening):1.;
+            result+=rgb*vec3(.579,.942,1.201)*solar*(fade*spring*shade)*
+                    (diffuse+boost*view*caustic);
+        }
+    }
+#endif
     if(world.y<.14&&world.y>-.97&&k!=17)result*=.64+.36*smoothstep(-.033,.142,abs(world.y));
     if(study)result=vec3(.211+.302*direct*occlusion+.066*n.y);
     film*=1.-cover;

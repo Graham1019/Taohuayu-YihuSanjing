@@ -20,13 +20,31 @@
         place(PoolMaple,room-2.61f*u-9.812f*v,1.341f,.647f,yaw(u)+.254f,.991f,-1); // unpainted amber crown
         // Huagang T06. First three branches reach over the western coping.
         // The south pots remain below the eyeline of a walking visitor.
-        const vec2 pots[]={{-876,1349.6f},{-875.7f,1351.2f},{-875.1f,1353.2f},
-                          {-874.38f,1356.48f},{-873.23f,1356.38f},{-871.9f,1356.22f},
-                          {-870.7f,1356.07f},{-869.6f,1355.92f}};
-        const float size[]={1.31f,1.58f,1.18f,.814f,.92f,.843f,.948f,.88f};
+        vec2 rim(-871.37f,1351.6f),ex=unit(vec2(.986f,-.166f)),ez=perp(ex);
+        const float size[]={1.31f,1.58f,1.18f,1.201f,.839f,.816f,.918f,.823f};
+        const float interval[]={-2.74f,-1.11f,.958f,-4.08f,-2.627f,-1.29f,-.081f,.854f};
         for(int i=0;i<8;++i) {
-            float angle=(i<3?3.08f:1.54f)+dice(-.327f,.327f);
-            place(Rosebush,pots[i],1.04f,size[i],angle,i<3?.829f:dice(.133f,.817f));
+            // Use the axes of the masonry, including the .14 m skew
+            // across each pot, for the low stems that cascade below it.
+            float spin=dice(-.164f,.164f),dist=.237f*size[i];
+            vec2 p=i<3?rim-ex*(4.485f-dist)+ez*interval[i]:rim+ex*interval[i]+ez*(4.907f-dist);
+            float angle=yaw(i<3?-ex:ez)+spin;
+            place(Rosebush,p,1.04f,size[i],i==3?1.96f:angle,i<3?.829f:dice(.133f,.817f));
+        }
+        // Leave an open bay between the rose and the corner pot for
+        // the pedestrian looking down at the shoal from the coping.
+        place(Rosebush,rim-4.19f*ex+2.083f*ez,1.04f,1.081f,yaw(-ex)+.059f,.727f);
+        // Stagger the small bowls along the base of the pavilion.
+        vec2 bay(-864.692f,1357.956f),fwd=unit(vec2(.961f,-.275f));
+        for(int k=0;k<2;k++) {
+            float s=(k%2?.783f:.646f);
+            place(Rosebush,bay-(3.86f-.225f*s)*fwd+(2.584f+.792f*k)*perp(fwd),
+                  1.104f,s,yaw(-fwd)+(k-1)*.092f,k%2?.263f:.72f);
+        }
+        for(int k=0;k<5;k++){
+            float s=k%2?.692f:.834f;
+            place(Rosebush,vec2(-864.676f,1366.465f)-(2.602f-.222f*s)*ex+(-2.89f+1.14f*k)*ez,
+                  1.096f,s,yaw(-ex)-k*.021f,.152f+.081f*k);
         }
         // Giant evergreen reaching over the gate at Jingci, O09.
         vec2 court(-70.55f,1484.96f),east=unit(vec2(.992f,-.126f)),north=-perp(east);
@@ -157,7 +175,12 @@
         for(int i=0;i<71;++i) {
             float x=dice(-1720,-1658),z=dice(-895.77f,-892.31f);
             vec2 p{x,z};
-            under(Hedge,p,dice(.734f,1.732f),i*phyllo);
+            float scale=dice(.734f,1.732f);
+            // Reserve the two-metre approach in line with the south door.
+            // Draw the size even for skipped shrubs to keep the grove seed.
+            vec2 forecourt=p-vec2(-1685.56f,-904.17f);
+            if(std::abs(dot(forecourt,unit(vec2(.998f,.058f))))>1.13f+1.13f*scale)
+                under(Hedge,p,scale,i*phyllo);
         }
         group(Cypress,{-1689,-926},{52,12},64,.857f,.398f);
         group(Cypress,{-1667,-905},{9,16},21,.969f,.411f);

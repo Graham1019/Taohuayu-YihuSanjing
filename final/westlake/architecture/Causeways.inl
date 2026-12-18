@@ -133,6 +133,9 @@ struct Arch {
 
 // Dress a sloped panel. Physical stone blocks over a mortar bed keep the silhouette solid at distance.
 void masonry(Site& h,const Arch& b,float k,int seed,float radius,float step,Paint stone){
+    // A dressed block has its own unit square. Use it across each
+    // sloping face to follow the cut edges, independent of world axes.
+    stone.t=58;
     int n=0;
     for(float y=-.29f;y<b.crown-.2f;y+=step){
         float from=0;
@@ -177,9 +180,20 @@ void masonry(Site& h,const Arch& b,float k,int seed,float radius,float step,Pain
 
 void barrel(Site& h,const Arch& b,Paint stone,float scale){
     int segments=25;
+    auto vault=shadow;
+    vault.t=60;
     float reveal=.414f*scale,lip=.044f*scale;
     // At long telephoto ranges a centimetre-scale mortar recess would fight the stone faces.
     float bed=b.half>30?.141f:.042f;
+    // For water-return light, interpolate the depth below the deck
+    // through the opening and distance along the intrados, in metres.
+    auto barrelUV=[&](Mesh& m,size_t begin,float theta0,float theta1){
+        for(size_t i=begin;i<m.vertices.size();i++){
+            auto& v=m.vertices[i];
+            v.uv.x=dot(xz(v.p)-b.f.p,b.f.v)/b.w;
+            v.uv.y=b.r*glm::mix(theta0,theta1,v.uv.y);
+        }
+    };
     // The visible intrados, radial stones and side walls share the same circular spring.
     for(int i=0;i<segments;i++){
         float l=pi*i/segments,r=pi*(i+1)/segments;
@@ -187,7 +201,9 @@ void barrel(Site& h,const Arch& b,Paint stone,float scale){
         float x0=(b.r+reveal)*cosf(l),x1=(b.r+reveal)*cosf(r);
         float h0=y0+reveal*sinf(l),h1=y1+reveal*sinf(r);
         auto mat=stone.shade(.95f+.16f*noise(i+8));
-        face(h.s,b.f(a,y0,-b.w),b.f(a,y0,b.w),b.f(d,y1,b.w),b.f(d,y1,-b.w),shadow);
+        auto first=h.s.vertices.size();
+        face(h.s,b.f(a,y0,-b.w),b.f(a,y0,b.w),b.f(d,y1,b.w),b.f(d,y1,-b.w),vault);
+        barrelUV(h.s,first,l,r);
         for(float k:{-1.f,1.f}){
             float z=k*b.w;
             float back=z-k*bed;
@@ -201,7 +217,9 @@ void barrel(Site& h,const Arch& b,Paint stone,float scale){
             float e=.009f/b.r,off=lip*(.85f+.23f*noise(i+73));
             auto p=point(l+e,-.008f,off),q=point(r-e,-.008f,off);
             auto s=point(l+e,reveal,off),u=point(r-e,reveal,off);
-            face(h.m,p,q,u,s,mat);
+            auto voussoir=mat;
+            voussoir.t=59;
+            face(h.m,p,q,u,s,voussoir);
             face(h.m,p,q,point(r-e,0,0),point(l+e,0,0),mat.shade(.75f));
             face(h.m,u,s,point(l+e,reveal,0),point(r-e,reveal,0),mat);
             face(h.d,p,s,point(l+e,reveal,0),point(l+e,0,0),mat.shade(.72f));
@@ -222,8 +240,12 @@ void barrel(Site& h,const Arch& b,Paint stone,float scale){
             };
             float z=-b.w+j*row+.009f,z1=z+row-.018f;
             float light=.52f+.34f*fabsf((z+row*.5f)/b.w);
+            auto soffit=stone.shade(light*(.94f+.15f*noise(13*i+j)));
+            soffit.t=60;
+            auto start=h.d.vertices.size();
             face(h.d,point(l+.003f,z),point(l+.003f,z1),point(r-.003f,z1),point(r-.003f,z),
-                stone.shade(light*(.94f+.15f*noise(13*i+j))));
+                soffit);
+            barrelUV(h.d,start,l+.003f,r-.003f);
         }
         float mid=.5f*(a+d);
         h.roof(b.f.move(mid,0),fabsf(a-d)+.012f,2*b.w,b.soffit(mid));
@@ -250,7 +272,9 @@ void barrel(Site& h,const Arch& b,Paint stone,float scale){
                 float p=x+(b.half*i-x)*float(j)/n,q=x+(b.half*i-x)*float(j+1)/n;
                 face(h.s,b.f(p,-.45f,z),b.f(q,-.45f,z),b.f(q,b.deck(q)-.086f,z),b.f(p,b.deck(p)-.086f,z),stone.shade(.78f),.64f,1);
             }
-            masonry(h,b,k,k>0?81:339,b.r+reveal,.328f*scale,stone);
+            // Masonry emits *both* approaches of a facing. Emit it
+            // once per bank, not once per abutment.
+            if(i>0)masonry(h,b,k,k>0?81:339,b.r+reveal,.328f*scale,stone);
         }
         auto wallCenter=b.f.move(i*(b.half+b.r)*.5f,0);
         // The abutment is solid, while the clear interval is wide enough for a boat.
@@ -278,8 +302,24 @@ void cloud(Site& h,Frame a,float y,float height,float width,Paint stone,bool sim
     }
 }
 
-void archRail(Site& h,const Arch& b,int id,Paint mat,float extent,float scale){
+enum class GardenStone { Standard, Lotus, Sunset };
+
+// Low garden rails have squared ends. Dressed arrises catch a narrow glint,
+// leaving the sides of the stone considerably darker than the coping.
+void squareCoping(Site& h,Frame f,float y,float width,Paint mat){
+    float r=width*.5f;
+    for(int i=0;i<4;i++){
+        auto s=f.rotate(i*pi*.5f);
+        face(h.d,s(-r,y-.004f,r),s(r,y-.004f,r),s(r-.016f,y+.015f,r-.016f),
+            s(.016f-r,y+.015f,r-.016f),mat.shade(1.061f));
+    }
+    box(h.d,f,y+.011f,width-.032f,.008f,width-.032f,mat.shade(1.09f),16);
+}
+
+void archRail(Site& h,const Arch& b,int id,Paint mat,float extent,float scale,
+              GardenStone style=GardenStone::Standard){
     bool low=id>=6||id<0;
+    bool pond=style!=GardenStone::Standard;
     float left=.94f*scale,ht=(low?.654f:.846f)*scale;
     int n=std::max(1,int(std::round((extent-left)/(low?2.13f:1.9f))));
     float gap=(extent-left)/n;
@@ -292,7 +332,10 @@ void archRail(Site& h,const Arch& b,int id,Paint mat,float extent,float scale){
             float pw=(low?.206f:.255f)*scale,ph=(low?.718f:.912f)*scale;
             if(j==n||j==-n-1)pw*=1.18f;
             box(h.m,post,y+ph*.5f,pw,ph,pw,mat);
-            if(!low||j==-1||j==0||j==-n-1||j==n)
+            if(pond){
+                squareCoping(h,post,y+ph,pw,mat);
+                box(h.d,post,y+ph-.076f,pw+.012f,.018f,pw+.012f,mat.shade(.82f));
+            }else if(!low||j==-1||j==0||j==-n-1||j==n)
                 postCap(h,post,y+ph,low?.69f*scale:scale,id,mat);
             else box(h.d,post,y+ph+.024f*scale,pw+.038f*scale,.057f*scale,pw+.038f*scale,mat);
             box(h.d,post,y+.076f*scale,pw+.05f*scale,.152f*scale,pw+.05f*scale,mat);
@@ -302,8 +345,22 @@ void archRail(Site& h,const Arch& b,int id,Paint mat,float extent,float scale){
                 plank(mesh,b.f(x,y+rise*scale,z),b.f(end,top+rise*scale,z),depth*scale,height*scale,col,51);
             };
             h.wall(b.f(x,z),b.f(end,z),.105f*scale,std::min(y,top)-.05f,std::max(y,top)+ht);
-            bar(h.s,low?.588f:.777f,.162f,.138f,mat);
+            bar(h.s,low?.588f:.777f,pond?.201f:.162f,pond?.162f:.138f,mat);
             bar(h.m,.108f,.183f,.204f,mat.shade(.86f));
+            if(pond){
+                bar(h.d,.634f,.218f,.037f,mat.shade(1.08f));
+                bar(h.d,.195f,.201f,.031f,mat.shade(.936f));
+                if(style==GardenStone::Lotus)
+                    bar(h.m,.429f,.177f,.255f,mat.shade(.938f));
+            }
+            if(style==GardenStone::Sunset){
+                // A down-facing recess in the rail, following the grade over
+                // the arch. Keep both the lamp and the dark hood below the stone.
+                auto p=b.f(x,y+.495f*scale,z),q=b.f(end,top+.495f*scale,z);
+                plank(h.d,p,q,.119f,.029f,shadow,51);
+                vec3 shift=at(b.f.v*.049f*k,-.021f);
+                plank(h.d,p+shift,q+shift,.036f,.039f,Paint(0xffbb61,Lantern),51);
+            }
             bool solid=(j==-1&&id>=0)||id==1||id==2||id==4;
             if(solid){
                 bar(h.m,low?.367f:.458f,.122f,low?.347f:.55f,mat.shade(.89f));
@@ -332,7 +389,7 @@ void archRail(Site& h,const Arch& b,int id,Paint mat,float extent,float scale){
                     }
                 }
             }else{
-                int count=low&&id>=0?3:1;
+                int count=low&&id>=0?3:pond?0:1;
                 for(int i=0;i<count;i++){
                     float t=float(i+1)/(count+1),u=x+(end-x)*t,v=y+(top-y)*t;
                     Frame p=b.f.move(u,z);
@@ -344,7 +401,8 @@ void archRail(Site& h,const Arch& b,int id,Paint mat,float extent,float scale){
     }
 }
 
-void stoneBridge(Site& h,const Span& span,int id,float height,float extend=0){
+void stoneBridge(Site& h,const Span& span,int id,float height,float extend=0,
+                 GardenStone style=GardenStone::Standard){
     const bool su=id>=0&&id<6,bai=id==6||id==7,xi=id==8;
     float s=id<0?.76f:1;
     float radius=span.clear*.5f;
@@ -352,6 +410,8 @@ void stoneBridge(Site& h,const Span& span,int id,float height,float extend=0){
            height+(id<0?.49f:xi?.846f:.815f),height-radius,xi?2.45f:.97f*s,xi?-.21f:.21f};
     Paint stone=xi?Paint(0x9a8b78):su?Paint(0xaba194):Paint(0x928d81);
     Paint rail=su?Paint(0xb8b9af):xi?Paint(0xb7ada0):Paint(0xa4a49e);
+    if(style==GardenStone::Lotus){stone=Paint(0x6a6a61);rail=Paint(0x50554e);}
+    if(style==GardenStone::Sunset){stone=Paint(0x79776e);rail=Paint(0x666762);}
     barrel(h,b,stone,s);
     auto deckUV=[&](Mesh& mesh,std::size_t first){
         // Reserve the paving coordinates for snow wear rather than
@@ -373,7 +433,8 @@ void stoneBridge(Site& h,const Span& span,int id,float height,float extend=0){
         auto p=b.f(x,lo,0),q=b.f(x1,hi,0);
         // Split slope exactly at each slab. The collision surface and render mesh coincide.
         h.floor(b.f.move((x+x1)*.5f,0),len+.004f,b.w*2,(lo+hi)*.5f,(hi-lo)/(x1-x));
-        plank(h.s,p-up*.084f,q-up*.084f,b.w*2+.22f*s,.168f,bai?slate:ash,51);
+        plank(h.s,p-up*.084f,q-up*.084f,b.w*2+.22f*s,.168f,
+            style==GardenStone::Standard?(bai?slate:ash):stone.shade(.89f),51);
         for(float side:{-1.f,1.f}){
             vec3 margin=at(b.f.v)*(side*(b.w-.116f*s));
             plank(h.m,p+margin-up*.026f,q+margin-up*.026f,.499f*s,.105f,rail,51);
@@ -410,7 +471,7 @@ void stoneBridge(Site& h,const Span& span,int id,float height,float extend=0){
                     b.crown+.168f,1.163f,.29f,24,stone,false,.006f);
             }
         }
-    }else archRail(h,b,id,rail,limit,s);
+    }else archRail(h,b,id,rail,limit,s,style);
     if(su||bai||xi)for(float k:{-1.f,1.f})for(float side:{-1.f,1.f}){
         float z=side*(b.w-.035f);
         // Ramp margin. The Liang- and Qing-style dressed rail ends above the abutment.

@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <string>
 #include <optional>
+#include <vector>
 
 namespace {
 using glm::vec2;
@@ -116,13 +117,58 @@ struct Survey {
                     walked,routes,distance,stood,waypoints);
         return routes==77&&walked==routes&&waypoints==17&&waypoints==stood;
     }
+    bool garden(){
+        // Independent of the original route count. Use the shipping collision
+        // filters, including visitors, and survey each span in both directions.
+        auto both=[&](const std::string& name,vec2 a,vec2 b){
+            walk(name+"-A",a,b);
+            walk(name+"-B",b,a);
+        };
+        auto chain=[&](std::string name,std::vector<vec2> path){
+            for(size_t i=1;i<path.size();i++)both(name+std::to_string(i),path[i-1],path[i]);
+        };
+        // The two arches remain single runs, checked uphill and downhill.
+        chain("chang",{{501.97f,1023.81f},{497.09f,1036.17f},{498.42f,1044.09f},{500.63f,1051.48f},
+                       {503.72f,1053.36f},{506.56f,1056.84f},{499.64f,1070.51f},{512.9f,1100.95f},
+                       {512.23f,1106.83f},{510.87f,1109.71f},{508.74f,1125.13f},{510.98f,1126.77f}});
+        chain("lotus",{{-1726.17f,-896.5f},{-1726.17f,-885.82f},{-1718.4f,-885.82f},
+                       {-1718.4f,-881.3f},{-1695.f,-881.3f},{-1684.4f,-881.3f},
+                       {-1672.3f,-881.3f},{-1672.3f,-886.05f},{-1656.35f,-886.05f}});
+        Frame yd(wl::anchor("yudai"),{.955f,-.298f}),wx(wl::anchor("woxin"),{.836f,.5487f}),
+              ge({-1685.56f,-904.17f},{.998f,.058f}),
+              north({103.396f,-1863.891f},{.994f,-.112f}),pav(wl::anchor("xiying"),vec2(497.09f,1036.17f)-wl::anchor("xiying"));
+        for(float k:{-1.f,0.f,1.f}){
+            both("Yudai",yd(-24,1.19f*k),yd(24,1.19f*k));
+            both("moon",wx(k*.27f,-5.31f),wx(k*.27f,3.74f));
+            both("Yingxun",ge(k*.34f,-12.2f),ge(k*.34f,12.2f));
+            both("Xiying",pav(-1.33f,k*.393f),pav(5.72f,k*.393f));
+        }
+        both("north-inland",north(-4.43f,-.739f),north(3.04f,-.739f));
+        both("north-shoreward",north(-4.43f,.711f),north(4.22f,.711f));
+        both("wings",wx(-11.28f,0),wx(11.28f,0));
+        // The inner ends of the angled wing galleries have structural posts.
+        // Traverse inboard of both, then test the narrower lane between them.
+        both("imprint-seats",wx(-7.19f,1.324f),wx(7.19f,1.324f));
+        both("imprint-near",wx(-5.65f,1.79f),wx(5.65f,1.79f));
+        both("lotus-T-north",{-1656.35f,-886.05f},{-1657.41f,-891.90f});
+        both("lotus-T-south",{-1656.35f,-886.05f},{-1649.67f,-852.48f});
+        both("imprint-stone",wx(-7.19f,3.725f),wx(7.19f,3.725f));
+        std::printf("West Lake garden samples %d/%d, %.1f m\n",walked,routes,distance);
+        return routes==78&&walked==routes;
+    }
 };
 }
 int main(int argc,char** argv){
     try{
-        std::filesystem::path assets=argc>1?argv[1]:"final/assets";
+        std::filesystem::path assets="final/assets";
+        bool garden=false;
+        for(int i=1;i<argc;i++){
+            if(std::string(argv[i])=="--garden")garden=true;
+            else assets=argv[i];
+        }
         auto world=wl::create(assets);
-        return Survey(*world).run()?0:1;
+        Survey survey(*world);
+        return (garden?survey.garden():survey.run())?0:1;
     }catch(const std::exception& e){
         std::fprintf(stderr,"%s\n",e.what());
         return 2;

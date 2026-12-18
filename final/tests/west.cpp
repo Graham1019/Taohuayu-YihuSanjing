@@ -1,4 +1,5 @@
 #include "West.hpp"
+#include "Renderer.hpp"
 #include "../src/LakePanel.inl"
 #include <iostream>
 #include <stdexcept>
@@ -243,6 +244,92 @@ void variations(World& w){
     }
     std::cout<<"weather=12 residual_snow="<<snow<<" retarget_steps=25000\n";
 }
+void promenade(World& w){
+    Controls walk;
+    walk.mode=Controls::Mode::Walk;
+    check(w.visitors&&w.visitorEnd==w.observerBase+5,"missing promenade prototypes");
+    float error=0;int people=0,bikes=0,soles=0;
+    for(auto j=w.observerBase;j<w.visitorEnd;++j){
+        const auto& model=w.model.groups[j];
+        bool cycling=j>=w.observerBase+3;
+        check(model.levels.size()==2,"missing visitor LOD");
+        for(const auto& instance:model.instances){
+            cycling?++bikes:++people;
+            vec3 base=instance.posScale;vec2 p=xz(base);
+            const float h=w.surface(p);
+            walk.camera.eye=at(p,h+1.57f);walk.approach=h;
+            check(std::abs(h-base.y)<.0082f,"visitor outside deck");
+            check(!w.clear(p,h),"visible visitor did not obstruct walking");
+            check(w.visitorsShown(false,walk)&&w.clear(p,h),"ghost pedestrian collision or blocked position");
+            check(!w.visitorsShown(true,walk)&&!w.visitors,"visitor appeared on top of a walker");
+            walk.camera.eye=at(anchor("yudai"),6.045f);walk.approach=4.475f;
+            check(w.visitorsShown(true,walk)&&w.visitors,"clear bridge not restored");
+            vec4 q=instance.rotation;
+            quat rotation(q.w,q.x,q.y,q.z);
+            vec3 normal=rotation*vec3(0,1,0);
+            vec2 slope=-xz(normal)/normal.y;
+            auto twist=normalize(quat(q.w,0,q.y,0));
+            for(auto& level:model.levels){
+                int toes=0;
+                for(auto& v:level.mesh.vertices){
+                    if(v.p.y>.001f)continue;
+                    vec3 relative=(twist*v.p)*instance.posScale.w;
+                    float expected=base.y+relative.y+dot(xz(relative),slope);
+                    float deck=w.surface(xz(relative)+p,h+.24f);
+                    error=std::max(error,std::abs(expected-deck));
+                    ++toes;
+                }
+                soles+=toes;
+                check(toes>=2,"shoe or tyre lost ground contact");
+            }
+        }
+    }
+    std::cout<<"visitors="<<people<<" cycles="<<bikes<<" ground_samples="<<soles<<" worst_deck_delta_m="<<error<<'\n';
+    // The dressed pavers themselves are up to 8 mm above the floor.
+    check(people>=24&&bikes==2&&error<.012f,"visitor foot or stand detached");
+}
+void evening(World& w){
+    Weather a;
+    RidgeShadow ridge;
+    check(!ridge.advance(w.relief,a.sun()),"midday needs a skyline");
+    a.set(0,1,true);
+    auto initial=a.light;
+    a.evening(.153f);
+    check(a.light==initial,"changing the hour was instantaneous");
+    for(int i=0;i<960;++i)a.step(1./60,vec4(0,0,1,0));
+    auto locked=a.target();
+    check(distance(a.light,locked)<.00002f,"selected sunset did not hold");
+    a.set(2,-1);
+    for(int i=0;i<960;++i)a.step(1./60,vec4(0,0,1,0));
+    check(distance(a.light,locked)<.00002f&&a.cover.z>.99f,"weather moved the sun");
+    float worst=0;int tests=0;
+    for(int j=0;j<=16;j++){
+        a.evening(j*.012f,true);
+        ridge.advance(w.relief,a.sun());
+        check(!ridge.advance(w.relief,a.sun()),"unnecessary horizon update");
+        // Compare the prefix sweep to an exhaustive ray at texel centres.
+        for(auto name:{"yudai","sudi","jingci","xiling","leifeng","quyuan","south","north","baochu","pinghu"}){
+            const vec2 size{ridge.width,ridge.rows};
+            ivec2 texel=ivec2(ridge.uv(anchor(name))*size);
+            check(all(greaterThanEqual(texel,ivec2(0)))&&all(lessThan(texel,ivec2(size))),"observer off relief atlas");
+            vec2 d=ridge.bearing;
+            vec2 q=(vec2(texel)+.5f-size*.5f)*ridge.pitch;
+            vec2 start=ridge.centre+vec2(d.y,-d.x)*q.x-d*q.y;
+            float reference=-1e5f;
+            for(int k=ridge.gap;k<=texel.y;++k){
+                float range=k*ridge.pitch;
+                reference=std::max(reference,w.relief.at(start+d*range)-ridge.grade*range);
+            }
+            vec2 baked=ridge.field[texel.y*ridge.width+texel.x];
+            worst=std::max(worst,std::abs(baked.x-reference));++tests;
+            check(baked.y>=4,"invalid angular penumbra");
+        }
+    }
+    a.set(-1,3);
+    check(a.twilight<0&&a.target().w>.99f,"four times no longer independent of sunset control");
+    std::cout<<"skyline_queries="<<tests<<" max_height_algorithm_delta_m="<<worst<<'\n';
+    check(worst<.012f,"ridgeline envelope differs from exhaustive march");
+}
 void life(World& w){
     Controls c;
     auto where=[&](const char* id){return w.views.at(id).eye;};
@@ -267,7 +354,7 @@ void life(World& w){
 }
 int main(int argc,char** argv)try{
     auto w=wl::create(argc>1?std::filesystem::u8path(argv[1]):"final/assets");
-    pendulum(*w);quietWater(*w);survey(*w);boats(*w);variations(*w);life(*w);
+    pendulum(*w);quietWater(*w);survey(*w);boats(*w);variations(*w);life(*w);promenade(*w);evening(*w);
     std::cout<<"West Lake checks passed\n";
     return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

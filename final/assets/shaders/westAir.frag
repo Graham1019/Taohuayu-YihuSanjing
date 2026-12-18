@@ -35,9 +35,9 @@ void main(){
         if(nearEdge<.485&&abs(close.z-.5)<.5)
             lighting=texture(shadowMap,close);
         else lighting=texture(distantShadow,outer);
-        amount+=weight*lighting*(.48+1.04*t);
+        amount+=weight*highland(eye+s*view)*lighting*(.48+1.04*t);
     }
-    float phase=.79+.44*max(0.,dot(view,sun))+1.95*pow(max(0.,dot(view,sun)),6.);
+    float phase=.412+.514*max(0.,dot(view,sun))+2.227*pow(max(0.,dot(view,sun)),6.);
     float density=.000366+.000924*hours.w+.00038*hours.y+.00073*climate.y+.00022*climate.x;
     float tau=factor*extent*density*phase*amount;
     fog=vec4(solar*tau*(1.-.61*night)*min(1.56,haze),min(depth,72.));

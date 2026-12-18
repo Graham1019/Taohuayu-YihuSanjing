@@ -116,6 +116,13 @@ if(MINGW)
         VERBATIM)
 endif()
 add_dependencies(CGFinalProject copy_grove)
+# Optional offline baker. The release packages carry its finished volume.
+add_executable(west_skylight EXCLUDE_FROM_ALL final/tools/westlake/skylight.cpp)
+target_link_libraries(west_skylight PRIVATE orchard Threads::Threads)
+# Explicit GL test, separate from the portable display-free CTest jobs.
+add_executable(west_caustics EXCLUDE_FROM_ALL final/tests/caustics.cpp src/Shader.cpp)
+target_compile_definitions(west_caustics PRIVATE GLFW_INCLUDE_NONE GL_SILENCE_DEPRECATION)
+target_link_libraries(west_caustics PRIVATE orchard glfw glad OpenGL::GL Threads::Threads)
 include(CTest)
 if(BUILD_TESTING)
     foreach(test botany wind stone world scene lake pavilion arbor audio egret portal west koi flight)

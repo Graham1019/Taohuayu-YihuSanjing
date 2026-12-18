@@ -260,6 +260,8 @@ void autumnMoon(Model& model){
 }
 
 
+#include "BeishanSeat.inl"
+
 void northBank(Model& model){
     // The classic snow view looks along the Beishan embankment. Sample its true southern edge.
     Site h(model);
@@ -279,19 +281,29 @@ void northBank(Model& model){
         plank(h.s,p-.687f*up,q-.687f*up,.594f,1.313f,ash);
         plank(h.m,p-.127f*up,q-.127f*up,.766f,.26f,granite);
         vec3 back(0,0,-4.927f);
-        face(h.m,p,q,q+back,p+back,slate);
+        auto snowPaving=[&](Mesh& m,vec3 a0,vec3 b0,vec3 c0,vec3 d0,Paint paving){
+            auto first=m.vertices.size();
+            paving.t=51;
+            face(m,a0,b0,c0,d0,paving);
+            for(auto j=first;j<m.vertices.size();j++){
+                vec3 r=m.vertices[j].p;
+                float u=glm::clamp((r.x-p.x)/(q.x-p.x),0.f,1.f);
+                m.vertices[j].uv={r.x,glm::mix(p.z,q.z,u)-r.z};
+            }
+        };
+        snowPaving(h.m,p,q,q+back,p+back,slate);
         h.floor(walk.move(0,-2.428f),length+.244f,5.141f,level);
         for(int j=0;j<6;j++)for(int k=0;k<4;k++){
             auto c=glm::mix(p,q,(k+.005f)*.25f)+up*.007f;
             auto d=glm::mix(p,q,(k+.995f)*.25f)+up*.007f;
             auto r=back*((j+.012f)/6),s=back*((j+.988f)/6);
-            face(h.d,c+r,d+r,d+s,c+s,slate.shade(.966f+.076f*noise(37*i+j+319*k)));
+            snowPaving(h.d,c+r,d+r,d+s,c+s,slate.shade(.966f+.076f*noise(37*i+j+319*k)));
         }
     }
-    bench(h,Frame({102.96f,-1864.18f},{-.988f,.152f}),1.09f,1.86f);
+    beishanSeat(h,Frame({103.396f,-1863.891f},{.994f,-.112f}),1.09f,true);
     for(float x:{82.f,121.f,145.f,169.f}){
         auto b=bank(x);
-        bench(h,Frame(b-1.23f*south,{-.993f,.119f}),1.093f);
+        beishanSeat(h,Frame(b-1.23f*south,{.993f,-.119f}),1.093f);
     }
     Frame plane({108,-1865.4f});
     box(h.m,plane,1.105f,1.464f,.036f,1.46f,Paint(0x524331,Earth),16);
@@ -331,43 +343,25 @@ void northBank(Model& model){
     springAvenue(model);
 }
 
+#include "Yudai.inl"
+
 void yudaiGarden(Model& model){
     Site h(model);
     Frame a(anchor("yudai"),{.955f,-.298f});
     // Three lintel openings under the covered central bay, not a single high round arch.
     constexpr float y=4.475f,r=4.74f,base=1.205f,w=9.4f;
-    ledge(h,a,y,r*2,w,granite,.717f);
+    const Paint stone(0x67665f),guard(0x77786e),wood(0x4b372d,Timber),beamWood(0x3e3029,Timber);
+    ledge(h,a,y,r*2,w,stone,.717f);
     // Six double-eye panels sit over the flat head. Continue both bands on
     // the incline at the same pitch as the stone treads, including the bores.
-    auto parapet=[&](vec3 p,vec3 q,int count){
-        h.wall(xz(p),xz(q),.109f,std::min(p.y,q.y),std::max(p.y,q.y)+.87f);
-        plank(h.s,p+.094f*up,q+.094f*up,.24f,.191f,ash);
-        plank(h.s,p+.613f*up,q+.613f*up,.212f,.184f,granite);
-        for(int i=0;i<=count;i++){
-            auto c=glm::mix(p,q,float(i)/count);
-            Frame v(xz(c),a.u);
-            box(h.m,v,c.y+.368f,.202f,.739f,.227f,granite);
-            box(h.d,v,c.y+.732f,.237f,.068f,.259f,granite);
-            if(i<count){
-                if(count==6)lion(h,v,c.y+.764f,.568f,ash);
-                else lathe(h.d,v.p,c.y+.749f,1,7,ash,
-                    {{0,.089f},{.067f,.062f},{.121f,.091f},{.161f,.087f},{.229f,.037f}});
-            }
-            if(i==count)continue;
-            auto d=glm::mix(p,q,float(i+1)/count);
-            for(float t:{.135f,.5f,.865f}){
-                vec3 mid=glm::mix(c,d,t);
-                plank(h.m,mid-(d-c)*.116f+up*.344f,mid+(d-c)*.116f+up*.344f,.162f,.376f,granite);
-            }
-        }
-    };
+    auto parapet=[&](vec3 p,vec3 q,int count){yudaiRail(h,a,p,q,count,guard,stone);};
     for(float k:{-1.f,1.f}){
         auto pier=a.move(k*3.365f,0);
-        box(h.s,pier,1.522f,2.13f,4.502f,w+.036f,ash);
+        box(h.s,pier,1.522f,2.13f,4.502f,w+.036f,stone.shade(.81f));
         box(h.m,pier,.116f,2.202f,.512f,w+.113f,moss);
         for(int j=0;j<8;j++)box(h.m,pier,.549f+j*.421f,2.158f,.411f,w+.058f,
-            ash.shade(.849f+.209f*noise(j)));
-        box(h.m,pier,3.622f,2.426f,.334f,w+.095f,granite);
+            stone.shade(.849f+.196f*noise(j)));
+        box(h.m,pier,3.622f,2.426f,.334f,w+.095f,guard);
         for(float side:{-1.f,1.f}){
             // Triangular cutwaters project from the masonry face at both ends.
             auto front=pier.face(0,side*(w*.5f-.047f),side);
@@ -376,14 +370,29 @@ void yudaiGarden(Model& model){
                 auto pt=[&](float x,float y){return front(x*.933f,y,1.121f*(1-fabsf(x)));};
                 for(float d:{-1.f,1.f})
                     face(h.m,pt(0,y0),pt(d,y0),pt(d,y1),pt(0,y1),
-                        row<2?moss:ash.shade(.915f+.114f*noise(row)));
-                tri(h.m,pt(0,y1),pt(1,y1),pt(-1,y1),granite);
+                        row<2?moss:stone.shade(.915f+.114f*noise(row)));
+                tri(h.m,pt(0,y1),pt(1,y1),pt(-1,y1),guard);
             }
             h.wall(front(-.866f,0),front(0,1.036f),.05f,-1,3.65f);
             h.wall(front(0,1.036f),front(.866f,0),.05f,-1,3.65f);
         }
         auto p=a(k*r,y,0),q=a(k*16.f,base,0);
-        plank(h.s,p-.343f*up,q-.343f*up,w,.681f,granite);
+        plank(h.s,p-.343f*up,q-.343f*up,w,.681f,stone);
+        auto border=at(a.v)*((w*.5f+.018f)*k);
+        for(float x:{-1.f,1.f}){
+            auto start=a(x*r,y,0)+border,end=a(x*16,base,0)+border;
+            plank(h.m,start-up*.372f,end-up*.372f,.207f,.079f,stone.shade(.71f));
+            plank(h.m,start-up*.509f,end-up*.509f,.146f,.182f,guard);
+        }
+        auto start=a(-r,y,0)+border,end=a(r,y,0)+border;
+        plank(h.m,start-up*.372f,end-up*.372f,.207f,.079f,stone.shade(.71f));
+        plank(h.m,start-up*.509f,end-up*.509f,.146f,.182f,guard);
+        for(float s:{-1.f,1.f}){
+            auto cap=pier.move(0,s*w*.5f);
+            box(h.m,cap,3.732f,2.73f,.197f,.528f,stone);
+            for(int j=-2;j<=2;j++)box(h.m,cap.move(j*.467f,0),
+                3.577f,.286f,.206f,.389f,guard.shade(.827f));
+        }
         h.floor(a.move(k*(r+16.f)*.5f,0),16.f-r+.02f,w,.5f*(y+base),k*(base-y)/(16.f-r));
         h.roof(a.move(k*(r+16.f)*.5f,0),16.f-r,w,.5f*(y+base)-.61f);
         for(int i=0;i<29;i++){
@@ -396,38 +405,36 @@ void yudaiGarden(Model& model){
             auto d=a.v*(1.083f*fl);
             plank(h.d,p+at(d,.085f),q+at(d,.085f),.161f,.137f,granite);
         }
-        for(int j=0;j<4;j++)box(h.s,a.move(k*((k<0?8.736f:8.536f)+2.073f*j),0),
-            .913f-.276f*j,2.096f,3.724f-.569f*j,w-.071f,ash);
-        trestle(h,a(k*15.963f,0),a(k*29.8f,0),w-.135f,base,1.074f,Rail::Rock);
+        float x0=k<0?7.688f:7.488f,slope=(y-base)/(16.f-r);
+        yudaiAbutment(h,a,k,x0,w,y-.619f-slope*(x0-r),slope,stone);
+        trestle(h,a(k*15.963f,0),a(k*29.8f,0),w-.135f,base,1.074f,
+            Rail::Rock,false,false,false,guard);
         float z=k*(w*.5f-.134f);
         parapet(a(-r,y,z),a(r,y,z),6);
         for(float u:{-1.f,1.f})parapet(a(u*r,y,z),a(u*16,base,z),7);
     }
     h.roof(a,2*r,w,y-.667f);
-    openHall(h,a,y,7.949f,6.122f,3.44f,3,1,rouge,1.16f,true);
-    const RoofFinish roof{tile,ridge,rouge,.942f,1.176f};
+    openHall(h,a,y,7.949f,6.122f,3.44f,3,1,wood,1.16f,false,false,guard);
+    RoofFinish roof{Paint(0x343d3e,Tile),Paint(0x555e5d,Tile),beamWood,.794f,1.176f};
+    roof.sealRidge=true;
     xieshan(h,a,y+3.485f,12.615f,9.417f,1.489f,roof,.572f);
     for(float k:{-1.f,1.f}){
-        for(int i=-1;i<=1;i++)fret(h,a.face(i*2.645f,k*3.064f,k),y+2.685f,2.346f,.487f,beams,1);
+        for(int i=-1;i<=1;i++)fret(h,a.face(i*2.645f,k*3.064f,k),y+2.685f,2.346f,.487f,beamWood,1,true);
         auto panel=a.face(0,k*2.103f,k);
-        fret(h,panel,y+4.782f,6.721f,.704f,beams,1);
-        for(int i=-2;i<=2;i++)box(h.m,panel.move(i*1.694f,0),y+5.038f,.24f,.991f,.243f,rouge);
-        box(h.m,a.move(3.424f*k,0),y+5.056f,.177f,.89f,4.242f,beams);
+        box(h.m,panel,y+4.308f,6.906f,.581f,.186f,beamWood);
+        box(h.m,panel,y+4.629f,7.063f,.103f,.239f,wood);
+        fret(h,panel,y+4.697f,6.721f,.607f,beamWood,1,true);
+        for(int i=-2;i<=2;i++)box(h.m,panel.move(i*1.694f,0),y+5.038f,.24f,.991f,.243f,wood);
+        box(h.m,a.move(3.424f*k,0),y+5.056f,.177f,1.238f,4.242f,beamWood);
     }
     xieshan(h,a,y+5.433f,9.623f,6.847f,2.126f,roof,.65f);
-    auto ridgeTop=y+7.783f;
-    for(int i=0;i<13;i++){
-        auto diamond=[&](int j){
-            float t=j*pi*.5f;
-            return a((i-6)*.382f+.191f*cosf(t),ridgeTop+.182f*sinf(t),0);
-        };
-        for(int j=0;j<4;j++)beam(h.d,diamond(j),diamond(j+1),.044f,.062f,ridge);
-    }
-    box(h.m,a,ridgeTop+.18f,5.038f,.089f,.173f,ridge);
-    for(float k:{-1.f,1.f})box(h.m,a.move(2.478f*k,0),ridgeTop,.127f,.473f,.189f,ridge);
-    h.finish(2010,517,129,33);
+    yudaiCrest(h,a,y+8.065f,guard);
+    h.finish(2010,517,321,33);
     monument(model,Frame(anchor("quyuan_marker")),1,1.063f);
 }
+
+#include "GardenWalk.inl"
+#include "Yingxun.inl"
 
 void lotusCourt(Model& model){
     // W975869949. The frame is turned to match the surveyed outer walls, not the camera.
@@ -435,42 +442,33 @@ void lotusCourt(Model& model){
     Frame a({-1685.56f,-904.17f},{.998f,.058f});
     float y=std::max(1.16f,ground(a.p)+.164f);
     quay(h,a,11.5f,8.725f,y);
-    openHall(h,a,y,9.924f,6.697f,3.802f,3,2,oak,1.09f);
-    interior(h,a,y,9.071f,6.26f,3.661f,3,2,oak,Paint(0x638080,Window),true,true);
-    for(float k:{-1.f,1.f}){
-        auto front=a.face(0,k*3.432f,k);
-        inscription(h,front.move(0,.092f),y+3.202f,1.794f,.511f,25,ink);
-        for(float j:{-1.f,1.f}){
-            auto side=front.move(j*3.188f,0);
-            woodGuard(h,side,y,3.05f,.669f,oak);
-        }
-    }
-    RoofFinish first{tile,ridge,oak,.946f,1.011f};
-    radialRoof(h,a,4,y+3.756f,6.069f,3.511f,1.674f,first);
-    // The gallery behind the lower eaves carries a second, square grid of screens.
-    box(h.s,a,y+4.951f,7.435f,1.022f,7.396f,cedar,15);
-    box(h.m,a,y+5.204f,7.474f,.175f,7.467f,ivory,15);
-    box(h.m,a,y+5.407f,7.579f,.327f,7.548f,cedar);
-    openHall(h,a,y+5.411f,7.229f,7.064f,2.518f,3,3,oak,.886f);
-    interior(h,a,y+5.513f,6.99f,6.791f,2.386f,3,3,oak,Paint(0x52685c,Window),false,true);
-    RoofFinish second{tile,ridge,oak,.813f,.975f};
-    radialRoof(h,a,4,y+7.914f,4.979f,0,2.003f,second);
-    finial(h,a.p,y+9.917f,1.136f,Paint(0x8e4126,Ceramic));
-    h.finish(2050,433,127,31);
+    yingxun(h,a,y);
+    h.finish(2050,433,152,47);
 
     // The short arch on the near edge, visible in IMG 1566 and IMG 1575, joins the deck at both ends.
     // Its intermediate bends are estimated from photographs between the surveyed island shore and path.
     Site path(model);
-    walkway(path,{{-1726.17f,-896.5f},{-1726.17f,-885.82f},{-1718.4f,-885.82f},
-        {-1718.4f,-881.3f},{-1695.f,-881.3f}},2.139f,1.025f,Rail::Low);
-    stoneBridge(path,{{-1689.7f,-881.3f},east,10.6f,2.131f,4.12f,1.025f},-1,1.85f);
-    walkway(path,{{-1684.4f,-881.3f},{-1672.3f,-881.3f},{-1672.3f,-886.05f},
-        {-1656.35f,-886.05f}},2.124f,1.025f,Rail::Low);
+    // The final straight meets a skew north–south trestle. Share its two
+    // casing stones and keep the entire access between them free of rails.
+    const vec2 northEnd(-1657.44f,-892.05f),southEnd(-1649.61f,-852.28f);
+    Frame landing(northEnd,southEnd-northEnd);
+    auto edge=landing(0,2.363f*.5f-.071f);
+    auto hinge=[&](float k){
+        return edge+landing.u*((-886.05f+k*(2.124f*.5f-.108f)-edge.y)/landing.u.y);
+    };
+    const std::array<vec2,2> opening{hinge(-1),hinge(1)};
+    gardenWalk(path,{{{-1726.17f,-896.5f},2.139f},{{-1726.17f,-885.82f},2.139f},
+        {{-1718.4f,-885.82f},2.139f},{{-1718.4f,-881.3f},2.139f},{{-1695.f,-881.3f},2.131f},
+        {{-1684.4f,-881.3f},2.131f},{{-1672.3f,-881.3f},2.124f},{{-1672.3f,-886.05f},2.124f},
+        {{-1656.35f,-886.05f},2.124f}},1.025f,GardenStone::Lotus,4,nullptr,&opening);
+    stoneBridge(path,{{-1689.7f,-881.3f},east,10.6f,2.131f,4.12f,1.025f},
+        -1,1.85f,0,GardenStone::Lotus);
     path.finish(1712,346,91,31);
     Site western(model);
     float ht=1.078f;
     // W51714392, W51714393, W51714397, W51714399 and the crooked west end.
-    trestle(western,{-1657.44f,-892.05f},{-1649.61f,-852.28f},2.363f,ht,ht,Rail::Low);
+    trestle(western,northEnd,southEnd,2.363f,ht,ht,
+        Rail::Low,false,false,false,Paint(0x60645b),&opening);
     trestle(western,{-1659.71f,-931.18f},{-1665.82f,-915.79f},2.219f,ht,ht,Rail::Rock);
     trestle(western,{-1755.37f,-794.46f},{-1751.29f,-814.86f},2.23f,ht,ht,Rail::Wood);
     trestle(western,{-1762.26f,-868.13f},{-1765.43f,-886.41f},2.31f,ht,ht,Rail::Low);

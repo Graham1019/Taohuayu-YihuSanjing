@@ -1,0 +1,8 @@
+[
+ {"id":"pinghu","center":[-94,-928],"axisX":[82,15],"axisZ":[-12,65],"omega":0.0225,"phase":3.61},
+ {"id":"leifeng","center":[160,826],"axisX":[-53,-18],"axisZ":[14,-39],"omega":0.0335,"phase":3.73},
+ {"id":"shuangfeng","center":[-845,136],"axisX":[-81,31],"axisZ":[24,62],"omega":0.0211,"phase":2.61},
+ {"id":"eastern","center":[350,-123],"axisX":[61,146],"axisZ":[-116,49],"omega":0.0115,"phase":4.8},
+ {"id":"santan","center":[-696,775],"axisX":[64,-15],"axisZ":[12,52],"omega":0.0267,"phase":2.65},
+ {"id":"eastTowers","center":[-387.4,663.6],"axisX":[39.5,0],"axisZ":[0,39.5],"omega":0.037,"phase":-2.725}
+]

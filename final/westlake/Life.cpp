@@ -148,6 +148,10 @@ Mesh ferry(){
 }
 
 #include "Scull.inl"
+#include "ReedShade.inl"
+#include "Watchers.inl"
+#include "LandingCycle.inl"
+#include "Overlooks.inl"
 #include "LakeTraffic.inl"
 #include "Tabby.inl"
 #include "Moorings.inl"
@@ -425,6 +429,13 @@ CameraPose World::followBird(float time,float elapsed)const{
               19.7f+14.5f*open);
     return lens;
 }
+void World::hangShades(){
+    shadeGroup=unsigned(model.groups.size());
+    auto shade=object(reedShade(true),vec3(0,.59f,0),4.35f,152);
+    shade.levels.push_back({reedShade(false),152,1190,true});
+    model.groups.push_back(std::move(shade));
+}
+#include "FerryTender.inl"
 void World::assemble(){
     teaPlace(model,tea);
     scullGroup=unsigned(model.groups.size());
@@ -456,6 +467,7 @@ void World::assemble(){
     mooringGroup=unsigned(model.groups.size());
     moorings(model);
     aviary(*this);
+    overlooks(*this);
     model.views.push_back({"canal",at(cruise.position+vec2(4.4f,12.f),1.85f),at(cruise.position,.99f),26});
     model.views.push_back({"lake",{-252,409,-1360},{-233,0,11},55});
     model.views.push_back({"liulang-bird",{529.2f,2.56f,369.2f},{522.1f,4.12f,366.3f},37});

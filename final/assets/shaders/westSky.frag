@@ -33,6 +33,85 @@ float stars(vec2 p,float threshold,float scale){
     float twinkle=.9+.10*sin(2.6*seconds+r*4468.);
     return flux*twinkle*(exp(-shape*scale)+.083*exp(-shape*35.));
 }
+uniform sampler3D cloudField;
+uniform bool economy;
+float vaporAt(vec3 q,float h,float cutoff,float mip){
+    float top=1.-smoothstep(.35,1.,h);
+    float base=smoothstep(0.,.154,h);
+    float profile=.346*(1.-base*top)+.061*h;
+    vec2 billow=textureLod(cloudField,q,mip).rg;
+    return smoothstep(-.089,.184,billow.x+.246*billow.y-.122-cutoff-profile);
+}
+vec3 sunlightCloud(vec3 r,vec3 d,float cosine,float high,float sunSet){
+    float deck=smoothstep(.032,.142,high)*(1.-.815*climate.y);
+    if(deck<.001||study)return r;
+    float travel=max(.04,d.y);
+    float depth=deckDepth/travel;
+    float horizonDistance=(deckBase-eye.y)/travel;
+    vec3 midpoint=eye+(horizonDistance+depth*.42)*d;
+    vec3 cell=strata(midpoint);
+    float weather=front(cell.xy);
+    // Bend the column with its air mass. Resolve details smaller than
+    // the marching interval on the projected mean height, not as a
+    // discontinuous comb of horizontal sampling planes.
+    vec2 curl=textureLod(cloudField,cell*.607+vec3(.128,.492,.093),.17).gr;
+    vec3 perturb=vec3(.077*(curl-.506),.067*(curl.y-.52));
+    vec2 fringes=textureLod(cloudField,cell*2.91+perturb,0.).rg;
+    vec2 flakes=textureLod(cloudField,cell*8.332+fringes.x*.19,0.).gr;
+    float detail=.164*(fringes.x-.51)+.128*(fringes.y-.524)
+                +.061*(flakes.x-.521)+.037*(flakes.y-.466);
+    float cutoff=.682+(.071+.034*season.z)*hours.x*(1.-obscured)-.764*(weather-.45)-.031*sunSet-.235*obscured+.062*night;
+    cutoff-=detail*smoothstep(.032,.119,high)*1.278;
+    float steps=economy?14.:32.;
+    float stride=depth/steps;
+    float mip=clamp(log2(stride*(economy?.0047:.00373)),0.,3.4);
+    float tau=stride*.00212;
+    vec3 L=mix(dayAxis,moonAxis,night);
+    vec3 lower=mix(vec3(.257,.419,.532),vec3(.161,.131,.181),sunSet);
+    vec3 upper=mix(vec3(.57,.759,.939),vec3(.457,.317,.283),sunSet);
+    vec3 warm=mix(vec3(1.486,1.366,1.237),vec3(1.601,.653,.216),sunSet);
+    float rim=pow(cosine,9.),side=pow(cosine,3.);
+    float twilight=afterglow()*(1.-.902*amberArc(d));
+    lower=mix(lower,vec3(.117,.128,.284),twilight);
+    upper=mix(upper,vec3(.426,.378,.587),twilight);
+    warm=mix(warm,vec3(1.87,.626,.756),twilight);
+    lower=mix(lower,vec3(.008,.018,.044),night);
+    upper=mix(upper,vec3(.025,.052,.091),night);
+    warm=mix(warm,vec3(.067,.122,.213),night);
+    lower=mix(lower,horizon*.272,obscured);
+    upper=mix(upper,horizon*.846,obscured);
+    float amber=amberArc(d);
+    lower=mix(lower,vec3(.068,.065,.063),.86*amber);
+    upper=mix(upper,vec3(.329,.249,.184),.882*amber);
+    warm=mix(warm,vec3(1.258,.586,.19),amber);
+    vec3 sum=vec3(0.);
+    float transparency=1.;
+    vec3 pull=strata(midpoint+L*287.)-cell;
+    vec3 stepInCloud=strata(midpoint+depth*d)-cell;
+    for(int i=0;i<32;i++){
+        if(economy&&i>=14)break;
+        float h=(float(i)+.437)/steps;
+        vec3 q=cell+perturb+stepInCloud*(h-.42);
+        float water=vaporAt(q,h,cutoff,mip);
+        if(water>.003){
+            float outflow=1.-exp(-tau*water);
+            float near=vaporAt(q+pull,h+L.y*.168,cutoff,mip+.19);
+            float far=vaporAt(q+3.52*pull,h+L.y*.591,cutoff,mip+.71);
+            float direct=exp(-1.327*near-1.821*far-.336*water);
+            float silver=direct*(.77+.361*side+.834*rim)+.136*(1.-water);
+            vec3 scatter=mix(lower,upper,smoothstep(.0,.885,h))*(1.-.462*water);
+            scatter+=warm*silver*(1.-.864*obscured);
+            sum+=scatter*(outflow*transparency);
+            transparency*=1.-outflow;
+            if(transparency<.009)break;
+        }
+    }
+    sum+=r*transparency;
+    float contrast=.916-.457*(1.-smoothstep(.053,.262,high));
+    float aureole=1.-.764*pow(cosine,92.)*sourceVisibility()*(1.-obscured);
+    contrast*=1.-.32*hours.x*(1.-obscured);
+    return mix(r,sum,deck*contrast*aureole);
+}
 void main(){
     identity=vec2(0.);
     vec3 d=normalize(ray);
@@ -90,7 +169,7 @@ void main(){
     ember+=vec3(1.33,.485,.093)*pow(cosine,7.)*(.146+.908*rim);
     ember*=.86+.51*smoothstep(.057,.161,high);
     float warm=smoothstep(.35,.979,cosine);
-    vec3 greyDusk=mix(vec3(.143,.194,.247),vec3(.823,.582,.442),rim);
+    vec3 greyDusk=mix(vec3(.158,.19,.216),vec3(1.,.636,.301),rim);
     vapor=mix(vapor,mix(greyDusk,ember,.108+.892*warm),sunSet);
     vapor=mix(vapor,vec3(.016,.033,.065)+vec3(.108,.134,.154)*rim*pow(cosine,7.),night);
     vapor=mix(vapor,horizon*(.369+.67*rim),obscured*.938);
@@ -103,9 +182,13 @@ void main(){
     vapor+=mistDay*(.124+tufts*.417)*vec3(.898,.949,.98)*smoothstep(.041,.246,high);
     density*=1.-mistDay*(.65-.47*tufts);
     density*=1.-.65*afterglow();
+    density*=1.-hours.x*.64*(1.-obscured);
     density*=smoothstep(.003,.102,high);
+    density*=.387+.477*obscured+.473*sunSet*pow(cosine,5.);
     result=mix(result,vapor,density*(1.-.736*exp(-r*13.)*sourceVisibility()*(1.-obscured)));
+    result=sunlightCloud(result,d,cosine,high,sunSet);
     result=mix(horizonColor(d),result,smoothstep(-.011,.047,d.y));
+    result=mix(result,horizonColor(d)*(.756+.173*highVeil),.412*silverMist()*silverMist());
     if(study)result=mix(vec3(.66),vec3(.33),high);
     scene=vec4(result,1);
 }

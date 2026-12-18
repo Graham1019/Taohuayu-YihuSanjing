@@ -5,7 +5,8 @@
 enum Form {
     Camphor, Elder, Yellow, Avenue, Maple, LowMaple, Willow, Streamer, Peach,
     Cypress, Terrace, Overhang, Forecourt, TeaMaple, PoolMaple, Hedge, Rosebush, Rush, Tussock, MossRock, Cairn,
-    Pads, Folded, PadRise, Blossom, Bud, Pod, Shredded, ReedStem, Dry, Litter, Flotsam, Sward, ClippedBush, TemplePine, ShoreAlder, Plume, WindowMaple, FormCount
+    Pads, Folded, PadRise, Blossom, Bud, Pod, Shredded, ReedStem, Dry, Litter, Flotsam, Sward, ClippedBush, TemplePine, ShoreAlder, Plume, WindowMaple,
+    LakeCamphor, LakePlane, LakeFir, Redwood, BankShrub, FormCount
 };
 struct TreeShape {
     int material;
@@ -35,8 +36,26 @@ constexpr TreeShape treeShape[]={
 // reseed existing perennials, pond leaves or the sampled wind emitters.
 constexpr TreeShape shoreAlder{GoldLeaf,8.23f,3.84f,.413f,.257f,.653f,7,21621};
 constexpr TreeShape windowMaple{FireLeaf,3.48f,4.8f,.117f,.133f,.85f,7,71173};
-constexpr bool woody(Form f){return f<=PoolMaple||f==ShoreAlder||f==WindowMaple;}
-constexpr const TreeShape& shapeOf(Form f){return f==ShoreAlder?shoreAlder:f==WindowMaple?windowMaple:treeShape[f];}
+constexpr TreeShape lakeCamphor{Live,13.2f,6.82f,.178f,.428f,1.291f,12,57484};
+constexpr TreeShape lakePlane{GoldLeaf,14.4f,6.63f,.178f,.41f,.946f,12,73288};
+// Use the same ground and collision dimensions as the retained cypresses.
+constexpr auto& cypress=treeShape[Cypress];
+constexpr TreeShape lakeFir{Live,cypress.height,cypress.radius,.189f,cypress.trunk,.194f,60,537849};
+constexpr TreeShape redwood{RedFir,cypress.height,cypress.radius,.189f,cypress.trunk,.219f,58,719345};
+constexpr bool spireForm(Form f){return f==LakeFir||f==Redwood;}
+constexpr bool bankForm(Form f){return f==LakeCamphor||f==LakePlane;}
+constexpr bool woody(Form f){return f<=PoolMaple||f==ShoreAlder||f==WindowMaple||bankForm(f)||spireForm(f);}
+constexpr const TreeShape& shapeOf(Form f){
+    switch(f) {
+        case ShoreAlder:return shoreAlder;
+        case WindowMaple:return windowMaple;
+        case LakeCamphor:return lakeCamphor;
+        case LakePlane:return lakePlane;
+        case LakeFir:return lakeFir;
+        case Redwood:return redwood;
+        default:return treeShape[f];
+    }
+}
 
 struct Sapling : Pen {
     Form form;
@@ -46,7 +65,7 @@ struct Sapling : Pen {
     vec3 bark;
     std::array<vec3,9> main{};
     Sapling(Form f,int quality):form(f),s(shapeOf(f)),lod(quality),rng(s.seed),
-        bark(f==Overhang?vec3(.236f,.214f,.197f):f==Avenue?vec3(.413f,.382f,.343f):f==Cypress?vec3(.376f,.256f,.19f):
+        bark(f==Overhang?vec3(.236f,.214f,.197f):(f==Avenue||f==LakePlane)?vec3(.413f,.382f,.343f):(f==Cypress||spireForm(f))?vec3(.376f,.256f,.19f):
              f==Peach?vec3(.333f,.22f,.185f):vec3(.306f,.269f,.222f)) {}
     int cell(Seed& r,bool large=false) const {
         switch(s.material) {
@@ -59,7 +78,7 @@ struct Sapling : Pen {
         }
     }
     void root() {
-        float h=s.height*(form==Cypress?1.f:.79f);
+        float h=s.height*((form==Cypress||spireForm(form))?1.f:.79f);
         float tilt=rng(-.55f,.55f),curve=rng(-.53f,.52f),drift=rng(-.4f,.34f);
         for(int i=0;i<=8;++i) {
             float t=i/8.f;
@@ -71,7 +90,7 @@ struct Sapling : Pen {
                 p.x+=rng(-.12f,.13f)*t;
                 p.z+=rng(-.135f,.13f)*t;
             }
-            if(form==Cypress)p*=vec3(.33f,1,.38f);
+            if(form==Cypress||spireForm(form))p*=vec3(.33f,1,.38f);
             main[i]=p;
         }
         if(form==Forecourt) {
@@ -396,6 +415,7 @@ struct Sapling : Pen {
 #include "WindowMaple.inl"
 #include "BoatTree.inl"
 #include "Courtyard.inl"
+#include "BankTrees.inl"
     Mesh grow() {
         if(form==WindowMaple) {
             latticeMaple();
@@ -414,7 +434,11 @@ struct Sapling : Pen {
             return std::move(mesh);
         }
         root();
-        if(lod>=4)horizon();
+        if(bankForm(form)||spireForm(form)) {
+            if(lod>=4)stem(main[0],main[8],s.trunk*1.13f,.034f,bark);
+            if(bankForm(form))bankTree();
+            else spire();
+        }else if(lod>=4)horizon();
         else if(form==Cypress)pinnate();
         else spreading();
         if(form==ShoreAlder)landingLimb();

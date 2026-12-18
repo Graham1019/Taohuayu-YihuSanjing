@@ -221,7 +221,8 @@ void moonLantern(Site& h,Frame a,Paint stone,Paint cap){
 void moonStone(Model& model,Frame a){
     Site h(model);
     auto p=a.p;
-    const Paint stone(0xb4a48a),cap(0x948771),bed(0x625f51),soot(0x453f35);
+    const Paint stone(0xc4ad7f,Stone,46),cap(0xbda780,Stone,46),
+                bed(0x625f51,Stone,46),soot(0x453f35,Stone,46);
     // A separate submerged plinth meets the surface. The ornamental stem begins above it.
     drum(h.s,p,-2.81f,.009f,.747f,.699f,24,bed,2);
     drum(h.m,p,-.21f,.053f,.707f,.697f,32,moss,2);
@@ -264,6 +265,8 @@ void moonStone(Model& model,Frame a){
 }
 
 // Circular portal. Radial jamb quads and backing wall share one edge around the opening.
+#include "ImprintHall.inl"
+
 void moonPortal(Site& h,Frame a,float y,float width,float height,float r,float center,float depth){
     std::vector<float> angles;
     for(int i=0;i<64;i++)angles.push_back(i*tau/64);
@@ -285,14 +288,22 @@ void moonPortal(Site& h,Frame a,float y,float width,float height,float r,float c
             float z=k*depth*.5f;
             face(h.s,point(t,r,z),point(t,100,z),point(s,100,z),point(s,r,z),ivory);
             face(h.m,point(t,r,z+.041f*k),point(t,r+.132f,z+.041f*k),point(s,r+.132f,z+.041f*k),
-                 point(s,r,z+.041f*k),granite);
-            beam(h.d,point(t,r+.138f,z+.022f*k),point(s,r+.138f,z+.022f*k),.052f,.054f,ridge,51);
+                 point(s,r,z+.041f*k),ash);
+            face(h.m,point(t,r+.132f,z+.041f*k),point(t,r+.132f,z),point(s,r+.132f,z),
+                 point(s,r+.132f,z+.041f*k),joint);
+            auto start=point(t,r+.138f,z+.022f*k),end=point(s,r+.138f,z+.022f*k);
+            if(std::max(start.y,end.y)>y+.03f)beam(h.d,start,end,.052f,.054f,ridge,51);
         }
-        face(h.m,point(t,r,-depth*.5f),point(s,r,-depth*.5f),point(s,r,depth*.5f),point(t,r,depth*.5f),ash);
+        float reveal=depth*.5f+.041f;
+        if(std::max(point(t,r,0).y,point(s,r,0).y)>y+.002f)
+            face(h.m,point(t,r,-reveal),point(s,r,-reveal),point(s,r,reveal),point(t,r,reveal),ash);
     }
     float clearance=sqrtf(std::max(.01f,r*r-center*center));
-    for(float k:{-1.f,1.f})
+    box(h.m,a,y+.001f,2*clearance+.16f,.038f,depth+.129f,joint);
+    for(float k:{-1.f,1.f}){
+        box(h.m,a.move(k*(width*.5f-.038f),0),y+height*.5f,.096f,height,depth+.046f,ash);
         h.wall(a(k*clearance,0),a(k*width*.5f,0),depth*.5f,y,y+height);
+    }
 }
 void heartPavilion(Model& model){
     auto f=imprint();
@@ -300,42 +311,53 @@ void heartPavilion(Model& model){
     Site h(model);
     quay(h,f.move(0,.106f),15.77f,8.626f,y);
     ledge(h,f.move(0,-4.579f),y,6.361f,1.885f,slate);
-    moonPortal(h,f.move(0,-2.764f),y,7.528f,4.155f,1.889f,1.715f,.385f);
+    float top=y+4.347f;
+    moonPortal(h,f.move(0,-2.764f),y,7.528f,top-y-.126f,1.889f,1.715f,.385f);
     // Central opening faces the southern stone. The narrower lateral bays frame the other two.
     constexpr float stations[]={-6.585f,-2.401f,2.401f,6.585f};
     for(float k:{-1.f,1.f}){
         auto row=f.face(0,k*2.946f,k);
-        bearing(h,row,y+3.883f,13.513f,1.211f,beams);
+        bearing(h,row,top,13.513f,1.103f,beams);
         for(float t:stations){
             auto p=row.move(t,0);
-            column(h,p,y,y+3.971f,.193f,beams);
-            bracket(h,p,y+3.968f,.979f,beams);
+            column(h,p,y,top+.088f,.193f,beams);
+            bracket(h,p,top+.085f,.979f,beams);
         }
         for(int j=0;j<3;j++){
             float w=stations[j+1]-stations[j];
             auto p=row.move(.5f*(stations[j+1]+stations[j]),0);
-            fret(h,p,y+3.027f,w-.278f,.559f,beams,2);
-            if(k>0&&j!=1){
-                woodGuard(h,p,y,w-.131f,.672f,beams,true);
-                bench(h,p.move(0,-.335f).face(0,0,-1.f),y,w-.475f,false);
-            }
+            if(k>0){
+                imprintFret(h,p,top-.955f,w-.298f,j-1);
+                if(j!=1)imprintSeat(h,p,y,w-.282f);
+            }else if(j!=1)
+                fret(h,row.move(j==0?-5.088f:5.088f,0),top-.857f,2.705f,.559f,beams,2);
         }
-        if(k<0)inscription(h,row.move(0,.226f),y+3.734f,2.398f,.633f,21,ink);
+        if(k<0){
+            auto sign=row.move(0,.62f);
+            gardenBoard(h,sign,top-.337f,beams,21,2.252f,.532f);
+            for(float side:{-1.f,1.f})
+                box(h.d,sign.move(side*.741f,-.353f),top-.166f,.123f,.121f,.489f,beams);
+        }
     }
     for(float k:{-1.f,1.f}){
         auto flank=f.rotate(pi*.5f*k).move(0,6.565f);
-        bearing(h,flank,y+3.883f,6.228f,1.081f,beams);
+        bearing(h,flank,top,6.228f,1.081f,beams);
         auto wing=f.move(k*9.368f,.988f).rotate(.292f*k);
         quay(h,wing,6.541f,4.707f,y+.019f,true);
         openHall(h,wing,y+.019f,5.671f,3.631f,2.958f,2,1,beams,.846f);
-        xieshan(h,wing,y+2.983f,7.994f,5.415f,1.437f,{tile,ridge,beams,.611f,.826f});
+        imprintJoin(h,f,wing,k,y,top);
         woodGuard(h,wing.move(0,1.802f),y,5.623f,.826f,beams);
     }
-    auto rail=f.move(0,4.279f);
-    stoneRail(h,rail,y,15.539f,.658f,true,true,granite);
-    for(int j=0;j<=11;j++)
-        lion(h,rail.move(15.539f*(j/11.f-.5f),0),y+.676f,.614f,granite);
-    xieshan(h,f,y+3.96f,15.778f,8.464f,2.657f,{tile,ridge,beams,1.028f,1.242f},.477f);
+    imprintBalustrade(h,f.move(0,4.279f),y);
+    RoofFinish roof{tile,ridge,beams,1.028f,1.242f};
+    roof.sealRidge=true;
+    xieshan(h,f,top+.077f,15.778f,8.464f,2.526f,roof,.477f);
+    for(int i=-5;i<=5;i++){
+        auto a=f.move(1.072f*i,0);
+        box(h.d,a,top-.137f,i%2?.067f:.123f,i%2?.041f:.113f,5.855f,dark,47);
+    }
+    for(int j=-1;j<=1;j++)
+        box(h.m,f.move(0,1.973f*j),top-.198f,13.142f,.119f,.152f,beams.shade(.81f));
     h.finish(2100,445,113,34);
     Site southCourt(model);
     // The stele is 21 m north of the viewing pavilion. A short spur joins the three-bend bridge.

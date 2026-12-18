@@ -334,7 +334,7 @@ const scenery='<svg class="hills" aria-hidden="true" preserveAspectRatio="none" 
 const enlarge='<span class="magnify">'+icon('expand')+'</span>';
 const photoButton=(id,txt,css='tag')=>'<button class="'+css+'" data-photo="'+id+'">'+safe(txt)+'</button>';
 const groupNames={all:'全部',O:'O　景区图集',T:'T　TWOC',D:'D　遗产细节',_:'个人实拍'};
-const railNames=['苏堤春晓','曲院风荷','平湖秋月','断桥残雪','柳浪闻莺','花港观鱼','雷峰夕照','双峰插云','南屏晚钟','三潭印月','西泠桥','迎薰阁','玉带桥','三塔框景','净慈寺','雷峰塔'];
+const railNames=['苏堤春晓','曲院风荷','平湖秋月','断桥残雪','柳浪闻莺','花港观鱼','雷峰夕照','双峰插云','南屏晚钟','三潭印月','西泠桥','迎薰阁','玉带桥','三塔框景','净慈寺','雷峰塔','一窗枫红','狸花猫','舟过小瀛洲','花港枫影'];
 const localFiles=new Map(),loaded=new Set(),failed=new Set(),fetching=new Map();
 let catalogMode='auto';
 let plate=plates[6],activeTab='plate',mode='live',refId='O07',currentFilter='all',filtered=photos,zoomed=false,split=50;
@@ -567,7 +567,7 @@ function init(){
  $('mode').classList.toggle('private',db.private);
  $('editionText').textContent=db.private?'个人版含 30 张去除 EXIF、长边不超过 640 像素的个人小样，仅供本人查看。没有收录原片或网上照片。':'链接版仅收录实时渲染图和文字。个人照片及网上照片均未打包。打开本页无需联网。';
  $('rail').innerHTML=plates.map((p,i)=>'<a data-id="'+p.id+'" href="#plate-'+p.id+'" title="'+safe(p.name)+'"><span class="thumb">'+
-  picImg(frame(p,'live'),'',true)+'<span class="mono">'+p.id+'</span></span><b>'+railNames[i]+'</b></a>').join('');
+  picImg(frame(p,'live'),'',true)+'<span class="mono">'+p.id+'</span></span><b>'+safe(railNames[i]||p.name)+'</b></a>').join('');
  const options=ps=>ps.map(p=>'<option value="'+p.id+'">'+p.id+'　'+safe(p.name)+'</option>').join('');
  $('selector').innerHTML='<optgroup label="西湖十景">'+options(plates.slice(0,10))+'</optgroup><optgroup label="补充取景">'+options(plates.slice(10))+'</optgroup>';
  $('selector').onchange=()=>location.hash='plate-'+$('selector').value;

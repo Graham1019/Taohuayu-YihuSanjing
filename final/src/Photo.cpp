@@ -44,11 +44,13 @@ void chunk(std::ofstream& os,const char* tag,const Bytes& data){
     os.write(reinterpret_cast<const char*>(b.data()+4),4);
 }
 // PNG with stored DEFLATE blocks keeps this optional feature self contained.
-// Row order changes here. All RGB bytes are taken directly from the back buffer.
-void png(const fs::path& name,int w,int h){
+// Row order changes here. All RGB bytes come from the same final shader.
+void png(const fs::path& name,int w,int h,GLuint target){
     const std::size_t stride=std::size_t(w)*3;
+    if(w<=0||h<=0||stride+1>65535)throw std::runtime_error("Photo dimensions out of range");
     Bytes rgb(stride*h);
-    glReadBuffer(GL_BACK);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER,target);
+    glReadBuffer(target?GL_COLOR_ATTACHMENT0:GL_BACK);
     glPixelStorei(GL_PACK_ALIGNMENT,1);
     glReadPixels(0,0,w,h,GL_RGB,GL_UNSIGNED_BYTE,rgb.data());
     std::ofstream os(name,std::ios::binary);
@@ -102,7 +104,7 @@ fs::path postcard(const fs::path& album,const Frame& f,const Renderer& renderer,
     for(unsigned i=2;fs::exists(fs::path(path)+=".png")||fs::exists(fs::path(path)+=".json");++i)
         path=dir/(stem.str()+"-"+std::to_string(i));
     auto photo=path;photo+=".png";
-    png(photo,f.width,f.height);
+    png(photo,f.width,f.height,f.deliver);
     std::ofstream os(fs::path(path)+=".json");
     os.exceptions(std::ios::badbit|std::ios::failbit);
     auto tuple=[&](auto p){
@@ -119,13 +121,16 @@ fs::path postcard(const fs::path& album,const Frame& f,const Renderer& renderer,
       <<",\n  \"exposure\": "<<f.exposure*(f.west?1.f:daylight(f.season).exposure);
     if(f.west){
         auto& w=*f.west;auto& a=w.weather;
-        os<<",\n  \"profile_version\": 5,\n  \"walking\": "<<(controls.mode==Controls::Mode::Walk)
+        os<<",\n  \"profile_version\": 7,\n  \"bridge_visitors\": "<<w.visitors<<",\n  \"walking\": "<<(controls.mode==Controls::Mode::Walk)
           <<",\n  \"foot_height\": "<<controls.approach<<",\n  \"grey\": "<<w.grey
           <<",\n  \"season_target\": "<<seasons.destination<<",\n  \"season_progress\": "<<seasons.transition
           <<",\n  \"season_from\": ";tuple(seasons.before);
         os<<",\n  \"west_lake_seed\": "<<wl::seed<<",\n  \"last_bookmark\": \""<<w.current<<"\""
           <<",\n  \"WGS84_lon_lat\": ";tuple(wl::toWGS(wl::xz(f.camera.eye)));
         os<<",\n  \"sky_id\": "<<a.sky<<",\n  \"time_of_day_id\": "<<a.hour;
+        os<<",\n  \"evening_target\": "<<a.twilight;
+        os<<",\n  \"snow_clearing\": "<<a.clearing<<",\n  \"plate_fov_degrees\": "<<controls.camera.fov
+          <<",\n  \"plate_capture\": "<<(f.deliver!=0&&f.printBox.z==0);
         os<<",\n  \"weather_weights\": ";tuple(a.cover);
         os<<",\n  \"light_weights\": ";tuple(a.light);
         os<<",\n  \"wetness\": "<<a.wet<<",\n  \"snowpack\": "<<a.snow<<",\n  \"extinction_scale\": "<<a.visibility;

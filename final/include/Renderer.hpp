@@ -21,6 +21,10 @@ struct Frame {
     float uiSeconds=0,pixelScale=1;
     glm::vec4 passage{-1,1,.5f,.5f};
     bool hideSelection=false,resetSelection=false,teaPassage=false;
+    // A non-zero presentation target belongs to the active photo session.
+    // Both rectangles are integer pixels measured from the upper left.
+    unsigned deliver=0;
+    glm::ivec4 gate{0},printBox{0};
 };
 struct DrawStats {
     unsigned visible=0, wood[3]{}, flowers[3]{}, leaves[3]{};

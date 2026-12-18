@@ -35,7 +35,7 @@
         if(!drawn||(!world().island&&place!=Place::WestLake)||controls.paused||crossing.busy())return false;
         // Guided taps refer to the previous swap, ordinary taps also require
         // an unchanged lens (validated on both edges by pixel()).
-        auto at=mapCursor(x,y,controls.width,controls.height,frame.width,frame.height);
+        auto at=lakeUI::mapped(frame,x,y,controls.width,controls.height);
         if(!at)return false;
         int px=at.x,py=at.y;
         bool water=false;
@@ -128,10 +128,7 @@
     }
     void motion(double x,double y){
         point(x,y);
-        if(menuButton>=0){
-            if(distance(menuStart,vec2(x,y))>ShortPress::radius)menuHeld=-1;
-            return;
-        }
+        if(menuButton>=0){menuDrag(x,y);return;}
         if(touring||!controls.focused||display.help||crossing.busy())return;
         if(firstRelative){
             if(std::abs(x-controls.x)>.18*controls.width||std::abs(y-controls.y)>.18*controls.height)controls.sampled=false;
@@ -155,7 +152,10 @@
             const unsigned bit=code==GLFW_KEY_LEFT_SHIFT?1u:2u;
             heldShift=press?heldShift|bit:heldShift&~bit;
         }
-        if(press)event("key "+std::to_string(code));
+        if(press){
+            event("key "+std::to_string(code));
+            if(menuButton>=0)menuHeld=-1;
+        }
         if(press&&code==GLFW_KEY_ESCAPE){boundary();glfwSetWindowShouldClose(window,1);return;}
         if(press&&(code==GLFW_KEY_M||code==GLFW_KEY_MINUS||code==GLFW_KEY_EQUAL||
                    code==GLFW_KEY_KP_SUBTRACT||code==GLFW_KEY_KP_ADD)){
