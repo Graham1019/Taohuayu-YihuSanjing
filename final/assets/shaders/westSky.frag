@@ -42,6 +42,52 @@ float vaporAt(vec3 q,float h,float cutoff,float mip){
     vec2 billow=textureLod(cloudField,q,mip).rg;
     return smoothstep(-.089,.184,billow.x+.246*billow.y-.122-cutoff-profile);
 }
+// A separate high layer behind the broken cumulus. Rays cut this
+// flatter deck obliquely, revealing a shadowed shelf and its lower edge.
+vec3 highBands(vec3 clear,vec3 d,float weight){
+    float cover=smoothstep(.014,.814,weight)*smoothstep(.057,.091,d.y);
+    if(cover<.001||study)return clear;
+    float h=max(.028,d.y);
+    vec3 p=eye+d*((9450.-eye.y)/h);
+    p.xz-=pressurePath()*14.71;
+    vec2 layer=vec2(0.00000335701,0.00000373712)*(p.xz+vec2(5266.6,35819.8));
+    float textureBias=clamp(log2(.015/h),0.,2.1);
+    float arc=smoothstep(.136,.562,dot(dayAxis.xz,d.xz));
+    vec2 gap=textureLod(cloudField,vec3(layer*1.173,.362),textureBias).gr-.5;
+    vec2 curl=textureLod(cloudField,vec3(layer*8.412,.742),textureBias).gr-.5;
+    vec3 pos=vec3(layer+gap*.041+curl*.006,0.18084);
+    vec3 stepD=vec3(d.xz*vec2(0.00000335701,0.00000373712)*466./h,.0631);
+    vec3 ray=vec3(dayAxis.xz*vec2(0.00000335701,0.00000373712)*8820.,dayAxis.y*.371);
+    float threshold=0.66316-.153*curl.x-.216*gap.y;
+    vec2 rip=textureLod(cloudField,vec3(layer*24.614+curl*.117,.234),textureBias+.023).rg-.51;
+    vec2 comb=textureLod(cloudField,vec3(layer*58.212+curl*.274,.683),textureBias+.322).rg-.497;
+    threshold-=dot(rip,vec2(.061,.033))+dot(comb,vec2(.019,.026));
+    float trans=1.;
+    vec3 glow=vec3(0.);
+    for(int i=0;i<8;++i){
+        float t=(float(i)+.437)*.125;
+        vec3 q=pos+stepD*t;
+        vec2 vapour=textureLod(cloudField,q,textureBias).rg;
+        float density=smoothstep(threshold-.064,threshold+.072,vapour.r+.214*vapour.g-.076*smoothstep(.24,.5,abs(t-.5)));
+        if(density<.001)continue;
+        vec2 next=textureLod(cloudField,q+.32*ray,textureBias+.152).rg;
+        float shade=smoothstep(threshold-.132,threshold+.067,next.x+.193*next.y);
+        float lit=exp(-2.63*shade-1.068*density+.316*curl.y);
+        float cloudy=1.-exp(-density*.142/h);
+        vec3 base=mix(vec3(.059,.078,.084),vec3(.268,.226,.163),.25+.75*t);
+        float glowEdge=(.685+.169*rip.g+.419*curl.x);
+        float umber=mix(1.,.683,arc);
+        float vapourLight=lit*mix(.804,2.491,arc*arc);
+        vec3 tint=base*(1.053-.216*density)*umber+vec3(1.391,.637,.123)*vapourLight*glowEdge;
+        tint+=vec3(.548,.224,.039)*arc*arc*exp(-1.58*shade);
+        glow+=trans*cloudy*tint;
+        trans*=1.-cloudy;
+    }
+    vec3 veil=clear*trans+glow;
+    float dense=smoothstep(.27,.732,1.-trans);
+    veil=mix(veil,mix(clear,vec3(.096,.113,.124),.316),.227*dense);
+    return mix(clear,veil,cover);
+}
 vec3 sunlightCloud(vec3 r,vec3 d,float cosine,float high,float sunSet){
     float deck=smoothstep(.032,.142,high)*(1.-.815*climate.y);
     if(deck<.001||study)return r;
@@ -61,6 +107,7 @@ vec3 sunlightCloud(vec3 r,vec3 d,float cosine,float high,float sunSet){
     float detail=.164*(fringes.x-.51)+.128*(fringes.y-.524)
                 +.061*(flakes.x-.521)+.037*(flakes.y-.466);
     float cutoff=.682+(.071+.034*season.z)*hours.x*(1.-obscured)-.764*(weather-.45)-.031*sunSet-.235*obscured+.062*night;
+    cutoff+=.089*copperSide(d);
     cutoff-=detail*smoothstep(.032,.119,high)*1.278;
     float steps=economy?14.:32.;
     float stride=depth/steps;
@@ -88,7 +135,7 @@ vec3 sunlightCloud(vec3 r,vec3 d,float cosine,float high,float sunSet){
     float amber=amberArc(d);
     lower=mix(lower,vec3(.068,.065,.063),.86*amber);
     upper=mix(upper,vec3(.329,.249,.184),.882*amber);
-    warm=mix(warm,vec3(1.258,.586,.19),amber);
+    warm=mix(warm,vec3(1.04,.485,.094),amber);
     vec3 sum=vec3(0.);
     float transparency=1.;
     vec3 pull=strata(midpoint+L*287.)-cell;
@@ -114,6 +161,7 @@ vec3 sunlightCloud(vec3 r,vec3 d,float cosine,float high,float sunSet){
     sum+=r*transparency;
     float contrast=.916-.457*(1.-smoothstep(.053,.262,high));
     contrast*=1.-.73*blueHour();
+    contrast*=1.-.614*copperSide(d);
     float aureole=1.-.764*pow(cosine,92.)*sourceVisibility()*(1.-obscured);
     contrast*=1.-(.32+.256*blossom)*hours.x*(1.-obscured);
     return mix(r,sum,deck*contrast*aureole);
@@ -190,11 +238,13 @@ void main(){
     density*=1.-mistDay*(.65-.47*tufts);
     density*=1.-.65*afterglow();
     density*=1.-.65*blueHour();
+    density*=1.-.837*copperSide(d);
     density*=1.-.614*blossomAir();
     density*=1.-hours.x*.64*(1.-obscured);
     density*=smoothstep(.003,.102,high);
     density*=.387+.477*obscured+.473*sunSet*pow(cosine,5.);
     result=mix(result,vapor,density*(1.-.736*exp(-r*13.)*sourceVisibility()*(1.-obscured)));
+    result=highBands(result,d,copperSide(d));
     result=sunlightCloud(result,d,cosine,high,sunSet);
     result=mix(horizonColor(d),result,smoothstep(-.011,.047,d.y));
     result=mix(result,horizonColor(d)*(.756+.173*highVeil),.412*silverMist()*silverMist());

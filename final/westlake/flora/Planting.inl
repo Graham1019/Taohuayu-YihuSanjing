@@ -116,6 +116,7 @@ struct Garden {
         int mat=woody(f)?shapeOf(f).material:f==Rosebush||f==Hedge||f==BankShrub?Shrub:Meadow;
         // Retain the grove's appearance when adding individual specimens.
         unsigned variety=f>=PoolMaple?f-2:f==Forecourt?61:f==TeaMaple?62:int(f);
+        if(f==DamCamphor)variety=LakeCamphor-2;
         Seed traits(salt(p,61137u+variety*319u));
         if(f==Terrace)mat=56;
         if(f==TeaMaple)mat=57;

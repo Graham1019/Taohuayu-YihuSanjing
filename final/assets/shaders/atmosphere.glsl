@@ -61,6 +61,15 @@ float afterglow(){
 float blueHour(){
     return (1.-obscured)*smoothstep(.44,.73,night)*(1.-smoothstep(.729,.974,night));
 }
+// A grazing clear afternoon beyond the densest part of the lower
+// atmosphere. The cool strip above the horizon is shared by direct
+// sky radiance, aerial perspective, and water.
+float bronzeLight(){
+    return (1.-obscured)*hours.y*(1.-smoothstep(.177,.383,night));
+}
+float copperSide(vec3 ray){
+    return bronzeLight()*(1.-smoothstep(.53,.877,dot(dayAxis,ray)));
+}
 float amberArc(vec3 d){
     float flank=1.-smoothstep(.33,.93,dot(d,dayAxis));
     return flank*hours.y*(1.-obscured)*(1.-smoothstep(.18,.54,night));
@@ -128,6 +137,14 @@ vec3 baseSky(vec3 d){
     band=mix(band,blueHourSky,smoothstep(waist-.018,waist+.094,h));
     band+=vec3(.061,.018,.007)*az*exp(-40.*abs(h-waist));
     result=mix(result,band,blueHour());
+    // Blue-green upper sky seen across a short layer of amber aerosol.
+    vec3 jade=mix(vec3(.041,.267,.261),vec3(.289,.391,.283),exp(-9.*max(h-.173,0.)));
+    vec3 dye=mix(vec3(.573,.268,.075),vec3(.321,.306,.222),smoothstep(.033,.128,h));
+    dye=mix(dye,jade,smoothstep(.091,.235,h));
+    float aerosol=smoothstep(.078,.429,dot(d.xz,dayAxis.xz));
+    vec3 sunwash=mix(vec3(.472,.313,.113),vec3(.128,.182,.124),smoothstep(.084,.212,h));
+    dye=mix(dye,sunwash,aerosol*.804);
+    result=mix(result,dye,copperSide(d));
     return result;
 }
 vec3 atmosphere(vec3 result,vec3 position,bool additive){
@@ -172,6 +189,14 @@ vec3 atmosphere(vec3 result,vec3 position,bool additive){
     ambientHaze=mix(ambientHaze,vec3(.028,.101,.128),amberArc(d));
     vec3 scatter=mix(ambientHaze,horizonColor(d),.39*sunlit+.345*(1.-vis));
     scatter=mix(scatter,vec3(.571,.354,.162),.42*amberArc(d)*smoothstep(500.,2180.,z));
+    float copper=copperSide(d);
+    if(copper>.001){
+        vec3 cool=vec3(.008,.024,.042);
+        vec3 smoke=mix(cool,vec3(.249,.205,.155),smoothstep(621.,3281.,z));
+        float warmBand=(.639+.42*ink(vec2(h*.00382,position.x*.0003)))*lakeLength;
+        smoke+=vec3(.823,.581,.211)*smoothstep(983.,2926.,z)*warmBand;
+        scatter=mix(scatter,smoke,copper);
+    }
     scatter=mix(scatter,vec3(.367,.565,.583),.548*hours.x*(1.-obscured)*smoothstep(700.,2000.,z));
     if(climate.y>.008){
         // Travelling banks of low cloud break into the tree line, with

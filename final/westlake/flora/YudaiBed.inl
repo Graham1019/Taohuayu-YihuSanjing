@@ -14,8 +14,8 @@
             curls.instances.push_back(stems.back());
             stems.pop_back();
         };
-        constexpr vec2 east{-1375.74f,-694.90f},end{-1394.75f,-703.71f},
-                       west{-1398.44f,-704.91f},se{-1371.28f,-670.73f},sw{-1387.96f,-666.47f};
+        constexpr vec2 east{-1399.264f,-678.687f},end{-1416.452f,-680.181f},
+                       west{-1420.146f,-680.39f},se{-1391.987f,-659.504f},sw{-1415.114f,-656.92f};
         Pen rail,wire;
         constexpr vec3 stain{.579f,.227f,.108f},wet{.163f,.129f,.105f},
                        bleached{.693f,.636f,.581f},rope{.328f,.302f,.197f};
@@ -75,12 +75,12 @@
             rail.branch<2>({at+.028f*Y,at+.119f*Y},r,r*.85f,8,vermilion,Timber,-1);
             rail.branch<2>({at+.117f*Y,at+.169f*Y},r*.85f,r*.091f,8,chalk,Timber,-1);
         };
-        marker({-1386.00f,-711.34f},.083f);
-        marker({-1373.18f,-705.08f},.061f);
-        // A second strip turns with the north-facing side of the low
-        // stone walk in 1595. Keep an open passage between both stands.
-        constexpr vec2 e0{-1402.58f,-729.16f},e1{-1405.74f,-735.49f},
-                       w0{-1432.16f,-726.63f},w1{-1431.19f,-733.71f};
+        marker({-1408.799f,-686.258f},.083f);
+        marker({-1394.232f,-682.617f},.061f);
+        // Seen from the north the far edge of the rushes comes much
+        // closer to the right shore in projection. Leave water between.
+        constexpr vec2 e0{-1388.87f,-647.67f},e1{-1392.11f,-653.94f},
+                       w0{-1428.16f,-641.63f},w1{-1427.19f,-649.71f};
         auto nook=[](float u,vec2 a,vec2 b){
             return mix(a,b,u)-vec2(0,2.016f)*std::sin(pi*u);
         };

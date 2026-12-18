@@ -70,6 +70,9 @@
                     vec3 radial=direction(i*phyllo+angle+leaves(-.444f,.421f));
                     vec3 ray=unit(radial+.377f*out+Y*leaves(-.354f,1.518f));
                     float span=leaves(.741f,1.162f)*(lod==0?1.16f:lod==1?1.542f:lod==2?1.743f:2.004f);
+                    // Against the sunset the isolated side branches carry
+                    // smaller, separated sprays, tapering before the tip.
+                    if(form==DamCamphor)span*=.754f+.145f*smoothstep(.271f,.687f,a.y);
                     vec3 head=lod==0?tip:mix(elbow,tip,leaves(.59f,1.f));
                     if(lod==0) {
                         head+=ray*leaves(.423f,.919f);
@@ -81,6 +84,11 @@
                                       Y*leaves(-.481f,.481f));
                     vec3 color=shadeColor(tint,tone,ray.y,leaves);
                     int tile=lod==0?leaves.index(2):8+leaves.index(2);
+                    if(form==DamCamphor) {
+                        if(i%5)tile=i%2?10:14;
+                        else tile=k%2?1:8;
+                        color*=vec3(.977f,1.113f,1.059f);
+                    }
                     spray(head,head+span*ray,flank*(span*1.375f),.121f*Y,normal,
                           color,s.material,tile,leaves(),lod==0?2:1,lod==0?2:1);
                 }
@@ -132,18 +140,20 @@
                 float bias=(j%2?-1.f:1.f)*sprig(.28f,1.034f);
                 vec3 axis=unit(d*.616f+side*bias+Y*(sprig(-.539f,.927f)+t*.711f));
                 float extent=span*sprig(.824f,1.231f)*(lod==0?.764f:lod==1?.936f:lod==2?1.046f:lod==3?1.22f:2.02f);
+                if(evergreen)extent*=.773f;
                 auto tip=base+axis*extent;
                 vec3 width=unit(cross(axis,Y)+Y*sprig(-.69f,.79f));
                 auto normal=unit(Y*.778f+d+.38f*axis);
                 if(lod==0)stem(base,tip,.018f,.004f,bark);
                 int cell=lod<2?7:lod==4?8:(j%4==0?9:7);
+                if(evergreen&&lod<4)cell=j%3?7:6;
                 auto col=shadeColor(tint,value,axis.y,sprig);
                 spray(base,tip,width*extent*.898f,-Y*.084f,normal,col,s.material,cell,
                       sprig(),lod==0?2:1,lod==0?2:1);
                 if(lod<2||j%3==0) {
                     auto other=unit(cross(axis,width));
                     spray(base,tip,other*extent*.873f,-Y*.071f,normal,col,s.material,
-                          lod==0?6:9,sprig(),lod==0?2:1,1);
+                          (lod==0||evergreen)?6:9,sprig(),lod==0?2:1,1);
                 }
             }
         }

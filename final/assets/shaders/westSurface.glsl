@@ -419,6 +419,21 @@ void main(){
         }
         if(k==0&&world.y<0.)c*=.81;
         gloss=k==4?.046:.022;
+        if(k==4&&id.y== -235.){
+            // Mineral veil, capillary rise and fine vertical run-off at
+            // the foot of the actual bridge, including both cutwaters.
+            vec4 quarry=texture(paper,q*.684);
+            float run=ink(q*vec2(.774,.057));
+            float vein=ink(q*vec2(.191,.041));
+            float pits=texture(moss,q*1.683).r;
+            float stain=smoothstep(.522,.847,.61*run+.31*vein+.08*pits);
+            float spray=1.-smoothstep(.109,.739,world.y-.214*stain-.14*quarry.g);
+            c*=.758+.187*quarry.g+.294*pits+.163*vein;
+            c*=1.-stain*(.22+.26*spray);
+            c=mix(c,c*vec3(.282,.327,.29),spray);
+            gloss+=.086*spray;
+            n=normalize(n+(quarry.bag-vec3(.5))*.116*(1.-smoothstep(8.,37.,distanceToEye)));
+        }
         if(k==4&&(id.y==61.||id.y==62.)){
             vec4 quarry=texture(paper,world.xz*1.472);
             float fine=texture(moss,world.xz*1.938).r;
@@ -545,6 +560,12 @@ void main(){
     }else if(k==7){
         c*=.834+.331*ink(q*.116);
         gloss=.105;
+        if(id.y==235.){
+            float wet=ink(q*.983);
+            gloss=.166+wet*.131;
+            c*=vec3(.968,.998,1.017)*(.821+.411*wet);
+            reflection=.071;
+        }
         if(id.y==215.){
             float wash=(.044+2.847*tex.x*tex.x)*exp(-2.611*tex.y);
             float joint=abs(fract(10.*tex.y+.361)-.5);
@@ -556,6 +577,14 @@ void main(){
         gloss=k==9?.274:.523;
         c*=.858+.284*ink(q*.319);
         reflection=k==9?.115:.212;
+        if(k==9&&(id.y==231.||id.y==233.)){
+            vec2 a=mat2(.7071,.7071,-.7071,.7071)*world.xz*32.;
+            vec2 d=abs(fract(a)-.5);
+            float fade=1.-smoothstep(.26,.93,max(fwidth(a.x),fwidth(a.y)));
+            float knurl=1.-smoothstep(.257,.342,d.x+1.42*d.y);
+            c*=.926+fade*(knurl*.311-.051);
+            gloss+=knurl*.19*fade;
+        }
         if(k==9&&distance(world,bellCentre)<2.04){
             float h=world.y-bellCentre.y+1.5;
             float band=0.;
@@ -624,6 +653,13 @@ void main(){
         emissive*=.829+.154*sin(0.83*world.x+0.341*world.z)+.166*ink(world.xy*.241);
         if(k==12&&id.y==213.)emissive*=7.4;
         if(k==12&&id.y==218.)emissive*=.279;
+        if(k==12&&(id.y==232.||id.y== -233.)){
+            float on=smoothstep(.29,.93,night);
+            c=mix(vec3(.074,.12,.143),c,on);
+            emissive*=on*(id.y==232.?.43:.25);
+            gloss=.46;
+            reflection=.067;
+        }
         if(k==11){
             reflection=.24;
             float occupied=id.y>0.?.113+1.036*sqrt(id.y):1.;
@@ -783,6 +819,33 @@ void main(){
     }
     // Bounce from warm earth, diffuse sky and direct light. Petals and leaf
     // sprays also intercept sunlight from behind.
+    // Mixed upland forest. Sub-canopy structure is measured in the world,
+    // using the same crest, footprint and cast shadow in the mirror.
+    float wooded=(k==1||k==2||k>=32)?smoothstep(22.,61.,world.y):0.;
+    if(wooded>.001){
+        vec2 sampleAt=world.xz+vec2(.393,-.226)*world.y;
+        vec4 brush=texture(paper,sampleAt*.00205, -.42);
+        vec4 detail=texture(paper,sampleAt*vec2(.00717,.00813),-.53);
+        vec2 h=(brush.ba-.5)*1.196+(detail.ba-.5)*.714;
+        float crowns=clamp(.527+.578*(brush.r-.5)+1.092*(detail.r-.5),.028,.974);
+        float glade=smoothstep(.27,.757,crowns);
+        float growth=smoothstep(144.,519.,distanceToEye)*wooded;
+        float branch=clamp(.56+.391*glade+.293*h.y,.18,1.296);
+        c*=mix(1.,branch,growth);
+        if(k==1||k==2){
+            n=normalize(n+vec3(h.x,0.,h.y)*growth);
+            c*=mix(vec3(1.),vec3(1.307,1.204,1.324),growth);
+        }
+        float sunset=bronzeLight();
+        if(sunset>.002){
+            vec3 ridgeLight=normalize(vec3(h.x*.937,1.,h.y*.937)+n*.446);
+            float scatter=sat(dot(ridgeLight,dayAxis)+.177);
+            float leaf=(.27+scatter*.847)*(.27+glade*1.19);
+            float canopy=highland(world+vec3(0.,7.+3.*crowns,0.));
+            float outcrop=smoothstep(.28,.664,texture(paper,sampleAt*vec2(.000417,.000672)).r+.19*h.y);
+            metalLight+=vec3(.182,.116,.076)*(.216+.831*outcrop)*wooded*leaf*leaf*sunset*canopy;
+        }
+    }
     float nl=dot(n,sun);
     float ndv=sat(abs(dot(n,v)));
     float occlusion=sunprint(world,nl);
@@ -1010,6 +1073,28 @@ void main(){
         }
     }
 #endif
+    if(!study){
+        float edge=copperSide(-v);
+        result*=mix(vec3(1.),vec3(.534,1.058,1.361),edge*(1.-smoothstep(.014,.157,dot(result,vec3(.21,.72,.07)))));
+    }
+    float brass=bronzeLight();
+    if(!study&&brass>.001){
+        float farShade=1.-smoothstep(193.,332.,distanceToEye);
+        float dim=1.-smoothstep(.029,.147,dot(result,vec3(.23,.62,.15)));
+        float bloom=farShade*dim*brass;
+        result*=mix(vec3(1.),vec3(3.06,2.61,2.41),bloom);
+        float gold=smoothstep(-.3,.64,n.y);
+        float relief=.026+.176*gold;
+        if(k==3||k==4||k==8||k==6||k==5||k==7){
+            vec3 lamp=k==7||k==5?vec3(.232,.347,.33):vec3(.35,.232,.108);
+            result+=rgb*(brass*(.621+.379*dim))*(.25+.75*opening)*lamp*(.319+farShade)*(.216+.784*pow(sat(1.1-dot(rgb,vec3(.3,.6,.1))),2.));
+        }
+        if(k>=33&&k<=42){
+            float sunward=.136+.864*sat(nl+.27);
+            float gap=smoothstep(.369,.646,ink(world.xz*.098+world.y*.026));
+            result+=rgb*vec3(.731,.545,.35)*(relief+.208*gap)*brass*sunward*opening;
+        }
+    }
     if(world.y<.14&&world.y>-.97&&k!=17)result*=.64+.36*smoothstep(-.033,.142,abs(world.y));
     if(study)result=vec3(.211+.302*direct*occlusion+.066*n.y);
     film*=1.-cover;

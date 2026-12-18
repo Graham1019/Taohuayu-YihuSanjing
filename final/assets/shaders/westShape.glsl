@@ -11,7 +11,7 @@ out float spill;
 uniform mat4 vp;
 uniform vec3 origin,wind,hammer;
 uniform vec4 season,climate;
-uniform float seconds,snow;
+uniform float seconds,snow,night;
 uniform bool instanced;
 out vec3 world, normalW, pigment;
 out vec2 tex;
@@ -53,6 +53,8 @@ void main(){
     // The top pair of rope ends is fixed to the transverse beam.
     if(skin.y == -18.)p+=hammer;
     if(skin.y == -19. && p.y < 13.5)p+=hammer;
+    if(skin.y==233.||skin.y==234.||skin.y== -233.)
+        p.y+=.77*smoothstep(.27,.972,night);
     if(k==25){
         int type=int(skin.y*.1+.002);
         int slot=int(skin.y+.5)-10*type;

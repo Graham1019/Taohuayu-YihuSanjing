@@ -6,7 +6,7 @@ enum Form {
     Camphor, Elder, Yellow, Avenue, Maple, LowMaple, Willow, Streamer, Peach,
     Cypress, Terrace, Overhang, Forecourt, TeaMaple, PoolMaple, Hedge, Rosebush, Rush, Tussock, MossRock, Cairn,
     Pads, Folded, PadRise, Blossom, Bud, Pod, Shredded, ReedStem, Dry, Litter, Flotsam, Sward, ClippedBush, TemplePine, ShoreAlder, Plume, WindowMaple,
-    LakeCamphor, LakePlane, LakeFir, Redwood, BankShrub, FormCount
+    LakeCamphor, LakePlane, LakeFir, Redwood, BankShrub, DamCamphor, FormCount
 };
 struct TreeShape {
     int material;
@@ -43,12 +43,13 @@ constexpr auto& cypress=treeShape[Cypress];
 constexpr TreeShape lakeFir{Live,cypress.height,cypress.radius,.189f,cypress.trunk,.194f,60,537849};
 constexpr TreeShape redwood{RedFir,cypress.height,cypress.radius,.189f,cypress.trunk,.219f,58,719345};
 constexpr bool spireForm(Form f){return f==LakeFir||f==Redwood;}
-constexpr bool bankForm(Form f){return f==LakeCamphor||f==LakePlane;}
+constexpr bool bankForm(Form f){return f==LakeCamphor||f==LakePlane||f==DamCamphor;}
 constexpr bool woody(Form f){return f<=PoolMaple||f==ShoreAlder||f==WindowMaple||bankForm(f)||spireForm(f);}
 constexpr const TreeShape& shapeOf(Form f){
     switch(f) {
         case ShoreAlder:return shoreAlder;
         case WindowMaple:return windowMaple;
+        case DamCamphor:
         case LakeCamphor:return lakeCamphor;
         case LakePlane:return lakePlane;
         case LakeFir:return lakeFir;

@@ -367,38 +367,20 @@ void northBank(Model& model){
 }
 
 #include "Yudai.inl"
+#include "YueWaterline.inl"
 
 void yudaiGarden(Model& model){
     Site h(model);
     Frame a(anchor("yudai"),{.955f,-.298f});
     // Three lintel openings under the covered central bay, not a single high round arch.
-    constexpr float y=4.475f,r=4.74f,base=1.205f,w=9.4f;
-    const Paint stone(0x67665f),guard(0x77786e),wood(0x4b372d,Timber),beamWood(0x3e3029,Timber);
+    constexpr float y=4.475f,r=4.45f,base=1.205f,w=9.4f;
+    const Paint stone(0x9a9283,Stone,-235),guard(0xa39c8d,Stone,-235),wood(0x733d2c,Timber),beamWood(0x4b322a,Timber);
     ledge(h,a,y,r*2,w,stone,.717f);
-    // Six double-eye panels sit over the flat head. Continue both bands on
+    // Five double-eye panels sit over the flat head. Continue both bands on
     // the incline at the same pitch as the stone treads, including the bores.
     auto parapet=[&](vec3 p,vec3 q,int count){yudaiRail(h,a,p,q,count,guard,stone);};
     for(float k:{-1.f,1.f}){
-        auto pier=a.move(k*3.365f,0);
-        box(h.s,pier,1.522f,2.13f,4.502f,w+.036f,stone.shade(.81f));
-        box(h.m,pier,.116f,2.202f,.512f,w+.113f,moss);
-        for(int j=0;j<8;j++)box(h.m,pier,.549f+j*.421f,2.158f,.411f,w+.058f,
-            stone.shade(.849f+.196f*noise(j)));
-        box(h.m,pier,3.622f,2.426f,.334f,w+.095f,guard);
-        for(float side:{-1.f,1.f}){
-            // Triangular cutwaters project from the masonry face at both ends.
-            auto front=pier.face(0,side*(w*.5f-.047f),side);
-            for(int row=0;row<11;row++){
-                float y0=-.383f+.369f*row,y1=y0+.361f;
-                auto pt=[&](float x,float y){return front(x*.933f,y,1.121f*(1-fabsf(x)));};
-                for(float d:{-1.f,1.f})
-                    face(h.m,pt(0,y0),pt(d,y0),pt(d,y1),pt(0,y1),
-                        row<2?moss:stone.shade(.915f+.114f*noise(row)));
-                tri(h.m,pt(0,y1),pt(1,y1),pt(-1,y1),guard);
-            }
-            h.wall(front(-.866f,0),front(0,1.036f),.05f,-1,3.65f);
-            h.wall(front(0,1.036f),front(.866f,0),.05f,-1,3.65f);
-        }
+        yudaiPier(h,a.move(k*3.386f,0),w,stone,guard,k>0?14:92);
         auto p=a(k*r,y,0),q=a(k*16.f,base,0);
         plank(h.s,p-.343f*up,q-.343f*up,w,.681f,stone);
         auto border=at(a.v)*((w*.5f+.018f)*k);
@@ -410,49 +392,29 @@ void yudaiGarden(Model& model){
         auto start=a(-r,y,0)+border,end=a(r,y,0)+border;
         plank(h.m,start-up*.372f,end-up*.372f,.207f,.079f,stone.shade(.71f));
         plank(h.m,start-up*.509f,end-up*.509f,.146f,.182f,guard);
-        for(float s:{-1.f,1.f}){
-            auto cap=pier.move(0,s*w*.5f);
-            box(h.m,cap,3.732f,2.73f,.197f,.528f,stone);
-            for(int j=-2;j<=2;j++)box(h.m,cap.move(j*.467f,0),
-                3.577f,.286f,.206f,.389f,guard.shade(.827f));
-        }
         h.floor(a.move(k*(r+16.f)*.5f,0),16.f-r+.02f,w,.5f*(y+base),k*(base-y)/(16.f-r));
         h.roof(a.move(k*(r+16.f)*.5f,0),16.f-r,w,.5f*(y+base)-.61f);
         for(int i=0;i<29;i++){
             auto v=glm::mix(p,q,(i+.5f)/29);
             for(float fl:{-1.f,1.f})
-                box(h.d,Frame(xz(v)+a.v*(fl*2.78f),a.u),v.y-.05f,.39f,.236f,3.45f,slate,31);
+                box(h.d,Frame(xz(v)+a.v*(fl*2.78f),a.u),v.y-.05f,(16.f-r)/29.f+.001f,.236f,3.45f,slate,31);
         }
         plank(h.m,p+.029f*up,q+.029f*up,2.167f,.087f,ash);
         for(float fl:{-1.f,1.f}){
             auto d=a.v*(1.083f*fl);
             plank(h.d,p+at(d,.085f),q+at(d,.085f),.161f,.137f,granite);
         }
-        float x0=k<0?7.688f:7.488f,slope=(y-base)/(16.f-r);
+        float x0=k<0?7.404f:7.604f,slope=(y-base)/(16.f-r);
         yudaiAbutment(h,a,k,x0,w,y-.619f-slope*(x0-r),slope,stone);
         trestle(h,a(k*15.963f,0),a(k*29.8f,0),w-.135f,base,1.074f,
             Rail::Rock,false,false,false,guard);
         float z=k*(w*.5f-.134f);
-        parapet(a(-r,y,z),a(r,y,z),6);
+        parapet(a(-r,y,z),a(r,y,z),5);
         for(float u:{-1.f,1.f})parapet(a(u*r,y,z),a(u*16,base,z),7);
     }
     h.roof(a,2*r,w,y-.667f);
-    openHall(h,a,y,7.949f,6.122f,3.44f,3,1,wood,1.16f,false,false,guard);
-    RoofFinish roof{Paint(0x343d3e,Tile),Paint(0x555e5d,Tile),beamWood,.794f,1.176f};
-    roof.sealRidge=true;
-    xieshan(h,a,y+3.485f,12.615f,9.417f,1.489f,roof,.572f);
-    for(float k:{-1.f,1.f}){
-        for(int i=-1;i<=1;i++)fret(h,a.face(i*2.645f,k*3.064f,k),y+2.685f,2.346f,.487f,beamWood,1,true);
-        auto panel=a.face(0,k*2.103f,k);
-        box(h.m,panel,y+4.308f,6.906f,.581f,.186f,beamWood);
-        box(h.m,panel,y+4.629f,7.063f,.103f,.239f,wood);
-        fret(h,panel,y+4.697f,6.721f,.607f,beamWood,1,true);
-        for(int i=-2;i<=2;i++)box(h.m,panel.move(i*1.694f,0),y+5.038f,.24f,.991f,.243f,wood);
-        box(h.m,a.move(3.424f*k,0),y+5.056f,.177f,1.238f,4.242f,beamWood);
-    }
-    xieshan(h,a,y+5.433f,9.623f,6.847f,2.126f,roof,.65f);
-    yudaiCrest(h,a,y+8.065f,guard);
-    h.finish(2010,517,321,33);
+    yudaiHall(h,a,y,guard,wood,beamWood);
+    h.finish(2010,517,394,33);
     monument(model,Frame(anchor("quyuan_marker")),1,1.063f);
 }
 
@@ -473,8 +435,7 @@ void lotusCourt(Model& model){
     joinBridgeDetail(jiuqu);
     jiuqu.finish(1315,318,65,19);
     Site eastPond(model);
-    walkway(eastPond,{{-1454.37f,-747.58f},{-1449.63f,-748.97f},
-        {-1436.76f,-721.32f},{-1408.69f,-726.57f},{-1383.24f,-637.81f}},2.133f,ht,Rail::Low);
+    yueService(eastPond);
     for(auto pair:std::initializer_list<std::pair<vec2,vec2>>{
         {{-1621.93f,-649.41f},{-1623.74f,-660.2f}},{{-1565.44f,-645.79f},{-1556.79f,-655.05f}},
         {{-1552.48f,-612.15f},{-1547.77f,-610.25f}}})

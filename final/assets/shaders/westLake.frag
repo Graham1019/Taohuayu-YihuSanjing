@@ -136,6 +136,27 @@ vec3 lakeMirror(vec2 uv,float surface,vec3 r,float rough,float scale,out float o
     }
     return mix(rightHere,color,valid);
 }
+// Oblique swell crosses the wind sea in the basin. In metres,
+// omega^2=g*k. Guard each phase by its projected pixel footprint.
+vec2 waveTrain(vec2 p,vec2 k,float warp,float secondsAtPoint){
+    float k0=length(k);
+    float phase=dot(p,k)+warp-sqrt(9.81*k0)*secondsAtPoint;
+    float damp=1.-smoothstep(.729,3.067,fwidth(phase));
+    return (k/k0)*(cos(phase)*damp);
+}
+vec2 crossedSea(vec2 p,float t,vec2 envelope,vec2 fine){
+    float roll=1.17*envelope.x+.38*fine.y;
+    float bend=2.38*envelope.y+.51*fine.x;
+    vec2 phase=waveTrain(p,vec2(2.338,7.19),roll,t)*.812;
+    phase+=waveTrain(p,vec2(3.934,11.86),roll+bend*.419,t)*.566;
+    phase+=waveTrain(p,vec2(2.157,16.122),bend,t)*.416;
+    phase+=waveTrain(p,vec2(.34,23.731),-bend+.78*roll,t)*.297;
+    // A less dispersed group of returning wavelets. Keep their phase
+    // on the water, even when the camera rounds a headland.
+    phase+=waveTrain(p,vec2(5.846,9.768),-roll*.523+fine.x,t)*.649;
+    phase+=waveTrain(p,vec2(7.673,13.523),-roll+bend*.73,t)*.417;
+    return phase;
+}
 void main(){
     identity=vec2(0);
     vec3 v=eye-world;
@@ -174,6 +195,26 @@ void main(){
     slope+=((.388+.376*reach)*(.72+.28*smoothstep(.31,.912,eye.y)))*strength*(e*fleck.x+f*fleck.y);
     slope*=1.+.306*reach;
     slope*=.658+.342*smoothstep(.016,.147,v.y);
+    vec2 crossSlope=vec2(0.);
+    float strand=0.,openGust=0.,crossed=0.;
+    if(bronzeLight()>.0001){
+        crossSlope=crossedSea(local,seconds,a,b);
+        crossed=bronzeLight()*(.067+.93*inlets)*(.924+.076*smoothstep(.13,1.71,windSpeed));
+        float waveSet=smoothstep(.244,.716,ink(p*.039-pressurePath()*.008));
+        float reachSea=smoothstep(.036,.104,v.y)*(1.-smoothstep(.175,.269,v.y));
+        float pop=(.72+.39*waveSet)*(.327+1.311*reachSea);
+        pop*=1.-.37*smoothstep(.132,.218,v.y);
+        slope=mix(slope,slope*mix(vec2(.781,.54),vec2(.16,.115),reachSea)+strength*crossSlope*pop,crossed);
+        // On the exposed lake, integrate streaks of distant chop along
+        // the long axis of the pixel. There is still a distribution of
+        // slopes after individual capillary waves become sub-pixel.
+        vec2 comb=rippleBand(flow*vec2(.032,.012)-drift.z*vec2(.009,.003));
+        float combPhase=dot(p,vec2(.79,2.194))+2.376*a.y+4.5*b.x-4.766*seconds;
+        float roll=cos(combPhase)*(1.-smoothstep(1.71,6.,fwidth(combPhase)));
+        strand=.496*waveSet+.539*flurry+.205*roll+1.21*comb.y+.746*comb.x;
+        openGust=bronzeLight()*(1.-inlets)*smoothstep(.039,.076,v.y);
+        slope*=1.-.469*openGust;
+    }
     float carrier=flow.x*2.133;
     slope+=.263*strength*cos(carrier+3.6*a.y-seconds*1.85)*e*
         (1.-smoothstep(.75,3.5,fwidth(carrier)));
@@ -244,6 +285,7 @@ void main(){
     sharp*=.18+.82*smoothstep(.001,.049,v.y);
     sharp*=1.-.395*climate.y;
     sharp*=1.-.658*quietSnow();
+    rough*=1.-.7*crossed;
     float openWater;
     vec3 reflected=lakeMirror(uv,surface,r,rough,.834*sharp,openWater);
     float dusk=hours.y+.51*hours.w;
@@ -332,6 +374,50 @@ void main(){
     vec3 shine=mix(vec3(1.03,.92,.682),vec3(1.08,.417,.095),hours.y+.43*hours.w);
     shine=mix(shine,vec3(.67,.86,1.),night);
     result+=sourceVisibility()*shade*shine*glint*(2.04-1.28*night)*(1.-.985*obscured)*(.28+.72*fresnel);
+    float curtain=copperSide(-v);
+    if(curtain>.001){
+        float tint=smoothstep(.074,.257,v.y);
+        float light=dot(result,vec3(.263,.592,.145));
+        vec3 dye=mix(vec3(.976,.911,.712),vec3(.486,.844,1.126),tint);
+        vec3 film=mix(vec3(.069,.304,.317),dye,smoothstep(.016,.26,light));
+        result*=mix(vec3(1.),film,curtain);
+        result*=1.-curtain*(.623*back+.096*skim)*(1.-.56*openGust);
+        result+=curtain*(1.-back)*smoothstep(.127,.293,v.y)*opening*vec3(.021,.053,.065);
+        float warmFace=smoothstep(.116,.154,v.y)*(1.-smoothstep(.18,.276,v.y));
+        float returnRay=(.582+.418*sat(-localSlope))*(.42+.84*flurry);
+        result+=curtain*warmFace*opening*returnRay*vec3(.134,.068,.032);
+        result+=curtain*smoothstep(.12,.287,v.y)*opening*vec3(.004,.016,.023);
+        // At glancing angles a wave's back face looks into another
+        // wave, while its shoulder catches a wide strip of bright sky.
+        float shoulder=smoothstep(.039,.095,r.y);
+        float slopeSky=1.-smoothstep(.08,.32,dot(v.xz,slope));
+        float gate=curtain*openWater*(1.-smoothstep(.147,.239,v.y))*opening;
+        float shineSky=smoothstep(.043,.089,r.y)*(1.-smoothstep(.171,.306,r.y));
+        vec3 hot=mix(vec3(.209,.156,.082),vec3(.181,.131,.083),smoothstep(.057,.16,v.y));
+        float low=1.-smoothstep(.071,.173,v.y);
+        result*=mix(1.,mix(.48,1.341,shoulder),low*gate);
+        result+=hot*(shineSky*gate*slopeSky)*(.105+1.341*inlets);
+        // The lee of the crest masks the high sky. Use the envelope
+        // of the returning wave train for grazing rays into the wind.
+        float band=smoothstep(.04,.088,v.y)*(1.-smoothstep(.115,.166,v.y));
+        float turn=smoothstep(.194,.667,-dot(v.xz,crossSlope));
+        result*=1.-.999*band*turn*sqrt(inlets)*gate;
+        float wrack=(1.-smoothstep(.027,.05,v.y))*mix(openWater,sqrt(openWater),.81)*curtain*(1.-inlets);
+        float fetchLight=curtain*(1.-inlets);
+        float wrap=smoothstep(.027,.053,r.y);
+        float pearl=smoothstep(.376,.772,dot(v.xz,slope)/strength);
+        float ridge=smoothstep(.598,.863,strand+.217*localSlope);
+        float bright=smoothstep(.31,.696,opening);
+        result+=vec3(.391,.308,.158)*wrack*max(.42*wrap*pearl,ridge)*bright;
+        result*=mix(1.,.24+smoothstep(.019,.135,light),wrack*(1.-ridge));
+        result*=mix(vec3(1.),vec3(.659,.704,.558),fetchLight*smoothstep(.08,.167,v.y));
+        result*=1.-wrack*(1.-wrap)*.38;
+        float thin=smoothstep(.027,.066,v.y)*(1.-smoothstep(.08,.125,v.y));
+        result+=hot*openGust*(.114+.653*thin)*max(.1,shoulder);
+        float folded=1.-smoothstep(-.024,.018,r.y);
+        result*=1.-.683*folded*gate;
+
+    }
     result+=vec3(.33,.53,.54)*foam*diffuseSky;
     if(study)result=mix(vec3(.187,.26,.28),reflected,.4);
     if(chart){
