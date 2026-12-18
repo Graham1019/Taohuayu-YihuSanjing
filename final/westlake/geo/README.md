@@ -47,6 +47,7 @@ c++ -std=c++17 -O3 -Wall -Wextra -Wl,-dead_strip \
 | [lake_s.osm](https://api.openstreetmap.org/api/0.6/map?bbox=120.114,30.221,120.163,30.244) | 120.114,30.221,120.163,30.244 | ea85813246aeb5f408f8041d5cb333954873ccd44c84fdc2f7ebe9f235d2dc4a |
 | [hill.osm](https://api.openstreetmap.org/api/0.6/map?bbox=120.074,30.223,120.114,30.256) | 120.074,30.223,120.114,30.256 | daa2f8d381ecd42a3da85b18cdee3a6a4f4febc42af745e4d033be95b8838594 |
 | [hill_s.osm](https://api.openstreetmap.org/api/0.6/map?bbox=120.08,30.207,120.114,30.223) | 120.08,30.207,120.114,30.223 | 7aea67323f09d1f0018a2866506ebea55f90eeb161adbc1c899069845a8bb9d4 |
+| [yuhuang-top.osm](https://api.openstreetmap.org/api/0.6/map?bbox=120.1361,30.2144,120.1443,30.2260) | 120.1361,30.2144,120.1443,30.2260 | c17aae314f40a620ae932f711a0c0eaea09030b67b1945422100956bd23d37a1 |
 | [city_n.osm](https://api.openstreetmap.org/api/0.6/map?bbox=120.163,30.244,120.2,30.263) | 120.163,30.244,120.2,30.263 | 14b02b0645a4f63fd7634fbedd9c5416b3f96b511246f75926a23d71529f9819 |
 | [city_s.osm](https://api.openstreetmap.org/api/0.6/map?bbox=120.163,30.224,120.2,30.244) | 120.163,30.224,120.2,30.244 | 80e0e883203a6aae8285e3e5a909fae2cac4765daf98ab4c9e82ab6a08995b82 |
 | [city_wulin.osm](https://api.openstreetmap.org/api/0.6/map?bbox=120.134,30.264,120.166,30.284) | 120.134,30.264,120.166,30.284 | 1cbc85bf9cc27daa1a2099902a4c4b57c0c5da39097bd5720f9042c12a34e8aa |
@@ -61,7 +62,7 @@ c++ -std=c++17 -O3 -Wall -Wextra -Wl,-dead_strip \
 "$PY" "$G/skyline.py" --extract "$T/raw"
 ```
 
-- `survey.geojson.gz` 保存 1,969 个 WGS84 要素。站点 ID 前缀 n、w、r 分别指节点、线或面、关系。对闭合环按面积从大到小作对称差，保留小瀛洲内水。离散池塘取主要区域内有效的 180 ㎡ 以上闭合水体。附加关系按完整性筛选。
+- `survey.geojson.gz` 保存 1,975 个 WGS84 要素。南部补取区只保留两个山峰节点和三个建筑或用地轮廓。岳湖西侧水上栈道 w975869928 单列为 jetty，避免当作地形路面重复铺装。站点 ID 前缀 n、w、r 分别指节点、线或面、关系。对闭合环按面积从大到小作对称差，保留小瀛洲内水。离散池塘取主要区域内有效的 180 ㎡ 以上闭合水体。附加关系按完整性筛选。
 - `city.geojson.gz` 是东岸与东北城区的 4,659 项楼体快照。原高度缺失时以层数或区段估算。北高峰远景寺院的 5 个轮廓中心及方向直接摘自 hill.osm 中的 w138576174、w138576180、w676045759、w676045760、w676045761，列于 Skyline.inl。
 - `glo30.npz` 保存原始栅格的 600 行 800 列高程。列 i、行 j 对应 WGS84 经度 `120 + (80+i)/3600`、纬度 `31 - (2420+j)/3600`。按点采样，未平移半像元。地形建模用高斯平滑、湖面归零、减去 3.1 m 经验冠层偏置、城市抑制、峰顶约束和局部整坡。
 - `WestLake.bin` 是小端格式。开头 8 字节 WLXH2026 和 3 个 uint32 计数。顶点为 4 个 float，按 x、y、z、到岸有符号距离存储。每个三角形为 3 个索引与 1 个地表类别，均为 uint32。每个路段为 6 个 float，保存两端 xz、宽度和路径标志。通过点查询按实际三角形重心插值，桥面由 World 另行查询。

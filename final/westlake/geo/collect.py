@@ -1,4 +1,4 @@
-"""Optional reconstruction of the packaged survey from four public OSM map extracts
+"""Optional reconstruction of the packaged survey from five public OSM map extracts
 and Copernicus GLO-30. No accounts, contributor details or image tiles are retained.
 See NOTICE.md for credits and database terms. Re-querying current OSM can produce different shapes.
 """
@@ -75,6 +75,23 @@ def extract(src):
               9035381271,9035381272,13686504506,13686504507,4408977189,4427428606,5580634142,
               5580634141,5580634151,13805834563,9025915392,5580634127):
         keep('n'+str(i),'point',Point(N[i]),NT[i]['name'],ele=NT[i].get('ele',''))
+    keep('w975869928','jetty',LineString(way(975869928)),man_made=T[975869928]['man_made'])
+    # Only two summits and three separate outlines enter this archive.
+    # Don't replace lake_s terrain sources or import the other paths a
+    # second time where the two southern extracts overlap.
+    high=ET.parse(src/'yuhuang-top.osm').getroot()
+    nodes={int(n.get('id')):n for n in high.findall('node')}
+    def xy(n):return float(n.get('lon')),float(n.get('lat'))
+    def tags(n):return {a.get('k'):a.get('v') for a in n.findall('tag')}
+    for i in (4943773762,5027557773):
+        n=nodes[i];t=tags(n)
+        keep('n'+str(i),'point',Point(xy(n)),t['name'],ele=t.get('ele',''))
+    for i in (1417737301,743663859,743663850):
+        w=high.find(f"way[@id='{i}']")
+        g=Polygon([xy(nodes[int(v.get('ref'))]) for v in w.findall('nd')])
+        t=tags(w)
+        keep('w'+str(i),'outline',g,t.get('name',''),
+             **{k:t[k] for k in ('amenity','religion','building','shelter_type') if k in t})
     data=dict(type='FeatureCollection',attribution='© OpenStreetMap contributors, ODbL 1.0',
               created='2026-12-18',features=out)
     with gzip.GzipFile(filename=str(ROOT/'survey.geojson.gz'),mode='wb',mtime=0) as f:
@@ -87,5 +104,5 @@ def extract(src):
     print('features',len(out),'DEM',crop.shape, np.min(crop),np.max(crop))
 if __name__=='__main__':
     ap=argparse.ArgumentParser()
-    ap.add_argument('source',type=Path,help='directory containing lake_n.osm, lake_s.osm, hill.osm, hill_s.osm, dem.tif')
+    ap.add_argument('source',type=Path,help='directory containing lake_n.osm, lake_s.osm, hill.osm, hill_s.osm, yuhuang-top.osm, dem.tif')
     extract(ap.parse_args().source)

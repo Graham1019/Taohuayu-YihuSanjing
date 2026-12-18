@@ -40,7 +40,7 @@ SU=[30072148,30072147,30072145,30072144,30072138,30072139,30072131,30072130,
     30075393,30075392,30072127,30072125,975869980,4335991]
 BAI=[29416781,28538285,28538286,28538289,28538290]
 def merge(route):return sh.line_merge(sh.MultiLineString([way(i) for i in route]))
-def geoanchors():
+def geoanchors(*,terrain=False):
     a={}
     def add(key,label,group,ref,uncertainty,photo,note='',p=None):
         g=G[ref]
@@ -60,7 +60,7 @@ def geoanchors():
         '文保西偏22米，以苏堤接北岸一段的北端推定，不使用东浦桥旁信息牌',np.array(way(975869980).coords[0])+[-22,0])
     add('brewery','曲院','area','n4408977189','10-30','D02')
     add('jiuqu','岳湖九曲桥','bridge','w51714396','8-20','O02/D02','折桥中点。与南侧玉带桥同名标注，按走向区分')
-    add('yudai','玉带桥','bridge','w590630494','6-16','_K1A1595/_K1A1603','金沙堤上三跨梁柱式石桥，中跨设桥亭')
+    add('yudai','玉带桥','bridge','w590630494','6-16','_K1A1595/_K1A1603/Y07/Y08','金沙堤上三跨梁柱式石桥，中跨设桥亭')
     add('pinghu','平湖秋月临水平台','platform','w1470146570','5-15','O03/D10')
     add('pinghu_marker','平湖秋月御碑亭','marker','n13686504507','7-15','D10/P10',
         '对应御碑地物，细部在东北曲桥头调整。原点记录于 survey.geojson.gz')
@@ -103,6 +103,18 @@ def geoanchors():
     add('huxin','湖心亭岛','island','w4337963','6-20','D04')
     add('huxinting','湖心亭','building','n9035381271','6-20','D04')
     add('ruan','阮公墩','island','w4337964','6-20','D04')
+    # Surveyed later to place or identify buildings. They are independent
+    # of the original grade controls, so a new sight line cannot remesh the
+    # ground, alter an established walk or move the root of an existing tree.
+    if terrain:return a
+    add('chang','常宅主楼','building','w975869994','6-15','_K1A1601/_K1A1604/Y01','未署名轮廓的面积重心。结合跨虹桥相对位置与成对照片推定，模型以四角均值为基点')
+    add('chang_wing','常宅北翼','building','w975869993','8-20','_K1A1601/Y01','与南侧白楼相接，室内分隔与修缮细节未测绘')
+    add('yue_walk','岳湖西栈道','pier','w975869928','4-12','_K1A1604/Y02/Y03','以五个折点的水上栈道中程定位。水下升降台另作估计')
+    add('yuhuang','玉皇山','peak','n4943773762','15-40','_K1A1595/Y04','与福星观范围分列。地图标高和模型相对湖面的地表高度采用不同基准')
+    add('jiuyao','九曜山','peak','n5027557773','15-40','_K1A1595/Y05','山峰节点在阁南约 150 米')
+    add('fuxing','福星观','region','w1417737301','10-25','_K1A1595/Y04','宫观用地面积重心。三进院落、屋顶与石阶采用照片推定尺度')
+    add('jiuyao_tea','九曜阁','building','w743663859','5-15','_K1A1595/Y05','依据二层茶楼轮廓，观景平台向湖面展开')
+    add('jiuyao_rest','九曜山观景亭','building','w743663850','5-15','Y05','无名亭，置于阁东南侧的独立轮廓内。六角屋面及座凳据照片与功能补足')
     return a
 A=geoanchors()
 def pos(key):return np.array([float(A[key][k]) for k in ('x_m','z_m')])

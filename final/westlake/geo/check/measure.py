@@ -496,6 +496,12 @@ class Inspector:
         for k,(ref,_,_) in POND_AXES.items():
             add(k+'_axis',{'lotus_bridge':'东短拱','lotus_rear':'西短拱','jiuqu_roof':'九曲桥'}[k]+'轴线',
                 'bridge',way(ref),'w'+str(ref),'3-15','Q01/Q02/_K1A1558','实际采用的步道线，拱形、接岸段与桥亭为模型细化')
+        for k in ('chang','chang_wing','yue_walk','fuxing','jiuyao_tea','jiuyao_rest'):
+            a=A[k]
+            add(k,a['name'],a['type'],G[a['ref']],a['ref'],a['range_m'],a['refs'],a['note'])
+        add('yue_lift','岳湖水下台推定外框','platform',
+            rect([-1402.1,-812.0],unit(np.array([.8787,.4773])),27.,27.72),'WL1/Y02/Y03/Y06','8-25','Y02/Y03/Y06',
+            '由约三千平方米、航片方位和灯排反推。昼夜两态仅作工程示意')
         add('leifeng','雷峰夕照园区','region',way(975360504),'w975360504','15-40','D03/O07','南岸夕照山一带')
         add('inner','小瀛洲内湖','water',min(sh.get_parts(G['r2308774']),key=lambda x:x.area),'r2308774','4-15','P06','岛内独立外环，保留局部陆地孔')
         for i in OMITTED:

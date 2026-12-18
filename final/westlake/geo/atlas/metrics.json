@@ -83,7 +83,7 @@
     "rejected_distance_m": 16.30196,
     "guide": "https://apiv4.cst123.cn/cst/news/shareDetail?id=395214228333527040"
   },
-  "anchors": 70,
+  "anchors": 78,
   "wgs_roundtrip_m": 0.0071,
   "controls": {
     "leifeng": {
@@ -112,17 +112,17 @@
     }
   },
   "geodesic": {
-    "pairs": 1485,
-    "max": 1.006,
+    "pairs": 1953,
+    "max": 1.238,
     "worst": {
       "start": "tianzhu",
-      "end": "nanping",
-      "distance_m": 5526.209,
-      "azimuth_deg": 81.517,
-      "geodesic_m": 5527.214,
-      "geodesic_azimuth_deg": 81.504,
-      "projection_delta_m": -1.0055,
-      "azimuth_delta_deg": 0.013219
+      "end": "fuxing",
+      "distance_m": 5083.563,
+      "azimuth_deg": 95.84,
+      "geodesic_m": 5084.802,
+      "geodesic_azimuth_deg": 95.825,
+      "projection_delta_m": -1.23831,
+      "azimuth_delta_deg": 0.014325
     },
     "max_azimuth": 0.017289
   },
@@ -554,7 +554,7 @@
     "jindai": 1.5,
     "duan": 4.339
   },
-  "regions": 33,
+  "regions": 40,
   "city": {
     "candidate": 805,
     "modelled": 804,

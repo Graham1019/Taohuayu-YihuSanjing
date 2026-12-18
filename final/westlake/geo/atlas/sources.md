@@ -38,6 +38,12 @@
 
 [杭州城市高度演变](https://hznews.hangzhou.com.cn/chengshi/content/2023-05/13/content_8533149.htm)、[杭州政协资料](https://www.hzzx.gov.cn/cshz/content/2023-05/30/content_8545295.htm)、[杭州来福士双塔](https://www.capitaland.com/cn/zh/shop/malls-listing/rafflescityhangzhou-copy.html)、S01–S03 和楼体 OSM 标签用于临湖低、远处高的层次。城市轮廓按投影矩形、层数、历史高度记录与设计高度混合，地面和屋顶简化。City.csv 的 document 类包括采用文献或手选公开标注的标志楼轮廓，[财富金融中心主楼](https://www.openstreetmap.org/way/626835682) 和 [副楼](https://www.openstreetmap.org/way/626835683) 沿用公开高度。该远景不表示法定限高分区或完整的现状建筑档案。
 
-用户的 30 张原片只登记相对文件名、画面和镜头元数据。1388 的风车让[太子湾](https://hwyst.hangzhou.com.cn/wjym/wmhjy/content/2017-03/17/content_6493964.htm)成为候选，不能据此把 12 月 4 日所有照片定位到花港。花港西池的红枫视点借用其秋色，用途为美术参照。1591 岳王庙门额不用于定位净慈寺。1595/1603 为玉带桥候选，1601/1604 的临湖建筑未确址。
+用户的 30 张原片只登记相对文件名、画面和镜头元数据。1388 的风车让[太子湾](https://hwyst.hangzhou.com.cn/wjym/wmhjy/content/2017-03/17/content_6493964.htm)成为候选，不能据此把 12 月 4 日所有照片定位到花港。花港西池的红枫视点借用其秋色，用途为美术参照。1591 岳王庙门额不用于定位净慈寺。1595、1603 依据桥亭、三跨和远山辨认为玉带桥，1601、1604 依据同岸桥洞和楼体辨认为常宅。四幅照片的机位均是推算。
+
+### 岳湖双向与山巅借景
+
+- [杭州网对常宅跨虹桥照片方位的辨析](https://hznews.hangzhou.com.cn/wghz/content/2017-08/08/content_6622360.htm)可排除反向翻印。w975869994、w975869993 均无名，取作为主楼和北翼的定位参照，外立面依据两张用户原片。对岸舞台参考[工程报道](https://hznews.hangzhou.com.cn/chengshi/content/2016-09/08/content_6290019.htm)、[航线记述](https://zjnews.zjol.com.cn/zjnews/202110/t20211019_23239332.shtml)和正射影像。西岸栈道是独立折线，不属水下升降台轮廓。
+- [申遗资料](https://z.hangzhou.com.cn/011xhsy/content/2011-06/21/content_3772927.htm)给出玉带桥的三孔梁柱结构、重檐歇山亭和金沙堤水系。[玉带晴虹条目](https://baike.baidu.com/item/玉带晴虹)作为 32 米与 9.4 米等比例的二手旁证。外观和开孔以建模尺度表示，缺少精测尺寸。
+- [玉皇山福星观资料](https://www.hztyzx.org.cn/article/7801.html)用于判断三进格局。[九曜山游记和实拍](https://www.sohu.com/a/511021957_121124399)提供茶楼和南向亭的可见关系。山路、各殿面阔与屋架属复原设计，照片中远峰楼宇仍有辨识误差。详见 PhotoReference.csv 的 Y01 至 Y08。
 
 第三方照片只提供页面与出处，未分发照片、抓取图块或其贴图。阅读来源页需联网。若另作传播须自行核对每张照片的权利说明，包括 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 与 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。地理数据另见 [NOTICE.md](NOTICE.md)。

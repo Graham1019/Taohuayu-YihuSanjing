@@ -158,7 +158,7 @@ def routes(water):
 
 def extra_points():
     # Grade changes and important extrema are additional control points.
-    ps=[np.array([pos(k) for k in A])]
+    ps=[np.array([pos(k) for k in geoanchors(terrain=True)])]
     for k,r,step in [('leifeng',76,3.6),('baochu',44,4.2),('north',85,9),
                      ('south',85,9),('hongchun',25,2.2),('pinghu',24,2.5)]:
         q=np.arange(-r,r+.001,step)
