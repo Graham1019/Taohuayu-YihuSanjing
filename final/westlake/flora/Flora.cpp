@@ -71,6 +71,7 @@ void flora(Model& model) {
     garden.transplantRoses();
     islandSedges(model);
     garden.finishYudai();
+    garden.yueBough();
     // Western arm of Red Fish Pond. A composed view inspired by the
     // photographic series, without asserting a surveyed camera location.
     model.views.push_back({"huagang-maple",{-927.91f,2.39f,1368.69f},

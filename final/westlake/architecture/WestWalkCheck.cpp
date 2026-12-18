@@ -65,6 +65,62 @@ struct Survey {
         if(via)trace(name,{a,*via,b},level);
         else trace(name,{a,b},level);
     }
+    bool yue(){
+        // Use the normal walk resolver continuously on every leg, in
+        // both directions, including stairway to the upper deck.
+        auto pair=[&](const std::string& name,std::vector<vec2> route){
+            trace(name,route);
+            std::reverse(route.begin(),route.end());
+            trace(name+" return",route);
+        };
+        Frame site({-1346.018f,-906.991f},{.22f,.9755f});
+        Frame boat(site(.14f,26.871f),std::cos(-.476f)*site.u+std::sin(-.476f)*site.v);
+        vec2 axis=glm::normalize(vec2(54.04f,-3.74f)),side(-axis.y,axis.x);
+        for(float z:{-1.46f,0.f,1.46f}){
+            std::vector<vec2> route;
+            for(float x:{0.f,8.f,28.f,42.f,51.f}){
+                auto p=vec2(-18.58f,-10.04f)+x*axis+side*z;
+                route.push_back(site(p.x,p.y));
+            }
+            pair("Chang, Su causeway",route);
+        }
+        pair("Chang, gate",{site(4.48f,-11.63f),site(4.48f,-7.67f),site(4.48f,-5.204f)});
+        pair("Yue, barge",{site(-5.319f,8.932f),boat(6.38f,-1.887f),
+            boat(6.406f,-1.421f),boat(6.08f,-1.871f),boat(-6.273f,-1.913f),
+            boat(-7.684f,-1.751f),boat(-8.525f,-1.222f),boat(-8.525f,.722f),
+            boat(-8.167f,.722f),boat(-6.122f,.722f),boat(-5.274f,.722f),
+            boat(-4.582f,.021f),boat(4.739f,.021f)});
+        pair("Yue, catwalk",{{-1460.77f,-745.84f},{-1454.37f,-747.58f},
+            {-1449.63f,-748.97f},{-1436.76f,-721.32f},{-1408.69f,-726.57f},{-1383.24f,-637.81f}});
+        float shallow=-10.f;
+        for(int i=0;i<=150;++i)for(int j=0;j<=27;++j)
+            shallow=std::max(shallow,wl::ground(boat(-9.f+i*.12f,-2.306f+4.612f*j/27)));
+        for(auto p:{vec2(-1403.2f,-916.18f),vec2(-1432.16f,-722.18f),
+                    vec2(-1471.f,-761.f),vec2(-1450.5f,-724.f)}){
+            ++waypoints;
+            float h=world.surface(p);
+            if(std::isfinite(h)&&world.clear(p,h))++stood;
+            else std::fprintf(stderr,"Yue viewpoint obstructed at (%.2f,%.2f) h %.3f\n",p.x,p.y,h);
+        }
+        // Test landing from free flight as well as walking in from the road.
+        // A perimeter alone would admit a descent inside closed model volumes.
+        int blocked=0,interior=0;
+        for(float x=-24.91f;x<10.62f;x+=.142f)for(float z=-5.f;z<=5.254f;z+=.149f){
+            bool solid=(x> -24.79f&&x< -10.15f&&z> -4.7935f&&z<5.1275f)||
+                       (x> -10.16f&&x< -3.278f&&z> -4.8305f&&z<4.5685f)||
+                       (x> -3.29f&&x<6.89f&&z> -4.851f&&z<5.247f)||
+                       (x>6.837f&&x<10.167f&&z> -4.7685f&&z<3.973f)||
+                       (x>6.886f&&x<10.61f&&z>1.84f&&z<std::min(5.247f,5.247f-(x-8.961f)*.84f));
+            if(!solid)continue;
+            auto p=site(x,z);
+            ++interior;
+            if(!world.clear(p,world.surface(p)))++blocked;
+        }
+        std::printf("Chang, blocked interior drops %d/%d\n",blocked,interior);
+        std::printf("West Lake Yue, visitors %s, %d/%d paths, %.1f m, %d/%d stations, minimum water depth %.3f m\n",
+                    world.visitors?"on":"off",walked,routes,distance,stood,waypoints,-shallow);
+        return blocked==interior&&interior>16000&&routes==12&&walked==routes&&stood==4&&shallow<-.314f;
+    }
     bool run(){
         for(auto id:{"sudi-walk","quyuan-walk","pinghu-walk","duanqiao-walk","liulang-walk",
                      "huagang-walk","leifeng-walk","shuangfeng-walk","jingci-walk","santan-walk",
@@ -313,19 +369,20 @@ struct Survey {
 int main(int argc,char** argv){
     try{
         std::filesystem::path assets="final/assets";
-        bool garden=false,lotus=false,approaches=false;
+        bool garden=false,lotus=false,approaches=false,yue=false;
         for(int i=1;i<argc;i++){
             if(std::string(argv[i])=="--garden")garden=true;
             else if(std::string(argv[i])=="--lotus")lotus=true;
             else if(std::string(argv[i])=="--approaches")approaches=true;
+            else if(std::string(argv[i])=="--yue")yue=true;
             else assets=argv[i];
         }
         auto world=wl::create(assets);
-        if(approaches||lotus){
+        if(approaches||lotus||yue){
             auto test=[&](bool shown){
                 world->visitors=shown;
                 Survey survey(*world);
-                return lotus?survey.lotus():survey.approaches();
+                return yue?survey.yue():lotus?survey.lotus():survey.approaches();
             };
             bool empty=test(false);
             bool full=test(true);

@@ -241,9 +241,12 @@ struct Garden {
 #include "Landings.inl"
 #include "Verge.inl"
 #include "LakeBanks.inl"
+#include "VillaGround.inl"
+#include "YueGrove.inl"
 #include "WillowEdges.inl"
 
     void sow() {
+        const auto firstTrunk=world.walls.size();
         specimens();
         terraces();
         dice=Seed(30941828);willows();
@@ -259,6 +262,8 @@ struct Garden {
         lakeBanks();
         willowEdges();
         ridgeGrove();
+        villaGround(firstTrunk);
+        yueGrove();
         // Use final, culled planting positions, including the terrace
         // exclusions and independent scale of each specimen.
         for(int code=0;code<FormCount;++code){

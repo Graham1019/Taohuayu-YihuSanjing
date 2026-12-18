@@ -150,6 +150,7 @@ struct Baker {
         wl::geography(scene,base);
         size_t first=scene.batches.size();
         wl::architecture(scene);
+        wl::villaArchitecture(scene);
         used.assign(SkyVolume::count,0);
         for(size_t j=first;j<scene.batches.size();j++) {
             auto& batch=scene.batches[j];

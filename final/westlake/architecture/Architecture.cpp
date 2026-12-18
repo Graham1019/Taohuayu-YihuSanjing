@@ -217,6 +217,7 @@ void stairs(Site& h,vec2 from,vec2 to,float low,float high,float width,Paint mat
 #include "Towers.inl"
 #include "Temple.inl"
 #include "Islands.inl"
+#include "ChangVilla.inl"
 } // namespace
 
 void architecture(Model& model){
@@ -226,5 +227,8 @@ void architecture(Model& model){
     towers(model);
     monastery(model);
     islands(model);
+}
+void villaArchitecture(Model& model){
+    changVilla(model);
 }
 } // namespace wl

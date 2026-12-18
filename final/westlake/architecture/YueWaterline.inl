@@ -53,6 +53,22 @@ void yueService(Site& h){
     jointDir[0]=turn(t[0]);jointDir[4]=turn(t[3]);
     for(int i=1;i<4;++i)jointDir[i]=turn(t[i-1]+t[i])/(1.f+glm::dot(t[i-1],t[i]));
     constexpr float half=1.0665f;
+    // The raster shore drops steeply within the last half metre of
+    // w975869927. Seat the inboard lip on dry ground along the approach,
+    // retaining the survey hinge for the ramp into w975869928.
+    {
+        Frame toe(p[0],t[0]);
+        constexpr float lap=1.49f,high=.736f;
+        plank(h.s,toe(-lap,high-.052f,0),toe(0,.53f,0),2*half,.104f,galvanised);
+        h.floor(toe.move(-lap*.5f,0),lap+.006f,2*half,(high+.582f)*.5f,(.582f-high)/lap);
+        for(float k:{-1.f,1.f}){
+            plank(h.m,toe(-lap,high-.071f,k*half),toe(0,.511f,k*half),.062f,.157f,iron);
+            for(int i=0;i<4;++i){
+                float x=-lap*(i+.5f)/4,h0=.582f-x*(high-.582f)/lap;
+                drum(h.d,toe(x,k*.977f),h0,h0+.009f,.021f,.018f,6,solder,2);
+            }
+        }
+    }
     for(int i=0;i<4;++i){
         float len=glm::distance(p[i],p[i+1]);
         Frame run(p[i],t[i]);

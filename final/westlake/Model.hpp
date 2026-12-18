@@ -71,6 +71,7 @@ struct Model {
 };
 void geography(Model&,const std::filesystem::path& assetDir);
 void architecture(Model&);
+void villaArchitecture(Model&);
 void shoreLamps(Model&);
 void lamplight(Model&);
 void flora(Model&);

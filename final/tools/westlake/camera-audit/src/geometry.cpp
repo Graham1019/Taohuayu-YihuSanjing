@@ -106,5 +106,6 @@ int main(int argc,char** argv){
     int first=int(model.batches.size());
     model=wl::Model{};
     wl::architecture(model);
+    wl::villaArchitecture(model);
     return check::inspect(model,first,argc>1?argv[1]:"model")?0:1;
 }
