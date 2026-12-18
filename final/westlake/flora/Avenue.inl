@@ -128,7 +128,233 @@ struct Crown : Pen {
             }
         }
     }
+    // On the old pale peach each cup has its own axis, short darker
+    // throat and five curled petals. A single seasonal key is shared by
+    // the whole flower. Limit the flutter at the edges to a few mm.
+    void peachCup(Seed r,vec3 p,vec3 n,float radius,bool small=false) {
+        float phase=r(0,tau),part=r();
+        vec3 u=tangent(n),w=cross(n,u);
+        vec3 pink(.737,.722,.808),veil(.876,1.263,1.264);
+        float bud=r(),rise=bud<.154f?.844f:r(.182f,.441f);
+        float open=bud<.154f?.418f:1.f;
+        vec3 tint=mix(pink,veil,open*r(.873f,1.f));
+        if(lod==2) {
+            vec3 axis=u*(radius*open),side=w*(radius*open);
+            auto k=v(p-axis,n,tint,PeachPetal,{},part);
+            v(p-side,n,tint,PeachPetal,{},part);
+            v(p+axis,n,tint,PeachPetal,{},part);
+            v(p+side,n,tint,PeachPetal,{},part);
+            quad(k,k+1,k+2,k+3);
+            return;
+        }
+        auto base=v(p,n,pink,PeachPetal,{},part);
+        for(int i=0;i<5;i++) {
+            auto uv=spin(phase+tau*.2f*i);
+            vec3 a=uv.x*u+uv.y*w,b=cross(n,a);
+            vec3 d=open*r(.881f,1.117f)*a;
+            float bend=rise*r(.771f,1.27f);
+            vec3 normal=unit(n*open-a*bend);
+            auto petal=[&](float x,float y,float h) {
+                vec3 q=p+radius*(x*d+y*open*b+h*bend*n);
+                return v(q,normal+b*y*.79f+a*(.47f-x)*.47f,tint,PeachPetal,{x*.24f,.5f+y},part);
+            };
+            if(!lod&&!small&&open>.67f){
+                auto k=petal(.489f,-.329f,.55f);
+                petal(.839f,-.37f,.931f);
+                petal(1.f,-.178f,1.02f);
+                petal(.949f,0,.784f);
+                petal(1.f,.197f,1.16f);
+                petal(.758f,.386f,.936f);
+                petal(.443f,.278f,.493f);
+                tri(base,k,k+6);
+                quad(k,k+1,k+3,k+6);
+                tri(k+1,k+2,k+3);
+                quad(k+3,k+4,k+5,k+6);
+            }else if(!lod){
+                auto k=petal(.513f,-.348f,.439f);
+                petal(.921f,-.237f,.973f);
+                petal(.967f,.203f,1.038f);
+                petal(.528f,.417f,.674f);
+                tri(base,k,k+3);
+                quad(k,k+1,k+2,k+3);
+            }else{
+                auto k=petal(.917f,-.589f,.873f);
+                petal(.976f,.541f,.914f);
+                tri(base,k,k+1);
+            }
+            if(!small&&!lod&&open>.64f&&i%2==0) {
+                auto tip=p+radius*(n*(.36f+.043f*i)+.236f*a);
+                stem(p,tip,.028f*radius,.064f*radius,{.953,.74,.273},PeachPetal,part,1);
+            }
+        }
+    }
+
+    void lateFlowers(Seed r,vec3 a,vec3 b) {
+        auto axis=unit(b-a),u=tangent(axis),w=cross(axis,u);
+        float phase=r(0,tau);
+        int count=3+r.index(4);
+        for(int i=0;i<count;++i) {
+            auto p=mix(a,b,(i+r(.051f,.921f))/count);
+            vec2 angle=spin(phase+phyllo*i);
+            vec3 dir=unit(axis*r(-.259f,.418f)+u*angle.x+w*angle.y);
+            float radius=r(.0161f,.0287f);
+            peachCup(Seed(r.next()),p,dir,radius,true);
+        }
+    }
+    // Lateral shoots emerge in pairs or singly, on alternating sides
+    // of the parent. Preserve their nodes when thinning the mesh.
+    void floweringSpur(unsigned seed,const std::array<vec3,5>& path,float radius,int density) {
+        Seed r(seed);
+        vec3 wood=bark*vec3(1.21,.844,.79);
+        branch(path,radius,.0028f,lod?3:5,wood);
+        for(int i=0;i<4;++i){
+            vec3 a=path[i],b=path[i+1],d=unit(b-a),side=tangent(d);
+            for(int j=0;j<density;++j) {
+                auto base=mix(a,b,(j+r(.097f,.93f))/density);
+                float sign=(j+i*density)%2?-1.f:1.f;
+                vec3 turn{r(.076f,1.39f),r(.249f,1.27f),r(-.221f,1.474f)};
+                auto tip=base+r(.135f,habit==Green?.31f:.473f)*unit(d*turn.x+sign*side*turn.y+Y*turn.z);
+                auto mid=mix(base,tip,.51f)+side*r(-.041f,.042f);
+                mid-=Y*r(-.007f,.054f);
+                if(lod==0)branch(std::array<vec3,3>{{base,mid,tip}},.0049f,.0014f,3,wood);
+                else {
+                    stem(base,mid,.005f,.0031f,wood,Trunk,-1,lod==1?2:1);
+                    stem(mid,tip,.0031f,.0019f,wood,Trunk,-1,1);
+                }
+                vec3 axis=unit(tip-base),u=tangent(axis),w=cross(axis,u);
+                float phase=r(0,tau);
+                int count=3+r.index(5);
+                for(int n=0;n<count;n++) {
+                    float t=(n+r(.067f,.915f))/count;
+                    vec3 p=t<.5f?mix(base,mid,t*2):mix(mid,tip,t*2-1);
+                    auto angle=spin(phase+phyllo*n);
+                    vec3 dir=unit(axis*r(-.33f,.76f)+u*angle.x+w*angle.y);
+                    float size=r(.0181f,.0311f);
+                    peachCup(Seed(r.next()),p,dir,habit==Green?.862f*size:size,size<.0248f);
+                }
+                auto end=tip+axis*.128f;
+                spray(mix(mid,tip,.663f),end,u*.139f,Y*.019f,unit(w+Y),{.391,.571,.94},PeachLeaf,14,r(),1,1);
+            }
+        }
+    }
+    void floweringSpars(int index,vec3 j) {
+        if(habit==Green) {
+            if(index==2&&lod<2)
+                floweringSpur(34712,{{j,{1.862,3.862,1.084},{1.956,3.75,1.111},
+                                        {2.038,3.738,1.153},{2.16,3.82,1.251}}},.008f,1);
+            return;
+        }
+        const auto& arm=tree.side[index];
+        if(index==0){
+            floweringSpur(4831,{{j,{2.93,3.65,-.37},{3.25,3.64,-.48},{3.63,3.61,-.56},
+                                    {3.84,3.73,-.65}}},.014f,3);
+            floweringSpur(5646,{{arm.elbow,{1.883,3.53,-.065},{2.187,3.78,-.019},
+                                    {2.917,4.149,-.048},{3.624,4.387,.16}}},.019f,4);
+        }else if(index==1) {
+            floweringSpur(3835,{{j,{-.988,3.314,-.539},{-1.263,3.491,-.451},
+                                    {-1.577,3.567,-.324},{-1.818,3.846,-.068}}},.009f,2);
+        }else if(index==2) {
+            floweringSpur(57813,{{arm.tip,{1.26,4.08,-1.81},{1.51,3.945,-1.796},
+                                    {1.81,3.898,-1.663},{2.301,3.947,-1.77}}},.009f,4);
+            floweringSpur(2475,{{arm.tip,{1.14,4.116,-1.901},{1.31,4.049,-2.32},
+                                    {1.543,3.987,-2.458},{1.671,3.896,-2.554}}},.008f,3);
+            floweringSpur(9174,{{j,{.85,3.711,-1.619},{1.423,3.648,-1.577},
+                                    {1.883,3.662,-1.717},{2.236,3.761,-1.823}}},.011f,4);
+        }else if(index==3) {
+            floweringSpur(6761,{{j,{2.163,4.486,-.597},{2.478,4.387,-.519},
+                                    {2.837,4.379,-.694},{3.197,4.528,-.79}}},.012f,3);
+            floweringSpur(4668,{{arm.tip,{2.652,4.979,-1.441},{2.901,5.032,-1.789},
+                                    {3.232,5.017,-1.877},{3.521,4.846,-2.159}}},.009f,3);
+            floweringSpur(7482,{{j,{2.015,4.675,-.882},{2.07,4.919,-1.338},
+                                    {2.329,5.04,-1.81},{2.622,5.043,-2.062}}},.011f,2);
+        }else if(index==4){
+            floweringSpur(9822,{{arm.elbow,{1.158,3.733,1.36},{.871,3.804,1.582},
+                                    {.597,3.747,1.535},{.243,3.874,1.547}}},.011f,3);
+        }
+    }
+    // The scaffold redivides before the last hanging shoots. Small
+    // fans fill the joins but leave gaps to see the twigs against the sky.
+    void leafFork(Seed r,vec3 base,vec3 tip,float length) {
+        vec3 d=unit(tip-base),side=tangent(d);
+        vec3 along=unit(d+Y*r(-.313f,.436f));
+        vec3 width=unit(side+Y*r(-.839f,.767f));
+        vec3 green=vec3(.612,.744,1.136)*r(.742f,1.147f);
+        bool dense=r()<.481f;
+        int cell=dense?9:r.index(2)?10:14;
+        if(lod==2)length*=1.23f;
+        vec3 n=unit(cross(d,width));
+        if(n.y<0)n=-n;
+        auto end=tip+along*(length*.378f);
+        spray(base,end,width*length*(dense?1.261f:.949f),Y*.073f,unit(n+Y*.34f),green,
+              WillowLeaf,cell,r(),lod==0?2:1,lod==0?2:1);
+        if(lod>1||(lod&&dense))return;
+        vec3 offset{r(-.617f,.684f),r(.599f,.918f),r(-.149f,.427f)};
+        vec3 bud=unit(d*offset.x+side*offset.y+Y*offset.z);
+        auto p=tip+length*.608f*bud;
+        stem(tip,p,.0038f,.0013f,bark,Trunk,-1,lod?1:2);
+        spray(tip,p+bud*.163f,tangent(bud)*length*.717f,{},unit(Y+side*.413f),green,
+              WillowLeaf,14,r(),lod==0?2:1,1);
+    }
+    void arcade(unsigned seed,std::array<vec3,6> path,float radius) {
+        Seed r(seed);
+        branch(path,radius,.0043f,lod==0?5:3,bark);
+        for(int i=0;i<5;i++){
+            vec3 a=path[i],b=path[i+1],d=unit(b-a),side=tangent(d);
+            vec3 span=cross(d,side);
+            for(int j=0;j<3;j++) {
+                float sign=(i+j)%2?1.f:-1.f;
+                vec3 base=mix(a,b,(j+r(.043f,.941f))/3.f);
+                vec3 turn{r(.172f,1.173f),r(.359f,1.184f),r(-.757f,1.341f)};
+                vec3 tip=base+unit(d*turn.x+side*sign*turn.y+span*turn.z)*r(.346f,.873f);
+                auto mid=mix(base,tip,.56f)+Y*r(-.049f,.116f);
+                if(lod<=1) {
+                    stem(base,mid,.008f,.005f,bark,Trunk,-1,lod?1:2);
+                    stem(mid,tip,.005f,.0015f,bark,Trunk,-1,1);
+                }else stem(base,tip,.0088f,.002f,bark,Trunk,-1,1);
+                float l=r(.386f,.691f);
+                if(radius>.014f&&(lod<=1||j))leafFork(Seed(r.s^0x7d3029u),lod<=1?mid:base,tip,l);
+                Seed buds(r.s^0x710d54u);
+                if(lod>1)continue;
+                vec3 axis=unit(tip-mid);
+                for(int k=0;k<4;++k){
+                    auto at=k==0?tip:mix(mid,tip,buds(.04f,.839f));
+                    vec3 delta{buds(-.238f,1.44f),buds(.16f,1.04f),buds(-.141f,1.25f)};
+                    vec3 dir=unit(axis*delta.x+tangent(axis)*delta.y*(k%2?-1.f:1.f)+Y*delta.z);
+                    float length=buds(.225f,.641f);
+                    vec3 end=at+length*dir;
+                    if(!lod||k!=2)stem(at,end,.0041f,.0009f,bark,Trunk,-1,1);
+                    if(k==2||(radius<.014f&&k>0))continue;
+                    int cell=buds.index(3)==0?9:14;
+                    vec3 shade=vec3(.721,.791,1.128)*buds(.726f,1.171f);
+                    spray(at,end+dir*.082f,tangent(dir)*length,Y*.037f,unit(Y+side),shade,
+                          WillowLeaf,cell,buds(),lod==0?2:1,1);
+                }
+            }
+        }
+    }
+    void upperBranches() {
+        const auto& p=tree.leader;
+        if(habit==Arch) {
+            arcade(45101,{{p[5],{2.469,6.673,-.416},{3.165,6.898,-.307},
+                              {3.672,7.324,-.583},{4.275,7.621,-.689},{4.892,7.977,-.636}}},.03f);
+            arcade(35781,{{p[6],{3.312,7.861,-.421},{3.859,7.976,.19},
+                              {4.24,7.838,.483},{4.587,7.683,.933},{4.869,7.794,1.172}}},.018f);
+            arcade(1784,{{tree.side[0].tip,{3.609,5.619,.671},{3.864,5.872,.761},
+                              {4.066,6.249,.944},{4.152,6.717,1.249},{4.334,7.227,1.779}}},.013f);
+            arcade(9071,{{p[4],{1.199,6.15,-.178},{1.23,6.673,-.042},
+                              {1.324,7.418,.151},{1.516,8.124,.029},{1.762,8.867,-.207}}},.054f);
+            arcade(4168,{{p[5],{2.147,6.873,-.067},{2.594,7.143,.367},
+                              {2.766,7.699,.842},{3.064,8.116,1.069},{3.372,8.384,1.369}}},.026f);
+            arcade(76709,{{tree.side[3].tip,{2.431,6.338,-2.559},{2.528,6.675,-2.517},
+                              {2.763,7.055,-2.187},{3.17,7.371,-2.041},{3.328,7.86,-1.671}}},.016f);
+        }
+    }
+
     void blossom(Seed r,vec3 p,vec3 dir,float scale) {
+        if(habit==Snow) {
+            peachCup(r,p,dir,scale,true);
+            return;
+        }
         const vec3 u=tangent(dir),v=cross(dir,u);
         float roll=r(0,tau),part=r(.21f,.84f);
         for(int i=0;i<5;++i){
@@ -152,10 +378,12 @@ struct Crown : Pen {
         bool pale=type==PeachBloom;
         if(pale)col=(habit==Snow?vec3(.747,.976,1.034):vec3(.79,.957,1.015))*shade;
         int cell=pale?3:r.index(2)?10:14;
+        if(!lane&&cell==10)cell=9;
         float part=pale?r(.515f,.893f):r();
         auto end=a+axis*length;
-        spray(a,end,unit(span)*width,Y*(-.082f*length),unit(side+.426f*Y),col,type,cell,part,
-              lod<2?2:1,lod==0?2:1);
+        if(!pale||lod>0)
+            spray(a,end,unit(span)*width,Y*(-.082f*length),unit(side+.426f*Y),col,type,cell,part,
+                  lod<2?2:1,lod==0?2:1);
         if(lod==0) {
             // A short extension of the supporting wood remains visible
             // after petal fall and connects the separate terminal leaves.
@@ -193,6 +421,7 @@ struct Crown : Pen {
             bool bloom=show&&(k==0||k==2);
             int type=bloom?PeachBloom:k==1&&habit!=Snow?GoldLeaf:PeachLeaf;
             float extent=(bloom?r(.187f,.439f):r(.529f,.954f))*q;
+            extent*=bloom?.736f:.718f;
             float width=extent*(bloom?1.02f:1.139f);
             twig(Seed(r.next()),p,p+dir,span,type,extent,width,bloom?1.f:leaf);
         }
@@ -201,7 +430,7 @@ struct Crown : Pen {
     void switchlet(Seed r,vec3 a,vec3 d,float shade,int index) {
         vec3 side=cross(d,Y);
         float reach=lane?r(1.475f,4.195f):r(1.08f,2.57f);
-        if(habit==Arch)reach*=.83f;
+        if(!lane)reach*=habit==Arch?.611f:.473f;
         reach=std::min(reach,a.y-(lane?3.275f:3.55f));
         if(reach<.46f)return;
         vec4 curve{r(.11f,.359f),r(-.16f,.16f),r(.063f,.257f),r(-.174f,.133f)};
@@ -209,7 +438,7 @@ struct Crown : Pen {
         vec3 bend=d*curve.z+side*curve.w;
         float angle=r(-1.36f,1.36f);
         vec3 front=unit(d*std::cos(angle)+side*std::sin(angle));
-        float width=(lane?r(.268f,.428f):r(.406f,.713f))*(lod<2?1.f:1.167f);
+        float width=(lane?r(.268f,.428f):r(.231f,.414f))*(lod<2?1.f:1.167f);
         vec3 col=vec3(.553,.715,1.194)*shade;
         float part=r();
         std::array<vec3,5> q{{a,mix(a,tip,.25f)+.75f*bend,mix(a,tip,.5f)+bend,
@@ -278,7 +507,7 @@ struct Crown : Pen {
             vec3 side=cross(d,Y);
             vec2 orientation{r(.03f,.36f),r(-.973f,.92f)};
             vec3 normal=unit(d+Y*orientation.x+side*orientation.y);
-            float length=(lane?.81f:1.03f)*r(.77f,1.38f);
+            float length=(lane?.81f:.617f)*r(.77f,1.38f);
             Seed shoot(r.next());
             twig(shoot,a,a+normal,side+Y*r(-.471f,.68f),WillowLeaf,
                  length,(lane?.784f:1.08f)*length,value);
@@ -304,6 +533,9 @@ struct Crown : Pen {
                 stem(p,m,width,.0049f,wood);
                 stem(m,tip,.0049f,.0016f,wood);
             }else stem(p,tip,width,.0019f,wood);
+            if(habit==Snow&&lod<2&&k<=2)lateFlowers(Seed(r.s^0xad6e1u),m,tip);
+            if((habit==Arch||habit==Shawl)&&lod<3&&k<2&&p.y>4.251f)
+                leafFork(Seed(r.s^0x8ac7u),p,tip,.516f);
             if(lod>1)continue;
             vec2 delta{r(-1.87f,1.287f),r(.048f,.82f)};
             vec3 lateral=unit(n+side*delta.x+Y*delta.y);
@@ -367,8 +599,27 @@ struct Crown : Pen {
                 vec2 delta{r(.25f,1.09f),r(-.861f,.842f)};
                 vec3 growth=unit(outward+Y*delta.x+side*delta.y);
                 float l=r(.117f,.348f)*(bloom?1.f:1.471f);
+                l*=bloom?.717f:.816f;
                 vec3 span=unit(cross(growth,Y)+Y*r(-.739f,.817f));
                 vec3 col=bloom?vec3(.738,.979,1.094):vec3(.611,.791,1.007);
+                if(habit==Snow&&bloom&&!lod) {
+                    float part=r(.457f,.971f);
+                    Seed spur(r.s);
+                    if(j!=1){
+                        auto node=q+growth*(l*.288f);
+                        spray(node,q+growth*l,span*(.526f*l),Y*.012f,unit(growth+Y),col,type,3,
+                              part,2,1);
+                    }
+                    auto stemEnd=q+growth*l;
+                    stem(q,stemEnd,.0037f,.0017f,wood);
+                    for(int n=0;n<3;n++){
+                        vec3 node=mix(q,stemEnd,(n+spur(.246f,.921f))/3.f);
+                        auto dir=unit(growth*.78f+span*(n%2?-1.f:1.f)+Y*spur(-.317f,.931f));
+                        float size=spur(.0181f,.0291f);
+                        peachCup(Seed(spur.next()),node,dir,size,true);
+                    }
+                    continue;
+                }
                 spray(q,q+growth*l,span*l*.962f,Y*.017f,unit(growth+Y),col,type,bloom?3:14,
                       r(.457f,.971f),lod==0?2:1,lod==0?2:1);
                 if(j==0)stem(q,q+growth*l*.883f,.004f,.0015f,wood,Trunk,-1,1);
@@ -385,12 +636,14 @@ struct Crown : Pen {
             }
         }
     }
-    void limb(Seed r,const Arm& arm,float radius) {
+    void limb(Seed r,int index,float radius) {
+        const auto& arm=tree.side[index];
         auto a=tree.leader[arm.knot],m=arm.elbow,b=arm.tip;
         vec3 d=lift(unit(flat(b-a))),side=cross(d,Y);
         vec4 offset{r(-.179f,.148f),r(-.081f,.095f),r(-.24f,.21f),r(-.069f,.115f)};
         vec3 h=mix(a,m,.465f)+side*offset.x+Y*offset.y;
         vec3 j=mix(m,b,.532f)+side*offset.z+Y*offset.w;
+        if((habit==Snow||habit==Green)&&lod<3)floweringSpars(index,j);
         std::array<vec3,5> path{{a,h,m,j,b}};
         if(lod<=1) {
             auto g=smoothPath(path);
@@ -490,6 +743,11 @@ struct Crown : Pen {
                 float ridge=std::sin(s)+.713f*std::cos(s*2.11f)+.549f*std::sin(s*.613f);
                 v.color*=1.f+.067f*ridge;
             }
+            if((habit==Arch||habit==Shawl)&&(v.kind==WillowLeaf||v.kind==Blade))
+                v.color*=vec3(.674,.726,.739);
+            if(peach&&(v.kind==PeachLeaf||v.kind==Blade||v.kind==GoldLeaf))
+                v.color*=vec3(.546,.664,.779);
+            if(peach&&v.kind==PeachBloom)v.color*=vec3(.641,.704,.737);
             v.n=unit(v.n);
         }
     }
@@ -500,11 +758,12 @@ struct Crown : Pen {
         auto& axis=tree.leader;
         if(lod<4) {
             int index=0;
+            if(lod<=2)upperBranches();
             for(auto& a:tree.side){
                 ++index;
                 if((habit==Spire&&index==2)||(habit==Crook&&index==3))continue;
                 float radius=tree.girth*((lane?.527f:.479f)-.052f*a.knot);
-                limb(Seed(r.next()),a,radius);
+                limb(Seed(r.next()),index-1,radius);
             }
             if(lane&&lod<3) {
                 tassel(Seed(r.s^0x51f723u),axis[4],direction(.76f));
