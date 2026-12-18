@@ -134,6 +134,7 @@ struct Garden {
             world.walls.push_back({p,p,r,y-.64f,y+h*.72f});
         }
     }
+#include "PeakRows.inl"
     bool tree(Form f,vec2 p,float scale,float angle,float hue=-1,float paint=0,float spacing=3.28f) {
         // Reserve the eight-sided footprint of the relics hall including
         // allowance for branches at roof height. The octagonal distance
@@ -165,6 +166,7 @@ struct Garden {
         float y=ground(p);
         if(y<.59f||pathDistance(p)<.27f||!sight(p,y,shapeOf(f).height*scale*1.16f))return false;
         if(y>5&&slope(p,.51f).y<.69f)return false;
+        if(p.y>2474.f&&p.x< -430.f)scale=mountainHeight(f,p,y,scale);
         place(f,p,y-.035f,scale,angle,hue,paint);
         return true;
     }
@@ -262,6 +264,7 @@ struct Garden {
         lakeBanks();
         willowEdges();
         ridgeGrove();
+        mountainTrees();
         villaGround(firstTrunk);
         yueGrove();
         // Use final, culled planting positions, including the terrace

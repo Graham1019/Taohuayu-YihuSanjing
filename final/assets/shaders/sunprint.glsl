@@ -17,9 +17,12 @@ uniform sampler2D ridgeMap;
 uniform usampler3D skyPages;
 uniform sampler3D skyProbes;
 float skyOpening(vec3 p,vec3 n,float span){
-    if(p.y>126.||span>706.)return 1.;
+    if(p.y>254.||span>706.)return 1.;
     vec3 point=p+n*.323+vec3(0.,.107,0.);
     vec3 node=(point-vec3(-2688.,-2.,-2112.))*.125;
+    // Same two vertical bands as SkyVolume::startRow. The southern
+    // highland pages contain positions 126..254 m above the water.
+    if(node.z>=496.)node.y-=16.;
     ivec3 cell=ivec3(floor(node));
     if(any(lessThan(cell,ivec3(0)))||any(greaterThanEqual(cell,textureSize(skyPages,0))))return 1.;
     int page=int(texelFetch(skyPages,cell,0).r)-1;

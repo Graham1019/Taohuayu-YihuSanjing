@@ -65,6 +65,41 @@ struct Survey {
         if(via)trace(name,{a,*via,b},level);
         else trace(name,{a,b},level);
     }
+    bool peaks(){
+        // Separate hill walks. Each trace is continuous in both directions.
+        // The low wood tea deck and the pavilion are two different places.
+        int before=routes,passed=walked;
+        double metres=distance;
+        auto both=[&](const std::string& label,std::vector<vec2> path){
+            trace(label,path);
+            std::reverse(path.begin(),path.end());
+            trace(label+" return",path);
+        };
+        Frame f(wl::fromWGS(120.140120525,30.216755075),{.82348163f,-.56734294f});
+        both("Fuxing east",{f(40.13f,31.1f),f(39.8f,31.1f),f(32.8f,30.17f),
+             f(6.45f,29.95f),f(6.45f,-8.57f)});
+        both("Fuxing west",{f(-38.617f,9.682f),f(-39.708f,15.473f),f(-37.798f,20.369f),
+             f(-33.485f,24.916f),f(-27.975f,27.622f),f(-11.1f,27.94f),f(-10.3f,27.94f),
+             f(6.45f,28.2f),f(6.45f,-8.58f)});
+        both("Fuxing side court",{f(-23.1f,6),f(-11.32f,6),f(-10.95f,3.366f),f(2.4f,3.366f),f(6.45f,-1.812f)});
+        both("Fuxing gallery",{f(6.45f,3.91f),f(21.585f,3.91f),f(21.585f,20.09f)});
+        both("Fuxing upper steps",{f(-2.97f,-7.774f),f(15.925f,-7.774f)});
+        Frame t(wl::fromWGS(120.13634815,30.223045725),{.99696786f,.0778145f});
+        Frame p(wl::fromWGS(120.1367616,30.2226942),{3.465f,-4.112535f});
+        auto turn=wl::fromWGS(120.1364366,30.2230265);
+        both("Jiuyao east porch",{turn,t(4.878f,.126f),t(4.022f,0),t(4.021f,-5.33f),
+             t(.53f,-4.358f),t(.027f,-6.874f)});
+        both("Jiuyao loop",{t(.02f,-6.872f),t(-.78f,-4.276f),t(-3.936f,-3.961f),
+             t(-4.01f,4.096f),t(3.961f,4.12f),t(3.967f,.035f),t(4.878f,.126f),turn});
+        both("Jiuyao deck to pavilion",{t(.027f,-6.874f),t(.53f,-4.358f),t(4.021f,-5.33f),
+             t(4.022f,0),t(4.878f,.126f),turn,wl::fromWGS(120.1364767,30.222984),
+             wl::fromWGS(120.1364856,30.2229031),wl::fromWGS(120.1365439,30.2228514),
+             wl::fromWGS(120.1365555,30.2226817),wl::fromWGS(120.136637,30.2226395),
+             p(-3.906f,-.29f),p(-2.689f,-.29f),p(0,0)});
+        both("Jiuyao pavilion",{p(-7.953f,-1.791f),p(-3.906f,-.29f),p(-2.689f,-.29f),p(0,0),p(1.948f,0)});
+        std::printf("West Lake summit samples %d/%d, %.1f m\n",walked-passed,routes-before,distance-metres);
+        return routes-before==18&&walked-passed==18;
+    }
     bool yue(){
         // Use the normal walk resolver continuously on every leg, in
         // both directions, including stairway to the upper deck.
@@ -369,20 +404,23 @@ struct Survey {
 int main(int argc,char** argv){
     try{
         std::filesystem::path assets="final/assets";
-        bool garden=false,lotus=false,approaches=false,yue=false;
+        bool garden=false,lotus=false,approaches=false,yue=false,peaks=false;
         for(int i=1;i<argc;i++){
             if(std::string(argv[i])=="--garden")garden=true;
             else if(std::string(argv[i])=="--lotus")lotus=true;
             else if(std::string(argv[i])=="--approaches")approaches=true;
             else if(std::string(argv[i])=="--yue")yue=true;
+            else if(std::string(argv[i])=="--peaks")peaks=true;
             else assets=argv[i];
         }
         auto world=wl::create(assets);
-        if(approaches||lotus||yue){
+        if(approaches||lotus||yue||peaks){
             auto test=[&](bool shown){
                 world->visitors=shown;
                 Survey survey(*world);
-                return yue?survey.yue():lotus?survey.lotus():survey.approaches();
+                if(peaks)return survey.peaks();
+                if(yue)return survey.yue();
+                return lotus?survey.lotus():survey.approaches();
             };
             bool empty=test(false);
             bool full=test(true);

@@ -195,11 +195,12 @@ void main(){
     slope+=((.388+.376*reach)*(.72+.28*smoothstep(.31,.912,eye.y)))*strength*(e*fleck.x+f*fleck.y);
     slope*=1.+.306*reach;
     slope*=.658+.342*smoothstep(.016,.147,v.y);
+    float anti=antiSolar(-v);
     vec2 crossSlope=vec2(0.);
     float strand=0.,openGust=0.,crossed=0.;
     if(bronzeLight()>.0001){
         crossSlope=crossedSea(local,seconds,a,b);
-        crossed=bronzeLight()*(.067+.93*inlets)*(.924+.076*smoothstep(.13,1.71,windSpeed));
+        crossed=(bronzeLight()-anti)*(.067+.93*inlets)*(.924+.076*smoothstep(.13,1.71,windSpeed));
         float waveSet=smoothstep(.244,.716,ink(p*.039-pressurePath()*.008));
         float reachSea=smoothstep(.036,.104,v.y)*(1.-smoothstep(.175,.269,v.y));
         float pop=(.72+.39*waveSet)*(.327+1.311*reachSea);
@@ -212,12 +213,15 @@ void main(){
         float combPhase=dot(p,vec2(.79,2.194))+2.376*a.y+4.5*b.x-4.766*seconds;
         float roll=cos(combPhase)*(1.-smoothstep(1.71,6.,fwidth(combPhase)));
         strand=.496*waveSet+.539*flurry+.205*roll+1.21*comb.y+.746*comb.x;
-        openGust=bronzeLight()*(1.-inlets)*smoothstep(.039,.076,v.y);
+        openGust=(bronzeLight()-anti)*(1.-inlets)*smoothstep(.039,.076,v.y);
         slope*=1.-.469*openGust;
     }
     float carrier=flow.x*2.133;
     slope+=.263*strength*cos(carrier+3.6*a.y-seconds*1.85)*e*
         (1.-smoothstep(.75,3.5,fwidth(carrier)));
+    // On the lee side the warm sky is seen in a much quieter
+    // reflection. Impacts and boat wakes remain independent.
+    slope*=1.-.683*anti;
     if(close>.001){
         if(climate.x>.001){
             float rain=climate.x*(1.-rainCover(world));
@@ -374,7 +378,7 @@ void main(){
     vec3 shine=mix(vec3(1.03,.92,.682),vec3(1.08,.417,.095),hours.y+.43*hours.w);
     shine=mix(shine,vec3(.67,.86,1.),night);
     result+=sourceVisibility()*shade*shine*glint*(2.04-1.28*night)*(1.-.985*obscured)*(.28+.72*fresnel);
-    float curtain=copperSide(-v);
+    float curtain=copperSide(-v)-anti;
     if(curtain>.001){
         float tint=smoothstep(.074,.257,v.y);
         float light=dot(result,vec3(.263,.592,.145));
@@ -417,6 +421,13 @@ void main(){
         float folded=1.-smoothstep(-.024,.018,r.y);
         result*=1.-.683*folded*gate;
 
+    }
+    if(anti>.001){
+        float clear=smoothstep(.009,.133,v.y);
+        float sky=openWater*smoothstep(.083,.278,r.y);
+        vec3 tinted=mix(body,reflected,max(fresnel,.531-.198*clear));
+        tinted*=mix(vec3(.774,.913,.937),vec3(1.531,1.427,1.114),sky);
+        result=mix(result,tinted,anti);
     }
     result+=vec3(.33,.53,.54)*foam*diffuseSky;
     if(study)result=mix(vec3(.187,.26,.28),reflected,.4);

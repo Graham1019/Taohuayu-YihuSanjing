@@ -11,6 +11,7 @@ uniform sampler2D foliageMap,epigraphy,meadow,dust,moss;
 uniform float bellTime;
 uniform vec3 bellCentre;
 uniform sampler2DArray groundShade;
+uniform sampler3D cloudField;
 uniform vec3 rootTile,walkTile,heelTile;
 uniform bool hasTrail;
 in vec3 coat;
@@ -823,27 +824,31 @@ void main(){
     // using the same crest, footprint and cast shadow in the mirror.
     float wooded=(k==1||k==2||k>=32)?smoothstep(22.,61.,world.y):0.;
     if(wooded>.001){
-        vec2 sampleAt=world.xz+vec2(.393,-.226)*world.y;
-        vec4 brush=texture(paper,sampleAt*.00205, -.42);
-        vec4 detail=texture(paper,sampleAt*vec2(.00717,.00813),-.53);
-        vec2 h=(brush.ba-.5)*1.196+(detail.ba-.5)*.714;
-        float crowns=clamp(.527+.578*(brush.r-.5)+1.092*(detail.r-.5),.028,.974);
-        float glade=smoothstep(.27,.757,crowns);
+        // Full 3D support in metres: a point on an upright bough must
+        // not inherit the same highlight as the ground far below it.
+        vec3 cell=world*vec3(.0176,.0214,.0176);
+        vec2 copse=texture(cloudField,cell,-.27).rg;
+        vec2 tuft=texture(cloudField,cell.zxy*4.46+vec3(.307,.462,.524),-.31).rg;
+        vec2 tip=texture(cloudField,cell.yzx*14.81+vec3(.377,.882,.071),-.16).rg;
+        vec2 h=(copse.gr-.5)*1.36+(tuft.rg-.5)*1.61+(tip.gr-.5)*1.08;
+        float crowns=clamp(.512+.83*(copse.x-.5)+.689*(tuft.y-.5)+.606*(tip.x-.5),.028,.974);
+        float glade=smoothstep(.24,.774,crowns);
         float growth=smoothstep(144.,519.,distanceToEye)*wooded;
-        float branch=clamp(.56+.391*glade+.293*h.y,.18,1.296);
+        float branch=clamp(.571+.431*glade+.297*h.y,.18,1.296);
         c*=mix(1.,branch,growth);
-        if(k==1||k==2){
+        bool floorBed=k==1||k==2;
+        if(floorBed){
             n=normalize(n+vec3(h.x,0.,h.y)*growth);
-            c*=mix(vec3(1.),vec3(1.307,1.204,1.324),growth);
+            c*=mix(vec3(1.),vec3(1.237,1.113,1.248),growth);
         }
         float sunset=bronzeLight();
         if(sunset>.002){
-            vec3 ridgeLight=normalize(vec3(h.x*.937,1.,h.y*.937)+n*.446);
-            float scatter=sat(dot(ridgeLight,dayAxis)+.177);
-            float leaf=(.27+scatter*.847)*(.27+glade*1.19);
-            float canopy=highland(world+vec3(0.,7.+3.*crowns,0.));
-            float outcrop=smoothstep(.28,.664,texture(paper,sampleAt*vec2(.000417,.000672)).r+.19*h.y);
-            metalLight+=vec3(.182,.116,.076)*(.216+.831*outcrop)*wooded*leaf*leaf*sunset*canopy;
+            vec3 ridgeLight=normalize(vec3(h.x*.909,1.,h.y*.909)+n*.559);
+            float scatter=sat(dot(ridgeLight,dayAxis)+.183);
+            float leaf=(.241+scatter*.946)*(.234+glade*1.241);
+            float canopy=highland(world+vec3(0.,floorBed?6.+3.*crowns:1.,0.));
+            float outcrop=smoothstep(.283,.651,texture(cloudField,cell*.354).r+.19*h.y);
+            metalLight+=vec3(.174,.109,.059)*(.213+.836*outcrop)*wooded*leaf*leaf*sunset*canopy*(floorBed?.317:1.);
         }
     }
     float nl=dot(n,sun);

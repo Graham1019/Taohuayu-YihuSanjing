@@ -173,14 +173,15 @@ struct Baker {
                 ivec3 l=grid(box.lo-skirt),u=grid(box.hi+skirt);
                 for(int z=l.z;z<=u.z;++z)for(int y=std::max(l.y,0);y<=u.y;++y)for(int x=l.x;x<=u.x;++x){
                     int k=page({x,y,z});
-                    if(k<0)throw std::runtime_error("Architectural bounds exceed probe grid");
+                    if(k<0)throw std::runtime_error("Architectural bounds exceed probe grid at "+
+                        std::to_string(x)+","+std::to_string(y)+","+std::to_string(z));
                     used[k]=1;
                 }
             }
         }
         for(int z=0;z<SkyVolume::depth;++z)for(int y=0;y<SkyVolume::height;++y)
         for(int x=0;x<SkyVolume::width;++x){
-            ivec3 i(x,y,z);
+            ivec3 i(x,y+SkyVolume::startRow(z),z);
             if(used[page(i)]){bricks.emplace_back();bricks.back().index=i;}
         }
         if(bricks.empty()||bricks.size()>size_t(SkyVolume::cap))throw std::runtime_error("Brick capacity");

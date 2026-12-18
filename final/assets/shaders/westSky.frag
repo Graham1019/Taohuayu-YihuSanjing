@@ -86,7 +86,7 @@ vec3 highBands(vec3 clear,vec3 d,float weight){
     vec3 veil=clear*trans+glow;
     float dense=smoothstep(.27,.732,1.-trans);
     veil=mix(veil,mix(clear,vec3(.096,.113,.124),.316),.227*dense);
-    return mix(clear,veil,cover);
+    return mix(clear,veil,cover*(1.-.698*antiSolar(d)));
 }
 vec3 sunlightCloud(vec3 r,vec3 d,float cosine,float high,float sunSet){
     float deck=smoothstep(.032,.142,high)*(1.-.815*climate.y);

@@ -67,6 +67,11 @@ float blueHour(){
 float bronzeLight(){
     return (1.-obscured)*hours.y*(1.-smoothstep(.177,.383,night));
 }
+// With the sun behind the observer the opposite horizon keeps a cool
+// shadow. Use the continuous scattering angle in reflections as well.
+float antiSolar(vec3 ray){
+    return bronzeLight()*(1.-smoothstep(-.811,-.316,dot(ray,dayAxis)));
+}
 float copperSide(vec3 ray){
     return bronzeLight()*(1.-smoothstep(.53,.877,dot(dayAxis,ray)));
 }
@@ -102,6 +107,7 @@ vec3 horizonColor(vec3 d){
     hue+=vec3(1.723,1.947,2.287)*warmRain()*(.672+.572*along);
     hue=mix(hue,vec3(1.625,.716,.845),.723*afterglow()*(.28+.72*along)*(1.-.93*amberArc(d)));
     hue=mix(hue,vec3(.363,.197,.181)+vec3(.184,.051,.012)*along,blueHour());
+    hue=mix(hue,vec3(.489,.589,.438),antiSolar(d));
     return hue+glow*(vec3(.528,.208,.071)*tint+vec3(.143,.113,.063)*hours.x+
         vec3(.057,.073,.084)*night);
 }
@@ -145,6 +151,8 @@ vec3 baseSky(vec3 d){
     vec3 sunwash=mix(vec3(.472,.313,.113),vec3(.128,.182,.124),smoothstep(.084,.212,h));
     dye=mix(dye,sunwash,aerosol*.804);
     result=mix(result,dye,copperSide(d));
+    vec3 cool=mix(vec3(.353,.324,.196),vec3(.019,.234,.199),smoothstep(.079,.259,h));
+    result=mix(result,cool,antiSolar(d));
     return result;
 }
 vec3 atmosphere(vec3 result,vec3 position,bool additive){
