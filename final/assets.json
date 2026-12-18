@@ -196,8 +196,8 @@
     "size": 3132
   },
   "shaders/westShape.glsl": {
-    "sha256": "c57c41284343d523cdbd04687b5c44789339fb87335044e2dc09e4849c716ac0",
-    "size": 12800
+    "sha256": "affaefd682d3153d26bcdcdbeac5f45824eb421f253849c7e2faa42e35bd039d",
+    "size": 12965
   },
   "shaders/westSky.frag": {
     "sha256": "ffcfed7e03fbefc084b91d935d8d94f24eafa784c2d0ecca774270de26fc10f6",
@@ -208,8 +208,8 @@
     "size": 211
   },
   "shaders/westSurface.glsl": {
-    "sha256": "024cef6ea3ea40f17409877b2f908f0fcbdb6dc32fda516a310b6fddb0a5aead",
-    "size": 58152
+    "sha256": "9aee9f1992938a7985783f84155ea4f52614b2ea1438a4277cbb2c3eced3cbf5",
+    "size": 58994
   },
   "shaders/westTea.glsl": {
     "sha256": "e4a481c5b43af29800214de0d5611ccdc5b2c135ee8d759c57e52e9406270bd4",
@@ -226,6 +226,10 @@
   "stone/spring.stone": {
     "sha256": "fdea78edb69473f27dc4b9d694d4462b262c72d1e23c9ce65859011cc0548e74",
     "size": 1491972
+  },
+  "studio/panel/lotus-crest.wlm": {
+    "sha256": "2a97ff540a40b77e3a2b2fa748377d17b89e78c1c4b4367960f6fe6166ac2b40",
+    "size": 172644
   },
   "textures/grass/grass_01.jpg": {
     "sha256": "cfa40bc9d9417d1852db8753a8d5917f110c40101179f63543c382e39bc05e4a",

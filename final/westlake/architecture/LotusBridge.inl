@@ -60,7 +60,11 @@ void lotusStoneBridge(Site& h,Frame b,float north,float south,bool eastern){
         plank(h.m,p-up*.193f,q-up*.193f,.246f,.082f,stone(61,.87f),51);
         plank(h.d,p+up*.059f,q+up*.059f,.236f,.034f,stone(8,1.086f),51);
         auto a=b(x0,t0-.194f,z),d=b(x1,t1-.194f,z);
-        if(solid){
+        if(eastern&&solid&&x0==-half&&x1==half&&z<0){
+            // The photographed crest. A single mortised block rather than an
+            // opaque infill, with an undercut coping. Keep the collision rail.
+            appendStudio(h.world,h.s,"panel/lotus-crest",b(0,crest,z),b.u);
+        }else if(solid){
             // The short raised panel has a shallow opening underneath it.
             plank(h.s,a,d,.139f,.249f,rail.shade(.948f),51);
             plank(h.m,a+.107f*up,d+.107f*up,.159f,.056f,gray,51);

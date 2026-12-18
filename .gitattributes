@@ -9,3 +9,8 @@
 /assets/textures/**/*.jpg -text
 /assets/ATTRIBUTION.md text eol=lf
 /final/assets/**/*.stone -text
+
+/final/assets/studio/** -text
+/final/art/**/*.blend -text
+/final/art/**/*.glb -text
+/final/art/**/*.png -text

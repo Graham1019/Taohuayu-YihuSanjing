@@ -14,12 +14,14 @@ constexpr float beamPart=-18.f, ropePart=-19.f;
 enum Kind { Earth=0, Grass, Cliff, Paving, Stone, Timber, Lacquer, Tile, Wall, Bronze, Gold, Window, Lantern, Ceramic, Wood, Moss, Pot, Fish, Bird, Hull, Glass, Inscription, Drifter, Tabby, Heron, Observer, Snowdrift, Coach, Glazing, Foliage=32 };
 // p,n,uv,color (sRGB albedo),kind,part. Two sided geometry; per vertex ambient occlusion can tint color.
 // Static batches are authored directly in world space. All LODs share a pivot and footprint.
-// distance is horizontal metres from eye to bounding sphere surface. 'far' can be 1e6.
+// Base distance is horizontal metres to the padded box. 'far' can be 1e6.
 struct Batch {
     Mesh mesh;
     float near=0, far=1e6f;
     bool casts=true; // shadow map
     std::vector<unsigned char> lamplight{};
+    float feature=0; // metres, screen-space promotion for additive details only
+    const char* label=nullptr; // static diagnostic label, never an asset identifier
 };
 struct Instance {
     vec4 posScale{0,0,0,1};
@@ -51,6 +53,7 @@ struct View {
     float fov=43; // vertical degrees
 };
 struct Model {
+    std::filesystem::path studioRoot;
     std::vector<Batch> batches;
     std::vector<Group> groups;
     std::vector<Deck> decks;
@@ -65,10 +68,12 @@ struct Model {
     std::vector<vec4> pathLights;
     std::vector<Canopy> roofs;
     std::vector<View> views;
-    void add(Mesh&& mesh,float near=0,float far=1.e6f,bool casts=true){
-        if(!mesh.indices.empty())batches.push_back({std::move(mesh),near,far,casts});
+    void add(Mesh&& mesh,float near=0,float far=1.e6f,bool casts=true,float feature=0,const char* label=nullptr){
+        if(!mesh.indices.empty())batches.push_back({std::move(mesh),near,far,casts,{},feature,label});
     }
 };
+Mesh loadStudioMesh(const Model&,const std::string& id);
+void appendStudio(const Model&,Mesh&,const std::string& id,vec3 origin,vec2 eastAxis={1,0});
 void geography(Model&,const std::filesystem::path& assetDir);
 void architecture(Model&);
 void villaArchitecture(Model&);

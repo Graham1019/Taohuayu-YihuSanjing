@@ -7,6 +7,10 @@ layout(location=5) in vec4 base;
 layout(location=6) in vec4 rotate;
 layout(location=7) in vec4 info;
 layout(location=8) in float lamp;
+#ifndef GARDEN
+layout(location=9) in vec4 grain;
+out vec4 tangentW;
+#endif
 out float spill;
 uniform mat4 vp;
 uniform vec3 origin,wind,hammer;
@@ -282,6 +286,9 @@ void main(){
 #endif
     gl_Position=vp*vec4(p-origin,1.);
     gl_ClipDistance[0]=p.y-.002;
+#ifndef GARDEN
+    tangentW=vec4(instanced?rotateBy(grain.xyz):grain.xyz,grain.w);
+#endif
     spill=instanced?0.:lamp;
 #ifdef GARDEN
     if(instanced&&info.z== -2.){

@@ -1,5 +1,7 @@
 #include "Renderer.hpp"
 #include "West.hpp"
+#include "Detail.hpp"
+#include <cstdlib>
 #include "Shader.h"
 #include "Arbor.hpp"
 #include "Egret.hpp"

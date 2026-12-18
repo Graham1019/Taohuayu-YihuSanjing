@@ -106,7 +106,7 @@ void lotusBuildings(Model& model){
     yingxun(h,Frame(p.p,-p.v),stage);
     teaHouse(h,a,y);
     teaLanding(h,a,y);
-    h.finish(2050,433,215,47);
+    h.finish(2050,433,215,47,"qy.terrace");
 }
 
 #include "LotusBridge.inl"
@@ -116,7 +116,7 @@ void lotusCrossings(Model& model){
     constexpr float y=1.078f;
     Site path(model);
     lotusStoneBridge(path,lotusFront(),20.677f,19.858f,true);
-    path.finish(1712,346,91,31);
+    path.finish(1712,346,91,31,"qy.east");
     Site western(model);
     lotusStoneBridge(western,lotusRear(),5.236f,13.331f,false);
     trestle(western,{-1659.71f,-931.18f},{-1665.82f,-915.79f},2.219f,y,y,Rail::Rock);
@@ -124,5 +124,5 @@ void lotusCrossings(Model& model){
     walkway(western,{{-1755.22f,-897.84f},{-1747.41f,-897.92f},{-1747.26f,-904.04f},
         {-1741.57f,-903.89f},{-1741.58f,-901.01f},{-1730.98f,-900.96f}},1.712f,y,Rail::Low);
     joinBridgeDetail(western);
-    western.finish(1012,285,74,24);
+    western.finish(1012,285,74,24,"qy.west");
 }

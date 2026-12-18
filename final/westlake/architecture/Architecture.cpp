@@ -58,11 +58,13 @@ struct Site {
     Model& world;
     Mesh s,m,d,f; // silhouette, medium joinery, close geometry and fine ornament
     explicit Site(Model& w):world(w){}
-    void finish(float far=1800,float mid=300,float close=92,float fine=32){
-        world.add(std::move(s),0,far);
-        world.add(std::move(m),0,mid);
-        world.add(std::move(d),0,close);
-        world.add(std::move(f),0,fine,false);
+    void finish(float far=1800,float mid=300,float close=92,float fine=32,const char* label=nullptr){
+        // Four nested sets. Never use the radius of the entire building
+        // as the error of a single joint, mullion or tile.
+        world.add(std::move(s),0,far,true,0,label);
+        world.add(std::move(m),0,mid,true,.151f,label);
+        world.add(std::move(d),0,close,true,.062f,label);
+        world.add(std::move(f),0,fine,false,.024f,label);
     }
     void floor(Frame a,float w,float z,float y,float slope=0){
         world.decks.push_back({a.p,a.u,{w*.5f,z*.5f},y,slope});

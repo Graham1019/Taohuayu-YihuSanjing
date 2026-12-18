@@ -1,6 +1,10 @@
 #include "atmosphere.glsl"
 #include "sunprint.glsl"
 in vec3 world, normalW, pigment;
+#ifndef GARDEN
+in vec4 tangentW;
+uniform int studioView;
+#endif
 in float spill;
 in vec2 tex;
 flat in vec2 id;
@@ -1131,6 +1135,22 @@ void main(){
     }
     if(world.y<.14&&world.y>-.97&&k!=17)result*=.64+.36*smoothstep(-.033,.142,abs(world.y));
     if(study)result=vec3(.211+.302*direct*occlusion+.066*n.y);
+#ifndef GARDEN
+    if(studioView!=0){
+        bool edited=dot(tangentW.xyz,tangentW.xyz)>.5;
+        vec2 mm=tex*10.;
+        vec2 lines=abs(fract(mm+.5)-.5)/max(fwidth(mm),vec2(.0001));
+        float grid=1.-smoothstep(.5,1.25,min(lines.x,lines.y));
+        if(studioView==1&&edited)result=.5+.5*normalize(normalW);
+        if(studioView==2&&edited)result=mix(vec3(.075,.18,.13),vec3(.74,.56,.23),
+             mod(floor(mm.x)+floor(mm.y),2.))+vec3(.38*grid);
+        if(studioView==3)result=edited?vec3(1.7,.016,.076):vec3(.035)*(.49+.51*direct);
+        if(studioView==4)result=vec3(occlusion*.75);
+        if(studioView==5)result=pow(pigment,vec3(2.2));
+        if(studioView==6)result=vec3(opening);
+        if(studioView==7&&edited)result=.5+.5*tangentW.xyz;
+    }
+#endif
     film*=1.-cover;
     scene=vec4(aerial(result,world),film>.004?-film:1.);
     if(k==28&&!study)scene.a=mix(.516,.872,pow(1.-sat(abs(back)),3.));

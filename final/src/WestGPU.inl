@@ -1,12 +1,13 @@
 // Included inside Renderer.cpp's anonymous namespace. All ownership and GL
 // submission stay on this context, even when the model is built on another thread.
 struct WestUnit {
-    GLuint vao=0,vbo=0,ebo=0,lights=0,streams[5]{},views[5]{};
+    GLuint vao=0,vbo=0,ebo=0,tangents=0,lights=0,streams[5]{},views[5]{};
     GLsizei count=0;
     vec3 center{},halfBox{};
     float nearD=0,farD=0;
+    wl::Visibility detail{false,0,0,0};
     bool casts=false,plants=false,kinetic=false,used=false,reuse=false;
-    size_t cursor=0;
+    size_t cursor=0,uploadedTangentBytes=0;
     std::vector<wl::Instance> visible,previous[5];
     WestUnit()=default;
     WestUnit(const WestUnit&)=delete;
@@ -14,7 +15,7 @@ struct WestUnit {
         if(vao)--meshArrays;
         for(GLuint name:views)if(name)--meshArrays;
         glDeleteVertexArrays(1,&vao);glDeleteVertexArrays(5,views);
-        glDeleteBuffers(1,&vbo);glDeleteBuffers(1,&ebo);glDeleteBuffers(1,&lights);glDeleteBuffers(5,streams);
+        glDeleteBuffers(1,&vbo);glDeleteBuffers(1,&ebo);glDeleteBuffers(1,&lights);glDeleteBuffers(1,&tangents);glDeleteBuffers(5,streams);
     }
     void describe(GLuint name,GLuint stream){
         glBindVertexArray(name);
@@ -26,6 +27,10 @@ struct WestUnit {
         attrib(0,3,sizeof(Vertex),offsetof(Vertex,p));attrib(1,3,sizeof(Vertex),offsetof(Vertex,n));
         attrib(2,2,sizeof(Vertex),offsetof(Vertex,uv));attrib(3,3,sizeof(Vertex),offsetof(Vertex,color));
         attrib(4,2,sizeof(Vertex),offsetof(Vertex,kind));
+        if(tangents){
+            glBindBuffer(GL_ARRAY_BUFFER,tangents);
+            glEnableVertexAttribArray(9);glVertexAttribPointer(9,4,GL_BYTE,GL_TRUE,4,nullptr);
+        }
         if(stream){
             glBindBuffer(GL_ARRAY_BUFFER,stream);
             static_assert(sizeof(wl::Instance)==3*sizeof(vec4));
@@ -66,6 +71,18 @@ struct WestUnit {
             cursor+=n;budget-=n;
         }
         if(cursor<nv+ni)return false;
+        if(!m.studioTangents.empty()){
+            // Later procedural additions to a mixed batch have no tangent.
+            // Never resize the vertex format used by the original scenes.
+            static_assert(sizeof(glm::i8vec4)==4);
+            m.studioTangents.resize(m.vertices.size(),glm::i8vec4(0));
+            glGenBuffers(1,&tangents);glBindBuffer(GL_ARRAY_BUFFER,tangents);
+            const auto bytes=m.studioTangents.size()*sizeof(glm::i8vec4);
+            glBufferData(GL_ARRAY_BUFFER,GLsizeiptr(bytes),m.studioTangents.data(),GL_STATIC_DRAW);
+            glEnableVertexAttribArray(9);glVertexAttribPointer(9,4,GL_BYTE,GL_TRUE,4,nullptr);
+            uploadedTangentBytes=bytes;
+            std::vector<glm::i8vec4>().swap(m.studioTangents);
+        }
         if(!b.lamplight.empty()){
             glGenBuffers(1,&lights);glBindBuffer(GL_ARRAY_BUFFER,lights);
             glBufferData(GL_ARRAY_BUFFER,GLsizeiptr(b.lamplight.size()),b.lamplight.data(),GL_STATIC_DRAW);
@@ -345,7 +362,10 @@ struct WestGPU {
             const size_t initial=budget;
             if(!spectrum.transfer(w.waveNoise,budget)||budget==0){uploaded+=initial;break;}
             if(!enclosure.transfer(w.skyVolume,budget)){uploaded+=initial-budget;break;}
-            while(budget&&next<units.size()&&units[next]->upload(*sources[next],budget))++next;
+            while(budget&&next<units.size()&&units[next]->upload(*sources[next],budget)){
+                uploaded+=units[next]->uploadedTangentBytes;
+                ++next;
+            }
             uploaded+=initial-budget;
             if(next==units.size()){
                 ready=true;
@@ -398,6 +418,7 @@ struct WestGPU {
     }
     void set(Shader& s,const Frame& f,const WestLight& d,vec3 from,bool mirror){
         s.use();
+        if(&s==solid.get())s.setInt("studioView",studioView);
         s.setVec3("eye",from);s.setVec3("sun",d.sun);s.setVec3("wind",d.wind);
         s.setVec3("dayAxis",d.weather.dayAxis(f.season));s.setVec3("moonAxis",d.weather.moonAxis());
         s.setVec3("zenith",d.zenith);s.setVec3("horizon",d.horizon);s.setVec3("diffuseSky",d.sky);
@@ -441,6 +462,20 @@ struct WestGPU {
         vec3 warp{1,mirror?-1.f:1.f,1};
         s.setVec3("along",direction*warp);s.setVec3("above",up*warp*tangent);
         s.setVec3("across",right*(aspect*tangent));
+    }
+    // Calculate once per frame. All five passes see the same membership.
+    int studioView=std::getenv("WL_INSPECT")?std::atoi(std::getenv("WL_INSPECT")):0;
+    bool traceDetails=std::getenv("WL_TRACE_DETAILS")!=nullptr;
+    bool distanceOnly=std::getenv("WL_DISTANCE_ONLY")!=nullptr;
+    void architectureLevels(const Frame& f){
+        wl::Lens lens{eye,direction,right,up,tangent,aspect,wl::nearClip(eye.y),f.height,eco};
+        const auto& batches=f.west->model.batches;
+        for(size_t i=0;i<batches.size();++i){
+            auto& u=*units[i];const auto& b=batches[i];
+            u.detail=wl::detailVisibility(lens,u.center,u.halfBox,u.nearD,u.farD,
+                                          distanceOnly?0:b.feature,u.used);
+            u.used=u.detail.keep;
+        }
     }
     void chooseLevels(const Frame& frame){
         auto& groups=frame.west->model.groups;
@@ -529,17 +564,18 @@ struct WestGPU {
                 WestUnit& u=*units[j];
                 if(int(u.plants)!=family||!u.count||(casting&&!u.casts))continue;
                 if(flip&&u.center.y+u.halfBox.y<0)continue;
-                vec2 delta=max(abs(wl::xz(eye-u.center))-wl::xz(u.halfBox),vec2(0));
-                float dist=length(delta);
-                float bias=u.used?1.032f:1.f;
-                if(dist<u.nearD||dist>=u.farD*bias){u.used=false;continue;}
-                u.used=true;
+                const auto& b=model.batches[j];
+                bool trace=traceDetails&&b.label&&pass==2;
+                if(!u.used&&!trace)continue;
                 vec3 p=u.center-origin;
                 bool intersects=true;
                 for(auto plane:cut.planes)if(dot(plane,vec4(p,1)) < -dot(abs(vec3(plane)),u.halfBox)){
                     intersects=false;break;
                 }
-                if(intersects)u.draw(stats,pass,false);
+                if(trace)std::cout<<"detail "<<b.label<<" far="<<u.farD<<" depth="<<u.detail.depth
+                    <<" px="<<u.detail.pixels<<" selected="<<u.used<<" submitted="<<(u.used&&intersects)
+                    <<" triangles="<<u.count/3<<'\n';
+                if(u.used&&intersects)u.draw(stats,pass,false);
             }
             if(roofPass&&trafficRoof){
                 // The windscreen and wheels fit below this opaque shell. It
@@ -717,6 +753,7 @@ struct WestGPU {
             for(auto& unit:units)unit->used=false;
             roofBounds.x=roofBounds.y=1e6f;
         }
+        architectureLevels(frame);
         chooseLevels(frame);
         glEnable(GL_DEPTH_TEST);glDepthMask(GL_TRUE);glDisable(GL_BLEND);
         rootField.bind(false);

@@ -4,6 +4,12 @@
   "root": "source paths relative to repository, runtime paths relative to assets/",
   "runtime": [
     {
+      "role": "西湖实景构件与材质",
+      "files": ["studio/*"],
+      "origin": "本项目 Blender 可编辑原作与本地烘焙。原片仅供造型观察。",
+      "sources": ["final/tools/studio/export.py", "final/tools/studio/cook.py", "final/westlake/Studio.cpp", "final/art/panel/LotusCrest.blend"]
+    },
+    {
       "role": "月球表面明暗",
       "files": [
         "lroc_color_2k.jpg"

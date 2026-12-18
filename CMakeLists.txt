@@ -43,7 +43,7 @@ endif()
 add_subdirectory("${glfw_folder}" glfw-build EXCLUDE_FROM_ALL)
 add_library(glad STATIC third_party/glad/src/glad.c)
 target_include_directories(glad PUBLIC third_party/glad/include)
-add_library(orchard STATIC final/westlake/West.cpp final/westlake/Life.cpp final/westlake/Light.cpp final/westlake/Promenade.cpp final/westlake/Drift.cpp final/westlake/geo/Geo.cpp
+add_library(orchard STATIC final/westlake/Studio.cpp final/westlake/West.cpp final/westlake/Life.cpp final/westlake/Light.cpp final/westlake/Promenade.cpp final/westlake/Drift.cpp final/westlake/geo/Geo.cpp
     final/westlake/architecture/Architecture.cpp final/westlake/flora/Flora.cpp
     src/HeightField.cpp src/TerrainMesh.cpp src/ExecutableDirectory.cpp
     final/src/Botany.cpp final/src/Stone.cpp final/src/Wind.cpp final/src/World.cpp final/src/Meadow.cpp final/src/Controls.cpp final/src/Scene.cpp final/src/Pavilion.cpp final/src/Arbor.cpp final/src/Lake.cpp final/src/Audio.cpp final/src/PetalJourney.cpp final/src/Egret.cpp)
@@ -143,4 +143,14 @@ if(BUILD_TESTING)
         add_test(NAME westwalk_${route} COMMAND westwalk_check final/assets --${route}
             WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
     endforeach()
+endif()
+if(BUILD_TESTING)
+    add_executable(detail_check final/tests/detail.cpp)
+    target_link_libraries(detail_check PRIVATE orchard)
+    add_test(NAME projection_detail COMMAND detail_check)
+endif()
+if(BUILD_TESTING)
+    add_executable(studio_check final/tests/studio.cpp)
+    target_link_libraries(studio_check PRIVATE orchard)
+    add_test(NAME studio_mesh COMMAND studio_check final/assets WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 endif()

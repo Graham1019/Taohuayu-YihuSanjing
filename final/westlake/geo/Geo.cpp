@@ -380,6 +380,7 @@ const std::vector<Track>& paths(){
     return surface->tracks;
 }
 void geography(Model& model,const std::filesystem::path& assetDir){
+    model.studioRoot=assetDir/"studio";
     auto next=std::make_unique<Terrain>(assetDir/"WestLake.bin");
     next->draw(model);
     surface=std::move(next);

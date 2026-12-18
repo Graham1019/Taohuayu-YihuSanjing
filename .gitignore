@@ -13,3 +13,5 @@ cmake-build-*/
 M4-evidence/
 
 M5-evidence/
+
+*.blend[0-9]*

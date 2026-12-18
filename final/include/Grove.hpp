@@ -21,6 +21,8 @@ struct Vertex {
 struct Mesh {
     std::vector<Vertex> vertices;
     std::vector<std::uint32_t> indices;
+    // Optional signed normalized XYZW stream. Absent on the original course meshes.
+    std::vector<glm::i8vec4> studioTangents{};
 };
 struct Site {
     glm::vec3 p{};             // flower centre at receptacle or leaf base
