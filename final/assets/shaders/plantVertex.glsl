@@ -50,6 +50,18 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
     float chosen=fract(part+.779*info.y);
     float keep=1.;
     if(form==32) {
+        // Compact the exposed end of a low root on saturated banks.
+        // Leave the contact ring and the full bole unchanged. The same
+        // deformation reaches the depth pass and the planar mirror.
+        if(base.y<1.71&&local.y<.241){
+            float toe=length(local.xz);
+            float ridge=.616+.633*smoothstep(.48,1.71,base.y);
+            float edge=max(0.,toe-ridge);
+            float rest=ridge+edge/(1.+edge*2.84);
+            float fall=(1.-smoothstep(-.019,.241,local.y))*(1.-smoothstep(1.03,1.71,base.y));
+            p.xz-=local.xz*(max(0.,toe-rest)*base.w*fall/max(.001,toe));
+            p.y-=edge*fall*.356*base.w;
+        }
         float lime=1.-smoothstep(.803,.831,local.y+.017*sin(8.*p.x));
         color=mix(color,vec3(.88,.864,.823),max(0.,info.z)*lime*step(-.04,local.y));
         float moss=.29*smoothstep(.36,.9,n.y+.17*sin(.66*p.z))*

@@ -245,6 +245,7 @@ struct Garden {
 #include "LakeBanks.inl"
 #include "VillaGround.inl"
 #include "YueGrove.inl"
+#include "YueShore.inl"
 #include "WillowEdges.inl"
 
     void sow() {
@@ -267,6 +268,7 @@ struct Garden {
         mountainTrees();
         villaGround(firstTrunk);
         yueGrove();
+        yueShore();
         // Use final, culled planting positions, including the terrace
         // exclusions and independent scale of each specimen.
         for(int code=0;code<FormCount;++code){

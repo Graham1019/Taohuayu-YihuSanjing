@@ -53,10 +53,10 @@
         narrow(bank(-26.6f,-6.32f),.876f,angle-1.19f,.124f,true);
         narrow(bank(18.9f,-5.94f),1.016f,angle-2.73f,.247f,true);
         tree(DamCamphor,bank(17.15f,7.51f),1.053f,angle+2.74f,.224f);
-        tree(DamCamphor,bank(24.3f,9.38f),1.325f,angle+1.511f,.149f);
+        tree(DamCamphor,bank(24.3f,9.38f),1.408f,angle+1.511f,.149f);
         tree(DamCamphor,bank(31.75f,-9),1.041f,angle-1.793f,.084f);
         tree(DamCamphor,bank(41,-7),1.418f,angle-1.18f,.316f);
-        tree(DamCamphor,bank(51,-10.5f),1.541f,angle-1.88f,.169f);
+        tree(DamCamphor,bank(51,-10.5f),1.491f,angle-1.88f,.169f);
         tree(DamCamphor,bank(55,1.75f),1.127f,angle+2.931f,.376f);
         tree(DamCamphor,bank(62.5f,-10.5f),1.372f,angle-2.812f,.288f);
         tree(DamCamphor,bank(70,-5),1.442f,angle-.433f,.129f);
@@ -76,6 +76,10 @@
         tree(LakeFir,bank(-79,-7),1.866f,-.333f,.128f);
         tree(LakeFir,bank(-85.25f,-3.5f),1.654f,-2.766f,.132f);
 
+        tree(LakeFir,bank(-89.3f,-8.46f),1.821f,-.563f,.171f,0,2.679f);
+        tree(LakeFir,bank(-95.7f,-6.39f),1.783f,2.741f,.181f,0,2.679f);
+        tree(LakeFir,bank(-35.8f,-4.26f),1.31f,1.66f,.22f,0,2.679f);
+        tree(LakeFir,bank(-71.43f,-2.84f),1.558f,1.71f,.129f,0,2.679f);
         wetBanks();
 
         // Xiling. Framing trees stay outside the through route and a

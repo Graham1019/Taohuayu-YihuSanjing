@@ -104,8 +104,8 @@
     "size": 4095
   },
   "shaders/plantVertex.glsl": {
-    "sha256": "14ed4c61948b307b21e1591a1a2dfa29adf75e2c04f89474d508ad1d5287189a",
-    "size": 9340
+    "sha256": "e1e5db320549dc366faf68b2d35ee8347eabd2600da350c3efb3caf10e4a2854",
+    "size": 10001
   },
   "shaders/pondFlux.frag": {
     "sha256": "5020c4b8e23597a7733085f0179a93fc2be416d7df9c5e9d605247ac20154cdc",
@@ -204,8 +204,8 @@
     "size": 211
   },
   "shaders/westSurface.glsl": {
-    "sha256": "8b3f80fdeecc4339ad3a85d692c8db7ebdcac55768833c40345746192f9fd80b",
-    "size": 56565
+    "sha256": "0392cf410236b86e29b13b4fdbc54b89558a81cfe059d8906512d22b32d00a96",
+    "size": 57535
   },
   "shaders/westTea.glsl": {
     "sha256": "e4a481c5b43af29800214de0d5611ccdc5b2c135ee8d759c57e52e9406270bd4",

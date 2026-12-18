@@ -383,6 +383,23 @@ void main(){
             c=mix(c,vec3(.327,.357,.236)*(.51+texture(moss,q*.546).y),
                   .36*age*(1.-smoothstep(.14,2.56,world.y)));
         }
+        if(k==15&&id.y==241.){
+            // Fine lamination follows the watercourse. Moss grows into
+            // crevices above the persistent stain of capillary moisture.
+            vec2 rock=vec2(world.x+.689*world.z,world.y);
+            vec4 grain=texture(paper,rock*vec2(.281,.927)+.186*tex);
+            float band=ink(world.xz*.079+world.y*.162);
+            float stain=1.-smoothstep(.057,.21+.188*band,world.y+.067*grain.b);
+            float cleft=.575*grain.r+.425*texture(moss,q*1.873).r;
+            float living=smoothstep(.51,.76,cleft+.739*(band-.51)+.059*n.y);
+            c*=.874+.313*cleft+.29*(grain.g-.475);
+            c=mix(c,vec3(.266,.305,.114)*(.681+.637*grain.b),living*(1.-.846*stain));
+            c*=mix(vec3(1.),vec3(.492,.557,.618),stain);
+            float wetness=max(stain,moisture);
+            gloss=.042+.219*wetness;
+            reflection+=.119*wetness;
+            n=normalize(n+textureNear*.163*(grain.gba-.5));
+        }
         if(k==3&&id.y<64.&&textureNear>.01){
             bool aligned=id.y<=-31.;
             vec2 loc=aligned?tex:q;
