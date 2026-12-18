@@ -135,8 +135,12 @@ void run(const Path& dir,const Path& out,GLuint vao){
             input[j]=vec4(eye.x+span*offset(),.007f,eye.z+span*offset(),1);
         }
         glBufferData(GL_ARRAY_BUFFER,m*sizeof(vec4),input.data(),GL_STREAM_DRAW);
-        for(int pick:{22,49}){
-            glVertexAttrib4f(4,float(pick),.161f,0,1);
+        // Isolate the centre of each floating object. Species 65–67
+        // are curled leaves and 68 is a much thinner seed hull.
+        for(int pick:{22,49,65,66,67,68}){
+            glVertexAttrib4f(4,float(pick>=65?49:pick),.161f,0,1);
+            if(pick>=65)glVertexAttrib4f(7,1,.258f,.3f,float(pick));
+            else glVertexAttrib4f(7,1,0,1,-1);
             const auto& cap=pick==22?drift:floating;
             cap.run(world,eye,t,gust);
             cap.run(reflected,eye,t,gust,true);
@@ -144,7 +148,8 @@ void run(const Path& dir,const Path& out,GLuint vao){
             for(int j=0;j<m;++j){
                 auto p=world[j];
                 double h=sample(lake,p);
-                double expected=pick==22?.007:.0019+.0015-.081*.024;
+                double expected=pick==22?.007:pick==49?.0019+.0015-.081*.024:
+                    pick==68?.00091:.00153;
                 double delta=std::abs(double(p.y)-h-expected);
                 require(std::isfinite(delta)&&std::isfinite(reflected[j].y),"nonfinite contact");
                 high=std::max(high,h);low=std::min(low,h);

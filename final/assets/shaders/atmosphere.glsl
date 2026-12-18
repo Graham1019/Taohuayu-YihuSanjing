@@ -148,10 +148,10 @@ vec3 baseSky(vec3 d){
     vec3 dye=mix(vec3(.573,.268,.075),vec3(.321,.306,.222),smoothstep(.033,.128,h));
     dye=mix(dye,jade,smoothstep(.091,.235,h));
     float aerosol=smoothstep(.078,.429,dot(d.xz,dayAxis.xz));
-    vec3 sunwash=mix(vec3(.472,.313,.113),vec3(.128,.182,.124),smoothstep(.084,.212,h));
+    vec3 sunwash=mix(vec3(.472,.313,.113),vec3(.126,.196,.128),smoothstep(.059,.161,h));
     dye=mix(dye,sunwash,aerosol*.804);
     result=mix(result,dye,copperSide(d));
-    vec3 cool=mix(vec3(.353,.324,.196),vec3(.019,.234,.199),smoothstep(.079,.259,h));
+    vec3 cool=mix(vec3(.483,.445,.296),vec3(.016,.337,.316),smoothstep(.077,.226,h));
     result=mix(result,cool,antiSolar(d));
     return result;
 }

@@ -196,6 +196,9 @@ void main(){
     slope*=1.+.306*reach;
     slope*=.658+.342*smoothstep(.016,.147,v.y);
     float anti=antiSolar(-v);
+    // A longer glancing path along the short wave ridges gives
+    // less contrast than looking nearly down the wind corridor.
+    float across=smoothstep(.582,.838,abs(dot(east,v.xz)));
     vec2 crossSlope=vec2(0.);
     float strand=0.,openGust=0.,crossed=0.;
     if(bronzeLight()>.0001){
@@ -203,9 +206,14 @@ void main(){
         crossed=(bronzeLight()-anti)*(.067+.93*inlets)*(.924+.076*smoothstep(.13,1.71,windSpeed));
         float waveSet=smoothstep(.244,.716,ink(p*.039-pressurePath()*.008));
         float reachSea=smoothstep(.036,.104,v.y)*(1.-smoothstep(.175,.269,v.y));
-        float pop=(.72+.39*waveSet)*(.327+1.311*reachSea);
+        float pop=(.72+.39*waveSet)*(.257+.934*reachSea);
         pop*=1.-.37*smoothstep(.132,.218,v.y);
-        slope=mix(slope,slope*mix(vec2(.781,.54),vec2(.16,.115),reachSea)+strength*crossSlope*pop,crossed);
+        float chop=smoothstep(.029,.094,v.y)*(1.-smoothstep(.199,.316,v.y));
+        float cap=smoothstep(.071,.159,v.y);
+        pop*=1.-(.637-.497*across)*cap;
+        vec2 catspaw=(e*fleck.x+f*fleck.y)*(.158+.212*chop);
+        slope=mix(slope,slope*mix(vec2(.763,.593),vec2(.241,.229),reachSea)+
+                  strength*(crossSlope*pop+catspaw),crossed);
         // On the exposed lake, integrate streaks of distant chop along
         // the long axis of the pixel. There is still a distribution of
         // slopes after individual capillary waves become sub-pixel.
@@ -221,7 +229,7 @@ void main(){
         (1.-smoothstep(.75,3.5,fwidth(carrier)));
     // On the lee side the warm sky is seen in a much quieter
     // reflection. Impacts and boat wakes remain independent.
-    slope*=1.-.683*anti;
+    slope*=1.-.709*anti;
     if(close>.001){
         if(climate.x>.001){
             float rain=climate.x*(1.-rainCover(world));
@@ -400,11 +408,13 @@ void main(){
         vec3 hot=mix(vec3(.209,.156,.082),vec3(.181,.131,.083),smoothstep(.057,.16,v.y));
         float low=1.-smoothstep(.071,.173,v.y);
         result*=mix(1.,mix(.48,1.341,shoulder),low*gate);
-        result+=hot*(shineSky*gate*slopeSky)*(.105+1.341*inlets);
+        result+=hot*(shineSky*gate*slopeSky)*(.104+(.659+1.171*across)*inlets);
         // The lee of the crest masks the high sky. Use the envelope
         // of the returning wave train for grazing rays into the wind.
         float band=smoothstep(.04,.088,v.y)*(1.-smoothstep(.115,.166,v.y));
-        float turn=smoothstep(.194,.667,-dot(v.xz,crossSlope));
+        float airy=smoothstep(.05,.106,v.y);
+        float twist=.211*fleck.x-.123*fleck.y+.048*b.x;
+        float turn=(1.-.921*airy*(1.-across))*smoothstep(.122-.258*across,.616,twist-dot(v.xz,crossSlope));
         result*=1.-.999*band*turn*sqrt(inlets)*gate;
         float wrack=(1.-smoothstep(.027,.05,v.y))*mix(openWater,sqrt(openWater),.81)*curtain*(1.-inlets);
         float fetchLight=curtain*(1.-inlets);
@@ -420,13 +430,21 @@ void main(){
         result+=hot*openGust*(.114+.653*thin)*max(.1,shoulder);
         float folded=1.-smoothstep(-.024,.018,r.y);
         result*=1.-.683*folded*gate;
+        float shoulderSea=smoothstep(.035,.061,v.y)*(1.-smoothstep(.071,.13,v.y));
+        float shortSea=smoothstep(.051,.104,v.y)*(1.-smoothstep(.093,.199,v.y));
+        float mica=sat(.501+.389*fleck.x-.267*fleck.y+.309*c.x);
+        result*=1.+((.091+.275*across)*shoulderSea-(.552-.514*across)*shortSea+
+                  (mica-.5)*(.168*shortSea+.236*shoulderSea))*curtain*mix(.173,1.,inlets);
+        result+=vec3(.014,.022,.021)*shoulderSea*curtain*opening;
 
     }
     if(anti>.001){
         float clear=smoothstep(.009,.133,v.y);
         float sky=openWater*smoothstep(.083,.278,r.y);
         vec3 tinted=mix(body,reflected,max(fresnel,.531-.198*clear));
-        tinted*=mix(vec3(.774,.913,.937),vec3(1.531,1.427,1.114),sky);
+        tinted*=mix(vec3(.656,.83,.927),vec3(1.298,1.682,1.703),sky);
+        float luma=dot(tinted,vec3(.24,.626,.134));
+        tinted*=mix(vec3(.408,.612,.592),vec3(1.648,1.48,1.257),smoothstep(.008,.143,luma));
         result=mix(result,tinted,anti);
     }
     result+=vec3(.33,.53,.54)*foam*diffuseSky;

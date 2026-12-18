@@ -124,6 +124,15 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
               +season.z*vec3(1.15,.90,.82)+season.w*vec3(1.273,.88,.87);
     } else if(form==48||form==49) {
         keep=dot(season,vec4(.186,.049,.99,.35));
+        if(form==49&&species>=65){
+            // Age controls waterlogging. Turnover is continuous in
+            // season, with a brief shrink towards the centre at release.
+            chosen=info.z;
+            keep=dot(season,vec4(.153,.027,1.,.138));
+            float growth=smoothstep(-.001,min(.137,1.-chosen),keep-chosen);
+            p.xz=base.xz+(p.xz-base.xz)*growth;
+            color*=mix(vec3(.337,.313,.383),vec3(1.211,1.073,.781),info.x);
+        }
         color=mix(color,vec3(.978,.66,.723),season.x);
     } else if(form==51) {
         keep=season.x*(1.-.38*snow);
@@ -168,8 +177,18 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
     vec2 air=wind.xz*(.84+.163*wave)+vec2(.42,.31)*(gust+.36*wave);
     if(form==49) {
         p.xz+=.016*air+.026*vec2(wave,gust);
+        if(species>=65){
+            float age=phase+.717*seconds;
+            vec2 margin=vec2(.112,.058)*sin(age+.161*base.z);
+            vec2 move=margin+vec2(.076,-.133)*cos(.571*age-.175*base.x);
+            float rotation=sin(.677*age)*.421;
+            mat2 driftTurn=mat2(cos(rotation),sin(rotation),-sin(rotation),cos(rotation));
+            p.xz=base.xz+move+driftTurn*(p.xz-base.xz);
+            n.xz=driftTurn*n.xz;
+        }
         vec3 crest=waterline(p.xz);
         p.y=crest.x+.0019+base.w*(.0015+.081*(local.y-.024));
+        if(species>=65)p.y=crest.x+(species==68?.00091:.00153)+base.w*local.y;
         n.xz+=n.y*crest.yz;
     } else if(form<=43||form==51||form==53||form==55) {
         float height=max(0.,local.y);

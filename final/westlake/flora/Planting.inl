@@ -246,6 +246,7 @@ struct Garden {
 #include "VillaGround.inl"
 #include "YueGrove.inl"
 #include "YueShore.inl"
+#include "Windfall.inl"
 #include "WillowEdges.inl"
 
     void sow() {

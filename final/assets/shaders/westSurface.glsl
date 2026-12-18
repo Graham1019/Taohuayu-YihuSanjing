@@ -264,6 +264,16 @@ void main(){
     vec2 q=surfaceCoord(world,n);
 #ifdef GARDEN
     plantFragment(c,tex,id.x,id.y,world);
+    if(k==49&&objectInfo.w>=65.){
+        vec2 blade=tex-.5;
+        float core=abs(blade.y+.056*blade.x*blade.x);
+        float width=max(.008,fwidth(core));
+        float midrib=1.-smoothstep(.006,.006+width,core);
+        float fine=1.-smoothstep(.026,.086,width);
+        float veins=1.-smoothstep(.018,.183,abs(fract(blade.x*7.-core*5.+.5)-.5));
+        c*=1.+fine*(.477*midrib+.178*veins);
+        gloss=.064;
+    }
     if(k==44||k==43||k==45||k==51)gloss=.18;
     if(spray||k==53)gloss=.006;
 #else
@@ -1104,7 +1114,9 @@ void main(){
         float farShade=1.-smoothstep(193.,332.,distanceToEye);
         float dim=1.-smoothstep(.029,.147,dot(result,vec3(.23,.62,.15)));
         float bloom=farShade*dim*brass;
-        result*=mix(vec3(1.),vec3(3.06,2.61,2.41),bloom);
+        result*=mix(vec3(1.),vec3(2.086,2.325,2.239),bloom);
+        float depth=brass*(1.-smoothstep(.047,.171,dot(result,vec3(.24,.626,.134))));
+        result*=mix(vec3(1.),vec3(.526,.722,.728),depth*smoothstep(45.,176.,distanceToEye));
         float gold=smoothstep(-.3,.64,n.y);
         float relief=.026+.176*gold;
         if(k==3||k==4||k==8||k==6||k==5||k==7){
@@ -1114,7 +1126,7 @@ void main(){
         if(k>=33&&k<=42){
             float sunward=.136+.864*sat(nl+.27);
             float gap=smoothstep(.369,.646,ink(world.xz*.098+world.y*.026));
-            result+=rgb*vec3(.731,.545,.35)*(relief+.208*gap)*brass*sunward*opening;
+            result+=rgb*vec3(1.726,1.182,.563)*(relief+.208*gap)*brass*sunward*opening;
         }
     }
     if(world.y<.14&&world.y>-.97&&k!=17)result*=.64+.36*smoothstep(-.033,.142,abs(world.y));
