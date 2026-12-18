@@ -139,7 +139,7 @@ if(BUILD_TESTING)
     add_executable(westwalk_check final/westlake/architecture/WestWalkCheck.cpp)
     target_link_libraries(westwalk_check PRIVATE orchard)
     add_test(NAME westwalk COMMAND westwalk_check final/assets WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
-    foreach(route approaches lotus yue peaks)
+    foreach(route approaches lotus yue peaks channels)
         add_test(NAME westwalk_${route} COMMAND westwalk_check final/assets --${route}
             WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
     endforeach()

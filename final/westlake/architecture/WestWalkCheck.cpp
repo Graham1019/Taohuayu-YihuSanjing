@@ -1,6 +1,7 @@
 // Exercise the shipping collision path against the complete scene, including the trees,
 // tea table, ferry landings and max-height filtering for floors above other floors.
 #include "West.hpp"
+#include "BridgeChannel.hpp"
 #include "geo/Geo.hpp"
 #include <algorithm>
 #include <cmath>
@@ -404,16 +405,18 @@ struct Survey {
 int main(int argc,char** argv){
     try{
         std::filesystem::path assets="final/assets";
-        bool garden=false,lotus=false,approaches=false,yue=false,peaks=false;
+        bool channels=false,garden=false,lotus=false,approaches=false,yue=false,peaks=false;
         for(int i=1;i<argc;i++){
             if(std::string(argv[i])=="--garden")garden=true;
             else if(std::string(argv[i])=="--lotus")lotus=true;
             else if(std::string(argv[i])=="--approaches")approaches=true;
             else if(std::string(argv[i])=="--yue")yue=true;
             else if(std::string(argv[i])=="--peaks")peaks=true;
+            else if(std::string(argv[i])=="--channels")channels=true;
             else assets=argv[i];
         }
         auto world=wl::create(assets);
+        if(channels)return channel::check(world->model)?0:1;
         if(approaches||lotus||yue||peaks){
             auto test=[&](bool shown){
                 world->visitors=shown;

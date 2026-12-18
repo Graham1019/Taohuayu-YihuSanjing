@@ -59,12 +59,13 @@ python3 -B final/tools/westlake/board/build.py --frames build-board --out build-
 
 - 季节 0 至 3 为春夏秋冬，天气 0 至 3 为晴雨雾雪，时段 0 至 3 为午、霞、夜、晓。`--intent` 取景点意境，`--grey` 看灰模，`--eco` 选均衡档。相机名称见 [机位表](../westlake/geo/atlas/Viewpoint.csv)。
 - 分镜表每行按空格分隔，依次为输出名、书签名、季节、天气、时段、灰模开关、模拟秒。书签填 @ 时紧接眼点 xyz、对准点 xyz、垂直视角度数。可再接 `track 0.5` 沿运镜移动至一半，或 `hour-to 2 1.162` 记录从指定时段向星夜过渡了 1.162 秒的状态。还可追加 `focus 0.42` 让焦面落在相机前方 42 厘米处，使用与 C 键相同的景深。每张照片的焦面单独设置，输出表末两列记录距离与光圈系数。参照组的图片由渲染器直接读回，无视频插帧或外部上色。独立复拍时鱼群最多预跑 30 秒，不能据此把不同静帧宣称为同一段游览。
-- 游湖时 X 同时保存 PNG 和版本 5 的西湖机位数据。用 `--restore 文件.json` 读取同版湖区记录，以冻结的视点重看，空格继续。原作照片的 JSON 是记录，不支持本轮西湖复拍入口。不同 GPU 的抗锯齿和舍入可能造成差别。
+- 游湖时 X 同时保存 PNG 和版本 8 的西湖机位数据。用 `--restore 文件.json` 读取第 1 至 8 版湖区记录，以冻结的视点重看，空格继续。原作照片的 JSON 是记录，不支持本轮西湖复拍入口。不同 GPU 的抗锯齿和舍入可能造成差别。
 - 资源排错可运行 `"$EXE" --verify-assets asset-report.txt`。几何与状态测试在 CTest 内，绘制、拾取和真实窗口循环还需 GL 设备。负例、照片和复测输出使用新目录，避免与旧样本混写。独立的 CG_PORTAL_TEST 构建还可以在相同视点强制开关第二个颜色附件，逐像素检查命中，并用恒定时钟下的前后两帧检验雨雪切换的连续性。
 
 ```sh
 python3 -B final/tools/westlake/course-regression/run.py --exe "$EXE" --logs build-course/logs --frames build-course/frames
 python3 -B final/tools/westlake/west-regression/run.py --exe "$EXE" --logs build-visit/logs --frames build-visit/frames
+python3 -B final/tools/westlake/lens-regression/run.py --exe "$EXE" --logs build-optics/logs --frames build-optics/frames
 python3 -B final/tools/westlake/retake.py --exe "$EXE" --out build-retake
 python3 -B final/tools/westlake/sample.py --exe "$EXE" --base "$ACCEPTED_EXE" --out build-meter --revision "$REV"
 python3 -B final/tools/westlake/measurements.py build-meter
