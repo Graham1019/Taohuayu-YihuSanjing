@@ -118,7 +118,14 @@ vec4 bayFinish(int layer,int part,vec2 metric,inout vec3 tint,inout vec3 n,
     vec2 dx=dFdx(metric),dy=dFdy(metric);
     float size=max(length(dx),length(dy));
     float resolved=1.-smoothstep(.009,.109,size);
-    bool stepFace=part>=510&&part<=512;
+    // The 510 material also closes the buried cheek walls. Wetting and
+    // tread wear belong to the metre chart which wraps around each nose.
+    const vec2 eastAxis=vec2(.98915,.14695),eaveAxis=vec2(-.14695,.98915);
+    vec2 bay=world.xz-vec2(-1697.8,-893.4);
+    bool stepFace=part>=510&&part<=512&&metric.y>-.19&&metric.y<.31
+                  &&abs(metric.x+dot(bay,eaveAxis))<.009;
+    const float joints[6]=float[6](.223,-.326,.217,-.292,.267,-.198);
+    float joint=0.;
     float level=0.;
     vec2 origin=vec2(0.);
     if(stepFace){
@@ -126,6 +133,7 @@ vec4 bayFinish(int layer,int part,vec2 metric,inout vec3 tint,inout vec3 n,
         // is negative below the eased front. Keep one phase on the return.
         level=floor((world.y-min(0.,metric.y)-1.218)/.1311667+.32);
         origin=level*vec2(.347,.208);
+        joint=joints[clamp(int(level)-1,0,5)];
     }
     vec3 stock=vec3((metric+origin)/pitch,layer);
     vec4 data=layer==22?dressedStone(stock,dx/pitch,dy/pitch):
@@ -134,6 +142,14 @@ vec4 bayFinish(int layer,int part,vec2 metric,inout vec3 tint,inout vec3 n,
     float rough=data.b;
     vec2 relief=2.*data.rg-1.;
     if(layer==18){
+        if(part==501){
+            // Mill length stays parallel to the shaft with shallow deviations
+            // around the axes. The inner seam remains on the room side.
+            float drift=metric.x*.91+metric.y*5.14;
+            float curl=sin(drift*3.21+.73*cos(drift*2.411));
+            float bend=sin(metric.x*6.48+4.72*metric.y);
+            metric.y+=.00179*curl+.00113*bend;
+        }
         vec2 m=metric/.60;
         vec4 grain=textureGrad(studioSurface,vec3(m,17.),dx/.60,dy/.60);
         // The broad stock gives the growth lines. Narrower, interrupted
@@ -151,21 +167,28 @@ vec4 bayFinish(int layer,int part,vec2 metric,inout vec3 tint,inout vec3 n,
         // Board-length arcs from the measured walnut offcut. Use only
         // its short-range value, normal and roughness variations. Large
         // knots, pigment and the low-frequency cast stay out of the finish.
-        vec2 span=part==501?vec2(1.167,.363):part==514?vec2(.757,.394):vec2(.61,.28);
-        vec4 fibre=textureGrad(studioSurface,vec3(metric/span,24.),dx/span,dy/span);
+        vec2 span=part==501?vec2(1.329,.479):part==514?vec2(.757,.394):vec2(.61,.28);
+        vec2 saw=metric;
+        if(part==501){
+            float u=metric.x;
+            float sweep=smoothstep(1.218,3.307,u);
+            saw.y+=.0287*sweep-.00214*sin(6.94*u+2.133*metric.y);
+            saw.x+=sweep*(.184+.066*cos(9.24*metric.y));
+        }
+        vec4 fibre=textureGrad(studioSurface,vec3(saw/span,24.),dx/span,dy/span);
         float poreWeight=1.-smoothstep(.003,.017,size);
         float figure=fibre.a-.5;
-        // The shaft is close to the pith. Suppress the broad rays of a
-        // tangentially cut board there, particularly around dark knots.
+        // Limit broad tangential marks on the round shaft, particularly
+        // around dark knots. Keep some curvature around narrow rays.
         if(part==501){
-            figure=clamp(figure,-.139,.216)*.354;
-            poreWeight*=.894;
+            figure=clamp(figure,-.214,.233)*.622;
+            poreWeight*=.917;
         }
         float heart=figure*poreWeight;
-        float cut=detail*(mark*.68+ray*.83);
+        float cut=detail*(mark*(part==501?.438:.68)+ray*.83);
         // Both grain axes follow U; combine unequal periods on long boards.
         float pore=grain.a-.5;
-        height=1.+.628*(height-1.)+(part==501?.274:part==514?.251:.378)*pore+1.183*cut;
+        height=1.+(part==501?.515:.628)*(height-1.)+(part==501?.274:part==514?.251:.378)*pore+1.183*cut;
         height+=(part==501?1.51:part==514?1.126:1.216)*heart;
         relief=relief*.71+(grain.rg-vec2(.489,.506))*1.16;
         relief+=detail*((strand.xy-.5)*1.17+(fleck.xy-vec2(.489,.506))*1.13);
@@ -174,8 +197,20 @@ vec4 bayFinish(int layer,int part,vec2 metric,inout vec3 tint,inout vec3 n,
         rough+=poreWeight*.794*(fibre.b-.689)-.22*heart;
         tint*=vec3(1.+.109*cut,1.-.104*cut+.192*heart,1.-.22*cut+.384*heart);
         if(part==501){
-            tint*=vec3(.915,.874,.851);
-            rough-=.034;
+            // Door-facing arcs of the two reachable posts. Match the
+            // rubbing field on the diameter guides in east_wood.py.
+            float axis=dot(bay,eaveAxis);
+            float reach=dot(n.xz,.64*eastAxis-.72*sign(axis)*eaveAxis);
+            float hand=smoothstep(.38,.981,reach)*(1.-smoothstep(1.56,2.,abs(axis)));
+            float arm=(world.y-3.11+.034*(fibre.a-.5))/.34;
+            float rub=hand*exp(-arm*arm)*clamp(.913+1.754*(grain.a-.5)+.723*(strand.b-.425),.56,1.);
+            float clear=clamp(.046+1.093*heart+.841*cut,-.28,.32);
+            tint*=vec3(.915,.874,.851)*vec3(1.+.067*clear,1.-.046*clear,1.-.119*clear);
+            tint*=mix(vec3(1.),vec3(.961,.91,.862),rub);
+            relief*=1.-.51*rub;
+            float coat=clamp(.455+2.14*(grain.b-.89)+1.07*(fibre.a-.5),.05,.89);
+            relief*=.551+.297*coat;
+            rough=mix(.291,rough,.488)+.064*coat-.129*rub-.081*clear;
         }else if(part==502){
             rough+=.086;
         }else if(part==503){
@@ -225,12 +260,42 @@ vec4 bayFinish(int layer,int part,vec2 metric,inout vec3 tint,inout vec3 n,
             float hue=clamp(clouds*4.7+(clay.a-.5)*1.93,-.36,.34);
             float fleck=(clay.a-.5)*.42+(fine.a-.5)*.61;
             float detail=1.-smoothstep(.0006,.0062,size);
-            float open=detail*(.152*pit+.196*pore);
+            float open=detail*(.134*pit+.125*pore);
             height=1.+clouds*1.64+.115*coarse+fleck-open;
             rough=.588+.71*(fine.b-.546)+.43*(clay.b-.546)+.398*open;
             relief=.093*relief+transpose(spin)*(clay.rg-.5)*1.449+
                    transpose(turn)*(fine.rg-.5)*1.316;
             tint*=vec3(.995+.149*hue,.993+.041*hue,1.013-.087*hue);
+            // Local exposure of the ends is unrelated to row UV phase.
+            // Use a continuous chart on the outer face of the three
+            // fitted runs so the clay tint passes over rims and relief.
+            float east=dot(bay,eastAxis);
+            float along=dot(bay,eaveAxis);
+            vec2 faceUV=vec2(along+.308*(east-4.717),world.y-5.538);
+            vec2 vx=dFdx(faceUV),vy=dFdy(faceUV);
+            if(abs(east-4.67)<.219&&abs(world.y-5.71)<.71){
+                float row=along*(23./5.242);
+                float a=abs(fract(row+.5)-.5);
+                float channel=smoothstep(.246,.446,a);
+                float rise=max(0.,(abs(along)/5.242-.37)/.63);
+                float stamp=faceUV.y-.682*rise*rise*(.28+.72*rise);
+                vec4 flash=textureGrad(studioSurface,vec3(spin*faceUV/.314,21.),
+                                      spin*vx/.314,spin*vy/.314);
+                vec4 blush=textureLod(studioSurface,vec3(turn*faceUV/.447,21.),4.37);
+                float wash=clamp(4.4*(blush.a-.499)+.621*(flash.b-.556),-.377,.36);
+                float wick=1.-smoothstep(-.072,-.017,stamp+.026*wash);
+                float drip=channel*(.343+.657*wick)+.372*wick;
+                float phase=1.936*floor(row+.5)+2.36;
+                float fired=sin(phase)*(.155-.155*channel)+wash;
+                float ash=clamp(.21+3.84*(blush.a-.51)+2.46*(flash.a-.534),0.,.6);
+                float settling=(1.-channel)*smoothstep(-.012,.065,stamp-.018*wash)*ash;
+                tint*=mix(vec3(1.),vec3(1.197,1.165,1.096),settling);
+                float glaze=resolved*(.137*(flash.b-.524)+.702*(flash.a-.505)+.634*(blush.a-.50));
+                tint*=mix(vec3(1.),vec3(.881,.91,.826),clamp(drip*(.721+.954*wash),0.,1.));
+                tint*=vec3(1.+.17*fired,1.+.145*fired,1.+.081*fired);
+                rough=clamp(rough+.843*glaze-.092*drip,.425,.896);
+                height*=1.+.573*glaze;
+            }
         }
         if(part==518||part==519||part==535||part==536){
             // The tea room and the pavilion have different row gauges
@@ -284,7 +349,28 @@ vec4 bayFinish(int layer,int part,vec2 metric,inout vec3 tint,inout vec3 n,
     }else if(layer==22){
         vec2 slab=metres(23);
         vec4 tool=textureGrad(studioSurface,vec3((metric+origin)/slab,23.),dx/slab,dy/slab);
-        float dressed=part==510?.79:part==511?.49:part==512?.238:.477;
+        float band=1.-smoothstep(-.073,-.038,metric.y);
+        float roll=1.-smoothstep(.014,.068,abs(metric.y+.026));
+        float wornSide=max(band,.28*(1.-roll));
+        float dressed=stepFace?mix(.397,.856,wornSide):.477;
+        if(stepFace){
+            // Independent slabs share the same cut but different bedding.
+            // Two azimuths break the photographed offcut's exact repeat.
+            // The azimuth is constant down the front and under each lip.
+            float signSide=step(joint,metric.x);
+            float theta=.476+level*1.634+signSide*1.52;
+            float c=cos(theta),s=sin(theta);
+            mat2 turn=mat2(c,s,-s,c);
+            vec2 q=turn*(metric+origin)/.487;
+            vec4 bedFace=dressedStone(vec3(q,22.),turn*dx/.487,turn*dy/.487);
+            bedFace.rg=transpose(turn)*(bedFace.rg-.5)+.5;
+            float vein=sin(theta+9.57*q.y+2.76*q.x+2.9*(tool.a-.5)+.72*cos(8.2*q.x));
+            float amount=.016+.969*smoothstep(-.546,.56,vein);
+            data=mix(data,bedFace,amount);
+            height=2.*data.a;
+            rough=data.b;
+            relief=2.*data.rg-1.;
+        }
         // Use the real crystal sizes of a single slab cutout. Keep a
         // second, rotated, finer fraction as separate dressing grit.
         const mat2 orient=mat2(.808,.589,-.589,.808);
@@ -293,7 +379,7 @@ vec4 bayFinish(int layer,int part,vec2 metric,inout vec3 tint,inout vec3 n,
         float fine=1.-smoothstep(.00064,.0043,size);
         float dark=1.-smoothstep(.204,.441,data.a+.137*(mineral.a-.5));
         float spark=(mineral.a-.5)*fine;
-        float crystal=part==510?.578:part==511?.806:part==512?.62:.519;
+        float crystal=stepFace?mix(.72,.594,band):.519;
         height=1.+crystal*(height-1.)+dressed*(2.*tool.a-1.)+.49*spark;
         relief=relief*.693+dressed*(tool.xy*2.-1.);
         relief+=transpose(orient)*(mineral.rg-.5)*.72*fine;
@@ -312,25 +398,20 @@ vec4 bayFinish(int layer,int part,vec2 metric,inout vec3 tint,inout vec3 n,
             soles=exp(-soles*soles*vec2(28.,19.));
             float heightWeight=1.-smoothstep(.046,.241,abs(metric.y-.056));
             float patchy=.782+.218*tool.a+.128*(mineral.a-.5);
-            float path=heightWeight*patchy*(.312*centre+.699*soles.x+.53*soles.y);
-            float polish=clamp(path*(part==510?.17:part==512?1.27:1.1),0.,1.);
+            float path=heightWeight*patchy*(.312*centre+.654*soles.x+.494*soles.y);
+            float polish=clamp(path*mix(1.19,.13,band),0.,1.);
             float stoneWear=polish*smoothstep(-.063,-.022,metric.y);
             float nicks=clamp((.587-mineral.a)*3.1+(.451-tool.a),0.,1.);
             // The worn surface is smoother and slightly deeper in value.
-            rough-=.413*stoneWear;
+            rough-=.354*stoneWear;
             relief*=1.-.76*stoneWear;
-            height=mix(height,.966,.34*stoneWear);
+            height=mix(height,.975,.212*stoneWear);
             tint*=mix(vec3(1.),vec3(.861,.881,.914),stoneWear);
-            if(part==512){
-                float lip=1.-smoothstep(.008,.042,abs(metric.y+.023));
-                relief*=1.+lip*(.917-.45*stoneWear);
-                tint*=mix(vec3(1.),vec3(.883,.891,.886),lip*(.681+.228*nicks));
-            }
+
             // Cold dampness lingers below the overhang, where the shoe
             // cannot reach and close to the raised cheeks. A shallow flow
             // line runs from the six actual mortar joints, in stair order.
-            const float split[6]=float[6](.223,-.326,.217,-.292,.267,-.198);
-            float join=abs(metric.x-split[clamp(int(level)-1,0,5)]);
+            float join=abs(metric.x-joint);
             float runoff=1.-smoothstep(.002,.018+.034*data.a,join);
             float bleed=(tool.a-.5)*.052+.012*(data.b-.71)+.013*(mineral.a-.5);
             float toe=1.-smoothstep(-.139,-.083,metric.y+bleed);
@@ -342,8 +423,24 @@ vec4 bayFinish(int layer,int part,vec2 metric,inout vec3 tint,inout vec3 n,
             rough-=.109*water;
             float lodged=(.274+.726*curb)*smoothstep(.463,.702,tool.b*.57+mineral.a*.61);
             tint*=mix(vec3(1.),vec3(.817,.883,.719),lodged*water);
-            float longMark=(tool.a-.5)*(.61+.42*curb);
-            if(part==510)height+=longMark;
+            float iron=clamp(1.891*(tool.a-.5)+1.04*(mineral.a-.5)*fine+.21*dark,-.28,.38);
+            float curbDirt=clamp(water*(.819-.921*iron),0.,1.);
+            float heel=smoothstep(.133,.271,metric.y);
+            float lip=1.-smoothstep(.009,.056,abs(metric.y+.021));
+            relief*=1.+lip*(.637-.47*stoneWear);
+            tint*=mix(vec3(1.),vec3(.924,.931,.92),lip*(.667+.338*nicks));
+            float slick=smoothstep(.263,.942,stoneWear);
+            tint*=mix(vec3(1.),vec3(.911,.932,.967),slick*.819);
+            rough-=.084*slick;
+            tint*=mix(vec3(1.),vec3(.769,.786,.704),curbDirt*(.432+.387*heel+.181*band));
+            tint*=vec3(1.+.091*iron,1.+.013*iron,1.-.198*iron);
+            float comb=clamp(2.9*(tool.b-.698)+2.41*(.5-tool.a),-.321,.732);
+            float pick=comb*band*(.36+.49*(1.-stoneWear))*(.67+.33*curb);
+            relief.y+=pick*(tool.g-.5)*1.19;
+            rough+=.163*pick;
+            height-=.193*pick;
+            float longMark=(tool.a-.5)*(.393+.29*curb);
+            height+=band*longMark;
         }else if(part==509){
             float foot=1.-smoothstep(2.012,2.16,world.y+.052*(tool.a-.5));
             tint*=mix(vec3(1.),vec3(.826,.867,.856),foot);
@@ -423,6 +520,17 @@ vec3 porchReflection(vec3 n,vec3 v,vec3 ambient,float opening,float rough,int pa
         surround=mix(surround,spill*(.31+.69*cavity),.184);
         surround+=ambient*(part==532?.018:part==531?.104:.079);
         f0*=vec3(1.,.932,.847);
+    }
+    if(part==501||part==514){
+        // The transparent finish picks up bright openings along the
+        // fibres, even as the rough substrate scatters broader highlights.
+        float arc=guard*(1.16+2.57*rough);
+        vec3 hi=vec3(uv.x,min(1.-guard,uv.y+arc),layer);
+        vec3 lo=vec3(uv.x,max(guard,uv.y-arc),layer);
+        vec4 drift=textureLod(studioSurface,hi,mip)+textureLod(studioSurface,lo,mip);
+        vec3 spread=drift.rgb*indirect+drift.a*sky;
+        surround=mix(surround,spread*(.29+.71*cavity),part==501?.273:.145);
+        f0*=vec3(1.17,1.097,1.024);
     }
     vec3 f=f0+(max(f0,vec3(1.-rough))-f0)*fresnel;
     return surround*f*(1.-.84*lobe);

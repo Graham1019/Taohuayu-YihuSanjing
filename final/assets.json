@@ -12,7 +12,7 @@
     "size": 5171
   },
   "Skylight.bin": {
-    "sha256": "cf52fa2ffba6757b18828dc8165a71828e1181215109281ae20ae4ed15ef21aa",
+    "sha256": "7f7bba164c072963fa8af6a47c44fb98593df9dc80f8fbf57166251b1911eb92",
     "size": 63587180
   },
   "WestLake-credits.md": {
@@ -132,8 +132,8 @@
     "size": 5356
   },
   "shaders/relief.glsl": {
-    "sha256": "3d4ca6f1c3d7c4a27880a66e33f5f0278aefc76557b1cc66667dd8cc7c63a73c",
-    "size": 27502
+    "sha256": "4b3e62d37d334ab0f71b9b5621dff5ec46d141ce0a489bc084ec1194dda0f187",
+    "size": 33731
   },
   "shaders/screen.vert": {
     "sha256": "59beef5dde9b90a1c59e32299c4ff127aefcab3f128addd0aabf55221eae7d3e",
@@ -480,12 +480,12 @@
     "size": 998316
   },
   "studio/architecture/qy-d.wlm": {
-    "sha256": "8f73c0ee6a60ac42ca5e809cca4d8cf1061f9283483b712ab79c42a97f4203da",
-    "size": 12620812
+    "sha256": "f1ea1bc46d7f126c30c50df02ec87369f0e99355a9f7264005833011c934681c",
+    "size": 12839404
   },
   "studio/architecture/qy-f.wlm": {
-    "sha256": "35ebe9e849c3e3bcc51cb0a288e0cdd17f63d2f0ba6d6270c86ee2ab15210e96",
-    "size": 7769236
+    "sha256": "4504793ef5762a231d2ff1c1a8c49e22867d5318f8e393cdfa898f19d50aa2f9",
+    "size": 8071252
   },
   "studio/architecture/qy-m.wlm": {
     "sha256": "82413018b8f22d460b9e461e02614799316ac7e02295ca323bc1789c4432bcfb",
@@ -2316,8 +2316,8 @@
     "size": 43335708
   },
   "studio/daylight.bin": {
-    "sha256": "53d167a1400cacfff03161c9014c08b86de5ac67ba7d8e77490e9c94518bb8d3",
-    "size": 28342964
+    "sha256": "c1999465a2f209941929e9541838508085f2101403dc514f11d153277b4c76f2",
+    "size": 28350080
   },
   "studio/lakeside/awning-d.wlm": {
     "sha256": "c8772053be7ebbf612fa9e3ecd9e86200ca489818e6da653f61f6eba78d018e1",
@@ -2692,7 +2692,7 @@
     "size": 164284
   },
   "studio/porch.bin": {
-    "sha256": "68d228e8e1bf1d6d4bd9a1fe9cc9a293b406a3bb19d1083b29f917346adba2e5",
+    "sha256": "9e3c3cf824eded5eaf85e13036726eb86763491cc8be4ddaf0eb5af908ed808c",
     "size": 5242896
   },
   "studio/scales.bin": {

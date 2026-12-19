@@ -1,7 +1,7 @@
 {
   "QuyuanPavilion.blend": {
     "objects": 364,
-    "triangles": 441402,
+    "triangles": 478856,
     "emitting_area_m2": 0.4506188674706754,
     "unobstructed_at_21mm_m2": 0.43521381575873774,
     "cpp_wireframes": {

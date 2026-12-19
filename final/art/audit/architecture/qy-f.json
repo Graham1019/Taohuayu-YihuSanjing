@@ -1,6 +1,6 @@
 {
   "axis": "E,U,S",
-  "bytes": 7769236,
+  "bytes": 8071252,
   "coincident_triangles": 0,
   "degenerate_rejected": 0,
   "id": "architecture/qy-f",
@@ -374,7 +374,7 @@
     9.007768630981445,
     5.603392124176025
   ],
-  "mikk_loops": 39900,
+  "mikk_loops": 169164,
   "min": [
     -7.088656425476074,
     -0.21000000834465027,
@@ -382,12 +382,12 @@
   ],
   "mirrored_objects": 0,
   "opposed_normals": 0,
-  "sha256": "35ebe9e849c3e3bcc51cb0a288e0cdd17f63d2f0ba6d6270c86ee2ab15210e96",
+  "sha256": "4504793ef5762a231d2ff1c1a8c49e22867d5318f8e393cdfa898f19d50aa2f9",
   "source": "QuyuanPavilion.blend",
-  "source_sha256": "ee4fd4f26bc45b152b554a02aa2c1544732bcb2ac981c0d651623a3d7e125986",
-  "triangles": 105746,
+  "source_sha256": "a4af79e56ef673e487d73ffaec26face3a460a3c1ea75e0be6ab0a969b9af98e",
+  "triangles": 136864,
   "unit": "m",
   "uv_flat": 0,
   "uv_repaired": 0,
-  "vertex_count": 162506
+  "vertex_count": 160721
 }
