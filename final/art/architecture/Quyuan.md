@@ -1,6 +1,6 @@
 # 曲院风荷 · 双檐阁、白台与东岸茶舍
 
-本组处理 QY-01 和 QY-04，保留既有场景的两条建筑轴线。阁楼、临水台和茶舍都在自由游览场景中绘制。桥、荷、树和场景光照沿用工程各自的资产入口。
+本组处理 QY-01 和 QY-04，保留既有场景的两条建筑轴线。阁楼、临水台和茶舍都在自由游览场景中绘制。桥、荷、树和场景光照沿用工程各自的资产入口。第二轮精修集中在[迎薰阁东次间、临池折扇与六级踏步](yinxun/README.md)，第 96 集合可从局部相机独立查看。
 
 ## 如何改模型
 
@@ -11,7 +11,7 @@
 | 00 | 根对象包含坐标、高程和朝向。保持单位米，保持根变换不动 |
 | 10、20、30、40 | 依次增加主体、木作及支承、窗芯与瓦垄、滴水与接头。四层叠加绘制。层号来自对象的 `wl_asset` 属性 |
 | 80 | 默认隐藏。显示后能检查步面、墙柱碰撞和遮雨范围，线框不导出到美术网格 |
-| 90 | 原引擎匾额、桌椅和收伞定位。桌伞由 `TeaLanding.inl` 生成，避免重复绘制 |
+| 90 | 匾额、桌椅和收伞定位。题字与漆框从独立的 [GardenBoard.blend](GardenBoard.blend) 导出，桌伞由 `TeaLanding.inl` 生成 |
 | 95 | 1575、1566、1558、O02、T02 复拍机位，显示后按相机的 `survey_frame` 属性设置对应输出尺寸 |
 | 99 | 检查用相机和日光。预览采用 AgX，曝光 0，Blender 工厂白平衡。预览颜色与照明不烘入资产 |
 
@@ -27,7 +27,7 @@
 | [新华社 2023 年航拍](https://www.news.cn/foto/20230612/df1ea1517733427495bbe9e02aca4b8b/c.html) | 翁忻旸摄。辨认阁楼、茶舍、桌伞和东侧平台的相邻关系，以及屋面转角和两轴夹角 |
 | [T02](https://www.theworldofchinese.com/2017/04/top-10-scenes-of-west-lake/) | 从茶台向东南望过短拱的候选反向视线。画面中白山墙属于对面九曲桥南段单层亭的候选解释，和双檐阁分开处理 |
 | [杭州新闻导览](https://apiv4.cst123.cn/cst/news/shareDetail?id=395214228333527040)、[杭州网当地报道](https://ori.hangzhou.com.cn/ornews/content/2012-08/13/content_4333878.htm) | 迎薰阁为地点候选，称谓有异写。保留原有第 25 号匾额，未依据低清像素另作题字 |
-| 本轮附件第 1、6–12、15 张 | 借鉴廊内框景、回纹栏杆、柱梁交错、薄檐暗面与暖光尺度。这些照片涉及不同地点，未用作本阁的尺规 |
+| 首轮附件第 1、6–12、15 张 | 借鉴廊内框景、回纹栏杆、柱梁交错、薄檐暗面与暖光尺度。这些照片涉及不同地点，未用作本阁的尺规 |
 
 [人工读点表](photo-controls.csv) 给出 22 处视觉控制点及像平面距离，左上角为原点。A 表示宝顶尖端，B 为可辨的角点和构件中心，C 为低分辨率或遮挡较多处的檐尖估点。1575 在原尺寸读点，宝顶偏差 6.68 px，四处檐尖 34.62 至 63.14 px。1566 按 1800×1350 读点，最大偏差 16.98 px。O02 按 740×430 读点，最大偏差 13.00 px。相机来自 [工程相机表](../survey/cameras.json)，未再施加畸变校正。原片 EXIF 焦距不直接用作复拍镜头。读点参与造型取舍，不能据此声称独立测绘精度。缺少西北立面、内梁、茶舍内部、檐角近照、台下接头、水痕与夜间灯位测绘，相关细节为可修改的推定。
 
@@ -38,7 +38,19 @@
 - [灯位表](light-sources.csv) 由导出三角片按面积加权求得。四条上檐暗灯长 0.427 m，六条下檐暗灯长 0.529 m，门楣和茶舍各一条，均宽 0.04 m。五件梁下罩灯直径约 0.20 m，高约 0.102 m。17 处发光面统一使用 `kind=12, part=-1`，门洞和上层窗保留暗部。
 - [离线验证](validation.json) 将 C++ 局部代理参数与已保存的 Blender 线框逐顶点比对。87 段墙柱、5 片步面和 4 片屋盖代理的最大差异约 0.0000011 m。可见表面另做采样，10 个平地样本误差不超过 1 mm，12 个踏步中心到连续行走坡面的最大距离约 65.6 mm，约半个踏步高度。屋盖是遮雨近似平面。
 - 通过求值网格的 BVH 检查南面台下 27×15 条视线，405 条全部穿过，同时命中四个柱脚中心。1575 正对上下通间各取 39×27 条视线，分别穿过 566 和 563 条。该测试只评估阁楼自身几何，实机中树、桥、茶具等仍可遮挡。
-- 两份母文件共 415 个带导出标记的对象，求值后 450,718 三角形。其中阁台 304,910，茶台 145,808。八份 WLM 合计 33,089,488 字节，按层记录见 [转换审计](../audit/architecture)。逐层退化、同位置重复面、法线反向、UV 退化与自动修复均为 0。记录不包含运行时另绘的原有桌伞和匾额。
+- 阁台、茶台、匾额三份母文件各有 360、129、14 件带标记的对象。求值后共 503 件，阁台 431,442、茶台 217,054、匾额 16,466 个三角形，共 664,962 个三角形和 941,198 个顶点。九份 WLM 合计 45,627,860 字节，按层记录见[转换审计](../audit/architecture)。这九份的退化、同位置重复面、法线反向、UV 退化与自动修复均为 0。桌伞另计。
+
+## 东檐题字
+
+保留原来第 25 号牌的锚点、字形和顺序。面对牌面从右向左读「迎薰閣」。[匾额母版](GardenBoard.blend)的三个集合分别控制挂接与漆地、压边阶线、凸字。局部 X 朝读者右侧，−Y 朝湖，安装中心高 5.029 m。笔画的孔、侧壁、倒角与背板各有几何，构件号 528–534，见[材质回执](../audit/architecture/qy-board.json)。漆层、边线与挂钉依据构造补全，未从照片认定材质或年代。调色和刻字反射见[实机材质](../sources/quyuan/README.md)。
+
+重导只需保存的母版。若要从字库重建起稿，使用[原工程字体与许可](../../vendor/README.md)中的霞鹜文楷 Medium 1.530、fontTools 4.60.1、Shapely 2.1.2 和 Pillow 13。设 `FONT` 指向匹配的 TTF，`BL` 指向 Blender。轮廓脚本核对字体散列和旧版图集墨迹。三个字的交并比分别约为 0.949、0.926、0.956。字形资料使用 [SIL OFL 1.1](../../assets/OFL-WenKai.txt)。
+
+```sh
+mkdir -p build-quyuan-type
+python3 final/art/architecture/gilt/outline.py "$FONT" build-quyuan-type/strokes.json
+"$BL" -b --factory-startup -t 1 --python-exit-code 1 -P final/art/architecture/gilt/board.py -- build-quyuan-type/strokes.json build-quyuan-type/new-board
+```
 
 ## 复现
 
@@ -50,9 +62,9 @@ A=final/art/architecture
 T=final/tools/studio
 D=build-quyuan-review
 mkdir -p "$D"
-for item in Pavilion Terrace
+for item in QuyuanPavilion QuyuanTerrace GardenBoard
 do
-  "$BL" -b "$A/Quyuan$item.blend" -t 1 --python-exit-code 1 -P "$T/export.py" -- "$D/wlx"
+  "$BL" -b "$A/$item.blend" -t 1 --python-exit-code 1 -P "$T/export.py" -- "$D/wlx"
 done
 python3 -B "$T/cook.py" "$D/wlx" "$D/studio" "$D/audit"
 "$BL" -b --factory-startup -t 1 --python-exit-code 1 -P "$A/check_quyuan.py" -- "$A" "$D/validation.json"

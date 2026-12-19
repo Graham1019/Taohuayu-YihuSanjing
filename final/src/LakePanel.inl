@@ -34,6 +34,11 @@ constexpr const char32_t* plateName[]={
     U"月门借景",U"西泠摇橹",U"杉岸远阁",U"迎薰近眺",U"玉带横波",U"一竖秋水",U"南窗倒影",U"双拱秋汀"
 };
 static_assert(std::size(plateName)==wl::plates.size());
+constexpr const char32_t* closeName[]={
+    U"杉林全景",U"树梢",U"侧面枝影",U"背光",U"近枝",U"临水叶影",U"岸边树脚",U"林间青叶",U"杉林背面",U"水边山石",
+    U"阁前",U"柱脚",U"石阶",U"窗格",U"铜环",U"横题",U"檐下",U"檐上"
+};
+static_assert(std::size(closeName)==wl::quyuanViews.size());
 constexpr int plateScale=3;
 // Fit a gate inside the window without changing the optical axis. On a
 // portrait display a landscape gate needs *more* sky and water, not less
@@ -58,9 +63,11 @@ constexpr const char32_t* intent[]={U"春  晴  晨曦",U"夏  晴  正午",U"�
 enum Code {
     Outside=-1,Background,Toggle,Walk,Detail,Poem,Fly,Boat,BoatPlay,Bell,Return,Teapot,Photo,Tour,Pause,
     DistanceUp,DistanceDown,Pitch,Quality,Map,Sound,Glide,EgretRide,People,
-    Studio,PlateMood,Lines,Reprint,Flurries,
-    FirstSite=30,Sky=40,Hour=50,Season=60,Extra=70,FirstPlate=80,Dusk=100
+    Studio,PlateMood,Lines,Reprint,Flurries,Viewbook,
+    FirstSite=30,Sky=40,Hour=50,Season=60,Extra=70,FirstPlate=80,FirstClose=100,Dusk=120
 };
+static_assert(Viewbook<FirstSite && FirstPlate+std::size(plateName)<=FirstClose &&
+              FirstClose+std::size(closeName)<=Dusk);
 struct Item {
     vec4 box;
     int id=0;
@@ -117,9 +124,13 @@ struct Panel {
             studio=true;
             int plate=wl::plateIndex(w.current);
             add(x+180,y+14,78,35,Studio,U"返回");
-            for(int j=0;j<int(wl::plates.size());++j){
+            add(x+267,y+60,149,31,Viewbook,w.quyuanPage?U"<   十景同幅":U"曲院近观   >");
+            int close=wl::quyuanIndex(w.current);
+            int count=w.quyuanPage?int(std::size(closeName)):int(wl::plates.size());
+            for(int j=0;j<count;++j){
                 float row=j<10?93.f+35*(j/2):298.f+35*((j-10)/2);
-                add(x+20+(j%2)*202,y+row,194,32,FirstPlate+j,plateName[j],j==plate);
+                if(w.quyuanPage)add(x+20+(j%2)*202,y+row,194,32,FirstClose+j,closeName[j],j==close);
+                else add(x+20+(j%2)*202,y+row,194,32,FirstPlate+j,plateName[j],j==plate);
             }
             if(plate>=0){
                 const auto& p=wl::plates[plate];

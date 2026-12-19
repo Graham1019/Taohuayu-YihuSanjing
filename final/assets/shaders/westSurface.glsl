@@ -2,7 +2,9 @@
 #include "sunprint.glsl"
 in vec3 world, normalW, pigment;
 #ifndef GARDEN
-in vec4 tangentW,contactLight;
+in vec4 tangentW;
+centroid in vec4 contactLight;
+centroid in vec3 coveredPosition;
 #ifdef CUT_LAYER
 in float detailField;
 #endif
@@ -25,6 +27,56 @@ uniform bool hasTrail;
 in vec3 coat;
 #ifdef GARDEN
 uniform sampler2D foliageMap;
+uniform sampler2DArray boleMap;
+in vec4 barkAxis;
+uniform mat4 frondView;
+uniform vec3 frondCentre;
+uniform float frondWeight;
+uniform sampler2DShadow frondShadow;
+
+// The wide landscape cascade covers many needles with one texel. When a
+// gap opens far above this branch it illuminates a patch of leaves. Average
+// that distant occlusion across the projected sun disc and leave the close
+// contacts to the local moving-branch map.
+float overstory(float key,float nl){
+    vec3 p=(sunlight*vec4(world-shadowOrigin,1.)).xyz;
+    float edge=max(abs(p.x),abs(p.y));
+    if(edge>.81||abs(p.z)>=1.)return key;
+    vec3 uv=p*.5+.5;
+    float slope=.764+1.79*(1.-abs(nl))/max(.237,abs(nl));
+    uv.z-=biasNear*(slope+.137);
+    float invRadius=length(vec3(sunlight[0].x,sunlight[1].x,sunlight[2].x));
+    // The assumed gap is roughly twenty metres up the light ray.
+    // Integrate a soft disk with a denser centre. Bilinear comparison
+    // provides the intervening visibility at the cascade's texel scale.
+    float stepUV=clamp(.0197*invRadius,1.28*stepShadow,1.93*stepShadow);
+    float sum=0.;
+    for(int y=-2;y<=2;++y)for(int x=-2;x<=2;++x){
+        if(abs(x)+abs(y)==4)continue;
+        float w=1.-.104*float(x*x+y*y);
+        sum+=w*texture(shadowMap,uv+vec3(stepUV*vec2(x,y),0.));
+    }
+    // 21 taps with a total squared grid radius of 68.
+    return mix((sum/(21.-.104*68.))*highland(world),key,smoothstep(.72,.81,edge));
+}
+// Slender shoots can project onto one another at a spacing of millimetres.
+// The four depth taps sample the current *moving* branch, in addition to
+// the broad landscape shadows already shared by the main view and mirror.
+float frondLight(float key,float nl){
+    if(frondWeight<=0.)return key;
+    vec3 proj=(frondView*vec4(world-frondCentre,1.)).xyz;
+    float edge=max(abs(proj.x),abs(proj.y));
+    if(edge>=1.||abs(proj.z)>=1.)return key;
+    vec3 uv=proj*.5+.5;
+    float slope=(1.-abs(nl))/max(.205,abs(nl));
+    uv.z-=(.00092+.00089*slope)/4.;
+    vec2 t=vec2(.842,.419)/vec2(textureSize(frondShadow,0));
+    vec3 u=vec3(t,0.),v=vec3(t.y,-t.x,0.);
+    float pass=.25*(texture(frondShadow,uv+u)+texture(frondShadow,uv-u)+
+                    texture(frondShadow,uv+v)+texture(frondShadow,uv-v));
+    float weight=frondWeight*(1.-smoothstep(.834,.995,edge));
+    return mix(key,min(overstory(key,nl),.206+.794*pass),weight);
+}
 #include "plantFragment.glsl"
 #else
 #include "relief.glsl"
@@ -240,6 +292,47 @@ float innerScreen(vec2 p,vec3 v,float end,float pitch){
     return .026+paper*.4+(.066+.934*edge)*lit*2.7;
 }
 #endif
+// Keep the same field on both sides of the buried edge of the root bed.
+void gardenTurf(inout vec3 c,inout vec3 n,vec2 q,float textureNear){
+    c*=mix(vec3(.976,1.11,.93),vec3(1.211,.94,.788),season.z);
+    c=mix(c,c*vec3(1.19,1.013,1.13),season.w);
+    float m=ink(q*.0041);
+    c*=mix(.68,1.36,m);
+    if(textureNear>.002){
+        // Three scales of clover, dry thatch and exposed earth. The
+        // field stays in metres when the view or the wind changes.
+        vec2 bed=mat2(.799,.601,-.601,.799)*world.xz;
+        float tufts=ink(bed*.064+vec2(.093,.417));
+        vec4 blades=texture(paper,bed*vec2(.552,1.173));
+        float pile=texture(meadow,q*.233,-.47).g;
+        float mossy=texture(moss,bed*.532,-.61).g;
+        float root=ink(bed*.527);
+        float seed=tufts*.53+root*.29+.18*blades.r;
+        float bare=1.-smoothstep(.312,.449,seed);
+        float green=smoothstep(.389,.608,seed);
+        vec3 newGrass=mix(vec3(1.023,.906,.934),vec3(.872,.926,.992),green);
+        vec3 ochre=vec3(.331,.282,.197)*(.501+1.292*pile);
+        vec3 variation=newGrass*(.144+.646*pile+.496*mossy+.698*tufts+.151*blades.g);
+        c=mix(c,mix(c*variation,ochre,.68*bare),textureNear);
+        n=normalize(n+vec3(blades.b-.5,0.,blades.a-.5)*(.288*textureNear));
+        // The island between the western rows at Liulang is a bed of
+        // trodden earth, gravel and grass at the edge of the tree pits.
+        vec2 north=vec2(-.65079129,-.75925666);
+        vec2 li=world.xz-vec2(575.94,379.38);
+        vec2 verge=vec2(dot(north,li),dot(vec2(-north.y,north.x),li));
+        if(verge.x> -1.&&verge.x<46.&&verge.y< -1.6&&verge.y> -11.){
+            float alley= -verge.y;
+            float lengthwise=smoothstep(-1.,2.9,verge.x)*(1.-smoothstep(42.4,46.,verge.x));
+            float boundary=lengthwise*smoothstep(1.7,2.57,alley)*(1.-smoothstep(8.91,10.98,alley));
+            float bed=ink(verge*.376);
+            float dirt=smoothstep(.166,.554,bed*.297+.32*root+.233*tufts+.314*blades.r);
+            vec3 chips=texture(dust,q*2.037).rgb;
+            vec3 soil=mix(vec3(.251,.237,.206),vec3(.451,.426,.402),.71*root+.29*tufts);
+            soil*=.508+.537*chips+.442*blades.r+.149*mossy;
+            c=mix(c,soil,boundary*mix(.699,1.,dirt));
+        }
+    }
+}
 void main(){
 #if defined(GARDEN) || defined(CUT_LAYER)
     if(throughWater&&world.y<.002)discard;
@@ -253,13 +346,19 @@ void main(){
 #endif
     bool studio=dot(tangentW.xyz,tangentW.xyz)>.5;
     int layer=studio?finishIndex(k):-1;
+    int stock=studio?bayLayer(int(id.y+.5)):-1;
+    if(stock>=0)layer=stock;
     vec4 surfaceData=vec4(.5,.5,.7,.5);
 #endif
     vec3 v=eye-world;
     float distanceToEye=max(.001,length(v));
     v/=distanceToEye;
     bool spray=k>=33&&k<=42;
-    bool thin=k==24||k==22||(k>=33&&k!=46&&k!=50&&k!=53)||(k==46&&id.y>.32);
+    bool feather=k==38&&tex.x>=2.&&tex.x<3.;
+    float overlap=0.;
+    float openTip=0.;
+    float clearLeaf=0.;
+    bool thin=k==24||k==22||(k>=33&&k!=46&&k!=50&&k!=53&&k!=56&&k!=57)||(k==46&&id.y>.32);
     float back=dot(v,n);
     if(back<0.&&!spray)n=-n;
     vec3 nearTea=world-teaCentre;
@@ -274,6 +373,130 @@ void main(){
     vec2 q=surfaceCoord(world,n);
 #ifdef GARDEN
     plantFragment(c,tex,id.x,id.y,world,objectInfo.xy);
+    if(feather){
+        // Orient each spray with the actual bent blades from the sixteen
+        // Blender branch samples. Coverage has its own fitted mip chain.
+        // These four linear channels use the original area average, so
+        // divide by their own coverage when recovering the projected data.
+        vec2 coord=tex-vec2(2.,0.);
+        vec2 dx=dFdx(coord),dy=dFdy(coord);
+        float width=max(length(dx),length(dy));
+        float detail=1.-smoothstep(.005,.034,width);
+        float limit=min(1.,.017/max(width,1.e-7));
+        vec2 clip=(floor(coord*4.)+clamp(fract(coord*4.),.036,.964))*.25;
+        vec4 plate=textureGrad(boleMap,vec3(clip,4.),dx*limit,dy*limit);
+        vec3 sampleN=plate.rgb/max(.034,plate.a);
+        float visible=detail*smoothstep(.036,.261,plate.a);
+        vec3 t=barkAxis.xyz-n*dot(n,barkAxis.xyz);
+        t*=inversesqrt(max(dot(t,t),1.e-7));
+        vec3 b=sign(barkAxis.w)*cross(n,t);
+        vec2 xy=(sampleN.rg*2.-1.)*(.902*visible);
+        n=normalize(n*sqrt(max(.076,1.-dot(xy,xy)))+t*xy.x+b*xy.y);
+        overlap=sampleN.b*visible;
+        vec2 sprig=fract(coord*4.);
+        float perimeter=1.-smoothstep(.29,.861,plate.a);
+        float terminal=smoothstep(.571,.949,sprig.y);
+        openTip=visible*(.27+.56*perimeter+.17*terminal)*(1.-overlap);
+        clearLeaf=visible*(1.-smoothstep(.0021,.0125,width));
+        c*=vec3(1.)-vec3(.264,.241,.191)*overlap;
+        // Dense interior leaves receive less lateral light even when
+        // their parent points skyward. Keep the warm cut at the free edge.
+        c*=1.+visible*(.106*openTip-.057);
+    }
+    if(k==56){
+        // Embedded 2.35 m scan. Its UV islands and surface normals share
+        // the metre survey used for the base grid. The vertex channels
+        // hold exposed soil, capillary moisture and the surveyed bank mix.
+        vec4 loam=texture(boleMap,vec3(tex,1.));
+        vec4 slope=texture(boleMap,vec3(tex,2.));
+        vec3 t=barkAxis.xyz-n*dot(n,barkAxis.xyz);
+        t*=inversesqrt(max(dot(t,t),1.e-7));
+        vec3 b=sign(barkAxis.w)*cross(n,t);
+        vec2 rel=tex*6.38+vec2(.345,.124);
+        vec4 dustLo=texture(boleMap,vec3(rel,2.));
+        float fresh=1.-smoothstep(.0,.27,c.g);
+        float bankInk=clamp(c.r+(.362*(loam.a-.5)+.471*(dustLo.g-.5))*min(1.,c.r*3.7),0.,1.);
+        float mossy=smoothstep(.031,.627,loam.g-loam.r+.284*dustLo.x);
+        float broad=sin(world.x*.018+world.z*.012)*sin(world.z*.027-world.x*.011);
+        float small=sin(world.x*.34-world.z*.14)*sin(world.z*.46+world.x*.21);
+        vec3 border=mix(vec3(.32,.406,.196),vec3(.345,.31,.22),c.b)*(1.+.033*small+.061*broad);
+        vec3 tuftNormal=n;
+        gardenTurf(border,tuftNormal,q,textureNear);
+        vec3 soil=loam.rgb*vec3(1.48,1.496,1.375);
+        soil=mix(soil,soil*vec3(.782,.999,.658),mossy*.412);
+        vec2 xy=(2.*slope.xy-1.)*.679+(dustLo.rg-.5)*.369;
+        n=normalize(mix(tuftNormal,normalize(n+t*xy.x+b*xy.y),bankInk));
+        gloss=.021+(.114+.093*c.g)*(1.-slope.a);
+        c=mix(border,soil*(.89+.104*fresh),bankInk);
+    }else if(k==57){
+        vec3 fleck=texture(moss,tex*.71).rgb;
+        c*=.663+.656*fleck.g;
+        gloss=.026+.069*moisture;
+    }else if(k==58){
+        c*=.933+.066*tex.x;
+        gloss=.021;
+    }else if(k==59||k==60){
+        float spine=1.-smoothstep(.014,.143,abs(tex.y-.5));
+        float details=1.-smoothstep(.043,.399,fwidth(tex.y));
+        c*=1.+details*(.129*spine-.078*tex.x);
+        gloss=.058;
+    }
+    if(k==32&&id.y>=2.&&id.y<4.){
+        // U follows the stem. V wraps the bole with three 960 mm repeats.
+        // The scan is vertical, so (dU,dV) = (green,-red) after rotation.
+        vec3 t=barkAxis.xyz-n*dot(n,barkAxis.xyz);
+        t*=inversesqrt(max(dot(t,t),1.e-7));
+        vec3 b=sign(barkAxis.w)*cross(n,t);
+        vec2 meridian=vec2(-tex.y,tex.x);
+        vec2 stepUV=fwidth(tex);
+        float size=max(stepUV.x,stepUV.y);
+        vec2 xy;
+        if(id.y<3.){
+            vec2 st=tex/vec2(1.75,.96);
+            vec4 ridges=texture(boleMap,vec3(st,0.));
+            float fade=1.-smoothstep(.016,.175,length(fwidth(st)));
+            vec4 splinter=texture(boleMap,vec3(meridian/vec2(.96,1.64),3.));
+            vec4 fibre=texture(boleMap,vec3(meridian/vec2(.32,.517)+.371,3.));
+            float readable=1.-smoothstep(.004,.037,size);
+            float closeSight=1.-smoothstep(.0012,.011,size);
+            float skin=(splinter.a-.5)*readable;
+            float hair=(fibre.a-.5)*closeSight;
+            float hue=skin+.44*hair;
+            float value=1.+1.16*(ridges.a-.5)+1.62*skin+.892*hair;
+            xy=(ridges.rg*2.-1.)*.671*fade;
+            xy+=vec2(1.,-1.)*((splinter.gr-.5)*1.61*readable+(fibre.gr-.5)*.819*closeSight);
+            c*=pow(clamp(value,.13,2.24),1./2.18);
+            c*=vec3(1.-.041*hue,1.+.164*hue,1.+.214*hue);
+            float rough=ridges.b*.746+.254*splinter.b-.152*hue;
+            gloss=.013+.296*(1.-rough)*(1.-rough);
+        }else{
+            // Young wood is smoother. Offset the fibre by shoot radius.
+            // Keep a thin pitted skin and broken rows of lenticels, with
+            // about a half millimetre diameter on an 8 mm shoot.
+            float radius=id.y-3.;
+            vec2 uv=meridian*1.619+radius*vec2(4.31,27.1);
+            vec4 tissue=texture(boleMap,vec3(uv/vec2(.094,.197),3.));
+            vec4 striae=texture(boleMap,vec3(uv/vec2(.152,.428)+.631,3.));
+            vec2 st=uv*vec2(389.,136.);
+            vec2 grid=floor(st);
+            vec3 seed=fract(vec3(grid,grid.x+grid.y)*vec3(.1311,.1337,.1769));
+            seed+=dot(seed,seed.zxy+31.73);
+            seed=fract((seed.xyx+seed.yzx)*seed.yxz);
+            vec2 ray=(fract(st)-(.25+.5*seed.xy))*vec2(.79,1.41);
+            float freckle=1.-smoothstep(.057,.173,length(ray));
+            float haze=1.-smoothstep(.00011,.00069,size);
+            float fleck=freckle*haze*smoothstep(.354,.779,seed.z);
+            float nearEye=1.-smoothstep(.00077,.0047,size);
+            float fork=(striae.a-.5)*1.06+(tissue.a-.5)*.883;
+            c*=mix(vec3(1.),vec3(1.082+.049*fork,.968+.097*fork,.908+.118*fork),nearEye);
+            c*=1.+nearEye*fork*.817;
+            c=mix(c,c*vec3(1.56,1.75,1.922),fleck);
+            xy=vec2(1.,-1.)*((tissue.gr-.5)*.748+(striae.gr-.5)*.661)*nearEye;
+            gloss=.057+.055*fork+.061*moisture-.036*fleck;
+        }
+        xy*=inversesqrt(max(1.,1.37*dot(xy,xy)));
+        n=normalize(n*sqrt(max(.01,1.-dot(xy,xy)))+t*xy.x+b*xy.y);
+    }
     if(k==49&&objectInfo.w>=65.){
         vec2 blade=tex-.5;
         float core=abs(blade.y+.056*blade.x*blade.x);
@@ -285,6 +508,82 @@ void main(){
         gloss=.064;
     }
     if(k==43||k==45||k==51)gloss=.18;
+    if(k==43&&id.y>=5.&&id.y<7.){
+        float under=1.-smoothstep(-.068,.116,back);
+        float age=fract(id.y);
+        float tissue=smoothstep(.063,.132,tex.x);
+        gloss=mix(.046,mix(id.y<6.?.196:.104,.066,under),tissue);
+        c=mix(c,c*vec3(1.064,1.109,1.136)+vec3(.021,.032,.024),tissue*under);
+        // Roll a minute highlight across the wax without sliding the veins.
+        float detail=1.-smoothstep(.04,.169,fwidth(tex.y));
+        vec3 curl=vec3(cos(32.*tex.x+13.*age),sin(15.*tex.y+age),sin(41.*tex.x-15.*tex.y));
+        n=normalize(n+curl*(.037*tissue*detail));
+    }
+    if(k==43&&id.y>=4.&&id.y<5.){
+        // Paired stomatal strips beside the rib are lighter on the lower
+        // face. Do not brighten the slim, leaf-bearing axis with them.
+        float under=1.-smoothstep(-.13,.21,back);
+        float axis=abs(tex.y-.5);
+        float bands=smoothstep(.033,.124,axis)*(1.-smoothstep(.284,.41,axis));
+        float readable=1.-smoothstep(.053,.348,fwidth(tex.y));
+        float skin=step(.003,tex.y);
+        // Patches of senescence follow neighbouring leaves on a short shoot.
+        // Keep the phase in undeformed coordinates, including in the mirror.
+        float age=fract(id.y*31.674);
+        float patch=.5+.5*sin(dot(coat,vec3(133.,-167.,101.))+age*17.);
+        float veins=1.-smoothstep(.013,.053+.28*fwidth(tex.y),axis);
+        float tone=season.z*(.4+.6*patch);
+        float copper=smoothstep(.337,.962,age*.481+patch*.763+.21*tex.x);
+        float fade=smoothstep(.695,1.,tex.x+.085*patch);
+        float crease=(1.-smoothstep(.268,.452,axis))*readable;
+        vec3 colour=mix(vec3(.953,.923,.947),vec3(.972,1.054,1.117),copper);
+        colour*=mix(vec3(1.),vec3(.869,.774,.724),fade*tone);
+        colour*=mix(vec3(1.),vec3(.946,.982,1.094),season.z*(1.-copper));
+        c*=mix(vec3(.898,.874,.823),colour,skin);
+        c*=mix(vec3(1.),vec3(1.018,1.072,1.144),under*skin*(.371+.629*bands*readable));
+        c*=1.-.085*skin*(1.-crease)*readable;
+        // Denser reddish midrib, translucent pale stomatal strips below.
+        float ridge=veins*readable*(1.-.81*fade)*skin;
+        c=mix(c,c*mix(vec3(.863,.837,.783),vec3(.95,1.071,1.095),under),ridge);
+        gloss=mix(.021,.063+.071*moisture,skin*(1.-.592*under))*(1.-.67*ridge);
+        // The section of a dry needle rolls across the rib and the two
+        // margins. Recover +V from the deformed leaf, even on the back.
+        vec2 du=dFdx(tex),dv=dFdy(tex);
+        vec3 across=du.x*dFdy(world)-dv.x*dFdx(world);
+        across*=sign(du.x*dv.y-du.y*dv.x)*sign(back);
+        across-=dot(n,across)*n;
+        across*=inversesqrt(max(1.e-17,dot(across,across)));
+        float roll=(.163+.19*age)*smoothstep(.23,.467,axis);
+        float lip=.157*(1.-smoothstep(.009,.148,axis));
+        float curl=(roll+lip)*smoothstep(.059,.267,tex.x)*(1.-.688*fade);
+        n=normalize(n+readable*skin*across*curl*clamp((tex.y-.5)*21.,-1.,1.));
+        // Tightly streaked tissue along the blade, with patches of
+        // oxidised pigment on the oldest tips. Sample in the rest pose.
+        float rolloff=1.-smoothstep(.029,.135,fwidth(tex.y));
+        vec2 sprayUV=vec2(coat.x-.631*coat.y,coat.z+.517*coat.y);
+        vec2 grainUV=vec2(coat.y-.482*coat.x+.284*coat.z,coat.x+.437*coat.y-.29*coat.z);
+        vec2 pores=texture(paper,grainUV*.794).rg-.5;
+        // Fine mottling of the dry lamina, filtered to the width of a
+        // fresh blade. One texel covers about .20 mm along a full leaf.
+        vec2 st=tex*vec2(.112,.026)+vec2(.619*age,.738*age)+sprayUV*2.763;
+        vec2 stipple=texture(paper,st).rg-.5;
+        float cells=texture(paper,st*.319).g-.5;
+        float tint=texture(paper,sprayUV*.182).g-.5;
+        float run=sin(dot(coat,vec3(438.,741.,-515.))+6.35*age+2.67*tint);
+        float crush=smoothstep(.413,.974,age*.535+.621*patch+.37*tex.x+
+                                   .185*run+.716*pores.x+.301*cells+.22*stipple.g);
+        float gap=sin(37.25*tex.y+.82*run+.631*tex.x+.317*pores.y);
+        float flake=rolloff*(.084*pores.y+.021*gap+.103*stipple.g+.139*stipple.r+.121*cells);
+        float chip=smoothstep(.26,.495,axis)*(.421+.579*fade);
+        float dry=season.z*(1.-.346*under);
+        float flecks=rolloff*smoothstep(.238,.416,stipple.g+.319*cells)*crush*mix(.21,1.,chip);
+        vec3 fleck=mix(vec3(1.027,1.13,1.149),vec3(.882,.814,.657),crush);
+        fleck*=1.+.328*tint+.045*run-.111*chip*crush-.231*flecks;
+        c*=mix(vec3(1.),fleck,dry*skin*readable);
+        c*=1.+skin*flake;
+        gloss*=1.+1.14*skin*readable*(1.-crush*.592);
+
+    }
     if(k==46&&id.y>.32&&id.y<.5)gloss=mix(.046,.09,moisture);
     if(k==44){
         // A waxy upper face, paler vein network on the underside. Keep
@@ -436,44 +735,7 @@ void main(){
         float ink=1.-smoothstep(petals-.04,petals+.02,length(w));
         c=mix(c,vec3(.729,.84,.82),ink*.9);
     }else if(k==1){
-        c*=mix(vec3(.976,1.11,.93),vec3(1.211,.94,.788),season.z);
-        c=mix(c,c*vec3(1.19,1.013,1.13),season.w);
-        float m=ink(q*.0041);
-        c*=mix(.68,1.36,m);
-        if(textureNear>.002){
-            // Three scales of clover, dry thatch and exposed earth. The
-            // field stays in metres when the view or the wind changes.
-            vec2 bed=mat2(.799,.601,-.601,.799)*world.xz;
-            float tufts=ink(bed*.064+vec2(.093,.417));
-            vec4 blades=texture(paper,bed*vec2(.552,1.173));
-            float pile=texture(meadow,q*.233,-.47).g;
-            float mossy=texture(moss,bed*.532,-.61).g;
-            float root=ink(bed*.527);
-            float seed=tufts*.53+root*.29+.18*blades.r;
-            float bare=1.-smoothstep(.312,.449,seed);
-            float green=smoothstep(.389,.608,seed);
-            vec3 newGrass=mix(vec3(1.023,.906,.934),vec3(.872,.926,.992),green);
-            vec3 ochre=vec3(.331,.282,.197)*(.501+1.292*pile);
-            vec3 variation=newGrass*(.144+.646*pile+.496*mossy+.698*tufts+.151*blades.g);
-            c=mix(c,mix(c*variation,ochre,.68*bare),textureNear);
-            n=normalize(n+vec3(blades.b-.5,0.,blades.a-.5)*(.288*textureNear));
-            // The island between the western rows at Liulang is a bed of
-            // trodden earth, gravel and grass at the edge of the tree pits.
-            vec2 north=vec2(-.65079129,-.75925666);
-            vec2 li=world.xz-vec2(575.94,379.38);
-            vec2 verge=vec2(dot(north,li),dot(vec2(-north.y,north.x),li));
-            if(verge.x> -1.&&verge.x<46.&&verge.y< -1.6&&verge.y> -11.){
-                float alley= -verge.y;
-                float lengthwise=smoothstep(-1.,2.9,verge.x)*(1.-smoothstep(42.4,46.,verge.x));
-                float boundary=lengthwise*smoothstep(1.7,2.57,alley)*(1.-smoothstep(8.91,10.98,alley));
-                float bed=ink(verge*.376);
-                float dirt=smoothstep(.166,.554,bed*.297+.32*root+.233*tufts+.314*blades.r);
-                vec3 chips=texture(dust,q*2.037).rgb;
-                vec3 soil=mix(vec3(.251,.237,.206),vec3(.451,.426,.402),.71*root+.29*tufts);
-                soil*=.508+.537*chips+.442*blades.r+.149*mossy;
-                c=mix(c,soil,boundary*mix(.699,1.,dirt));
-            }
-        }
+        gardenTurf(c,n,q,textureNear);
     }else if(k<=4||k==15||k==8){
         if(!studio){
         float s=k==8?.063:k==2?.219:.41;
@@ -817,7 +1079,17 @@ void main(){
             }
         }
     }
-    if(layer>=0){
+    bool handle=studio&&k==9&&id.y>=515.&&id.y<=517.;
+    bool bayPiece=stock>=0&&(id.y<520.||id.y>527.);
+    bool tablet=studio&&id.y>=528.&&id.y<=534.;
+    if(tablet){
+        if(k==9||k==10)c=pigment;
+        surfaceData=tabletFinish(int(id.y+.5),c,n,gloss,reflection);
+    }else if(handle){
+        surfaceData=handBrass(int(id.y+.5),c,n,gloss,reflection);
+    }else if(bayPiece){
+        surfaceData=bayFinish(stock,int(id.y+.5),tex,c,n,gloss,reflection);
+    }else if(layer>=0){
         vec2 metric=tex;
         if(k==9&&id.y==2.)metric.x*=6.214;
         if(k==4&&(id.y==58.||id.y==59.))metric*=id.y==58.?vec2(.963,.324):vec2(.468,.417);
@@ -919,7 +1191,7 @@ void main(){
         exposed=1.-rainCover(world);
         moisture*=exposed;
         float wet=moisture*(.271+.729*top);
-        float absorb=k==0||k==1?.336:(k==3||k==4||k==7?.259:k==5||k==14?.195:.083);
+        float absorb=k==0||k==1||k==56?.336:(k==3||k==4||k==7||k==57?.259:k==5||k==14?.195:.083);
         c*=1.-absorb*wet;
         float puddle=0.;
         if(k==3||k==4){
@@ -1083,11 +1355,23 @@ void main(){
     }
     float nl=dot(n,sun);
     float ndv=sat(abs(dot(n,v)));
-    float occlusion=sunprint(world,nl);
+    // Project the shadow from a covered point. In particular a cap tile
+    // can graze a sample while its centre extrapolates outside the eave.
+    // Keep world and the UV gradients centred for material filtering.
+    vec3 receiver=world;
+#ifndef GARDEN
+    if(studio&&id.y>=501.&&id.y<=536.)receiver=coveredPosition;
+#endif
+    float occlusion=sunprint(receiver,nl);
+#ifdef GARDEN
+    if((k==43&&id.y>=4.&&id.y<5.)||(k==32&&id.y>=3.&&id.y<4.))
+        occlusion=frondLight(occlusion,nl);
+#endif
     float direct=sat(nl);
     if(spray)direct=.178+.742*direct+.227*abs(nl);
+    if(feather)direct=.169+.711*direct+(.125+.24*openTip+.026*clearLeaf)*abs(nl);
     if(thin)direct=max(direct,.31*abs(nl));
-    if(k>=32&&k!=55){
+    if(k>=32&&k!=55&&k!=56){
         float distant=smoothstep(61.,620.,distanceToEye);
         bool crown=k>=33&&k<=43;
         float value=dot(c,vec3(.266,.596,.138));
@@ -1119,9 +1403,14 @@ void main(){
             leaf*=mix(vec3(1.),vec3(1.12,1.126,1.27),season.z*evergreen*lift);
             leaf*=mix(vec3(1.),vec3(.908,1.063,1.243),season.z*bronze);
             leaf*=mix(vec3(1.),vec3(.871,.912,1.),season.z*flaming);
-            c*=mix(vec3(1.),leaf,weight);
+            // The individually modelled needles already carry their own
+            // colour and a sun-facing ridge. Limit the atlas-wide value
+            // lift over those ridges, while keeping the same sky and sun.
+            float modeled=k==43&&id.y>=4.&&id.y<5.?1.:
+                          feather?.533-clearLeaf*(.227+.301*openTip):0.;
+            c*=mix(vec3(1.),leaf,weight*(1.-.704*modeled));
             c*=1.+(.152*(bits.b-.5)+.14*minute)*(1.-night);
-            direct+=.461*sunward*sat(.19+abs(nl))*(1.-.77*flaming)*weight;
+            direct+=.461*sunward*sat(.19+abs(nl))*(1.-.77*flaming)*weight*(1.-.796*modeled);
         }
 
         if(k==32)c*=vec3(.879,.924,.904);
@@ -1193,7 +1482,7 @@ void main(){
     shade=mix(shade,1.,night);
     // Hemispherical sky visibility follows planting, not view direction.
     // Separate seasonal crown loss from the contact of the same trunk.
-    bool soil=k==1||(k==3&&(id.y<-30.||id.y==1.||id.y==2.));
+    bool soil=k==1||k==56||(k==3&&(id.y<-30.||id.y==1.||id.y==2.));
     float street=0.;
     bool avenue=night+.18*hours.y+.08*hours.w>.001 && world.y<14. && (k>=32||k==3||k==4||k==9||soil);
     if(distanceToEye<46.&&(soil||k==40||k==47||avenue)){
@@ -1289,12 +1578,42 @@ void main(){
     }
     if(thin){
         float translucent=pow(max(0.,dot(-v,sun)),2.);
-        result+=rgb*solar*occlusion*(.04+.316*translucent)*vec3(1.,.907,.628);
+        float thickness=feather?.382+.49*openTip-.21*overlap+
+                                clearLeaf*(.408+.059*openTip):1.;
+        result+=rgb*solar*occlusion*(.04+.316*translucent)*vec3(1.,.907,.628)*thickness;
     }
     vec3 h=normalize(sun+v);
     float nh=sat(dot(n,h));
     float highlight=pow(nh,mix(42.,226.,sat(gloss*2.)));
     result+=gloss*solar*highlight*occlusion*sat(.15+nl)*(.52+.71*pow(1.-ndv,3.));
+#ifdef GARDEN
+    if(k==43&&id.y>=4.&&id.y<5.){
+        // Broad reflection of the sky in the cuticle on the lit face.
+        float upper=smoothstep(-.16,.35,back);
+        float tissue=smoothstep(.03,.174,tex.x)*step(.003,tex.y);
+        float resolved=1.-smoothstep(.085,.41,fwidth(tex.y));
+        float r=.034+.296*pow(1.-ndv,4.);
+        float wash=smoothstep(-.131,.836,reflect(-v,n).y);
+        float tip=1.-.509*smoothstep(.689,.997,tex.x);
+        float mask=tissue*resolved*tip*mix(.193,1.,upper);
+        vec3 dome=skyTerm*(.261+wash*1.162);
+        result=mix(result,dome,mask*r);
+    }
+#endif
+#ifndef GARDEN
+    if(handle||tablet||bayPiece){
+        int part=int(id.y+.5);
+        float coatRough=surfaceData.b;
+        float coatWeight=handle?1.:k==4?.85:k==7?.46:1.3;
+        vec3 local=porchReflection(n,v,skyTerm,opening,coatRough,part);
+        if(handle)result*=mix(vec3(part==517?.273:part==516?.771:.462),vec3(1.),cover);
+        if(tablet){
+            coatWeight=part==534?.938:part==531?1.039:part<530?1.18:.862;
+            if(part>=530)result*=mix(vec3(part==532?.548:part==534?.403:.334),vec3(1.),cover);
+        }
+        result+=local*coatWeight*(1.-cover);
+    }
+#endif
     if(reflection>.001){
         vec3 r=reflect(-v,n);
         float f=reflection*(.19+.81*pow(max(0.,1.-ndv),3.));
@@ -1488,6 +1807,9 @@ void main(){
     }
     film*=1.-cover;
     scene=vec4(studioView>0?result:aerial(result,world),film>.004?-film:1.);
+#ifdef GARDEN
+    if(shootAA&&k==38&&tex.x>=2.&&tex.x<3.)scene.a=shootCoverage;
+#endif
     if(k==28&&!study)scene.a=mix(.516,.872,pow(1.-sat(abs(back)),3.));
     if(chart){
         // Contours use the displayed mesh. Distinguish recent buildings

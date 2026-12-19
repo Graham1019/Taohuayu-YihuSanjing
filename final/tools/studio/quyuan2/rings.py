@@ -1,0 +1,102 @@
+"""Test the LOD endpoints on both approach and retreat at fixed wind, 1080p.
+
+At each nominal threshold and hysteresis limit two lens values only 0.02%
+apart bound ordinary parallax. These are raw, separate GL framebuffers.
+Run from the project root with the executable and an empty scratch path.
+"""
+import argparse
+import math
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import numpy as np
+from PIL import Image
+
+here=Path(__file__).resolve().parent
+sys.path.insert(0,str(here.parent))
+import retake
+
+# Actual post-instance centres of the local spheres in QY, not the tree bases.
+records=[
+    ('dawn',(-1655.47998,15.02166176,-892.718018),1.619,(7.5,15.8,39,119),(.749,-.1,.654),(.1,3.47,.43)),
+    ('frond',(-1653.232422,5.1472187,-890.621948),1.619,(2.8,5.4,14),(.91,-.097,.51),(0,0,0)),
+    ('lee',(-1661.22998,13.137093,-911.77002),1.412,(7.5,15.8,39),(.927,.035,.088),(0,4.17,0)),
+    ('laurel',(-1663.09998,9.351889,-903.672),1.264,(10.8,17.4,32),(-.294,.661,-.745),(1.,4.,-1.)),
+    ('walk-crown',(-1661.68567,3.89251828,-892.130249),.686788,(32,60),(.91,.105,.643),(0,.24,0)),
+    ('bed',(-1655.609985,.668,-892.788025),1.,(5.6,14,38),(.873,.292,.576),(.22,0,.43)),
+    ('lee-bed',(-1661.359985,.668,-911.840027),1.,(5.6,14),(-.793,.259,.618),(-.113,0,.074)),
+]
+
+def stations(group,eco):
+    for name,p,scale,cuts,v,shift in records:
+        if group and name not in group:continue
+        for k,d in enumerate(cuts):
+            eye=np.array(p)+np.array(v)/np.linalg.norm(v)*d*scale/(1.36 if eco else 1.)
+            aim=np.array(p)+np.array(shift)
+            for j,t in enumerate((.91,.9999,1.0001,1.0389,1.0391,1.09,.9611,.9609)):
+                key=f'{name}-{k}-{j}'
+                fov=math.degrees(2*math.atan(.472*t))
+                yield key,key+' @ 2 0 0 0 6.37 '+' '.join(f'{x:.9f}' for x in (*eye,*aim,fov))+' empty'
+
+def shoot(a):
+    out=a.out.resolve()
+    out.mkdir(exist_ok=False,parents=True)
+    plan=list(stations(a.group,a.eco))
+    slate=out/'sweep.txt'
+    slate.write_text(''.join(x+'\n' for k,x in plan),encoding='utf8')
+    cmd=[a.exe.resolve(),'--hidden','--silent','--no-vsync','--clean','--slate',slate,'--survey',out,
+         '--width','1920','--height','1080']
+    env=dict(os.environ,WL_TRACE_DETAILS='1')
+    for k in ('WL_DISTANCE_ONLY','WL_INSPECT','WL_MATERIAL_RIG_DIR'):env.pop(k,None)
+    with (out/'sweep.log').open('wb') as f:
+        subprocess.run(cmd+(['--eco'] if a.eco else []),env=env,stdout=f,stderr=subprocess.STDOUT,check=True,cwd=out)
+    raw=(out/'sweep.log').read_text(encoding='utf8')
+    rows=retake.read(out/'stations.csv')
+    if 'GL_errors=0' not in raw or [r['frame'] for r in rows]!=[k for k,x in plan]:raise ValueError('Invalid sweep')
+    traces=re.findall('instance-detail qy[.](\\S+) pass=2 far=([.0-9]+) total=1 selected=([01]) submitted=([01]) triangles=([0-9]+)(?: exchange=([-+.e0-9]+))?',raw)
+    offset=1+len(traces)
+    order=[]
+    for name,limit,*_ in traces:
+        k=(name,limit)
+        if k in order:
+            offset=len(order)
+            break
+        order.append(k)
+    if not offset or len(traces)%offset or len(traces)//offset<len(rows):raise ValueError('Misaligned trace')
+    states={}
+    for i,r in enumerate(rows):
+        x=(i-len(rows))*offset
+        slate=traces[x:][:offset]
+        name=r['frame'].rsplit('-',2)[0]
+        states[r['frame']]=' '.join(f'{d}/{e or 0}' for g,d,sel,shown,tris,e in slate if g==name and int(shown))
+        if [(g,d) for g,d,*_ in slate]!=order:raise ValueError('Invalid trace order')
+    stats=[]
+    for key,_ in plan[::8]:
+        for step,label in ((1,'nominal'),(3,'retreat'),(6,'approach')):
+            f=key[:-1]+str(step)
+            g=key[:-1]+str(step+1)
+            images=[]
+            for j in (f,g):
+                with Image.open(out/(j+'.ppm')) as im:
+                    if im.size!=(1920,1080):raise ValueError(j)
+                    images.append(np.asarray(im,dtype=np.int16))
+            delta=np.abs(images[0]-images[1]).max(2)
+            roi=delta[180:900,460:1460]
+            stats.append(dict(pair=key[:-2],edge=label,first=states[f],second=states[g],
+                              mean=round(float(roi.mean()),4),over24=int((roi>=24).sum()),
+                              over60=int((roi>=60).sum()),whole24=int((delta>=24).sum()),
+                              first_frame=f,second_frame=g))
+    retake.save(out/'cuts.csv',stats)
+    print(out,len(rows),'poses,',len(stats),'paired crossings')
+    for s in sorted(stats,key=lambda m:m['over24'],reverse=True)[:8]:
+        print(s['pair'],s['edge'],s['first'],s['second'],s['over24'])
+
+if __name__=='__main__':
+    ap=argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('exe',type=Path)
+    ap.add_argument('out',type=Path)
+    ap.add_argument('--group',nargs='+',choices=[r[0] for r in records])
+    ap.add_argument('--eco',action='store_true')
+    shoot(ap.parse_args())

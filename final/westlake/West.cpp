@@ -208,7 +208,8 @@ void World::build(const std::filesystem::path& dir){
         model.add(std::move(proof),0,20,false,0,"calibration");
         std::cout<<"West Lake inspection card attached"<<std::endl;
     }
-    swatches=loadSwatches(model.studioRoot);stats("materials");
+    swatches=loadSwatches(model.studioRoot);
+    dawnPixels=loadShoots(model.studioRoot);stats("materials");
     skyVolume.load(dir);stats("probes");
     cloudNoise=cloudVolume();stats("cloud");
     {
@@ -225,6 +226,8 @@ void World::build(const std::filesystem::path& dir){
     for(const auto& v:model.views)views[v.id]=v;
     for(const auto& p:plates)
         if(!views.emplace(p.view.id,p.view).second)throw std::logic_error("Duplicate plate");
+    for(const auto& v:quyuanViews)
+        if(!views.emplace(v.id,v).second)throw std::logic_error("Duplicate Quyuan viewpoint");
     for(auto id:sites)if(!views.count(id))throw std::runtime_error(std::string("Missing landscape viewpoint ")+id);
     for(unsigned i=0;i<model.walls.size();++i){
         const auto& w=model.walls[i];

@@ -36,6 +36,14 @@ struct Group {
     float radius=1; // prototype sphere in local space. LOD based on world distance to surface.
     float lensReach=0; // opt-in metre cap for small plants/rocks resolved beyond the ordinary last ring
     bool shelter=false; // opaque fixed solids also belong to the precipitation depth map
+    bool projected=false; // replacement cuts at 1080p in prototype metres, from centre
+    float contactRadius=0; // small moving foliage receivers, in unscaled local metres
+    float lodBlend=0; // fractional half width for a single opt-in crown
+    // Only a split, shedding grove needs to remember its old windfall sequence.
+    std::vector<unsigned> driftKeys{};
+    unsigned driftKey(unsigned group,unsigned index)const{
+        return driftKeys.empty()?index*29173u+group*55817u:driftKeys.at(index);
+    }
 };
 // Convex rectangular floor, possibly sloping along axis u. v=(-u.y,u.x).
 struct Deck {
@@ -76,8 +84,17 @@ struct Model {
         if(!mesh.indices.empty())batches.push_back({std::move(mesh),near,far,casts,{},feature,label});
     }
 };
-constexpr int swatchSide=512,finishCount=8,fishPatterns=9,swatchCount=finishCount+fishPatterns;
+constexpr int swatchSide=512,finishCount=8,fishPatterns=9,bayCount=8;
+constexpr int porchCount=5;
+constexpr int swatchCount=finishCount+fishPatterns+bayCount+porchCount;
 std::vector<unsigned char> loadSwatches(const std::filesystem::path& root);
+constexpr int spraySide=512,sprayLayers=16,sprayMips=6,cortexSide=1024,cortexLayers=5;
+constexpr size_t shootBytes(){
+    size_t total=cortexSide*cortexSide*cortexLayers*4;
+    for(int i=0;i<sprayMips;i++)total+=(spraySide>>i)*(spraySide>>i)*sprayLayers*4;
+    return total;
+}
+std::vector<unsigned char> loadShoots(const std::filesystem::path& root);
 Mesh loadStudioMesh(const Model&,const std::string& id);
 void appendStudio(const Model&,Mesh&,const std::string& id,vec3 origin,vec2 eastAxis={1,0});
 void geography(Model&,const std::filesystem::path& assetDir);

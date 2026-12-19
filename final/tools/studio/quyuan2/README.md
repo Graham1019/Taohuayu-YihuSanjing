@@ -1,0 +1,93 @@
+# 曲院风荷 · 岸杉与迎薰阁
+
+在西湖按 **P → 曲院近观**，点机位后再按 **P**。用 `;`、`'` 前后切换。上半区的十处先看树，按 **F7** 切到秋季。从第 1 处沿右侧天际线看向梢顶，第 3、4 处看侧面与背面，再从第 5、6 处沿低枝找到成对的线形叶。按 **F6** 看夏季。下半区的八处从门左一跨转到柱础、台阶、格扇、铜件、匾额和东檐。按 **A/D** 横移，左拖转向，Shift 加滚轮变焦。**F2** 开统计，**K** 切换艺术与均衡档。
+
+## 本轮改了什么
+
+- [岸杉形态说明](../../../art/botany/redwood/README.md)和[编辑方法](../../../art/botany/redwood/workflow.md)记录树形、四株差异、低枝与 16 组立体枝样。保留林带位置。四株按成熟水杉的初冬色建模，实拍不能逐株定种或断龄。地面见[根颈、土层与邻枝](../../../art/botany/landing/README.md)。
+- [迎薰阁](../../../art/architecture/Quyuan.md)保留原址、上层和大屋面走势。重点为[东次间、六级石阶与门扇](../../../art/architecture/yinxun/README.md)。向临池侧、[翼角和茶舍邻檐](../../../art/architecture/yinxun/court/README.md)接续。匾额从右往左读。榫缝、铜件、木种与修补位置按可见结构推定。
+- [表面与用料](../../../art/sources/quyuan/README.md)记录五项 CC0 取样、原尺寸、授权和打包方式。可见倒角与搭接来自网格，法线与粗糙度由贴图和运行材质保留。天光、局部反射和檐下遮蔽随既有照明更新。全局曝光、季节逻辑与后处理保持基线参数。
+- [程序挂接](../../../westlake/flora/QuyuanDawn.inl)、[阁楼挂接](../../../westlake/architecture/Yingxun.inl)、[模型目录](../../../assets/studio)、[资源清单](../../../catalog.json)与[逐件审计](../../../art/audit)可按资源名对应。重新编辑母版后按[全量复建流程](../README.md)在空目录生成、检查并比较，保留手工校准过的母版。
+
+## 如何判断一次改动
+
+第一轮终点 `2ded3045a407dcd022896003b9f5ed727c3ce3d7` 为对照。先查材质链路，再冻结材质做形态小样，最后回到原环境转动、顶光和背光复看。下表记录决定保留或退回的观察。屏幕数值用于复现特定现象，不能替代视觉检查。
+
+| 位置 | 试验与取舍 |
+| --- | --- |
+| 隔岸 `K1A1566` 与侧背 | 只细化距离档次后，侧面和低枝仍有成排的大尖片。保留主干、枝领、曲折渐细的分枝、下垂梢与不对称缺口。中景由附着在枝端的弯曲载体承接，低枝按独立距离展开。 |
+| `frond` 和 `blade-top` | 连续 alpha 覆盖在斜向亮边产生细密网纹。改用四档覆盖和长轴取样。侧视仍显成线的 27 处换成立体梗。给近叶加折脉、收圆钝端，降低斑点强度。极近个别端部仍能看出折角。 |
+| `--cuticle` 夏季第三段 | 更改近枝影图范围仍有亮斑跳变。将大冠与局部阴影分通道后定位到大冠采样。保持模型不动，仅改近处滤波。15 帧/秒时第 143、150、164 帧附近，三个固定小区的相邻帧亮度变化峰值约从 9.86、7.37、5.84 降到 2.01、2.21、1.05，满量程 255。统计仍包含叶片和水面运动。 |
+| `--under` 低枝后方 | 对准背景绿树的深色丫杈，变焦时局部换档。保持其落叶锚点，单独调整投影阈值和过渡。10 帧/秒时两次交界的重投影差约从 18.0、17.6 降到 5.1、4.4。 |
+| `root` 与 `lee-shore` | 实测树根已入土。移开穿根草丛，按岸线补根趾、裸土、枯枝和岸边草。第四株右下亮石有一道暗边，回查具体三角形，修正石料 UV。 |
+| `bay`、`post`、`step` | 第一版石侧面出现黑块，修正接收面的连接。木纹横带读成石纹，调整柱面方向、孔隙频率与端面。阶鼻、常走路径和础脚的潮痕各自定位。保留檐下局部回光，未用全屏提亮。 |
+| `handle`、`plaque` | 删掉突出的圆片式连接，多次调整环、销、钉帽和反射方向。匾字保留笔锋与侧壁，退回掠射时出现三角斑的版本。极斜角仍可见屏幕空间遮蔽的暗边。 |
+| `wing-rake`、`tea-low` | 只修局部三垄会把缝推到隔壁。翼角接到角脊，茶舍南侧和东侧继续补搭接。检查 `--court` 前 1.5 秒右上瓦当与滴水交界。 |
+
+## 固定画面和录像
+
+在工程根目录使用 [上层说明](../README.md) 的 Python 环境，另备 ffmpeg。以下示例为单配置 Release。`BASE` 指向首轮独立构建，使用那一版自己的资源。`X` 与 `BASE` 均指向实际程序。输出目录每次换新。不要用新版关闭细节的选项代替首轮。
+
+```sh
+S=final/tools/studio
+T=$S/quyuan2
+D=build-look/session-1
+X=build-real/bin/CGFinalProject
+BASE=../CG-WestLake-Refine/build-refine/bin/CGFinalProject
+mkdir -p "$D"
+shoot_quyuan() {
+  python3 "$S/retake.py" "$1" "$2" K1A1566 K1A1566-clay K1A1558 K1A1575 \
+    quyuan-fir quyuan-walk quyuan-walk-clay --slate "$T/stations.txt" --trace
+}
+shoot_quyuan "$BASE" "$D/before"
+shoot_quyuan "$X" "$D/after"
+python3 "$S/pair.py" "$D/before" "$D/after" "$D/pairs.csv"
+python3 "$T/film.py" "$BASE" "$D/a" --fps 30 --ffmpeg ffmpeg
+python3 "$T/film.py" "$X" "$D/b" --fps 30 --ffmpeg ffmpeg --before "$D/a"
+```
+
+`stations.txt` 含 135 行，另加 7 个原始机位。主表 `stations.csv` 由实机回写。`pair.py` 检查两侧机位、种子、钟点、天气、画幅、视场角、光照和模拟时间等 42 个字段及帧文件。`K1A` 开头的游戏画面是相机复拍。私人实拍仅作同景对照，未提供像素级配准，也不随源码分发。
+
+默认视频 19 秒。两端加相同参数可切到 `--macro` 低枝与材料、`--passage` 廊下、`--needles` 枝梢与根、`--coast` 迎风与背风、`--sweep` 往返换档、`--bank-light` 临岸树冠、`--court` 相邻檐口与匾额、`--under` 仰视变焦或 `--cuticle` 叶面。`--eco` 改用均衡档。`zoom.py` 接受多个 `--under` 的原始输出目录。视频时间由引擎步进，不能用于推算帧率。
+
+## 定位材质问题
+
+先在 Blender 打开 [BaySurfaces.blend](../../../art/sources/quyuan/BaySurfaces.blend)，看 0.5 米方板的纹理方向、比例与斜光。`samples.py` 只在本次内存副本里把额外的原图对照格改成纤维通道。`diagnose.py` 复制构建目录中的查看器和同级 assets，在副本上替换纹理，保留结果供比对。请用构建目录中的程序。
+
+```sh
+BL=/Applications/Blender.app/Contents/MacOS/Blender
+A=final/art/sources/quyuan
+"$BL" -b --factory-startup -t 1 --disable-autoexec --python-exit-code 1 -P "$T/fixture.py" -- "$D/axes"
+python3 "$S/cook.py" "$D/axes/loops" "$D/axes/studio" "$D/axes/audit"
+python3 "$T/diagnose.py" "$X" "$D/axes" "$D/debug"
+P=$D/boards
+"$BL" -b "$A/BaySurfaces.blend" -t 1 --disable-autoexec --python-exit-code 1 -P "$T/samples.py" -- "$P"
+python3 "$S/cook.py" "$P/loops" "$P/studio" "$P/audit"
+for mode in 5 11 14; do
+  WL_INSPECT=$mode WL_MATERIAL_RIG_DIR="$PWD/$P/studio" python3 "$S/retake.py" \
+    "$X" "$P/gl-$mode" --slate "$P/board.txt" --size 2560x1280
+done
+python3 "$S/compare_swatches.py" "$P" final/assets/studio/bay.bin
+python3 "$T/leaflight.py" "$X" "$D/shadows"
+```
+
+检查 `kinds` 的构件身份、`grid` 的 40 厘米方格和方向、`unreplaced/replaced` 的寻址变化。`roughness` 含 31/255、232/255 两个极端。`flat/direction` 对照四组变换，方向法线在两轴、镜像与反射变换下符号应为 ++、−+、+−、−+。`alpha`、`face`、`normal`、`pigment` 与 `tint` 核对叶簇裁切、正反面、法线与季色。八块板各取 12,769 点，读取实际 OpenGL 输出与 CPU 采样结果对比。此次平均绝对误差在 0.334–0.345 级之间，故意上下翻转后为 3.85–7.91 级，满量程 255。
+
+## 细节与成本
+
+[细节计算](../../../westlake/Detail.hpp)按画面高度、垂直视场、范围和实例缩放换算冠层投影。建筑使用包围盒近端深度和构件尺寸。主画面、倒影、遮雨与阴影使用同一帧的选择，保留远距上限。`rings.py` 固定风相位在每个边界两侧取样，结合往返视频核对。细枝落到一个像素以下时，均衡档的高反差轮廓仍会有颗粒。
+
+```sh
+python3 "$T/viewbook.py" "$X" "$D/panel"
+python3 "$T/rings.py" "$X" "$D/levels"
+python3 "$T/rings.py" "$X" "$D/levels-eco" --eco
+python3 "$T/benchmark.py" "$BASE" "$X" "$D/after/stations.csv" "$D/timing" \
+  --seconds 20 --skip 2 --keys K1A1566 side back2 frond blade-top root quyuan-walk handle step tile tea-rake
+python3 "$T/benchmark.py" "$BASE" "$X" "$D/after/stations.csv" "$D/inventory" \
+  --inventory-only --keys blade-top quyuan-walk
+python3 "$T/coverage.py" build "$D/probe"
+python3 "$T/coverage.py" capture "$D/probe"
+python3 "$T/coverage.py" capture "$D/probe" --eco
+```
+
+单独运行计时，关闭录屏、视图诊断和其他重负载。固定为 1920 × 1080、关闭垂直同步，分别读取主画面与全帧的提交、帧时间和 GPU 计时可用性。库存记录 OpenGL 各类存储的逻辑大小，驱动额外开销和实际驻留未测。用 `coverage.py build` 的 `--source` 参数指向另一棵首轮源码树可以建立对照。它另建带采样查询的程序，按四株、22 个机位统计主画面的栅格样本、通过 alpha 与通过深度的样本。用屏幕像素数乘每像素样本数归一。层间有遮挡，不能把四株相加当作唯一可见面积，也不能用查询程序报告实际帧时间。

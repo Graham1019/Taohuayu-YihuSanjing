@@ -30,8 +30,10 @@ void panel(const wl::World& world){
         if(a.id>=FirstPlate&&a.id<Dusk){++total;selected+=int(a.selected);}
         ++buttons;
     }
-    check(total==(p.studio?int(wl::plates.size()):0),"missing plate");
-    check(selected==int(p.studio&&wl::plateIndex(world.current)>=0),"selection");
+    int count=world.quyuanPage?int(wl::quyuanViews.size()):int(wl::plates.size());
+    int index=world.quyuanPage?wl::quyuanIndex(world.current):wl::plateIndex(world.current);
+    check(total==(p.studio?count:0),"missing viewpoint");
+    check(selected==int(p.studio&&index>=0),"selection");
     check(p.at({-1,0})==Outside&&p.at({p.card.x+p.card.z,p.card.y})==Outside,"outside hit");
     if(!p.studio)return;
     float previous=-1;
@@ -99,6 +101,13 @@ int main(){
             check(previewBox(world,1600,900).z==0,"orphaned preview");
             *state=!*state;
         }
+    }
+    world.quyuanPage=true;
+    panel(world);
+    for(const auto& v:wl::quyuanViews){
+        world.current=v.id;
+        panel(world);
+        check(previewBox(world,1920,1080).z==0,"unwanted aspect crop on Quyuan detail");
     }
     std::cout<<buttons<<" buttons, "<<frames<<" gates, "<<pixels<<" mapped points\n";
 }

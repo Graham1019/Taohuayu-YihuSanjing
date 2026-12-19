@@ -24,6 +24,35 @@ inline float instanceCut(float ordinary,float reach,float bias){
     if(reach<=ordinary||bias>=1||bias<=0)return ordinary;
     return std::min(reach,ordinary/bias);
 }
+// For a single instance of uniform scale s a local length l projects to
+// l * (1080 / .944) / d pixels, where d = centre range * this factor / s.
+// Range avoids swapping a model when the viewer only turns their head.
+// A separate metre cap still limits submissions on very long lenses.
+inline float projectionFactor(float tanY,int height,bool economical){
+    return height>0&&tanY>0 ? tanY/.472f*(1080.f/height)*(economical?1.36f:1.f) : 1.f;
+}
+// The same scalar is used by all passes, including the light cameras.
+// Zero width leaves the existing hysteresis policy entirely untouched.
+inline float coarseFraction(float d,float boundary,float width){
+    float offset=boundary*width;
+    if(offset<=0)return d<boundary?0.f:1.f;
+    return glm::smoothstep(boundary-offset,boundary+offset,d);
+}
+struct LodSamples {
+    unsigned fixed,split;
+    float fraction;
+};
+// Positive is the coarse crown, negative its complement. Share at most
+// one fractional sample per pixel. glSampleMaski is core in OpenGL 3.2.
+inline LodSamples lodSamples(float exchange,int samples){
+    int n=std::clamp(samples,1,16);
+    float count=std::clamp(std::abs(exchange),0.f,1.f)*n;
+    int j=static_cast<int>(count);
+    unsigned prefix=(1u<<j)-1,all=(1u<<n)-1;
+    float partial=count-float(j);
+    unsigned split=partial>0?1u<<j:0;
+    return {exchange>0?prefix:all&~(prefix|split),split,exchange>0?partial:-partial};
+}
 struct Visibility {
     bool keep;
     float depth,pixels,coverage;

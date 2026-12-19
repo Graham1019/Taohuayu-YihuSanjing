@@ -2,11 +2,13 @@
 
 亭中一壶茶，容得湖山十景。
 
+**[曲院风荷 · 岸杉与迎薰阁近观](final/tools/studio/quyuan2/README.md)**　到西湖后按 **P**，点「曲院近观」。上半区是 10 个杉岸机位，下半区是 8 个阁楼机位，选好后再按 P 收起。按半角分号 `;` 回到上一处，按单引号 `'` 到下一处。F7 看秋杉，F6 看夏日檐下。
+
 按 **B** 唤花，按 **Y** 靠近亭内茶壶，等壶身泛起微光，轻点左键。云气散开时，已经到了孤山南麓的临水茶席。点桌上的书或按 **U** 展开湖山图。想归岛时，按 **Y** 找到茶席，再点一次壶身。**Y 只调整机位**。也能在 **Z** 面板点“归桃花屿”。
 
 古树下“桃花源”题石仍通往桃花林。轻点石面入林，在林口按 **B** 唤花，按 **W** 沿小路走。点林中题石回到岛上。岛、林、湖三处在本次运行中分别保留状态。独立压力场由 **F3** 进入，按 **1** 回到发起处。
 
-本作从已验收的 [题石过渡版本](https://github.com/Graham1019/CG-Homework1/pull/13) `codex/stone-scene-portal` 的 `d7dc433d2e88d29e635520eba9e1dbe9962d93b2` 分出，工作分支为 `codex/westlake-ten-scenes`。发行版的提交号见版本记录与程序日志。
+本作从已验收的 [题石过渡版本](https://github.com/Graham1019/CG-Homework1/pull/13) `codex/stone-scene-portal` 的 `d7dc433d2e88d29e635520eba9e1dbe9962d93b2` 分出。本轮从首轮 Blender 精修 `2ded3045a407dcd022896003b9f5ed727c3ce3d7` 继续，工作分支为 `codex/westlake-realism`。发行版的提交号见版本记录与程序日志。
 
 Mac Apple Silicon 解压后打开应用，保留包内资源。使用本地临时签名，未经公证。Windows x64 解压到新目录后打开 **CGFinalProject.exe**，保留同目录的 assets 和 Licenses。需要支持 OpenGL 3.3 Core 的硬件驱动。
 
@@ -74,7 +76,7 @@ ctest --test-dir build-win -C Release --output-on-failure
 .\build-win\bin\Release\CGFinalProject.exe
 ```
 
-如需生成运行包，用 PowerShell 7 执行 `./final/tools/windows.ps1`，附加校验工具需要 Python 3.9 以上标准库。Windows 运行包使用静态 CRT，脚本检查 AMD64、GUI 子系统、普通与延迟导入、许可证和 57 份运行资产。软件图形回归脚本仅供一次性 CI，另行解压同一个包并注入独立的 Mesa 测试环境。请勿将测试 DLL 放在正式程序目录。
+如需生成运行包，用 PowerShell 7 执行 `./final/tools/windows.ps1`，附加校验工具需要 Python 3.9 以上标准库。Windows 运行包使用静态 CRT，脚本检查 AMD64、GUI 子系统、普通与延迟导入、许可证和[运行资产清单](final/include/AssetIndex.hpp)。软件图形回归脚本仅供一次性 CI，另行解压同一个包并注入独立的 Mesa 测试环境。请勿将测试 DLL 放在正式程序目录。
 
 macOS 使用 Command Line Tools 和 CMake。本次 Windows 交叉构建与带源码身份的构建方式另见 [西湖设计与复拍](final/docs/westlake.md)。
 

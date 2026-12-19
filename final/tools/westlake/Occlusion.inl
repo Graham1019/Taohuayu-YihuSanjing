@@ -2,6 +2,9 @@
 struct Ray {vec3 dir,inv;float reach;float first=.032f;};
 struct Triangle {
     vec3 a,ab,ac;
+#ifdef WL_PORCH
+    vec3 pigment;
+#endif
 #ifdef WL_LOCAL_LIGHT
     float albedo;
 #endif

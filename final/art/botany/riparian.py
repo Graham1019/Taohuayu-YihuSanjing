@@ -98,6 +98,10 @@ def geology(name,lod,root,materials):
         for k in face.loop_indices:
             p=me.vertices[me.loops[k].vertex_index].co
             uv.data[k].uv=(p[i]*scale+.389*phase,p[j]+.217*phase)
+    if name=='schist' and lod==0:
+        # Carry the three loops of the top chart around the exposed shoulder.
+        from landing.ledge import joint
+        joint(me)
     me.set_sharp_from_angle(angle=.826 if name!='toe' else 1.18)
     me.update()
     if lod==0:

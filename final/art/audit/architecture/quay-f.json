@@ -1,6 +1,6 @@
 {
   "axis": "E,U,S",
-  "bytes": 1452348,
+  "bytes": 1026636,
   "coincident_triangles": 0,
   "degenerate_rejected": 0,
   "id": "architecture/quay-f",
@@ -154,7 +154,7 @@
     4.85978889465332,
     0.40013986825942993
   ],
-  "mikk_loops": 58524,
+  "mikk_loops": 38976,
   "min": [
     7.111227512359619,
     0.0559999942779541,
@@ -162,12 +162,12 @@
   ],
   "mirrored_objects": 0,
   "opposed_normals": 0,
-  "sha256": "81a81b1efee771ff7340dab0550951d2f1dd8263ea344df07ebc2a6bc4b953d0",
+  "sha256": "cbff4eff4b8bffa19879552aadbe487b05da3adade8bb0111bb274ffd1b9a544",
   "source": "QuyuanTerrace.blend",
-  "source_sha256": "9cdb41af797fdd5e7fd1ae57587e3c39e098418b7fdcdf0a00710df63338f216",
-  "triangles": 21332,
+  "source_sha256": "89ae11ac19013f8e4bf77c2472e2b82245689d6af961dd2b4810ea93b1b9b7e9",
+  "triangles": 14816,
   "unit": "m",
   "uv_flat": 0,
   "uv_repaired": 0,
-  "vertex_count": 29908
+  "vertex_count": 21220
 }

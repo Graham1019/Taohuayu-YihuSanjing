@@ -1,6 +1,7 @@
 // Exercise the production reader both on real deliverables and on deliberately
 // damaged temporary copies. No OpenGL, writable source tree or Blender required.
 #include "Model.hpp"
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cmath>
@@ -91,10 +92,33 @@ void damaged(const fs::path& root){
         auto test=[&]{wl::loadSwatches(d.root);};
         write(d.root/"coats.bin",a);
         reject(test,"scales.bin");
+        write(d.root/"scales.bin",b);
+        reject(test,"bay.bin");
+        auto c=read(root/"bay.bin");
+        constexpr size_t layer=4*wl::swatchSide*wl::swatchSide;
+        check(std::equal(c.begin()+16,c.end(),sheets.begin()+(wl::finishCount+wl::fishPatterns)*layer),"east bay layer order");
+        auto light=read(root/"porch.bin");
+        check(std::equal(light.begin()+16,light.end(),sheets.end()-wl::porchCount*layer),"porch layer order");
+        write(d.root/"bay.bin",c);
+        reject(test,"porch.bin");
+        light.back()^=2;write(d.root/"porch.bin",light);
+        reject(test,"porch.bin");
+        c.back()^=128;write(d.root/"bay.bin",c);
+        reject(test,"bay.bin");
         b.back()^=4;write(d.root/"scales.bin",b);
         reject(test,"scales.bin");
         a[4]^=8;write(d.root/"coats.bin",a);
         reject(test,"coats.bin");
+    }
+    {
+        check(wl::loadShoots(root).size()==wl::shootBytes(),"foliage extent");
+        auto test=[&]{wl::loadShoots(d.root);};
+        reject(test,"dawn.bin");
+        auto pack=read(root/"dawn.bin");
+        pack[12]^=1;write(d.root/"dawn.bin",pack);
+        reject(test,"dawn.bin");
+        pack[12]^=1;pack.back()^=4;write(d.root/"dawn.bin",pack);
+        reject(test,"dawn.bin");
     }
     m.add(std::move(mesh));
     auto& stream=m.batches.front().mesh.studioLight;

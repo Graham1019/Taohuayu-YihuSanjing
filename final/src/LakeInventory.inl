@@ -81,6 +81,8 @@ void snapshotLake(){
         attachment(name+"_id",t.coverage,t.texture);
     };
     texture("branches",lakeWorld.leaves);
+    texture("redwood_feathers",lakeWorld.shoots.leaves,GL_TEXTURE_2D_ARRAY);
+    texture("redwood_bark_bed",lakeWorld.shoots.bark,GL_TEXTURE_2D_ARRAY);
     texture("paper",lakeWorld.ink);
     texture("calligraphy",lakeWorld.plaques);
     texture("moon",lakeWorld.moon);
@@ -90,6 +92,7 @@ void snapshotLake(){
     texture("sky_pages",lakeWorld.enclosure.pages,GL_TEXTURE_3D);
     texture("sky_probes",lakeWorld.enclosure.probes,GL_TEXTURE_3D);
     texture("near_shadows",shadow);texture("distant_shadows",lakeWorld.farShadow);
+    if(lakeWorld.frondShadow)texture("shoot_shadows",lakeWorld.frondShadow);
     texture("roof",lakeWorld.roof);texture("ridge",lakeWorld.ridgeDepth);
     texture("canopy",lakeWorld.rootField.map,GL_TEXTURE_2D_ARRAY);
     texture("pond",lakeWorld.caustics.tile);

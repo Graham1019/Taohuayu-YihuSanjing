@@ -342,6 +342,58 @@ void tracks(World& w){
     w.weather=original;w.trail={};
     std::cout<<"steps=10 sprint=16 step_delta_m="<<error<<" residual_after_1.2="<<reduced<<'\n';
 }
+void quyuanStudies(World& w){
+    // Five B6 trees used to be consecutive instances of the same grove.
+    // The two pairs of edited branches must not re-seed their neighbours.
+    constexpr vec2 roots[]={{-1662.63f,-888.72f},{-1669.579f,-888.981f},{-1659.671f,-888.613f},
+                            {-1656.466f,-895.433f},{-1673.13f,-890.57f}};
+    int seen[5]{};
+    for(const auto& cell:w.groves)for(const auto& owner:cell.second){
+        const auto& g=w.model.groups.at(owner.group);
+        const auto& t=g.instances.at(owner.index);
+        for(unsigned k=0;k<std::size(roots);++k){
+            if(distance(roots[k],xz(vec3(t.posScale)))>.005f)continue;
+            check(t.info.w==34.f && g.driftKey(owner.group,owner.index)==6028236u+29173u*k,
+                  "changed autumn random sequence");
+            check(!w.shoots.at(owner.group).empty(),"missing shedding tips");
+            ++seen[k];
+        }
+    }
+    for(int n:seen)check(n==1,"duplicate or missing Quyuan emitter");
+    // B6 group 34, instance 1 is the green fork behind the low bough.
+    // Only its screen transition changes. Both sides of the split keep
+    // the original windfall seeds and identical branch-tip reservoirs.
+    constexpr unsigned pathGroup=34;
+    const auto& parent=w.model.groups.at(pathGroup);
+    check(parent.driftKeys.size()==parent.instances.size() && parent.instances.size()>1,
+          "missing walkway grove seeds");
+    for(unsigned k=0;k<parent.instances.size();++k){
+        unsigned original=k==0?0:k+1;
+        check(parent.driftKey(pathGroup,k)==55817u*pathGroup+29173u*original,
+              "renumbered walkway neighbour");
+    }
+    int fork=0;
+    for(const auto& cell:w.groves)for(const auto& owner:cell.second){
+        const auto& g=w.model.groups.at(owner.group);
+        const auto& t=g.instances.at(owner.index);
+        if(distance(vec2(-1661.6857f,-892.13025f),xz(vec3(t.posScale)))>.005f)continue;
+        check(t.info.w==35.f && g.driftKey(owner.group,owner.index)==1926951u &&
+              g.instances.size()==1 && g.lodBlend>0.f,"missing walkway crown transition");
+        check(!w.shoots.at(pathGroup).empty() && w.shoots.at(owner.group)==w.shoots.at(pathGroup),
+              "changed walkway shedding points");
+        ++fork;
+    }
+    check(fork==1,"duplicate or missing walkway crown");
+    Controls c;
+    auto sky=w.weather;
+    for(const auto& view:quyuanViews){
+        w.setView(view.id,c);
+        check(w.site==1 && !w.cruise.aboard && c.mode==Controls::Mode::Flight,"invalid Quyuan study state");
+        check(c.camera.eye==view.eye && c.camera.fov==view.fov && plateIndex(view.id)==-1,"changed study lens");
+        check(w.weather.sky==sky.sky && w.weather.hour==sky.hour && w.weather.cover==sky.cover &&
+              w.weather.light==sky.light && w.weather.visibility==sky.visibility,"travel changed mood");
+    }
+}
 void promenade(World& w){
     Controls walk;
     walk.mode=Controls::Mode::Walk;
@@ -518,6 +570,7 @@ void life(World& w){
 int main(int argc,char** argv)try{
     auto w=wl::create(argc>1?std::filesystem::u8path(argv[1]):"final/assets");
     courtyard(*w);pendulum(*w);quietWater(*w);survey(*w);boats(*w);variations(*w);life(*w);promenade(*w);almanac();evening(*w);tracks(*w);
+    quyuanStudies(*w);
     std::cout<<"West Lake checks passed\n";
     return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

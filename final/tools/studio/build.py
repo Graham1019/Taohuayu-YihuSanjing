@@ -90,9 +90,15 @@ def process(opt):
     run('05-fish',*cli,art/'lakeside'/'Carp.blend','-P',art/'lakeside'/'pondpaint.py','--',paint)
     shutil.copyfile(paint/'scales.bin',runtime/'scales.bin')
     shutil.copyfile(paint/'scales.json',audit/'scales.json')
+    east=art/'sources'/'quyuan'
+    run('05-bay',*cli,east/'BaySurfaces.blend','-P',east/'pack.py','--',
+        runtime/'bay.bin',audit/'bay.json')
+    run('05-shoots',*cli,art/'botany'/'LandingBed.blend','-P',east/'dawn.py','--',art/'botany'/'redwood',
+        runtime/'dawn.bin',audit/'dawn.json')
     run('06-cmake','cmake','-S',repo,'-B',build,'-DCMAKE_BUILD_TYPE=Release','-DBUILD_TESTING=ON')
     run('07-tools','cmake','--build',build,'--config','Release','--parallel',opt.threads,'--target',
-        'west_skylight','west_daylight','studio_check','studio_payload_check','stage_probe')
+        'west_skylight','west_daylight','west_porch','studio_check','studio_payload_check','stage_probe')
+    run('07-porch',ctool(build,'west_porch'),staged,runtime/'porch.bin',opt.threads)
     run('08-panel',ctool(build,'studio_check'),staged)
     run('09-stage',ctool(build,'stage_probe'),staged,out/'stage-measurements.csv')
     run('10-registration',*python,here/'stage_lens.py',out/'stage-measurements.csv',out/'stage-projections.csv')

@@ -128,6 +128,8 @@ endforeach()
 target_compile_definitions(west_skylight PRIVATE WL_SKY_ALGORITHM="${sky_algorithm}")
 add_executable(west_daylight EXCLUDE_FROM_ALL final/tools/westlake/daylight.cpp)
 target_link_libraries(west_daylight PRIVATE orchard Threads::Threads)
+add_executable(west_porch EXCLUDE_FROM_ALL final/tools/westlake/porch.cpp)
+target_link_libraries(west_porch PRIVATE orchard Threads::Threads)
 add_executable(west_fabric EXCLUDE_FROM_ALL final/tools/studio/fabric.cpp)
 target_link_libraries(west_fabric PRIVATE orchard Threads::Threads)
 # Explicit GL test, separate from the portable display-free CTest jobs.

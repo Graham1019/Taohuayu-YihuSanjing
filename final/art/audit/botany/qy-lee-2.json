@@ -1,0 +1,63 @@
+{
+  "axis": "E,U,S",
+  "bytes": 2185820,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/qy-lee-2",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "32 · 水杉条裂.002": {
+      "kind": 32,
+      "name": "32 · 水杉条裂.002",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "38 · 杉": {
+      "kind": 38,
+      "name": "38 · 杉",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    3.479024648666382,
+    19.00855255126953,
+    2.909421920776367
+  ],
+  "mikk_loops": 81204,
+  "min": [
+    -2.290163516998291,
+    -0.6681622266769409,
+    -2.5021615028381348
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "302fa9f7469650d28907b71d538af3075d43505cc31e8b9460bd6ea96f649f33",
+  "source": "QuyuanLee.blend",
+  "source_sha256": "d1762a02c918808b74601ad7b81eedc7f02f4fa9801f0cb4d3a2dc796f8d2056",
+  "triangles": 27068,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 46524
+}

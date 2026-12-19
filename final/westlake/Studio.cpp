@@ -85,6 +85,20 @@ std::vector<unsigned char> loadSwatches(const std::filesystem::path& root){
     };
     read("coats.bin",0,finishCount);
     read("scales.bin",finishCount,fishPatterns);
+    read("bay.bin",finishCount+fishPatterns,bayCount);
+    read("porch.bin",finishCount+fishPatterns+bayCount,porchCount);
+    return data;
+}
+std::vector<unsigned char> loadShoots(const std::filesystem::path& root){
+    std::ifstream file(root/"dawn.bin",std::ios::binary);
+    std::array<uint32_t,7> h{};
+    std::vector<unsigned char> data(shootBytes());
+    if(!file.read(reinterpret_cast<char*>(h.data()),sizeof h)||h[0]!=0x32464c57u||
+       h[1]!=spraySide||h[2]!=sprayLayers||h[3]!=sprayMips||h[4]!=cortexSide||
+       h[5]!=cortexLayers||
+       !file.read(reinterpret_cast<char*>(data.data()),std::streamsize(data.size()))||
+       file.peek()!=EOF||digest(data.data(),data.size())!=h[6])
+        throw std::runtime_error("Invalid foliage, bark or bed in dawn.bin");
     return data;
 }
 void appendStudio(const Model& model,Mesh& mesh,const std::string& id,vec3 origin,vec2 axis){
@@ -155,7 +169,8 @@ void appendStudio(const Model& model,Mesh& mesh,const std::string& id,vec3 origi
         // The packed displacement of the two evaluated snow poses is a
         // vector in asset space. Its sign and frame must follow this chair.
         if(v.kind==Snowdrift && v.part==337.f)color=vec3(.5f)+basis(color-vec3(.5f));
-        if(v.kind<32){
+        if(v.kind<32||v.kind==56||(v.kind==32&&v.part>=2&&v.part<4)||
+           (v.kind==38&&v.uv[0]>=2&&v.uv[0]<3)){
             if(ts.size()!=mesh.vertices.size())ts.resize(mesh.vertices.size(),glm::i8vec4(0));
             auto dir=glm::round(glm::clamp(basis(t),vec3(-1),vec3(1))*127.f);
             ts.emplace_back(int8_t(dir.x),int8_t(dir.y),int8_t(dir.z),v.tangent[3]);

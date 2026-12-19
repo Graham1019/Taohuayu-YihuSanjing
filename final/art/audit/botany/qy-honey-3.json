@@ -1,0 +1,74 @@
+{
+  "axis": "E,U,S",
+  "bytes": 742408,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/qy-honey-3",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "32 · 树皮.001": {
+      "kind": 32,
+      "name": "32 · 树皮.001",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "34 · 金叶": {
+      "kind": 34,
+      "name": "34 · 金叶",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "34 · 金叶.001": {
+      "kind": 34,
+      "name": "34 · 金叶.001",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    4.574888706207275,
+    10.950066566467285,
+    4.935922145843506
+  ],
+  "mikk_loops": 24501,
+  "min": [
+    -4.067277908325195,
+    -0.7360000014305115,
+    -4.4269914627075195
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "41d800c7cc0455cf9fae666dd06d8425d39dba81fd69f3d8a9d04d4734a4274e",
+  "source": "Waning.blend",
+  "source_sha256": "7dc6503e50ca1e8c53e0340a850cb2d22fbcf46fbc789ead5bc60440a696beeb",
+  "triangles": 8167,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 16109
+}

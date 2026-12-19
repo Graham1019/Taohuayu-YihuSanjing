@@ -1,0 +1,313 @@
+"""A continuous GL survey in one process. One simulated time per frame. No AI frames.
+
+PPMs are the viewer's full-resolution back buffer before encoding. Retained
+metadata allow exact baseline/candidate verification even across hard cuts.
+"""
+import argparse
+import csv
+import math
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+import pair
+import retake
+
+def blend(a,b,t):
+    return tuple(x+(y-x)*t for x,y in zip(a,b))
+
+def path(fps):
+    # Autumn first, then the actual summer walk. Retain a constant clock
+    # and key light within each take. Angles sweep from front to flank.
+    for j in range(5*fps):
+        w = j/(5*fps-1)
+        u = .28*w+.72*w*w*(3-2*w)
+        a = math.radians(57-126*u)
+        r = 19.5-8.15*u
+        eye = (-1655.48+r*math.cos(a),12.83+5.2*u,-892.718+r*math.sin(a))
+        yield 'canopy',2,6.37+j/fps,eye,(-1655.48,18.43+2.18*u,-892.718),57-4*u
+    for j in range(3*fps):
+        w = j/(3*fps-1)
+        eye=blend((-1662.72,17.41,-896.19),(-1661.68,18.74,-889.64),w)
+        yield 'reverse',2,11.37+j/fps,eye,(-1655.44,19.84,-892.41),52
+    for j in range(3*fps):
+        w = j/(3*fps-1)
+        u = 1-(1-w)**1.4
+        eye=blend((-1645.7,6.84,-885.73),(-1650.1,8.16,-889.37),u)
+        yield 'tips',2,14.37+j/fps,eye,(-1654.1,9.79,-891.48),47-4*u
+    for j in range(2*fps):
+        u=j/(2*fps-1)
+        eye=blend((-1690.93,2.17,-890.52),(-1691.05,2.55,-892.58),u)
+        yield 'steps',1,5+j/fps,eye,(-1693.99,1.82+.16*u,-892.55),47
+    for j in range(3*fps):
+        w = j/(3*fps-1)
+        eye=blend((-1692.2,2.91,-892.86),(-1693.98,3.42,-889.87),w)
+        look=blend((-1695.13,3.24,-890.31),(-1695.1,3.81,-892.43),w)
+        yield 'joinery',1,7+j/fps,eye,look,53
+    for j in range(3*fps):
+        w = j/(3*fps-1)
+        eye=blend((-1691.27,6.69,-888.27),(-1690.94,5.05,-891.43),w)
+        look=blend((-1694.29,5.98,-892.62),(-1694.83,5.01,-891.81),w)
+        yield 'eave',1,10+j/fps,eye,look,41
+
+def closeups(fps):
+    """Static wind, then slow inspection within arm's reach of both assets."""
+    def glide(label,duration,season,t0,eye,stop,target,lock,fov):
+        for j in range(duration*fps):
+            u=j/(duration*fps-1)
+            w=u*u*(3.-2.*u)
+            yield label,season,t0+j/fps,blend(eye,stop,w),blend(target,lock,w),fov
+    point=(-1652.491,4.813,-890.146)
+    start=(-1651.334,4.745,-889.412)
+    yield from glide('wind',3,2,6.37,start,start,point,point,39)
+    yield from glide('feathers',3,2,9.37,start,(-1651.908,4.179,-889.013),
+                     point,(-1652.491,4.793,-890.105),39)
+    yield from glide('foot',3,2,12.37,(-1658.44,2.066,-893.01),(-1657.27,1.549,-894.63),
+                     (-1655.72,1.37,-892.79),(-1655.681,.963,-893.143),44)
+    yield from glide('landing',3,1,5.,(-1691.739,1.823,-892.049),(-1692.46,2.265,-892.994),
+                     (-1693.18,1.58,-892.803),(-1693.672,1.743,-892.414),39)
+    yield from glide('porch',3,1,8.,(-1693.851,2.834,-892.416),(-1694.144,3.076,-891.53),
+                     (-1695.08,3.107,-891.079),(-1695.12,3.044,-890.944),45)
+    yield from glide('brass',3,1,11.,(-1694.709,3.087,-890.932),(-1694.705,3.294,-890.411),
+                     (-1695.25,3.213,-890.683),(-1695.25,3.219,-890.683),29)
+
+def passage(fps):
+    """The east doorway, folded leaves, fitted sill, seat and roof in raking light."""
+    def take(label,t0,eye,stop,target,lock,fov):
+        for j in range(3*fps):
+            u=j/(3*fps-1)
+            w=u*u*(3.-2.*u)
+            yield label,1,t0+j/fps,blend(eye,stop,w),blend(target,lock,w),fov
+    yield from take('wall',5,(-1692.818,2.626,-894.12),(-1692.891,2.498,-892.94),
+                    (-1694.173,2.387,-894.535),(-1694.17,2.314,-894.505),39)
+    yield from take('socket',8,(-1694.264,2.478,-892.106),(-1694.353,2.334,-891.225),
+                    (-1695.018,2.182,-891.65),(-1695.018,2.13,-891.65),37)
+    yield from take('turn',11,(-1694.107,3.348,-892.946),(-1694.944,3.042,-892.394),
+                    (-1695.38,3.042,-891.94),(-1695.546,2.947,-891.989),41)
+    yield from take('embrasure',14,(-1694.226,3.554,-887.935),(-1696.162,3.034,-888.685),
+                    (-1696.129,3.148,-889.94),(-1696.737,2.793,-889.919),47)
+    yield from take('tile',17,(-1691.828,5.878,-890.083),(-1691.875,6.162,-891.944),
+                    (-1694.059,5.965,-891.304),(-1693.91,5.939,-891.593),31)
+    yield from take('beam',20,(-1692.976,3.571,-891.548),(-1693.567,3.776,-892.845),
+                    (-1694.917,4.807,-891.967),(-1694.966,4.801,-892.872),48)
+
+def needles(fps):
+    """Four continuous takes at the visitor-side shoot, main bole and bank."""
+    def view(label,t0,eye,stop,point,target,fov):
+        for j in range(3*fps):
+            t=j/(3*fps-1)
+            w=t*t*(3.-2.*t)
+            yield label,2,t0+j/fps,blend(eye,stop,w),blend(point,target,w),fov
+    a=(-1652.546,4.921,-890.157)
+    yield from view('feather-top',6.37,(-1652.782,5.252,-889.758),(-1652.589,5.461,-889.894),
+                    a,(-1652.599,4.814,-890.141),33)
+    yield from view('turn-under',9.37,(-1652.085,4.758,-889.835),(-1652.224,4.573,-889.729),
+                    a,(-1652.546,4.889,-890.108),33)
+    yield from view('lenticels',12.37,(-1653.234,2.319,-890.942),(-1654.472,2.764,-891.373),
+                    (-1655.576,1.784,-892.916),(-1655.431,2.363,-892.843),44)
+    yield from view('bank',15.37,(-1657.163,1.473,-893.561),(-1656.457,1.665,-894.102),
+                    (-1655.947,1.046,-892.946),(-1655.846,.742,-893.279),48)
+
+def coast(fps):
+    """Hold the lens still for wind, then pass the inside canopy and last tree."""
+    def shot(name,t,duration,a,b,target,angle):
+        for i in range(duration*fps):
+            s=i/max(1,duration*fps-1)
+            yield name,2,t+i/fps,blend(a,b,s*s*(3-2*s)),target,angle
+    p=(-1661.82344828,18.55655172,-890.54344828)
+    yield from shot('wind-crown',13.87,4,p,p,(-1655.44,19.84,-892.41),52)
+    yield from shot('green-canopy',6.37,3,(-1662.02,13.2,-897.21),(-1661.93,13.55,-896.38),
+                    (-1655.48,16.1,-892.718),54)
+    yield from shot('green-below',6.37,3,(-1660.02,7.4,-895.31),(-1659.93,7.836,-896.26),
+                    (-1655.48,9.2,-892.718),54)
+    yield from shot('lee-side',9.37,3,(-1647.99,19.35,-905.81),(-1651.15,21.18,-911.97),
+                    (-1660.91,21.08,-912.45),54)
+    yield from shot('lee-back',12.37,3,(-1668.32,22.19,-919.02),(-1669.17,18.41,-916.1),
+                    (-1661.04,20.76,-912.1),55)
+    yield from shot('lee-foot',15.37,3,(-1663.5,2.26,-910.1),(-1662.87,1.96,-909.48),
+                    (-1661.23,1.12,-911.77),44)
+
+def sweep(fps,eco=False):
+    """Cross the same projected boundary on approach and retreat.
+
+    Vary distance, keep the vertical lens and clock rate fixed. Each tier
+    gets its own matched baseline. The two tiers have different cut ranges.
+    """
+    def pass_by(label,c,offset,v,scale,cut,clock):
+        norm=math.sqrt(sum(x*x for x in v))
+        radius=cut*scale/(1.36 if eco else 1.)
+        for j in range(4*fps):
+            s=j/(4*fps-1)
+            factor=1.+.223*math.cos(2*math.pi*s)
+            eye=tuple(p+x*factor*radius/norm for p,x in zip(c,v))
+            aim=tuple(p+x for p,x in zip(c,offset))
+            yield label,2,clock+j/fps,eye,aim,math.degrees(2*math.atan(.472))
+    centre=(-1655.47998,15.02166176,-892.718018)
+    yield from pass_by('dawn-inner',centre,(.1,3.47,.43),(.749,-.1,.654),1.619,7.5,6.37)
+    yield from pass_by('dawn-outer',centre,(0,1.6,.12),(.749,-.1,.654),1.619,15.8,10.37)
+    yield from pass_by('lee-inner',(-1661.22998,13.137093,-911.77002),(0,4.17,0),(.927,.035,.088),
+                       1.412,7.5,14.37)
+    yield from pass_by('camphor',(-1663.09998,9.351889,-903.672),(1.,4.,-1.),(-.294,.661,-.745),
+                       1.264,17.4,18.37)
+
+def bank_light(fps):
+    """Across the original sightline, a held view and the approach to the bridge."""
+    aim=(-1664.5,6.75,-888.8)
+    for label,clock,a,b,angle in [
+        ('bank-wide',6.37,(-1529.1017,2.63,-803.4078),(-1530.86,2.71,-801.84),9.1),
+        ('bank-wind',10.37,(-1597.07,3.5,-848.421),(-1597.07,3.5,-848.421),18),
+        ('bank-toward',14.37,(-1622.13,4.42,-862.61),(-1645.3,3.43,-877.78),47)]:
+        for j in range(4*fps):
+            u=j/(4*fps-1)
+            yield label,2,clock+j/fps,blend(a,b,u*u*(3-2*u)),aim,angle
+
+def traverse(fps,season,takes):
+    """Keep the same pose and continuous clock on both sides of each A/B."""
+    for label,seconds,t0,start,end,point,target,angle in takes:
+        for j in range(seconds*fps):
+            w=j/(seconds*fps-1)
+            u=.30*w+.70*w*w*(3.-2.*w)
+            yield label,season,t0+j/fps,blend(start,end,u),blend(point,target,u),angle
+
+def court(fps):
+    """Walk to the tea rooms. Pass the drip tiles, wall coping and raised sign."""
+    yield from traverse(fps,1,[
+        ('tea-walk',4,5.,(-1684.771242,2.79,-890.759645),(-1685.80735,3.775,-891.6152),
+         (-1686.947818,4.218,-892.571),(-1687.3752,4.226,-892.5768),37),
+        ('tea-mouth',3,9.,(-1687.349,4.385,-891.168),(-1688.196,4.124,-890.985),
+         (-1687.566,4.299,-892.571),(-1687.944,4.315,-892.628),33),
+        ('wall-cap',3,12.,(-1691.835,4.645,-893.6263),(-1693.27,4.399,-893.331),
+         (-1693.7876,4.104,-894.859),(-1693.186,4.122,-894.787),32),
+        ('hip',4,15.,(-1691.668,5.922,-888.9972),(-1692.6274,6.662,-890.198),
+         (-1694.0335,5.743,-889.3485),(-1694.231,5.817,-889.305),32),
+        ('gilding',4,19.,(-1693.279,4.714,-891.865),(-1693.221,5.142,-893.423),
+         (-1694.518,4.993,-892.473),(-1694.389,5.037,-893.199),36)])
+
+def under(fps):
+    """Hold an underbranch during a zoom, travel through the same band, then orbit."""
+    eye=(-1651.3339844,4.74499989,-889.4119873)
+    target=(-1653.44240289,4.86891977,-890.74960285)
+    for j in range(4*fps):
+        angle=52.55-6.45*math.cos(2.*math.pi*j/(4*fps-1))
+        yield 'lower-zoom',2,6.37+j/fps,eye,target,angle
+    yield from traverse(fps,2,[
+        ('lower-approach',4,10.37,(-1647.971,2.492,-886.859),eye,
+         (-1653.767,5.174,-890.571),target,39),
+        ('lower-reverse',4,14.37,eye,(-1651.957,4.067,-889.098),
+         target,(-1652.491,4.793,-890.105),39)])
+
+def cuticle(fps):
+    """Fine detail across the midrib, a backlit arc and a summer reversal."""
+    point=(-1652.546,4.921,-890.157)
+    a=(-1652.782,5.252,-889.758)
+    b=(-1652.664,5.318,-889.822)
+    yield from traverse(fps,2,[
+        ('lamina',4,6.37,a,b,point,(-1652.588,4.899,-890.105),16),
+        ('sunward',4,10.37,(-1652.282,4.697,-890.493),(-1652.138,4.834,-890.421),
+         point,point,29)])
+    yield from traverse(fps,1,[
+        ('summer-tip',4,14.37,b,a,(-1652.588,4.899,-890.105),point,21)])
+
+def make(a):
+    out=a.out.resolve()
+    out.mkdir(exist_ok=False,parents=True)
+    tmp=out/'frames'
+    tmp.mkdir()
+    route=closeups if a.macro else passage if a.passage else needles if a.needles else coast if a.coast else path
+    if a.bank_light:route=bank_light
+    if a.court:route=court
+    if a.under:route=under
+    if a.cuticle:route=cuticle
+    entries=list(sweep(a.fps,a.eco) if a.sweep else route(a.fps))
+    slate=out/'route.txt'
+    def command(j,scene,season,seconds,eye,target,fov):
+        values=' '.join('%.8f'%v for v in (*eye,*target,fov))
+        return f'm{j:04d} @ {season} 0 0 0 {seconds:.8f} {values} empty\n'
+    lines=[command(i,*entry) for i,entry in enumerate(entries)]
+    slate.write_text(''.join(lines),encoding='utf8')
+    exe=a.exe.resolve()
+    digest=retake.sha(exe)
+    args=[exe,'--hidden','--silent','--no-vsync','--clean','--width',str(a.width),
+          '--height',str(a.width*9//16),'--slate',slate,'--survey',tmp]
+    if a.eco:
+        args+=['--eco']
+    with (out/'gl.log').open('wb') as f:
+        env=dict(os.environ)
+        if a.sweep or a.bank_light or a.under:env['WL_TRACE_DETAILS']='1'
+        for key in ('WL_INSPECT','WL_MATERIAL_RIG_DIR','WL_DISTANCE_ONLY'):
+            env.pop(key,None)
+        subprocess.run(args,check=True,cwd=out,env=env,stdout=f,stderr=subprocess.STDOUT,timeout=1200)
+    log=(out/'gl.log').read_text(encoding='utf8')
+    assert 'GL_errors=0' in log
+    counts=[line.split('daylight blocks ')[1].split()[0].split('/')
+            for line in log.splitlines() if 'daylight blocks ' in line]
+    if not counts or any(int(done)<=0 or int(done)!=int(count) for done,count in counts):
+        raise RuntimeError('Missing daylight transfer. Check the mesh and light files before comparing.')
+    rows=retake.read(tmp/'stations.csv')
+    assert len(rows)==len(lines) and retake.sha(exe)==digest
+    previous=None
+    for j,(row,line,entry) in enumerate(zip(rows,lines,entries)):
+        frame=f'm{j:04d}'
+        assert row['frame']==frame and row['bridge_visitors']=='0'
+        assert abs(float(row['sim_s'])-entry[2])<1.e-4
+        p=tmp/(frame+'.ppm')
+        with Image.open(p) as rgb:
+            assert rgb.size==(a.width,a.width*9//16)
+            pixels=np.asarray(rgb)
+            assert pixels.std()>1
+            if j==0 or j%max(1,a.fps//2)==0 or j==len(lines)-1:
+                rgb.save(out/(frame+'.png'),compress_level=2)
+            delta=0 if previous is None or entry[0]!=entries[j-1][0] else \
+                    float(np.abs(pixels.astype(np.int16)-previous).mean())
+            previous=pixels
+        row.update(slate=line.strip(),sha256=retake.sha(p),binary=digest,shot=entry[0],mae=round(delta,4))
+    retake.save(out/'stations.csv',rows)
+    assert len({r['sha256'] for r in rows})==len(rows)
+    if a.before:
+        pairs=pair.audit(a.before,out,contents=False)
+        retake.save(out/'paired.csv',pairs)
+        print('Verified',len(pairs),'pairs, maximum field error',max(r['max_parameter_delta'] for r in pairs))
+    if a.ffmpeg:
+        # First operation on the source is the encoding colour conversion.
+        movie=out/'walk.mp4'
+        subprocess.run([a.ffmpeg,'-nostdin','-hide_banner','-loglevel','error','-framerate',str(a.fps),
+                        '-start_number','0','-i',str(tmp/'m%04d.ppm'),'-frames:v',str(len(lines)),
+                        '-an','-vf','scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p',
+                        '-c:v','libx264','-preset','fast','-crf','14','-colorspace','bt709',
+                        '-color_primaries','bt709','-color_trc','bt709','-movflags','+faststart',movie],check=True)
+        verify=subprocess.run([a.ffmpeg,'-nostdin','-v','error','-xerror','-i',movie,'-f','framemd5','-'],
+                              stdout=subprocess.PIPE,check=True,text=True)
+        (out/'decode.txt').write_text(verify.stdout,encoding='utf8')
+        decoded=[l for l in verify.stdout.splitlines() if l and not l.startswith('#')]
+        assert len(decoded)==len(rows)
+        print(movie.name,len(rows),'frames',len(rows)/a.fps,'s, sha256',retake.sha(movie))
+    else:
+        print('Surveyed',len(rows),'frames')
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('exe',type=Path)
+    p.add_argument('out',type=Path)
+    p.add_argument('--ffmpeg')
+    p.add_argument('--before',type=Path)
+    p.add_argument('--fps',type=int,default=30,choices=range(1,61))
+    p.add_argument('--width',type=int,default=1920,choices=(960,1280,1920,2560))
+    p.add_argument('--eco',action='store_true')
+    route=p.add_mutually_exclusive_group()
+    route.add_argument('--macro',action='store_true',help='18 s wind and near-surface route')
+    route.add_argument('--passage',action='store_true',help='18 s east porch and water-facing room')
+    route.add_argument('--needles',action='store_true',help='12 s needle, bark and root inspection')
+    route.add_argument('--coast',action='store_true',help='19 s locked wind, underbranches and fourth crown')
+    route.add_argument('--sweep',action='store_true',help='16 s four LOD crossings in both directions')
+    route.add_argument('--bank-light',action='store_true',help='12 s across the gold treetops beside the hall')
+    route.add_argument('--court',action='store_true',help='18 s tea room, wall coping, wing and tablet')
+    route.add_argument('--under',action='store_true',help='12 s zoom, approach and orbit at the low branch')
+    route.add_argument('--cuticle',action='store_true',help='12 s backlight and surface of paired needles')
+    make(p.parse_args())

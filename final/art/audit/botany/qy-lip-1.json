@@ -1,0 +1,74 @@
+{
+  "axis": "E,U,S",
+  "bytes": 201620,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/qy-lip-1",
+  "materials": {
+    "冲积 • 碎砾": {
+      "kind": 57,
+      "name": "冲积 • 碎砾",
+      "part": 0.0,
+      "rough_preview": 0.8140000104904175,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "林下 • 壤": {
+      "kind": 56,
+      "name": "林下 • 壤",
+      "part": 0.0,
+      "rough_preview": 0.7670000195503235,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "落羽 • 去岁": {
+      "kind": 58,
+      "name": "落羽 • 去岁",
+      "part": 0.0,
+      "rough_preview": 0.7360000014305115,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "麦冬 • 细叶": {
+      "kind": 59,
+      "name": "麦冬 • 细叶",
+      "part": 0.0,
+      "rough_preview": 0.49000000953674316,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    1.159999966621399,
+    0.8748739957809448,
+    1.0399999618530273
+  ],
+  "mikk_loops": 12534,
+  "min": [
+    -0.8799999952316284,
+    -0.23499999940395355,
+    -1.0800000429153442
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "7276e3d0620bdba170e81e08a2ea220cf8c31f606b0952570724b0f42db478f5",
+  "source": "LeeBed.blend",
+  "source_sha256": "b46ca154f5fe3b7551080409701de91bd70f9d33005a3193d42f6f7f3b639276",
+  "triangles": 4178,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 3786
+}

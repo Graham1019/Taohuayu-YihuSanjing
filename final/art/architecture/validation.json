@@ -1,7 +1,7 @@
 {
   "QuyuanPavilion.blend": {
-    "objects": 295,
-    "triangles": 304910,
+    "objects": 360,
+    "triangles": 431442,
     "emitting_area_m2": 0.4506188674706754,
     "unobstructed_at_21mm_m2": 0.43521381575873774,
     "cpp_wireframes": {
@@ -69,8 +69,8 @@
     "max_treads_sample_m": 0.06558336289723704
   },
   "QuyuanTerrace.blend": {
-    "objects": 120,
-    "triangles": 145808,
+    "objects": 129,
+    "triangles": 217054,
     "emitting_area_m2": 0.21890640702741004,
     "unobstructed_at_21mm_m2": 0.20863641158718227,
     "cpp_wireframes": {

@@ -1,0 +1,63 @@
+{
+  "axis": "E,U,S",
+  "bytes": 10202340,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/qy-dawn-tips-0",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "38 · 杉": {
+      "kind": 38,
+      "name": "38 · 杉",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "43 · 单叶 · 杉": {
+      "kind": 43,
+      "name": "43 · 单叶 · 杉",
+      "part": 0.0,
+      "rough_preview": 0.4300000071525574,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.35373255610466003,
+    3.212440013885498,
+    -1.2923901081085205
+  ],
+  "mikk_loops": 547194,
+  "min": [
+    -0.6559141278266907,
+    2.289398431777954,
+    -2.4903502464294434
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "f57d3ff0c2d41bbd595834a1f15f1278c26b1cc9c5fe58a8a123d828d16019ce",
+  "source": "QuyuanDawn.blend",
+  "source_sha256": "52b06711f949ae9fa5163e9abb7f2921172c04ddc0bb81201ab99076528600d4",
+  "triangles": 182398,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 200338
+}

@@ -51,9 +51,16 @@
             return;
         }
         if(w.chart){w.chart=false;boundary();invalidate();}
+        if(id==Viewbook){
+            w.quyuanPage=!w.quyuanPage;
+            return;
+        }
         if(id==Toggle||id==Studio){
             if(id==Toggle){w.panel=!w.panel;w.studio=false;}
-            else{w.studio=!(w.panel&&w.studio);w.panel=true;}
+            else{
+                w.studio=!(w.panel&&w.studio);w.panel=true;
+                if(w.studio)w.quyuanPage=wl::quyuanIndex(w.current)>=0;
+            }
             display.clean=false;
             controls.clearPointer();pressCandidate.cancel();
             return;
@@ -63,7 +70,7 @@
             int index=wl::plateIndex(w.current);
             if(index>=0)savePlate=index;
             else{
-                w.panel=w.studio=true;display.clean=false;
+                w.panel=w.studio=true;w.quyuanPage=false;display.clean=false;
                 notify(U"先选一幅，再按 Enter 原幅留影");
             }
             return;
@@ -72,6 +79,13 @@
             int index=id-FirstPlate;
             travel(wl::plates[index].view.id);
             notify(Text(plateName[index])+U"    ·    保留当前时令",1.68);
+            return;
+        }
+        if(id>=FirstClose&&id<FirstClose+int(wl::quyuanViews.size())){
+            int index=id-FirstClose;
+            travel(wl::quyuanViews[index].id);
+            w.quyuanPage=true;
+            notify(Text(U"曲院近观    ·    ")+closeName[index],1.68);
             return;
         }
         if(id>=Dusk&&id<=Dusk+Panel::ticks){
@@ -211,6 +225,13 @@
         if(code==GLFW_KEY_F10){lakeAction(EgretRide);return true;}
         if(code==GLFW_KEY_Z){lakeAction(Toggle);return true;}
         if(code==GLFW_KEY_P){lakeAction(w.panel&&w.studio?Toggle:Studio);return true;}
+        if(code==GLFW_KEY_SEMICOLON||code==GLFW_KEY_APOSTROPHE){
+            int i=wl::quyuanIndex(w.current),count=int(wl::quyuanViews.size());
+            bool next=code==GLFW_KEY_APOSTROPHE;
+            if(i<0)i=next?-1:0;
+            lakeAction(FirstClose+(i+count+(next?1:-1))%count);
+            return true;
+        }
         if(code==GLFW_KEY_BACKSPACE&&w.panel&&w.studio){lakeAction(Studio);return true;}
         if(code==GLFW_KEY_ENTER||code==GLFW_KEY_KP_ENTER){lakeAction(Reprint);return true;}
         if(code==GLFW_KEY_F4||code==GLFW_KEY_F9){lakeAction(code==GLFW_KEY_F9?Glide:lakeUI::Tour);return true;}

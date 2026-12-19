@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <limits>
 #include <numeric>
+#include <stdexcept>
 #include <utility>
 #include <vector>
 #include <unordered_map>
@@ -54,6 +55,7 @@ vec2 unit(vec2 d,vec2 fallback={1,0}) {
 #include "Planting.inl"
 #include "Avenue.inl"
 #include "IslandSedges.inl"
+#include "QuyuanDawn.inl"
 
 } // namespace
 
@@ -73,6 +75,7 @@ void flora(Model& model) {
     islandSedges(model);
     garden.yueBough();
     garden.windfall();
+    northLanding(model);
     // Western arm of Red Fish Pond. A composed view inspired by the
     // photographic series, without asserting a surveyed camera location.
     model.views.push_back({"huagang-maple",{-927.91f,2.39f,1368.69f},

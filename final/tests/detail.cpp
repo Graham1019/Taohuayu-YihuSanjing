@@ -9,6 +9,27 @@ int main(){
         return wl::detailVisibility(l,{0,3,-z},{1,1,1},from,far,feature,retain).keep;
     };
     auto require=[](bool ok){if(!ok)throw std::runtime_error("West lens regression");};
+    require(wl::projectionFactor(.472f,1080,false)==1.f);
+    require(wl::projectionFactor(.236f,2160,false)==.25f);
+    require(wl::projectionFactor(.236f,2160,true)>.25f);
+    require(wl::coarseFraction(2,2,0)==1.f&&wl::coarseFraction(1.99f,2,0)==0.f);
+    for(int msaa:{1,2,4,8,16}){
+        float last=0;
+        for(int i=0;i<=2048;i++){
+            float k=wl::coarseFraction(11+float(i)/160,17.4f,.164f);
+            require(k>=last&&k<=1);
+            last=k;
+            if(k==0)continue;
+            auto far=wl::lodSamples(k,msaa),near=wl::lodSamples(-k,msaa);
+            require(far.split==near.split&&far.fraction==-near.fraction);
+            require((far.fixed&near.fixed)==0&&((far.fixed|near.fixed)&near.split)==0);
+            require((far.fixed|near.fixed|near.split)==(1u<<msaa)-1);
+            float count=far.fraction;
+            for(unsigned mask=far.fixed;mask;mask>>=1)count+=float(mask&1u);
+            require(std::abs(k-count/msaa)<1.e-5f);
+        }
+        require(last==1.f);
+    }
     require(select(192,47,.024f)&&select(144,91,.062f)&&select(144,31,.024f));
     require(!select(192,47,0)&&!select(-202,47,.024f)&&select(.14f,47,.024f));
     require(!select(70,47,.024f,false,47));

@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 82996,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/qy-bed-2",
+  "materials": {
+    "林下 • 壤": {
+      "kind": 56,
+      "name": "林下 • 壤",
+      "part": 0.0,
+      "rough_preview": 0.7670000195503235,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    1.6799999475479126,
+    0.9738192558288574,
+    1.6799999475479126
+  ],
+  "mikk_loops": 7398,
+  "min": [
+    -1.6799999475479126,
+    -0.5960000157356262,
+    -1.6799999475479126
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "4e4fc2077380e270651c6bd62ac29d884df7afc5406a13ea07b24f9c1d34106f",
+  "source": "LandingBed.blend",
+  "source_sha256": "f0b9347dbd7728810218e75110ef74edbdb79f9f8e8e8a39dc8754aca86f17c6",
+  "triangles": 2466,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 1334
+}

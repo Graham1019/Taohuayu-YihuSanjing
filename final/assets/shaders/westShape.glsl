@@ -7,13 +7,18 @@ layout(location=5) in vec4 base;
 layout(location=6) in vec4 rotate;
 layout(location=7) in vec4 info;
 layout(location=8) in float lamp;
-#ifndef GARDEN
 layout(location=9) in vec4 grain;
+#ifndef GARDEN
 layout(location=10) in vec4 transfer;
 out vec4 tangentW;
-out vec4 contactLight;
+// A subpixel riser can miss the pixel centre by many triangle widths.
+// Sample the baked visibility inside its covered MSAA footprint.
+centroid out vec4 contactLight;
+centroid out vec3 coveredPosition;
 uniform float detailWeight;
 out float detailField;
+#else
+out vec4 barkAxis;
 #endif
 out float spill;
 uniform mat4 vp;
@@ -306,6 +311,7 @@ void main(){
     }
 #ifdef GARDEN
     plantVertex(p,n,col,coord,skin.x,skin.y,info,base);
+    barkAxis=vec4(instanced?rotateBy(grain.xyz):grain.xyz,grain.w);
 #else
     if(k==22&&info.w<0.){
         vec3 w=waterline(p.xz);
@@ -340,6 +346,7 @@ void main(){
 #ifndef GARDEN
     tangentW=vec4(instanced?rotateBy(fibre):fibre,grain.w);
     contactLight=transfer;
+    coveredPosition=p;
     // Shared endpoints use the same fade field, also in the mirror and depth maps.
     uvec3 ix=floatBitsToUint(floor(vertex*128.)+vec3(1.));
     uint h=ix.x*1664525u^ix.y*22695477u^ix.z*1103515245u;

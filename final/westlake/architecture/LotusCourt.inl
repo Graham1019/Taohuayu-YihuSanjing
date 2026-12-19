@@ -122,7 +122,7 @@ void lotusBuildings(Model& model){
 
     // Retain the existing east inscription and table settings.
     auto eastDoor=Frame(p.p,-p.v).move(0,2.994f+.356f);
-    gardenBoard(h,eastDoor,stage+3.585f-.561f,Paint(0x573b2b,Timber),25,1.787f,.456f);
+    gardenBoard(h,eastDoor,stage+3.585f-.561f);
     teaLanding(h,a,y);
     h.finish(2050,433,215,47,"qy.terrace");
 }

@@ -1,0 +1,13 @@
+    if(leafMeter!=0) {
+        // 1 all spray raster samples, 2 after cut / MSAA, 3 also at front depth.
+        // 4 and 5 isolate opaque leaf geometry before and after the depth test.
+        // 6 projected spray workload, before LOD ownership, repeated if
+        // a fractional split sample requires a second indexed submission.
+        if((leafMeter<=3||leafMeter==6) ? (k<33 || k>42) : (k!=43))discard;
+        if(leafMeter==2 || leafMeter==3) {
+            plantFragment(c,tex,id.x,id.y,world,objectInfo.xy);
+        }@CUT@
+        scene=vec4(0.,0.,0.,@ALPHA@);
+        identity=vec4(0.);
+        return;
+    }

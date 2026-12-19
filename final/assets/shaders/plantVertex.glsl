@@ -49,6 +49,19 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
     float phase=info.y*6.2831853;
     float chosen=fract(part+.779*info.y);
     float keep=1.;
+    // The surveyed bed, gravel and shed needles have no trunk pivot.
+    // A complete shed shoot shares one phase, including its central axis.
+    if(form>=56&&form<=60){
+        if(form==58){
+            keep=dot(season,vec4(.133,.073,1.,.691));
+            if(part>=keep)p=base.xyz;
+        }else if(form==59||form==60){
+            float motion=sin(dot(p.xz,vec2(.74,.893))+2.371*seconds+phase);
+            p.xz+=uv.x*uv.x*wind.xz*(.0012+.00042*motion);
+            color*=mix(vec3(1.),vec3(1.31,.981,.844),.47*season.z+season.w);
+        }
+        return;
+    }
     if(form==32) {
         // Compact the exposed end of a low root on saturated banks.
         // Leave the contact ring and the full bole unchanged. The same
@@ -79,13 +92,15 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
             color=mix(color,vec3(.88,.864,.823),max(0.,info.z)*lime*step(-.04,local.y));
         }
         float moss=.29*smoothstep(.36,.9,n.y+.17*sin(.66*p.z))*
-                   smoothstep(.125,.271,part)*smoothstep(.57,.93,info.x);
+                   smoothstep(.125,.271,part>=2.&&part<4.?fract(part):part)*smoothstep(.57,.93,info.x);
         color=mix(color,vec3(.299,.404,.106),moss);
         color*=.72+.27*smoothstep(.01,.43,local.y);
         if(info.z==-9.)color*=vec3(1.33,1.295,1.41)-.239*smoothstep(.18,2.72,local.y);
     } else if(form<=43) {
         float hue=clamp(.83*info.x+.51*fract(part)-.14,0.,1.);
-        if(part>=1.)chosen=.22+.407*chosen;
+        bool leaflet=form==43&&species==38&&part>=4.&&part<5.;
+        bool lip=form==43&&(species==33||species==34)&&part>=5.&&part<7.;
+        if(part>=1.&&!leaflet&&!lip)chosen=.22+.407*chosen;
         vec3 tint=botanicalTint(family,hue,info.x);
         if(info.z== -3.&&(family==34||family==35)) {
             // The last autumn shoots along the north bank lighten in
@@ -299,7 +314,10 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
         p.xz+=.049*air*bend*min(1.3,base.w);
         if(form!=32 && form!=53 && form!=55) {
             float tip=form==43||form==51?uv.x:fract(uv.y*4.);
+            if(form==38&&uv.x>=2.&&uv.x<3.)tip=max(0.,(tip-.022)/.978);
             float flutter=sin(3.15*seconds+dot(p.xz,vec2(1.16,1.93))+13.*part+phase);
+            if(form==43&&species==38&&part>=4.&&part<5.)tip*=.207;
+            if(form==43&&part>=5.&&part<7.)tip*=.736;
             float swing=family==36?.053:.014;
             p.xz+=tip*tip*air*(swing*(.36+.35*flutter));
             p.y+=tip*tip*flutter*(.007+.0027*speed);

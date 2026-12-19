@@ -1,0 +1,132 @@
+# 曲院四株杉树的编辑与核查
+
+## 保留手工调整
+
+用 Blender 5.3.1 打开同目录的 `QuyuanDawn.blend`、`QuyuanReed.blend`、`QuyuanFlare.blend` 或 `QuyuanLee.blend`。四株均采用局部米制，Blender 的 `(x, y, z)` 对应引擎的 `(x, z, -y)`。树根为原点，栽植比例和旋转交给引擎。源文件各自打包了枝叶图集和树皮底图。
+
+每次只显示一个 L 级。主树的「水侧低枝」另选一个 F 级与本体同时显示，三处分叉在五档本体中均已留空。F0 和 F1 保留短枝与逐片叶，F2 以每条羽状短枝的弯曲面代替逐片叶，F3 只保留每个短枝的首尾截面，连成两个三角形。分档切换时仍在原树的绑定坐标系中。编辑枝叉须同时检查各级的着生点。主干的「根脊起伏」形态键用于小幅修形。
+
+下列命令从仓库根目录运行，使用新目录导出现有母版。Blender 的命令行名需能从终端找到。项目正式资源另按[母版构建说明](../../../tools/studio/README.md)生成。
+
+```sh
+out=build-study-local/trees
+blender -b -t 1 --factory-startup --disable-autoexec --python-exit-code 1 \
+  -P final/tools/studio/unpack_masters.py -- final/art "$out" \
+  botany/redwood/QuyuanDawn.blend botany/redwood/QuyuanReed.blend \
+  botany/redwood/QuyuanFlare.blend botany/redwood/QuyuanLee.blend \
+  sources/quyuan/Feathers.blend
+python3 -B final/tools/studio/cook.py "$out/interchange" "$out/studio" "$out/audit"
+```
+
+五份预检清单中，主树有九个资源名，其余三株各五个。[Feathers.blend](../../sources/quyuan/Feathers.blend) 只存放 16 种原始立体枝样，没有运行资源名。核查各预检清单的 `external` 为空，24 张回执中的退化面、重复面、零 UV 面积和反向法线计数为零。几何和贴图校验之外，还需在引擎中查看固定机位和风中的侧移。
+
+## 重投影和另建试样
+
+以下重建步骤另需本地 Python 3、NumPy、Pillow 和支持 C++17 的编译器。要保留现有雕改，请在编辑模式调整 Feathers 的网格，保留 `plate` 与 `leaf_ink`。局部原点是柄端，生长方向为 +Y。枝样在检查场景中的摆放偏移不会进入投影。
+
+```sh
+art=final/art/botany/redwood
+out=build-study-local/folio
+blender -b -t 1 --factory-startup --disable-autoexec --python-exit-code 1 \
+  final/art/sources/quyuan/Feathers.blend -P "$art/plates.py" -- "$out" --from-master
+python3 -B "$art/bake.py" "$out/plates.bin" "$out"
+python3 -B "$art/cortex.py" "$out/cortex.png"
+```
+
+`bake.py` 调用 `project.cpp` 投影，输出枝叶图集 `feather.png`、法线与重叠信息 `vanes.png` 和按实际覆盖拟合的 `profiles.json`。轮廓或尺寸改变后，检查外缘与 `profiles.json` 的对应关系，同时更新四株的图集载体和打包图像。引擎使用 [dawn.py](../../sources/quyuan/dawn.py) 分层生成缩小层级，并和岸土、树皮及 [FibreTests.blend](../../sources/quyuan/FibreTests.blend) 的高频纤维一起写入材质包。
+
+仅在另建试样时用 `grow.py`。它从 `habit.py` 的四套树干与轮生枝控制点、`stem.py` 的根颈、`lamina.py` 的枝梢和 `grafts.py` 的近景枝组开始。新文件不会覆盖已有的 Blender 母版。示例单枝与整树共用原始树根坐标。
+
+两侧岸杉另有局部控制。改动后同时检查对向和斜向视角。
+
+- `sprouts.py` 沿 `sprig.py` 的原型枝轴把选定枝簇展开为多路细梗，羽状短枝分别取图集第 9 或 11 格。迎湖高杉 L0 展开 60 处，L1 展开 41 处。背风岸杉 L0 和 L1 各展开 5 处。这些枝条归在树身，各档水侧低枝的计数不包含它们。`FULL`、`MIDDLE` 和 `LEE` 中的编号是侧枝的生长序号。若在 `Feathers.blend` 手调原型轴线，需在 `sprig.py` 同步用于重建的控制点，或在树身母版上直接修正这些细梗。
+- `internodes.py` 控制迎湖高杉前后相交的两根主枝，以及背风岸杉的长侧枝和垂梢。弧线、侧芽与节间粗细均在树根坐标系中计算。改变母枝曲线时，使短枝基点跟随母枝表面，检查分叉处是否脱节，尤其注意迎光和逆光下的末梢。
+- `junctions.py` 给主树 L0 至 L2 的树干接上两处枝领。原型高 2.592 米处为向内愈合的修枝口，4.96 米处连向编号 128752 的活枝。两处都与母干共用周边顶点。活枝换用沿枝长展开的树皮时，在 L0、L1、L2 分别有 10、8、5 条边与树干等位重合。编辑这段接缝时同时移动两侧顶点并复核法线，避免留下缝隙。
+
+```sh
+art=final/art/botany/redwood
+blender -b -t 1 --factory-startup --disable-autoexec --python-exit-code 1 \
+  -P "$art/grow.py" -- build-study-local/branch.blend --folio "$art" --study
+blender -b -t 1 --factory-startup --disable-autoexec --python-exit-code 1 \
+  -P "$art/grow.py" -- build-study-local/reed.blend --folio "$art" --name qy-reed
+```
+
+## 迎湖低枝的接缝和运动
+
+`sprouts.py` 的 `UNDER` 对应树身上 27 组低枝，同时列入 `FULL` 和 `MIDDLE`。`EXPOSED` 是其中迎着天空的 5 组。编号 134748 的末节保留着生在同一根渐细枝梗上的对生短枝，143615 的侧梢分别向下展开。调梢时同时检查 `socket` 取得的叶柄基点和承载它的细梗。L1 减少主梗的侧面，保留中心线。每档用 3,134 个三角形表示 1,567 条短枝。逐个比较对应三角形的三个顶点，位置、法线、UV、颜色、季相和切线应当一致。
+
+按[机位表](../../../tools/studio/quyuan2/stations.txt)中的 `frond` 与 `frond-side` 检查受光的低枝和侧向轮廓。将引擎、烘焙网格和材质包部署到同一构建目录后，用 [film.py](../../../tools/studio/quyuan2/film.py) 录制三条短片。下例需要可执行文件、Python 3、NumPy、Pillow 与 FFmpeg，输出选用新目录。
+
+```sh
+exe=build-real/bin/CGFinalProject
+film=final/tools/studio/quyuan2/film.py
+python3 -B "$film" "$exe" build-study-local/low-branch --under --fps 10 --width 1920
+python3 -B "$film" "$exe" build-study-local/branch-detail --macro --fps 15 --width 1920
+python3 -B "$film" "$exe" build-study-local/leaf-surface --cuticle --fps 15 --width 1920
+```
+
+- `--under` 先在原地变焦，接着向树靠近，再从下方绕看，每段 4 秒。对照 `gl.log` 内 `qy.dawn` 主视图的三角形提交数和 `stations.csv`。在两档同时提交的区间前后，观察左侧枝隙是否突然闭合、短枝是否跳位。
+- `--macro` 前 3 秒固定机位看风，接着 3 秒向低枝侧面移动。抽检 `m0077` 至 `m0089`，尤其 `m0086` 的树干前亮梢和右侧天空前的细梗。检查梢端与梗是否一同摆动，横伸的细梢转到侧面时是否连成大片直边。
+- `--cuticle` 分三段看叶面、逆光下的成对叶和夏季绿叶，每段 4 秒。前段注意短轴末端是否随叶片连续摆动，中段检查枝尖在天空前的轮廓。再用 `finger`、`blade-top`、`blade-against` 与 `blade-glance` 的静帧核对叶尖。
+
+## 实体叶的近景细分
+
+`grafts.py` 中的 `round_tip` 仅在 F0 生效。在迎水枝 128546 上按完整短枝选择 1,429 枚有中脉的叶，每枚加两个顶点和两个三角形。弧点的叶长参数为 0.992，沿用该叶的卷曲、颜色和风动算法。原有 18,916 枚叶的基点、弦长、最宽截面和季相均保持不变。F0 的单叶连通块有三种，8 个顶点的有 10,586 枚，10 个顶点的有 6,901 枚，12 个顶点的有 1,429 枚。
+
+`close_rachis` 处理迎水枝及邻近两组共 138 根短轴。末端截面半径收至 0.228 毫米，沿轴回退 0.28 毫米，再连到原终点。这一步增加 533 个三角形。以 `finger` 的 1920 × 1080 原图为例，像素 (584, 743) 处是 128652 第 2 对的正向短轴，末节横截面投影从约 10.6 像素减到 4.0 像素。抗锯齿会改变可见边界。叶尖细分和短轴收口合计增加 3,391 个三角形，F1 至 F3 沿用原几何。
+
+在上文的 `--under` 录制中，短轴和叶片所属的 `qy.frond` 于 `m0050` 至 `m0051` 从 F1 转到 F0。用相邻两帧检查中央亮梢是否突然变粗。若要分开观察镜头移动和几何变化，可在相同机位分别投影两档，方法见下文。
+
+## 数据约定
+
+| 数据 | 使用方式 |
+| --- | --- |
+| `footprint.csv` | `footprint.cpp` 调用本工程的地形查询，按原实例逆旋转采样。每行含树号、方位号和 0 至 0.85 原型米的相对高程，间距 0.05 米。树号 0 至 3 对应 Dawn、Reed、Flare、Lee。第四株靠步道一侧的根趾用 `stem.py` 的 `path_root` 分开收短。 |
+| `feather.png` | 2048² RGBA8，线性数据，4 × 4 格，左下为第 0 格。RGB 为按覆盖率预乘的明度、叶与木分区、暖度。A 为覆盖率。单格柄端在 `(0.5, 0.022)`，每边保留至少 10 个空纹素。 |
+| `vanes.png` | 1024² RGBA8，与上行的 16 个枝样对齐。RG 为枝样局部法线 XY，B 为层叠密度，RGB 按 A 覆盖率预乘。由渲染器读取，母版中保留其立体来源。 |
+| `cortex.png` | 1024² RGBA8，线性数据。RG 为切线法线 XY，B 为粗糙度，A 为亮度倍率的一半。U 沿干轴，每 1.75 米一周期。V 环绕树干一周时贴图重复三次，参考周期 0.96 米，向上随干径收窄。 |
+| `kind 32` | 成熟主干的 `wl_part` 为 2.221。独立低枝的幼枝为 3 加原型半径标记。 |
+| `kind 38` | 这组树的 U 坐标落在 2 到 3 之间，V 坐标落在 0 到 1 之间。每个枝簇的季相标记保持一致。 |
+| `kind 43` | 近枝的 `wl_part` 为 4 加季相标记。叶片 U 从叶基至叶尖，V 从左缘至右缘，0.5 对应中脉。细短轴沿长度以米计，V 小于 0.003。 |
+
+## 成本与形态诊断
+
+| 资源 | L0 或 F0 | L1 或 F1 | L2 或 F2 | L3 或 F3 | L4 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 迎湖高杉 | 130,738 | 66,068 | 29,916 | 11,990 | 1,644 |
+| 高杉水侧低枝 | 182,398 | 96,665 | 7,133 | 2,327 | — |
+| 岸侧细冠 | 105,902 | 48,223 | 26,227 | 10,876 | 1,494 |
+| 林缘展冠 | 104,607 | 49,740 | 26,254 | 10,606 | 1,504 |
+| 背风岸杉 | 110,160 | 51,571 | 27,068 | 10,960 | 1,602 |
+
+表中为各档导出的三角形数。主树与低枝均选最细档时合计 313,136 个三角形。24 个 WLM 文件合计 68.53 MiB，包含全部档位。以下检查读取上一步导出的 WLM。
+
+```sh
+python3 -B final/art/botany/redwood/needles.py build-study-local/trees
+```
+
+`needles.py` 按独立的几何连通块识别 F0 的实体叶片，使用栽植比例 1.619 将局部尺寸换算成毫米。长度取叶基中点至叶尖的弦长，宽度取最宽截面。秋季计数沿用 [plantVertex.glsl](../../../assets/shaders/plantVertex.glsl) 的实例相位和 0.868 阈值。每一枝共用脱落相位，保留的叶片百分比会偏离阈值。抽检短枝以首尾叶基为端点，在半径 4 毫米的圆柱中检查同节对生。移动该短枝或修改单叶拓扑后，需相应更新端点或分组规则。
+
+`measure.py` 对每种 UV 三角形使用 65,536 个低差异样本，估算基础图集在 0.479 阈值下的空白面积。原型面积乘栽植比例的平方可得到场景米制面积。此数值不含屏幕投影、遮挡、风和纹理缩小过滤。下例还可传入引擎导出的 `stations.csv`，由 `outline.cpp` 在相同姿态下以 2 × 2 子样本比较单树秋季静风剪影。12 像素窗口差按各窗口平均覆盖率的绝对差之和除以逐窗较大值之和计算。
+
+```sh
+art=final/art/botany/redwood
+python3 -B "$art/measure.py" build-study-local/area build-study-local/trees --pair-tips
+```
+
+`--pair-tips` 在静止轮廓试验中将 L0 至 L4 依次配 F0、F1、F2、F3、F3。要分开检查树身的切换，可换用 `--projected-tips --stations path/to/stations.csv --frames K1A1566`。脚本会按画质优先模式、镜头视场角、输出分辨率和低枝中心距离选择独立 F 级，忽略引擎在临界点的延迟切换。对同一机位，F 级固定，仅改变 L 级。检查单独的低枝可运行下例。用 `m0051` 的机位固定镜头，F0 到 F1 的静风剪影面积变化为 −0.55%，12 像素窗口差为 2.16%。
+
+```sh
+python3 -B final/art/botany/redwood/measure.py build-study-local/tip-area build-study-local/trees \
+  --model qy-dawn-tips --levels 2 --stations build-study-local/low-branch/stations.csv \
+  --frames m0049 m0050 m0051 m0052
+```
+
+| 隔岸机位 `K1A1566` 的静止剪影 | L1 → L2 面积变化 | 12 像素窗口差 |
+| --- | ---: | ---: |
+| 迎湖高杉，低枝固定 F3 | −1.71% | 3.29% |
+| 岸侧细冠 | −1.36% | 2.74% |
+| 林缘展冠 | −1.90% | 3.25% |
+| 背风岸杉 | −1.35% | 3.09% |
+
+在同一栽植点，原 `spire` 的 L0 裁去约 682.6 原型平方米，新主树 L0 与 F0 合计裁去 243.5。L2 与 F3 合计从 641.1 降至 335.5，L4 与 F3 则从 137.6 升至 239.7。最远档保留了较宽的枝簇载体，仍有额外的裁切成本。枝叶图集、枝样法线和树皮底图解码为 RGBA8 后分别占 16、4 和 4 MiB，未计缩小层级和地表等其他材质。实机过绘、绘制开销、帧时间和运动观感需结合实际运行判断。

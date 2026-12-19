@@ -1,0 +1,285 @@
+// Replant the two shrubs embedded in the buttress and a handful of sedges.
+// Preserve the original order, phenology, bank height offsets and root
+// field. The bridge, the existing collision cylinder and path stay put.
+void easeRootCollar(Model& model,vec2 root){
+    for(auto& group:model.groups){
+        if(group.levels.empty()||group.levels.front().mesh.vertices.empty())continue;
+        float kind=group.levels.front().mesh.vertices.front().kind;
+        if(kind!=32.f&&kind!=47.f)continue;
+        for(auto& i:group.instances){
+            auto& a=i.posScale;
+            vec2 p{a.x,a.z};
+            float r=distance(p,root);
+            if(r>1.f)continue;
+            vec2 to=p;
+            float ratio=1.f;
+            if(kind==32.f&&i.info.w==39.f){
+                bool first=distance(p-root,vec2(-.103f,-.6324f))<.011f;
+                if(!first&&distance(p-root,vec2(.3966f,-.7909f))>.011f)continue;
+                to=root+(first?vec2(-.293f,-1.633f):vec2(.196f,-2.153f));
+                ratio=first?.872f:.936f;
+                for(auto& point:model.roots)if(distance(vec2(point),p)<.002f){
+                    point=vec4(to,point.z*ratio,point.w*ratio);
+                }
+            }else if(kind==47.f&&i.info.w==40.f&&r<.62f){
+                vec2 offset=p-root;
+                to=root+(offset.y>.0f?vec2(.564f,.362f):
+                         offset.y<-.32f?vec2(.573f,-.673f):vec2(.637f,-.108f));
+                ratio=.744f;
+            }else continue;
+            a=vec4(to.x,ground(to)+(a.y-ground(p))*ratio,to.y,a.w*ratio);
+        }
+    }
+}
+
+// Tuck existing sedges and tufts into gaps between the exposed stone ledges.
+// Coordinates are ground-plane offsets from the last trunk. Preserve the
+// planted rotations, tint, phase, soil embedment and instance order.
+void easeLeeStones(Model& model,vec2 root){
+    struct Move {vec2 from,to;float ratio;};
+    constexpr Move moves[]{
+        {{-0.50391f,-0.79327f},{-1.30f,-1.73f},0.66f},
+        {{-0.90259f,-1.81042f},{-1.04f,-2.05f},0.60f},
+        {{-0.19922f,-0.59009f},{-1.45f,-1.91f},0.87f},
+        {{-0.60547f,-1.04578f},{-2.05f,-3.14f},0.78f},
+        {{0.10559f,-0.52429f},{-0.64f,-0.59f},0.52f},
+        {{-0.20630f,-1.11725f},{-2.32f,-3.32f},0.88f},
+        {{-0.08008f,-0.79559f},{-2.07f,-2.88f},0.77f},
+        {{0.23474f,-0.38489f},{1.67f,1.51f},0.97f},
+        {{-0.18396f,-0.48846f},{1.46f,1.66f},0.81f},
+        {{0.73584f,0.16760f},{0.77f,0.55f},0.76f},
+        {{0.60669f,0.02820f},{0.59f,0.79f},0.81f},
+        {{0.64148f,0.70227f},{0.79f,0.80f},0.93f},
+        {{0.39185f,0.43219f},{0.66f,1.02f},0.67f},
+        {{0.75391f,0.51489f},{1.09f,1.04f},0.74f},
+        {{1.11572f,0.50476f},{1.80f,1.86f},0.71f},
+        {{0.59485f,0.32892f},{1.12f,1.46f},0.75f},
+        {{1.57678f,1.15717f},{1.97f,1.99f},0.73f},
+        {{1.44617f,1.18036f},{1.40f,1.24f},0.81f},
+    };
+    for(auto& group:model.groups){
+        if(group.levels.empty())continue;
+        const auto& mesh=group.levels.front().mesh;
+        if(mesh.vertices.empty()||mesh.vertices.front().kind!=47.f)continue;
+        for(auto& i:group.instances){
+            auto& a=i.posScale;
+            vec2 d=vec2(a.x,a.z)-root;
+            if(i.info.w!=40.f||dot(d,d)>4.21f)continue;
+            for(const auto& m:moves){
+                if(distance(d,m.from)>.003f)continue;
+                vec2 q=root+m.to;
+                float y=ground(q)+(a.y-ground(vec2(a.x,a.z)))*m.ratio;
+                a=vec4(q.x,y,q.y,a.w*m.ratio);
+                break;
+            }
+        }
+    }
+}
+
+// Transplant an existing tree, without changing the measured spacing of
+// this avenue or generating any new root field or collision cylinder.
+Group landingCrown(Model& model,vec2 root,const char* name,const char* label){
+    constexpr float cuts[]{7.5f,15.8f,39.f,119.f,1106.f};
+    Group tree;
+    tree.projected=true;
+    tree.lodBlend=.106f;
+    for(auto& group:model.groups){
+        auto& trees=group.instances;
+        auto it=std::find_if(trees.begin(),trees.end(),[&](const Instance& t){
+            return t.info.w==38.f && distance(vec2(t.posScale.x,t.posScale.z),root)<.02f;
+        });
+        if(it==trees.end())continue;
+        tree.center=group.center;
+        tree.instances.push_back(*it);
+        trees.erase(it);
+    }
+    if(tree.instances.size()!=1)throw std::runtime_error("Missing or duplicate dawn redwood root");
+    float bound=0;
+    for(int lod=0;lod<5;lod++){
+        auto m=loadStudioMesh(model,std::string("botany/qy-")+name+"-"+std::to_string(lod));
+        for(const auto& v:m.vertices){
+            auto offset=v.p-tree.center;
+            bound=std::max(bound,dot(offset,offset));
+        }
+        tree.levels.push_back({std::move(m),lod?cuts[lod-1]:0.f,cuts[lod],lod<4,{},0,label});
+    }
+    tree.radius=std::sqrt(bound)+.84f;
+    return tree;
+}
+
+// Moving a tree to a separate draw group must not reshuffle all the
+// unrelated leaves on the avenue. Keep the planted tree's original key.
+void liftBough(Model& model,Group& from,size_t index,Group& tree){
+    if(from.instances[index].info.w==34.f||from.instances[index].info.w==35.f){
+        if(from.driftKeys.empty()){
+            unsigned j=unsigned(&from-model.groups.data());
+            std::vector<unsigned> ids;
+            for(unsigned i=0;i<from.instances.size();++i)ids.push_back(from.driftKey(j,i));
+            from.driftKeys=std::move(ids);
+        }
+        tree.driftKeys.push_back(from.driftKeys.at(index));
+        from.driftKeys.erase(from.driftKeys.begin()+index);
+    }
+    tree.instances.push_back(from.instances[index]);
+    from.instances.erase(from.instances.begin()+index);
+}
+
+// These two established broadleaves overhang the redwood from behind.
+// A visitor can be beside the upper canopy and still over 13 m from its
+// roots. Use its optical centre to determine projected resolution.
+Group insideBough(Model& model,vec2 root,float family,const char* name,const char* label){
+    for(auto& group:model.groups){
+        auto it=std::find_if(group.instances.begin(),group.instances.end(),[&](const Instance& t){
+            return t.info.w==family && distance(vec2(t.posScale.x,t.posScale.z),root)<.02f;
+        });
+        if(it==group.instances.end())continue;
+        Group tree;
+        liftBough(model,group,size_t(it-group.instances.begin()),tree);
+        tree.center=group.center;
+        tree.radius=group.radius;
+        tree.projected=true;
+        tree.lodBlend=.164f;
+        constexpr float cuts[]{10.8f,17.4f,32.f,119.f,1106.f};
+        if(group.levels.size()!=5)throw std::runtime_error("Invalid grove inventory");
+        for(unsigned lod=0;lod<5;++lod){
+            // The north-facing camphor tips keep their centres from the
+            // nearest approach through the third ring. All others reuse
+            // original grove meshes beyond the close-up.
+            bool revised=lod==0||(family==33.f&&lod<3);
+            Mesh shape=revised?loadStudioMesh(model,std::string("botany/qy-")+name+
+                                              (lod?"-"+std::to_string(lod):"")):group.levels[lod].mesh;
+            if(revised)for(const auto& v:shape.vertices)
+                tree.radius=std::max(tree.radius,length(v.p-tree.center)+.84f);
+            tree.levels.push_back({std::move(shape),lod?cuts[lod-1]:0.f,cuts[lod],
+                                   group.levels[lod].casts,{},0,label});
+        }
+        return tree;
+    }
+    throw std::runtime_error("Missing northern broadleaf");
+}
+
+// The two golden crowns directly in front of the pavilion keep the
+// established five projection ranges. Change only their third reduction.
+void splitWaningCrown(Model& model){
+    constexpr vec2 west{-1669.579f,-888.981f},east{-1659.671f,-888.613f};
+    auto chosen=[&](const Instance& x){
+        vec2 p{x.posScale.x,x.posScale.z};
+        return x.info.w==34.f&&(distance(p,west)<.02f||distance(p,east)<.02f);
+    };
+    for(auto& grove:model.groups){
+        auto& planted=grove.instances;
+        if(!std::any_of(planted.begin(),planted.end(),chosen))continue;
+        if(grove.levels.size()!=5||std::count_if(planted.begin(),planted.end(),chosen)!=2)
+            throw std::runtime_error("Unexpected Quyuan golden crown inventory");
+        // Their cuts are independent in motion. Each unit owns one pair
+        // of complementary masks, just like the redwoods beside them.
+        auto first=grove;
+        first.instances.clear();
+        first.driftKeys.clear();
+        auto& bank=first.levels[3];
+        bank.mesh=loadStudioMesh(model,"botany/qy-honey-3");
+        first.lodBlend=.112f;
+        for(const auto& v:bank.mesh.vertices)
+            if(length(v.p-first.center)>first.radius)
+                throw std::runtime_error("Quyuan golden crown exceeds original envelope");
+        auto second=first;
+        for(size_t i=0;i<planted.size();){
+            if(chosen(planted[i]))liftBough(model,grove,i,first.instances.empty()?first:second);
+            else ++i;
+        }
+        for(auto& b:first.levels)b.label="qy.waning-a";
+        for(auto& b:second.levels)b.label="qy.waning-b";
+        model.groups.push_back(std::move(first));
+        model.groups.push_back(std::move(second));
+        return;
+    }
+    throw std::runtime_error("Missing Quyuan golden crowns");
+}
+
+// The low redwood branch frames one older tree against the walkway.
+// The two models have different forks. Keep the same leaf fall anchors.
+// In the original radius-based test the tree changed models half way
+// through a 53 degree zoom, with the fork still hundreds of pixels wide.
+void splitWalkCrown(Model& model){
+    constexpr vec2 position{-1661.6857f,-892.13025f};
+    for(auto& grove:model.groups){
+        auto& unit=grove.instances;
+        auto it=std::find_if(unit.begin(),unit.end(),[&](const Instance& x){
+            return x.info.w==35.f&&distance(vec2(x.posScale.x,x.posScale.z),position)<.01f;
+        });
+        if(it==unit.end())continue;
+        Group tree;
+        tree.levels=grove.levels;
+        tree.center=grove.center;
+        tree.radius=grove.radius;
+        tree.lensReach=grove.lensReach;
+        tree.projected=true;
+        tree.shelter=grove.shelter;
+        tree.lodBlend=.138f;
+        liftBough(model,grove,size_t(it-unit.begin()),tree);
+        constexpr float cuts[]{32.f,60.f,119.f,310.f,6480.f};
+        if(tree.levels.size()!=std::size(cuts))throw std::runtime_error("Unexpected path crown inventory");
+        for(unsigned i=0;i<tree.levels.size();++i){
+            auto& b=tree.levels[i];
+            b.near=i?cuts[i-1]:0.f;
+            b.far=cuts[i];
+            b.label="qy.walk-crown";
+        }
+        model.groups.push_back(std::move(tree));
+        return;
+    }
+    throw std::runtime_error("Missing Quyuan path crown");
+}
+
+void northLanding(Model& model){
+    constexpr vec2 root{-1655.48f,-892.718f};
+    easeRootCollar(model,root);
+    easeLeeStones(model,{-1661.23f,-911.77f});
+    auto tree=landingCrown(model,root,"dawn","qy.dawn");
+    auto narrow=landingCrown(model,{-1657.32f,-898.72f},"reed","qy.reed");
+    auto broad=landingCrown(model,{-1657.643f,-907.021f},"flare","qy.flare");
+    auto lee=landingCrown(model,{-1661.23f,-911.77f},"lee","qy.lee");
+    // The low bough is close to a visitor while the centre of the crown is
+    // still high above them. Its meshes are in the original bind frame, so
+    // the instance rotation, growth, season mask and wind phase stay shared.
+    Group ends;ends.projected=true;
+    ends.instances=tree.instances;
+    ends.center={-.1492f,2.7509f,-1.8924f};
+    ends.contactRadius=.847f;
+    constexpr float range[]{2.8f,5.4f,14.f,1106.f};
+    float limit=0;
+    for(int lod=0;lod<4;++lod){
+        auto m=loadStudioMesh(model,"botany/qy-dawn-tips-"+std::to_string(lod));
+        for(auto&v:m.vertices)limit=std::max(limit,length(v.p-ends.center));
+        ends.levels.push_back({std::move(m),lod?range[lod-1]:0.f,range[lod],lod<3,{},0,"qy.frond"});
+    }
+    ends.radius=limit+.39f;
+    model.groups.push_back(std::move(tree));
+    model.groups.push_back(std::move(ends));
+    model.groups.push_back(std::move(narrow));
+    model.groups.push_back(std::move(broad));
+    model.groups.push_back(std::move(lee));
+    // The fitted patch is in surveyed world metres, not in the scale or
+    // azimuth of its parent. Distant levels retain the same shoreline.
+    auto placeBed=[&](vec2 origin,const char* name,const char* label){
+        Group bed;
+        bed.projected=true;
+        bed.center={-.13f,.668f,-.07f};
+        bed.instances.push_back({{origin.x,0,origin.y,1},{0,0,0,1},{.326f,.734f,0,59}});
+        constexpr float reach[]{5.6f,14.f,38.f};
+        float envelope=0;
+        for(int lod=0;lod<3;++lod){
+            auto m=loadStudioMesh(model,std::string("botany/qy-")+name+"-"+std::to_string(lod));
+            for(auto& v:m.vertices)envelope=std::max(envelope,length(v.p-bed.center));
+            bed.levels.push_back({std::move(m),lod?reach[lod-1]:0.f,reach[lod],lod==0,{},0,label});
+        }
+        bed.radius=envelope+.122f;
+        model.groups.push_back(std::move(bed));
+    };
+    placeBed(root,"bed","qy.bed");
+    placeBed({-1661.23f,-911.77f},"lip","qy.lee-bed");
+    model.groups.push_back(insideBough(model,{-1663.1f,-903.672f},33.f,"laurel","qy.laurel"));
+    model.groups.push_back(insideBough(model,{-1656.466f,-895.433f},34.f,"honey","qy.honey"));
+    splitWaningCrown(model);
+    splitWalkCrown(model);
+}

@@ -1,0 +1,148 @@
+"""Build a disposable GL coverage experiment, separate from the timed viewer."""
+import argparse
+import csv
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+here=Path(__file__).resolve().parent
+templates=('final/src','final/include','final/westlake','final/app','final/vendor','final/tests','final/tools',
+           'third_party','include','assets','src','cmake')
+
+
+def before(source,anchor,insertion):
+    if source.count(anchor)!=1:
+        raise ValueError(f'Expected exactly one anchor: {anchor!r}')
+    return source.replace(anchor,insertion+anchor)
+
+
+def build(a):
+    out=a.work.resolve()
+    out.mkdir(parents=True,exist_ok=True)
+    src=out/'instrumented'
+    src.mkdir()  # refuse a second patch or any in-place edit
+    shutil.copy2(a.source/'CMakeLists.txt',src)
+    for rel in templates:
+        if (a.source/rel).is_dir():
+            shutil.copytree(a.source/rel,src/rel)
+    shutil.copytree(a.assets or a.source/'final/assets',src/'final/assets')
+    gpu=src/'final/src/WestGPU.inl'
+    cpp=gpu.read_text()
+    sample='msaa&&u.shoots' in cpp
+    exchange='exchangeCrown(' in cpp
+    control=(here/'coverage.cpp.in').read_text()
+    split="""
+                                auto slots=wl::lodSamples(u.exchange,samples);
+                                if(u.exchange!=0)draws=int(slots.fixed!=0)+int(slots.split!=0);
+                                auto weighted=[&](){
+                                    if(u.exchange==0){one();return;}
+                                    if(samples>1)glEnable(GL_SAMPLE_MASK);
+                                    if(slots.fixed){
+                                        if(samples>1)glSampleMaski(0,slots.fixed);
+                                        one();
+                                    }
+                                    if(slots.split){
+                                        if(samples>1)glSampleMaski(0,slots.split);
+                                        shader.setFloat("lodExchange",slots.fraction);
+                                        one();
+                                        shader.setFloat("lodExchange",0);
+                                    }
+                                    if(samples>1){glSampleMaski(0,~0u);glDisable(GL_SAMPLE_MASK);}
+                                };"""
+    control=control.replace('@SPLIT@',split if exchange else 'auto weighted=one;')
+    for key,fn in (('ENABLE','glEnable'),('DISABLE','glDisable')):
+        control=control.replace(f'@{key}@',f'if(msaa&&u.shoots){fn}(GL_SAMPLE_ALPHA_TO_COVERAGE);' if sample else '')
+    cpp=before(cpp,'            }\n        }\n\n        if(!casting){',control)
+    gpu.write_text(cpp)
+    shader=src/'final/assets/shaders/westSurface.glsl'
+    code=before(shader.read_text(),'void main(){','uniform int leafMeter;\n')
+    exposure=(here/'coverage.glsl.in').read_text().replace('@ALPHA@','shootCoverage' if sample else '1.')
+    exposure=exposure.replace('@CUT@','else if(leafMeter!=6)crownCut();' if exchange else '')
+    code=before(code,'    plantFragment(c,tex,id.x,id.y,world,objectInfo.xy);',exposure)
+    shader.write_text(code)
+    subprocess.run(['cmake','-S',src,'-B',out/'build','-DCMAKE_BUILD_TYPE=Release','-DBUILD_TESTING=OFF'],check=True)
+    subprocess.run(['cmake','--build',out/'build','--config','Release','--target','CGFinalProject',
+                    '--parallel',str(a.threads)],check=True)
+
+
+def read(path):
+    with path.open(encoding='utf-8-sig') as f:
+        return list(csv.DictReader(f))
+
+
+def collect(path):
+    records=[]
+    for batch in sorted(path.glob('*-*/survey.log')):
+        stations=read(batch.with_name('stations.csv'))
+        samples={}
+        values={}
+        for line in batch.read_text().splitlines():
+            if line.startswith('METER '):
+                frame,ms=map(int,line.split()[1:])
+                samples[frame]=max(ms,1)
+            elif line.startswith('COVER '):
+                frame,target,part,*counts=map(int,line.split()[1:])
+                values.setdefault((frame,target),[]).append(counts)
+        # Renderer startup touches empty framebuffers and prewarms one view.
+        # The survey then renders each row exactly once, through the last one.
+        offset=len(samples)-len(stations)
+        if offset<0 or any(f<offset for f,_ in values) or sorted(samples)!=list(range(len(samples))):
+            raise ValueError((batch,len(samples),len(stations)))
+        for frame,row in enumerate(stations,offset):
+            ms=samples[frame]
+            assert ms==max(1,int(row['msaa']))
+            denom=ms*int(row['width'])*int(row['height'])
+            for target,name in enumerate(('dawn','reed','flare','lee')):
+                parts=values.get((frame,target),[])
+                triangles,raw,cut,front,solid,visible,total=[sum(x) for x in zip(*parts)] if parts else (0,)*7
+                if not (front<=cut<=raw<=total and visible<=solid):
+                    raise ValueError((batch,frame,target,parts))
+                records.append(dict(frame=row['frame'],plant=name,msaa=ms,screen_samples=denom,parts=len(parts),
+                                    triangles=triangles,submitted=total,submitted_screens=round(total/denom,6),
+                                    raster=raw,alpha=cut,depth=front,
+                                    opaque_leaf=solid,opaque_depth=visible,
+                                    raster_screens=round(raw/denom,6),alpha_screens=round(cut/denom,6),
+                                    depth_screens=round(front/denom,6),opaque_screens=round(solid/denom,6),
+                                    discard_fraction=round(1-cut/raw,6) if raw else '',
+                                    layers_at_depth=round(cut/front,5) if front else ''))
+    if not records or not any(r['raster'] for r in records):
+        raise ValueError('No representative trees in these views')
+    with (path/'coverage.csv').open('w',newline='') as stream:
+        writer=csv.DictWriter(stream,records[0].keys())
+        writer.writeheader()
+        writer.writerows(records)
+    print(f'{len(records)//4} frames, {len(records)} tree observations')
+
+
+def main():
+    cli=argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('step',choices=('build','capture','analyse'))
+    cli.add_argument('work',type=Path)
+    cli.add_argument('--source',type=Path,default=here.parents[3])
+    cli.add_argument('--assets',type=Path)
+    cli.add_argument('--threads',type=int,default=8)
+    cli.add_argument('--eco',action='store_true')
+    a=cli.parse_args()
+    out=a.work/('eco' if a.eco else 'art')
+    if a.step=='build':
+        build(a)
+        return
+    if a.step=='capture':
+        exe='CGFinalProject.exe' if sys.platform=='win32' else 'CGFinalProject'
+        viewer=next((a.work/'build/bin').rglob(exe))
+        out.mkdir(parents=True,exist_ok=True)
+        slate=out/'poses.txt'
+        keys=('flight shoulder bough up side back back2 root root-back peak frond blade-top '
+              'lee-row lee-shape lee-rear lee-peak lee-path lee-shore lee-bough').split()
+        poses=(here/'stations.txt').read_text().splitlines()
+        if set(keys)-{p.split()[0] for p in poses if p}:raise ValueError('Missing coverage pose')
+        slate.write_text(''.join(p+'\n' for p in poses if p and p.split()[0] in keys))
+        args=[sys.executable,here.parent/'retake.py',viewer,out,'K1A1566','quyuan-fir','K1A1558',
+              '--slate',slate,'--trace']
+        subprocess.run(args+(['--eco'] if a.eco else []),check=True)
+    collect(out)
+
+
+if __name__=='__main__':
+    main()

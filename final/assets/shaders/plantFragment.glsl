@@ -4,7 +4,58 @@
 // Keep texture derivatives continuous across the atlas. At grazing angles
 // a mip can become an opaque block. Cut a broken silhouette into its edge,
 // and use exactly the same boundary for the mirror and the light.
+uniform sampler2DArray shootAtlas;
+uniform bool shootAA;
+uniform float lodExchange;
+// Stratify each small block independently in the target's pixel grid.
+// Only the one sample that is changing sides uses this threshold.
+// No time, UV or mesh index in this test. Exact 1:1 ownership across LODs.
+void crownCut(){
+    if(lodExchange==0.)return;
+    uvec2 uv=uvec2(gl_FragCoord.xy);
+    uint index=(uv.x>>1u)+32768u*(uv.y>>1u);
+    index=(index^uint(0x96a1351b))*747796405u+2891336453u;
+    uint r=((index>>((index>>28u)+4u))^index)*277803737u;
+    r=(r>>22u)^r;
+    uint slot=(((uv.x^uv.y)&1u)*2u+(uv.y&1u))^(r&3u);
+    float rank=.25*(float(slot)+(float(r>>12u)+.5)/1048576.);
+    // Consecutive LODs of the redwoods share thousands of spray keys.
+    // Stagger them within the overlap in economy mode. The mirror and
+    // the shadow maps follow the same policy as the main view even on
+    // hardware where only the main render target has multiple samples.
+    if(economy&&id.x==38.&&tex.x>=2.&&tex.x<3.){
+        float key=fract(id.y*1303.373);
+        rank=.872*key+.128*rank;
+    }
+    bool useCoarse=rank<abs(lodExchange);
+    if(useCoarse!=(lodExchange>0.))discard;
+}
+float shootCoverage=1.;
 vec4 spraySample(vec2 uv) {
+    if(uv.x>=2.&&uv.x<3.&&id.x==38.){
+        // Sixteen independent subtrees, each anchored at the bottom.
+        // Derive footprint before taking the fractional cell coordinate.
+        vec2 st=(uv-vec2(2.,0.))*4.;
+        vec2 grid=clamp(floor(st),vec2(0.),vec2(3.));
+        vec3 coord=vec3(st-grid,grid.x+4.*grid.y);
+        vec2 dx=.887*dFdx(st),dy=.887*dFdy(st);
+        float sx=dot(dx,dx),sy=dot(dy,dy);
+        vec2 axis=sx>sy?dx:dy;
+        float span=max(sx,sy);
+        float area=abs(dx.x*dy.y-dx.y*dy.x);
+        // A grazing spray has an elongated footprint. Integrate along
+        // the long axis instead of erasing a whole rank of short shoots.
+        // Clamp to the same layer and to the coverage-fitted mip chain.
+        if(span>max(1.97*area,.000011)&&span<.026){
+            float minor=max(area*area/span,span/9.);
+            float lod=9.+.5*log2(minor);
+            vec3 off=vec3(axis*.321,0.);
+            return (textureLod(shootAtlas,coord-off,lod)+
+                    textureLod(shootAtlas,coord,lod)+
+                    textureLod(shootAtlas,coord+off,lod))*(1./3.);
+        }
+        return textureGrad(shootAtlas,coord,dx,dy);
+    }
     bool folded=uv.x>1.;
     vec4 ink=texture(foliageMap,uv,folded?-1.153:-.65);
     if(folded) {
@@ -19,11 +70,14 @@ vec4 spraySample(vec2 uv) {
     return ink;
 }
 void plantDepth(vec2 uv,float kind) {
+    crownCut();
     if(((kind>32.5 && kind<42.5)||(kind>52.5 && kind<53.5)) && spraySample(uv).a<(kind>52.5?.186:.479))discard;
 }
 void plantFragment(inout vec3 color,vec2 uv,float kind,float part,vec3 p,vec2 variation) {
+    crownCut();
     int form=int(kind+.5);
     if(form==32) {
+        if(part>=2.&&part<4.)return; // paired bark and young cambium, colour pass
         vec2 grain=uv.yx*vec2(1.49,.887);
         vec2 footprint=fwidth(grain);
         float resolved=1.-smoothstep(.008,.158,max(footprint.x,footprint.y));
@@ -37,7 +91,13 @@ void plantFragment(inout vec3 color,vec2 uv,float kind,float part,vec3 p,vec2 va
         color=mix(color,mossTint,resolved*patch*(.176+.346*shade));
     } else if(form>=33 && form<=42) {
         vec4 map=spraySample(uv);
-        if(map.a<.479)discard;
+        if(shootAA&&form==38&&uv.x>=2.&&uv.x<3.){
+            // Preserve the fitted 50% contour. The single-sample mirror,
+            // the two shadow maps and the economy tier still take the
+            // identical binary cut. Only camera MSAA can resolve this ramp.
+            shootCoverage=floor(4.*smoothstep(.244,.714,map.a)+.5)*.25;
+            if(shootCoverage<=.0001)discard;
+        }else if(map.a<.479)discard;
         vec3 data=map.rgb/map.a;
         vec3 tint=mix(vec3(.466,.382,.263),color,clamp(data.y,0.,1.));
         if(form==42||form==41)tint=mix(vec3(.485,.541,.228),tint,smoothstep(.04,.23,data.z));
@@ -149,6 +209,58 @@ void plantFragment(inout vec3 color,vec2 uv,float kind,float part,vec3 p,vec2 va
         color*=1.+resolved*(.029*sin(72.*uv.x+3.851*vein+1.934*dust)
                         -.107*ribs+.129*dust-.196*smoothstep(.471,.927,dust));
     } else if(form==43 || form==47 || form==48 || form==49) {
+        if(form==43&&part>=5.&&part<7.){
+            // Local branch inserts. Width is a fraction of the lamina,
+            // not the width of its petiole. Reconstruct the physical offset
+            // from the central rib so the secondary veins fan towards the rim.
+            bool camphor=part<6.;
+            float t=clamp((uv.x-.077)*1.08342,.0,1.);
+            float y=abs(uv.y-.5)*2.;
+            float breadth=pow(max(0.,sin(3.141593*t)),camphor?.663:.84);
+            float s=y*breadth*(1.+(camphor?.41:-.16)*(.46-t));
+            float width=max(.0021,fwidth(s));
+            float resolve=1.-smoothstep(.066,.321,width);
+            float stalk=1.-smoothstep(.071,.109,uv.x);
+            float rib=(1.-smoothstep(.004,.017+width*.631,s))*mix(1.,.31,t)*.027/max(.027,width);
+            float branch=.897*(1.-exp(-4.91*max(.0,t-.138)))*(1.-.764*t*t);
+            float pair=(1.-smoothstep(.003,.011+width*.614,abs(s-branch)))*
+                       smoothstep(.113,.183,t)*(1.-smoothstep(.68,.835,t));
+            float age=fract(part);
+            float row=t*(camphor?5.6:8.38)-s*(1.015+.349*s)+.075*age+step(.5,uv.y)*.31;
+            float minor=1.-smoothstep(.005,.018+.5*fwidth(row),abs(fract(row+.5)-.5));
+            minor*=smoothstep(.048,.33,y)*(1.-smoothstep(.33,.82,fwidth(row)));
+            if(camphor)minor*=smoothstep(branch-.091,branch+.019,s)+.16;
+            float vein=clamp(rib+.386*minor*.063/max(.063,fwidth(row))+
+                        (camphor?.626*pair*.027/max(.027,width):0.),.0,1.)*resolve;
+            float border=smoothstep(.839,.997,y)*resolve;
+            float tint=.039*sin(18.*t+5.*age)*sin(8.*uv.y+2.*age)*resolve;
+            color*=vec3(1.+tint-.083*border);
+            color+=vec3(.077,.083,.051)*vein;
+            color=mix(color,color*vec3(.954,.827,.613),stalk);
+            return;
+        }
+        // The three near branches are real needles. A cream-coloured
+        // central vein survives a few pixels of minification. The basal
+        // socket and dry end have their own colour, independent of the
+        // pigment variation already painted in the mesh.
+        if(form==43&&part>=4.&&part<5.){
+            float arclength=uv.x;
+            float px=max(.003,fwidth(uv.y));
+            float age=fract(71.921*part);
+            float axis=abs(uv.y-.5);
+            float vein=(1.-smoothstep(.019,.042+px*.64,axis))*.091/max(.091,px);
+            float clear=1.-smoothstep(.162,.432,px);
+            float margin=smoothstep(.321,.481,axis);
+            float dry=smoothstep(.738+.134*age,.99,arclength);
+            float foot=1.-smoothstep(.017,.257,arclength);
+            float leaf=step(.003,uv.y);
+            vec3 tissue=mix(vec3(.723,.652,.591),vec3(.974,.975,1.04),1.-foot);
+            tissue*=mix(vec3(1.),vec3(.893,.79,.686),dry);
+            tissue*=1.-.104*margin*clear;
+            color*=mix(vec3(.792,.719,.649),tissue,leaf);
+            color+=vec3(.057,.054,.016)*vein*leaf*(1.-dry);
+            return;
+        }
         if(form==43) {
             float side=.5-uv.y;
             float micro=cos(uv.x*39.8-16.2*abs(side)+side*2.3);

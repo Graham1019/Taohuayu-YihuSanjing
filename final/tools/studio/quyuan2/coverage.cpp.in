@@ -1,0 +1,58 @@
+                // Read-only redraw of the active levels, after the actual main-pass foliage.
+                if(family==1 && pass==2){
+                    static int meterFrame=0;
+                    GLint samples=0,func=0;
+                    glGetIntegerv(GL_SAMPLES,&samples);
+                    glGetIntegerv(GL_DEPTH_FUNC,&func);
+                    if(!glIsEnabled(GL_DEPTH_TEST)||func!=GL_LEQUAL)
+                        throw std::runtime_error("Unexpected foliage depth state");
+                    std::cout<<"METER "<<meterFrame<<' '<<samples<<'\n';
+                    constexpr vec2 roots[]{{-1655.48f,-892.718f},{-1657.32f,-898.72f},
+                                           {-1657.643f,-907.021f},{-1661.23f,-911.77f}};
+                    glDepthMask(GL_FALSE);
+                    glColorMask(GL_FALSE,GL_FALSE,GL_FALSE,GL_FALSE);
+                    for(size_t j=model.batches.size();j<units.size();++j){
+                        WestUnit& u=*units[j];
+                        if(!u.plants||!u.count||j==panes||!u.active(pass))continue;
+                        for(const auto& x:u.previous[pass]){
+                            if(x.info.w!=38.f)continue;
+                            for(int i=0;i<4;++i){
+                                if(distance(vec2(x.posScale.x,x.posScale.z),roots[i])>=.02f)continue;
+                                GLuint vao,instance,query[6]{};
+                                glGenQueries(6,query);
+                                glGenVertexArrays(1,&vao);
+                                glGenBuffers(1,&instance);
+                                u.describe(vao,instance);
+                                glBufferData(GL_ARRAY_BUFFER,sizeof(x),&x,GL_STREAM_DRAW);
+                                @ENABLE@
+                                auto one=[&]{glDrawElementsInstanced(GL_TRIANGLES,u.count,GL_UNSIGNED_INT,nullptr,1);};
+                                int draws=1;
+                                @SPLIT@
+                                for(int n=0;n<6;++n){
+                                    glDepthFunc(n==2||n==4?GL_LEQUAL:GL_ALWAYS);
+                                    shader.setInt("leafMeter",n+1);
+                                    glBeginQuery(GL_SAMPLES_PASSED,query[n]);
+                                    if(n==5){for(int k=0;k<draws;++k)one();}
+                                    else weighted();
+                                    glEndQuery(GL_SAMPLES_PASSED);
+                                }
+                                @DISABLE@
+                                std::cout<<"COVER "<<meterFrame<<' '<<i<<' '<<j<<' '<<u.count/3*draws;
+                                for(GLuint name:query){
+                                    GLuint result=0;
+                                    glGetQueryObjectuiv(name,GL_QUERY_RESULT,&result);
+                                    std::cout<<' '<<result;
+                                }
+                                std::cout<<'\n';
+                                glDeleteQueries(6,query);
+                                glDeleteVertexArrays(1,&vao);
+                                glDeleteBuffers(1,&instance);
+                            }
+                        }
+                    }
+                    ++meterFrame;
+                    shader.setInt("leafMeter",0);
+                    glDepthFunc(func);
+                    glColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_TRUE);
+                    glDepthMask(GL_TRUE);
+                }

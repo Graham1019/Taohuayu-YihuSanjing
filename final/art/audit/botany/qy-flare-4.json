@@ -1,0 +1,63 @@
+{
+  "axis": "E,U,S",
+  "bytes": 146572,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/qy-flare-4",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "32 · 水杉条裂.004": {
+      "kind": 32,
+      "name": "32 · 水杉条裂.004",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "38 · 杉": {
+      "kind": 38,
+      "name": "38 · 杉",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    3.350372076034546,
+    18.105266571044922,
+    3.1608877182006836
+  ],
+  "mikk_loops": 4512,
+  "min": [
+    -3.0566868782043457,
+    -0.8490949869155884,
+    -3.2640130519866943
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "01c878290ee4e61c0aad5dbaa2a0aa39657eea25d5c84f83b97cf6eedb5538d2",
+  "source": "QuyuanFlare.blend",
+  "source_sha256": "16f0b1fb0b8fe350b0f4a0eb3a70eba12d69abdb3c65255130a8dc7059d6a2b9",
+  "triangles": 1504,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 3212
+}

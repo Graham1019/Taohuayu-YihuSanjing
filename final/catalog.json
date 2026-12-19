@@ -6,12 +6,18 @@
     {
       "role": "西湖 · 梁架、栏桥、水岸、园林与小景",
       "files": ["studio/*/*.wlm"],
-      "origin": "本项目原作。Blender 母文件与逐件审计在 final/art，照片仅供观察。",
+      "origin": "本项目建模。迎薰阁匾字沿用霞鹜文楷 Medium 字形，SIL OFL 1.1。Blender 母文件与逐件审计在 final/art，照片仅供观察。",
       "sources": [
         "final/tools/studio/export.py", "final/tools/studio/cook.py", "final/tools/studio/build.py",
         "final/westlake/Studio.cpp", "final/art/panel/LotusCrest.blend",
         "final/art/architecture/Review.md", "final/art/bridges/Review.md",
-        "final/art/botany/Review.md", "final/art/lakeside/Review.md"
+        "final/art/botany/Review.md", "final/art/lakeside/Review.md",
+        "final/art/botany/redwood/README.md", "final/art/botany/landing/landing.py",
+        "final/art/botany/landing/skirts.py", "final/art/botany/landing/ledge.py",
+        "final/art/botany/Waning.blend", "final/art/botany/Underbranches.blend",
+        "final/art/architecture/GardenBoard.blend", "final/art/architecture/QuyuanPavilion.blend",
+        "final/art/architecture/yinxun/README.md", "final/art/architecture/gilt/outline.py",
+        "final/art/architecture/gilt/board.py", "final/assets/OFL-WenKai.txt"
       ]
     },
     {
@@ -21,6 +27,39 @@
       "sources": [
         "final/art/sources/relief.py", "final/art/sources/cast.py", "final/tools/studio/swatches.py",
         "final/art/lakeside/Carp.blend", "final/art/lakeside/pondpaint.py"
+      ]
+    },
+    {
+      "role": "西湖 · 迎薰阁东檐涂层、木纹、瓦与石作",
+      "files": ["studio/bay.bin"],
+      "origin": "五层自制表面和三层 Poly Haven 素材改编。Fine Grained Wood 来自 Rob Tuytel，Natural Walnut Veneer 来自 Jenelle van Heerden，Granite Tile 03 来自 Charlotte Baglioni，均为 CC0。采用线性数据。",
+      "sources": [
+        "final/art/sources/quyuan/BaySurfaces.blend", "final/art/sources/quyuan/wood/README.md",
+        "final/art/sources/quyuan/carve.py", "final/art/sources/quyuan/master.py",
+        "final/art/sources/quyuan/pack.py", "final/art/sources/quyuan/FibreTests.blend",
+        "final/art/sources/quyuan/fibres.py", "final/art/sources/quyuan/StoneTests.blend",
+        "final/art/sources/quyuan/granite.py", "final/art/sources/quyuan/README.md"
+      ]
+    },
+    {
+      "role": "西湖 · 曲院杉树枝样与根颈地表",
+      "files": ["studio/dawn.bin"],
+      "origin": "本项目的十六组立体枝样、叶色、覆盖率、叶片朝向和树皮。细纤维和土壤分别改编自 Poly Haven 的 Chinese Cedar Bark（Charlotte Baglioni）与 Mud Forest（eye-candy.xyz），均为 CC0。",
+      "sources": [
+        "final/art/sources/quyuan/Feathers.blend", "final/art/sources/quyuan/FibreTests.blend",
+        "final/art/botany/LandingBed.blend", "final/art/botany/LeeBed.blend",
+        "final/art/botany/redwood/bake.py",
+        "final/art/botany/redwood/project.cpp", "final/art/botany/redwood/cortex.py",
+        "final/art/sources/quyuan/dawn.py", "final/art/sources/quyuan/README.md"
+      ]
+    },
+    {
+      "role": "西湖 · 迎薰阁东檐反射采样",
+      "files": ["studio/porch.bin"],
+      "origin": "按本项目实景网格与材料反射率计算的五组方向可见度和近处反射率，日照与天空颜色在运行时计算。",
+      "sources": [
+        "final/tools/westlake/porch.cpp", "final/tools/westlake/Occlusion.inl",
+        "final/assets/shaders/relief.glsl"
       ]
     },
     {

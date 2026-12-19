@@ -1,0 +1,85 @@
+{
+  "axis": "E,U,S",
+  "bytes": 4142548,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/qy-bed-0",
+  "materials": {
+    "冲积 • 碎砾": {
+      "kind": 57,
+      "name": "冲积 • 碎砾",
+      "part": 0.0,
+      "rough_preview": 0.8140000104904175,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "林下 • 壤": {
+      "kind": 56,
+      "name": "林下 • 壤",
+      "part": 0.0,
+      "rough_preview": 0.7670000195503235,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "矮丛 • 草心": {
+      "kind": 60,
+      "name": "矮丛 • 草心",
+      "part": 0.0,
+      "rough_preview": 0.6110000014305115,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "落羽 • 去岁": {
+      "kind": 58,
+      "name": "落羽 • 去岁",
+      "part": 0.0,
+      "rough_preview": 0.7360000014305115,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "麦冬 • 细叶": {
+      "kind": 59,
+      "name": "麦冬 • 细叶",
+      "part": 0.0,
+      "rough_preview": 0.49000000953674316,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    1.6200000047683716,
+    1.0024973154067993,
+    1.6200000047683716
+  ],
+  "mikk_loops": 248556,
+  "min": [
+    -1.6200000047683716,
+    -0.5741791129112244,
+    -1.6200000047683716
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "9fe40f7bfc96b80e603fb49b1cba5ed65f4d47b44dd8f72b12e288f4786f32e3",
+  "source": "LandingBed.blend",
+  "source_sha256": "f0b9347dbd7728810218e75110ef74edbdb79f9f8e8e8a39dc8754aca86f17c6",
+  "triangles": 82852,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 78707
+}

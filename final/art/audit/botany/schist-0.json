@@ -1,6 +1,6 @@
 {
   "axis": "E,U,S",
-  "bytes": 58436,
+  "bytes": 58236,
   "coincident_triangles": 0,
   "degenerate_rejected": 0,
   "id": "botany/schist-0",
@@ -30,12 +30,12 @@
   ],
   "mirrored_objects": 0,
   "opposed_normals": 0,
-  "sha256": "ed4f7eff338a34355b1b2a4238a3a8990a5c7d539ba5b7ad82a0b82a8aa4e215",
+  "sha256": "0800d3135449f3bc7d24122e85c0edd1ce624af7e0f453f2260f923ce5bca832",
   "source": "Bank.blend",
-  "source_sha256": "fc8b0d9a2192a1f650abb0595207fed2122ae084eb37a782c633bb2ca450750b",
+  "source_sha256": "89b10655ff39079cba6b57bb2b640967c549c5a8d9c408c28025b356217f895b",
   "triangles": 1156,
   "unit": "m",
   "uv_flat": 0,
   "uv_repaired": 0,
-  "vertex_count": 1113
+  "vertex_count": 1108
 }

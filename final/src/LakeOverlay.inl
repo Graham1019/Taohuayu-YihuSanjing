@@ -50,7 +50,7 @@
             for(const auto& a:panel.items){
                 auto b=a.box;bool hover=ui.panelHover==a.id;
                 bool primary=a.id==lakeUI::Return||a.id==lakeUI::Reprint;
-                bool extraAction=a.id==lakeUI::Studio||a.id==lakeUI::PlateMood;
+                bool extraAction=a.id==lakeUI::Studio||a.id==lakeUI::PlateMood||a.id==lakeUI::Viewbook;
                 if(lake.panel){
                     vec4 skin=primary?vec4(.591f,.178f,.125f,.93f):a.selected?
                         vec4(.166f,.404f,.389f,.96f):vec4(.363f,.535f,.496f,.135f);

@@ -78,7 +78,8 @@ void World::flutter(vec3 eye,float t,vec4 season,vec3 gust){
         auto it=groves.find(cell(k,j));
         if(it==groves.end())continue;
         for(auto owner:it->second){
-            const auto& a=model.groups[owner.group].instances[owner.index];
+            const auto& group=model.groups[owner.group];
+            const auto& a=group.instances[owner.index];
             vec3 base(a.posScale);
             float d=distance(eye,base);
             if(d>43||base.y<eye.y-32)continue;
@@ -91,8 +92,9 @@ void World::flutter(vec3 eye,float t,vec4 season,vec3 gust){
             float odds=bloom?season.x:season.z*(species==36?.311f:.734f)+.031f*season.y;
             int number=bloom?22:14;
             if(odds<.001f)continue;
+            const unsigned key=group.driftKey(owner.group,owner.index);
             for(int i=0;i<number;i++){
-                const unsigned s=owner.index*29173u+owner.group*55817u+i*137u;
+                const unsigned s=key+i*137u;
                 float keep=odds*(.61f+.42f*storm+.19f*weather.cover.y)-unit(s);
                 if(keep<=0)continue;
                 auto v=from[size_t(unit(s+1)*from.size())];

@@ -77,3 +77,14 @@ All three use official 1K diffuse JPGs, 1024×1024, RGB (3 channels). Downloaded
 - 本地 SHA-256：`f5903cf5409f430b5335e9a1f6e1a4701841217ef633ae1d5c8899aaa2027728`
 - 文件检查：GLB 含一个 mesh、一个源 material、位置／法线／UV 与一张内嵌 PNG，无外部 sidecar 引用。Assimp 导入后报告两个材质（含额外默认材质）；不能混同源文件与导入后统计。
 - 本阶段仅使用几何／法线，内嵌材质纹理不渲染；统一棕色 Lambert 材质。
+
+## 曲院风荷 · 第二轮实时样板
+
+以下纹理按 [Poly Haven CC0](https://polyhaven.com/license) 使用。原图通道与校验值、实际重复尺度和重制方法见源码 `final/art/sources/quyuan/README.md`。
+
+- Rob Tuytel 的 [Fine Grained Wood](https://polyhaven.com/a/fine_grained_wood) 用于木料对照、孔隙与纹理细节。
+- Jenelle van Heerden 的 [Natural Walnut Veneer](https://polyhaven.com/a/natural_walnut_veneer) 用于沿构件走向的细纤维。
+- Charlotte Baglioni 的 [Granite Tile 03](https://polyhaven.com/a/granite_tile_03) 用于踏步表层的矿物细节，[Chinese Cedar Bark](https://polyhaven.com/a/chinese_cedar_bark) 用于岸杉局部树皮的微表面。
+- eye-candy.xyz 的 [Mud Forest](https://polyhaven.com/a/mud_forest) 用于两处树基的土壤。
+- 迎薰阁东檐立体题字沿用 [霞鹜文楷 Medium](https://github.com/lxgw/LxgwWenKai) 1.530 字形，SIL Open Font License 1.1，见运行资源 `OFL-WenKai.txt`。保留传统从右至左的顺序。
+- 参考照片用于本地造型比对，未收入运行包。枝样、建筑网格、构件表面和光照采样由本工程制作。

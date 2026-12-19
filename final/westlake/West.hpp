@@ -1,6 +1,7 @@
 #pragma once
 #include "Model.hpp"
 #include "FramePlates.hpp"
+#include "QuyuanViews.hpp"
 #include "geo/Geo.hpp"
 #include "RidgeShadow.hpp"
 #include "SkyVolume.hpp"
@@ -106,6 +107,7 @@ struct World {
     Trail trail;
     Cruise cruise;
     std::vector<unsigned char> leaves, noise, lunar, epigraphy, cloudNoise, waveNoise, swatches;
+    std::vector<unsigned char> dawnPixels;
     std::vector<Animal> fish;
     std::vector<Deck> fishQuays; // solid waterside platforms inside the shoal's reach
     std::vector<vec4> rings,finMarks;
@@ -121,7 +123,7 @@ struct World {
     static constexpr int observerKinds=5;
     unsigned observerBase=0,coachGroup=0,windowGroup=0,visitorEnd=0;
     bool visitors=true;
-    bool studio=false,frameLines=true;
+    bool studio=false,frameLines=true,quyuanPage=false;
     bool observerSpace(vec2 p,float floor)const;
     bool visitorsShown(bool value,Controls&);
     unsigned boatGroup=0,fishGroup=0,birdGroup=0,mooringGroup=0,catGroup=0,scullGroup=0,heronGroup=0;

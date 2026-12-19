@@ -31,8 +31,10 @@ def measure(folder,atlas):
     meta=json.loads((folder/'transfer.json').read_text())
     assert meta['physical_width']==2.5 and meta['physical_height']==1.25
     raw=atlas.read_bytes()
-    assert struct.unpack_from('<4s3I',raw)==(b'WLT1',512,8,zlib.crc32(raw[16:]))
-    tile=np.frombuffer(raw,np.uint8,offset=16).reshape(8,512,512,4).astype(float)/255
+    count=len(meta['tiles'])
+    assert count in (7,8)
+    assert struct.unpack_from('<4s3I',raw)==(b'WLT1',512,count,zlib.crc32(raw[16:]))
+    tile=np.frombuffer(raw,np.uint8,offset=16).reshape(count,512,512,4).astype(float)/255
     read=lambda key:np.array(Image.open(folder/f'gl-{key}/board.png')).astype(float)
     normals=read(14);paint=read(11);albedo=read(5)
     assert normals.shape==paint.shape==albedo.shape==(1280,2560,3)

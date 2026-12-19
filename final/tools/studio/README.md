@@ -2,6 +2,10 @@
 
 这里的起点是 [final/art](../../art) 中保存的可编辑场景。运行包已带编译过的资源，游览不需要 Blender。以下命令在源码根目录运行。使用装有 CMake、C++17 编译工具链和 Blender 的机器。此次复建环境为 Blender 5.3.1、Python 3.12.16、NumPy 2.3.5 和 Pillow 13.0.0。Blender 使用自带 Python。外部 Python 负责索引、校核和图像统计。精确重现应尽量使用相同版本与架构。
 
+## 曲院近观
+
+本轮从[四株岸杉](../../art/botany/redwood/README.md)、[根际与邻枝](../../art/botany/landing/README.md)到[迎薰阁东次间](../../art/architecture/yinxun/README.md)，都能从保存的母版继续编辑。查看[贴图来源、米制尺度与烘焙](../../art/sources/quyuan/README.md)和[固定机位、运动路线与成本复核](quyuan2/README.md)。程序内按 P，点「曲院近观」。
+
 ## 一次重建
 
 ```sh

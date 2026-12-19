@@ -28,15 +28,19 @@ def collect(log):
         raise ValueError('Incomplete, duplicate or changed storage layout')
     return rows
 
-def capture(app,root,view,weather,hour,quality):
+def capture(app,root,view,weather,hour,quality,profile=None):
     out=root/(view+'-'+quality)
     out.mkdir(parents=True)
     log=out/'console.txt'
-    args=[str(app),'--silent','--hidden','--no-vsync','--width','1920','--height','1080',
-          '--lake',view,'--season','1','--weather',str(weather),'--hour',str(hour),
-          '--seconds','2','--log','samples.csv']
-    if quality=='eco':args+=['--eco']
+    args=[str(app),'--silent','--hidden','--no-vsync','--seconds','2','--log','samples.csv']
+    if profile is None:
+        args+=['--width','1920','--height','1080','--lake',view,'--season','1',
+               '--weather',str(weather),'--hour',str(hour)]
+        if quality=='eco':args+=['--eco']
+    else:
+        args+=['--restore',str(profile.resolve())]
     env=os.environ.copy()
+    for k in ('WL_DISTANCE_ONLY','WL_MATERIAL_RIG_DIR','WL_INSPECT'):env.pop(k,None)
     env['WL_GL_INVENTORY']='1'
     with log.open('wb') as stream:
         subprocess.run(args,stdout=stream,stderr=subprocess.STDOUT,check=True,timeout=120,cwd=out,env=env)
@@ -45,6 +49,8 @@ def capture(app,root,view,weather,hour,quality):
     if not frames or {(int(r['width']),int(r['height']),int(r['msaa'])) for r in frames}!={(1920,1080,4 if quality=='art' else 0)}:
         raise ValueError('Framebuffer mismatch')
     params=dict(s.split('=',1) for s in (out/'samples.csv.txt').read_text().splitlines() if '=' in s)
+    if profile and params.get('profile_restored')!='1':
+        raise ValueError('Camera profile changed')
     summary=dict(bookmark=view,weather=weather,hour=hour,quality=quality,revision=params['revision'],
         binary=sha(app),gl=params['api'],renderer=params['renderer'])
     for kind in ('buffer','texture','renderbuffer'):
