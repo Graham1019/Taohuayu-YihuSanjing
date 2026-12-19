@@ -113,6 +113,13 @@ class Crown:
                 actual=.731*extent+.269*dy*.952/self.metre
                 axis=tangent*actual
                 extent=actual
+            if self.lod<2 and seed in internodes.OPENED.get(self.name,()):
+                angle=internodes.OPENED[self.name][seed]
+                side=across*cos(angle)+normal*sin(angle)
+                up=normal*cos(angle)-across*sin(angle)
+                self.panels-=1
+                sprouts.unfold(self,seed,cell,root,axis,width,side,up,shade,colour,part)
+                return
             if (self.name=='qy-dawn' and (self.lod==0 and seed in sprouts.FULL or
                                           self.lod==1 and seed in sprouts.MIDDLE) or
                     self.name=='qy-lee' and self.lod<2 and seed in sprouts.LEE):
@@ -149,7 +156,10 @@ class Crown:
             span=.773 if vulnerable or root.z>8.11 else .654
             thickness=.00302 if vulnerable else .00253
             sides=2 if self.lod==0 or self.foreground(root) or (root.z>14. and self.lod==1) or seed in (237467,254394,269593) else 1
-            self.span(self.twig,[root,root.lerp(collar,span)],[thickness,.00157],sides,self.bark*.918)
+            if self.name=='qy-dawn' and seed==151716 and self.lod<2:
+                internodes.old_petiole(self,root,root.lerp(collar,span))
+            else:
+                self.span(self.twig,[root,root.lerp(collar,span)],[thickness,.00157],sides,self.bark*.918)
         start=len(layer.p)
         for s,v in profile+(((.50,.448),) if quality==0 else ()):
             u=s-.5
@@ -192,12 +202,17 @@ class Crown:
                 bearing=internodes.backed_tip(self,seed,start,axis)
             elif self.name=='qy-dawn' and not self.legacy and seed in sprouts.BUDS:
                 bearing=sprouts.bud(self,seed,start,axis,thickness)
+            elif self.name=='qy-reed' and seed in self.spurs:
+                internodes.reed_spur(self,seed,start,tip,thickness)
             elif seed in self.spurs:
                 internodes.spur(self,seed,start,tip,thickness,strong)
             elif self.foreground(tip) and strong and not hasattr(self,'detail'):
                 curve=Z*(.019+.007*sin(seed))+side*(.016*cos(.12*seed))
-                self.span(self.twig,[start,start.lerp(tip,.5)+curve,tip],
-                          [thickness,thickness*.831,.00127],sides,self.bark*.868)
+                if self.name=='qy-reed' and seed in (569802,570029):
+                    internodes.reed_spray_axis(self,seed,start,tip,curve)
+                else:
+                    self.span(self.twig,[start,start.lerp(tip,.5)+curve,tip],
+                              [thickness,thickness*.831,.00127],sides,self.bark*.868)
             else:
                 self.span(self.twig,[start,tip],[thickness,.00121],sides,self.bark*.868)
         if lod>=3:
@@ -331,6 +346,8 @@ class Crown:
                 self.name=='qy-lee' and not self.legacy and lod<2):
             supporting=internodes.backed_arc(self,seed,start,tip,thick)
             mid=ip(supporting,.51)
+        elif self.name=='qy-reed' and not self.legacy and lod<2 and seed in (569749,569976):
+            internodes.reed_fork(self,seed,start,mid,tip,thick)
         elif local and lod<2 and seed in internodes.LATERALS:
             internodes.lateral(self,seed,start,mid,tip,radial,thick,formal and fill>.53)
         elif local and lod<3 and seed in internodes.FORKS:
@@ -454,6 +471,8 @@ class Crown:
             n=(8,5,3,2)[lod]
             if self.name=='qy-lee' and seed in internodes.SHELTERED and not self.legacy and lod<2:
                 a,b,c,d=internodes.shelter(self,seed,line,width)
+            elif self.name=='qy-dawn' and not self.legacy and lod<2 and seed in internodes.APICAL:
+                internodes.crown_axis(self,seed,line,width)
             elif self.name=='qy-dawn' and not self.legacy and lod<2 and seed in internodes.SHORE:
                 internodes.bearer(self,seed,line,width)
             elif self.name=='qy-dawn' and seed==119741 and not self.legacy and lod<3:

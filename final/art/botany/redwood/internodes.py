@@ -67,10 +67,10 @@ def backed_arc(tree,seed,origin,end,thickness):
     elif seed in (146369,146823):
         # In the lower arm, only the wood before the fork carries both ranks.
         radius[n//2]*=1.076
-        tree.forks.strand(path,radius,(5,3,2)[tree.lod],tree.bark*.953)
-        if seed==146369 and tree.lod==0:
-            extension(tree,ip(path,.817),((-.017,.001,.051),(-.082,-.02,.097),
-                      (-.146,-.038,.078)),.00218,.626,(-.043,.029,-.031))
+        if seed==146369 and tree.lod<2:
+            arching_rear(tree,path,radius)
+        else:
+            tree.forks.strand(path,radius,(5,3,2)[tree.lod],tree.bark*.953)
     else:
         tree.span(tree.forks,path,radius,(4,2,1)[tree.lod],tree.bark*.93)
     return path
@@ -92,6 +92,8 @@ def backed_tip(tree,seed,start,axis):
     radius=[last+(base-last)*(1.-i/n)**.938 for i in range(n+1)]
     if start.z<5.5:
         tree.twig.strand(path,radius,(4,3,1)[tree.lod],tree.bark*.953)
+        if seed==146422 and tree.lod<2:
+            dry_bud(tree,path)
     else:
         tree.span(tree.twig,path,radius,(3,2,1)[tree.lod],tree.bark*.937)
     return path
@@ -536,3 +538,129 @@ def pendent_leader(tree,base,elbow,shoulder,tip,r):
     # Shielded tip with a surviving outward pair opposite a smaller dry twig.
     renewal(tree,knee,tangents[2],(.127,.043,-.079),.038,.593,3)
     renewal(tree,knee,tangents[2],(-.026,-.045,-.053),.01,.646,0)
+
+# Upper limbs visible at the water's edge. Only free, unoccupied internodes
+# bend here. The end and every occupied daughter node retain their positions.
+APICAL={
+    # Free shoulder and next internode offsets, then a spur's socket,
+    # lateral reach in local metres, phase, number of opposing rows.
+    328360:(( .034,-.023, .044),( .043,-.024, .016),3,(-.114, .068, .065),.624,3),
+    336688:((-.021, .055, .038),(-.022, .027, .035),2,( .051,-.073,-.094),.127,0),
+    345016:(( .053, .018,-.032),(0,0,0),2,( .093,-.042, .148),.793,3),
+    354027:((-.025, .014, .032),(0,0,0),0,None,0,0),
+    354710:(( .039,-.022,-.017),( .031,-.017, .003),3,(-.116,-.021,-.053),.202,2),
+    363721:(( .022, .044, .011),( .026, .031, .006),0,None,0,0),
+    364404:((-.023, .015, .018),(-.039, .026, .016),2,( .034,-.045, .106),.532,2),
+    426115:((-.036,-.032, .008),(0,0,0),0,None,0,0),
+}
+# One lateral from each end of the tapering waterside branch is exposed
+# obliquely. Reopen the original axes, retaining their tips and season.
+OPENED={
+    'qy-dawn':{371843:.31,383501:-.334,393878:.359,453008:-.43,366389:.31},
+    'qy-reed':{569908:.687,570188:-.612},
+}
+
+def crown_axis(tree,seed,line,width):
+    first,second,node,offset,phase,pairs=APICAL[seed]
+    knots=list(line)
+    knots[1]=line[1]+V(first)*.509
+    knots[2]=line[2]+V(first)
+    knots[3]=line[3]+V(second)
+    direct=[unit(knots[min(5,j+1)]-knots[max(0,j-1)]) for j in range(6)]
+    direct[0]=unit(direct[0]+Z*.194)
+    direct[-1]=unit(direct[-1]-Z*.192)
+    sizes=[width*k for k in (1.23,.913,.656,.435,.252,.134)]
+    sweep(tree.limbs,knots,direct,sizes,(2,3,3,3,2) if tree.lod==0 else (2,2,2,2,1),
+          7 if tree.lod==0 else 4,tree.bark)
+    if node:
+        renewal(tree,knots[node],direct[node],offset,.021,phase,pairs)
+    if seed==364404:
+        # The central leader is unchanged. A paired bud grows out from its
+        # centreline just above the last whorl, below the exposed tip.
+        root,_=tree.stem(17.478)
+        renewal(tree,root,Z,(-.047,.015,.079),.012,.843,2)
+
+def reed_fork(tree,seed,base,mid,tip,thick):
+    """Two inclined lateral branches reaching through the gap between trees."""
+    if seed==569749:
+        shoulder=mid+V((-.019,.017,.029))
+        nodes=[base,shoulder,tip]
+        turns=[unit(shoulder-base+Z*.118),unit(tip-base-Z*.036),unit(tip-shoulder+Z*.134)]
+        sizes=[thick*.88,thick*.515,.00315]
+        steps=(5,4)
+        for j in (1,2):
+            tree.spurs[seed+j*2647+53]=(shoulder,turns[1],sizes[1],j)
+        renewal(tree,shoulder,turns[1],(.054,-.064,.105),.029,.711,2)
+    else:
+        outer=mid.lerp(tip,.624)
+        nodes=[base,mid,outer,tip]
+        turns=[unit(mid-base),unit(tip-base-Z*.132),unit(tip-mid+Z*.134),unit(tip-mid)]
+        sizes=[thick*.903,thick*.513,.00642,.00337]
+        steps=(3,4,3)
+        tree.spurs[seed+3*2647+53]=(outer,turns[2],sizes[2],3)
+    sweep(tree.forks,nodes,turns,sizes,steps,5 if tree.lod==0 else 3,tree.bark*.912)
+
+def reed_spray_axis(tree,seed,base,tip,curve):
+    # The original two pairs have different curvatures in their folded span.
+    # Retain both sockets and the terminal growth rather than shifting sprays.
+    nodes=[base,base.lerp(tip,.32)+curve*.64,base.lerp(tip,.692)+curve*.616,tip]
+    turns=[unit(nodes[min(3,j+1)]-nodes[max(0,j-1)]) for j in range(4)]
+    turns[0]=unit(turns[0]+Z*(.43 if seed==569802 else -.32))
+    sweep(tree.twig,nodes,turns,[.00326,.00254,.00201,.00131],
+          (3,2,2) if not tree.lod else (2,2,1),3 if not tree.lod else 2,
+          tree.bark*.868)
+
+def old_petiole(tree,root,tip):
+    """The dormant tip is visible through the autumn gap. Keep the same
+    endpoints, taper the wood, and leave a small dry bud at the bend."""
+    axis=tip-root
+    turn=root.lerp(tip,.473)+V((.001,-.004,.009))
+    nodes=[root,turn,tip]
+    tangents=[unit(axis+Z*.021),unit(tip-root),unit(axis+Y*.016-Z*.045)]
+    sweep(tree.twig,nodes,tangents,[.00222,.00134,.00043],
+          (3,3) if not tree.lod else (2,2),3 if not tree.lod else 2,tree.bark*.914)
+    end=turn+V((-.014,.006,.036))
+    bud=[turn,turn.lerp(end,.46)+V((-.003,-.002,-.002)),end]
+    tree.twig.strand(bud,[.00118,.00081,.00041],2,tree.bark*.896)
+
+def arching_rear(tree,path,radii):
+    # Keep the lower fork and the previous year's hanging pair. The newly
+    # exposed side of the bend carries one weak lateral and a dry spur.
+    link=ip(path,.817)
+    joint=ip(path,.913)+V((.004,.005,.004))
+    j=int((len(path)-1)*.817)
+    line=path[:j+1]+[link,joint,path[-1]]
+    sizes=radii[:j+1]+[ip(radii,.817),ip(radii,.913),radii[-1]]
+    tree.forks.strand(line,sizes,5 if not tree.lod else 3,tree.bark*.953)
+    extension(tree,link,((-.017,.001,.051),(-.082,-.02,.097),
+              (-.146,-.038,.078)),.00218,.626,(-.043,.029,-.031))
+    renewal(tree,joint,unit(path[-1]-link),(.065,.017,.048),.021,.784,2)
+
+
+def reed_spur(tree,seed,start,tip,thick):
+    # Opposite branches of last year's pair have different departure angles.
+    # Preserve the original distal socket and all attached leaves in both LODs.
+    base,parent,r,_=tree.spurs[seed]
+    offset,amount={
+        572449:(( .013,-.039, .024), .447),
+        575096:(( .002, .008,-.004), .228),
+        577970:((-.004, .017, .019), .358),
+    }[seed]
+    axis=unit(tip-start)
+    node=start.lerp(tip,.692)
+    knee=base.lerp(node,.446)+V(offset)
+    line=[base,knee,node,tip]
+    turns=[unit(unit(knee-base)+parent*amount),unit(node-base),
+           unit(unit(node-knee)+axis),unit(axis-Z*.259)]
+    sizes=[min(thick*.935,r*.784),.00316,.00203,.00134]
+    sweep(tree.twig,line,turns,sizes,(3,3,2),3 if not tree.lod else 2,tree.bark*.868)
+    if seed==575096:
+        # The lighter pendant retains one side twig and its last pair.
+        renewal(tree,knee,turns[1],(.024,.079,-.074),.021,.821,1)
+
+def dry_bud(tree,path):
+    # A short dormant lateral bends from the leader and narrows to a dry tip.
+    root=ip(path,1./9.)
+    line=[root,root+V((-.014,.003,.034)),root+V((-.041,.009,.056))]
+    turns=[unit(V((-.17,-.11,.74))),unit(line[-1]-root),unit(V((-.72,.21,.279)))]
+    sweep(tree.twig,line,turns,[.00167,.00112,.00042],(2,2),2,tree.bark*.886)
