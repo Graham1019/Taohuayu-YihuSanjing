@@ -42,6 +42,8 @@ class Crown:
         self.sheet_area=0.
         self.stem=lambda z:stem_at(z,STEMS[name])
         self.grafts=[]
+        self.bearings={}
+        self.spurs={}
         self.open=orient(OUTWARD[name]*pi/180.)
 
     def foreground(self,point):
@@ -190,6 +192,8 @@ class Crown:
                 bearing=internodes.backed_tip(self,seed,start,axis)
             elif self.name=='qy-dawn' and not self.legacy and seed in sprouts.BUDS:
                 bearing=sprouts.bud(self,seed,start,axis,thickness)
+            elif seed in self.spurs:
+                internodes.spur(self,seed,start,tip,thickness,strong)
             elif self.foreground(tip) and strong and not hasattr(self,'detail'):
                 curve=Z*(.019+.007*sin(seed))+side*(.016*cos(.12*seed))
                 self.span(self.twig,[start,start.lerp(tip,.5)+curve,tip],
@@ -327,6 +331,8 @@ class Crown:
                 self.name=='qy-lee' and not self.legacy and lod<2):
             supporting=internodes.backed_arc(self,seed,start,tip,thick)
             mid=ip(supporting,.51)
+        elif local and lod<2 and seed in internodes.LATERALS:
+            internodes.lateral(self,seed,start,mid,tip,radial,thick,formal and fill>.53)
         elif local and lod<3 and seed in internodes.FORKS:
             supporting=internodes.flank(self,seed,start,mid,tip,thick)
             mid=ip(supporting,.51)
@@ -393,6 +399,9 @@ class Crown:
         if self.name=='qy-lee' and seed==1923748 and self.lod<2:
             bearing=internodes.pendant(self,base,tip)
             tip=bearing[-1]
+        elif self.name=='qy-dawn' and not self.legacy and self.lod<2 and seed in internodes.HANGERS:
+            if seed==237257:internodes.pendent_leader(self,base,elbow,shoulder,tip,r)
+            else:internodes.hanger(self,base,elbow,shoulder,tip,r)
         elif self.lod==0:
             self.span(self.twig,[base,elbow,shoulder,tip],[r,r*.814,r*.572,.00137],3,self.bark*.929)
         else:
@@ -445,6 +454,8 @@ class Crown:
             n=(8,5,3,2)[lod]
             if self.name=='qy-lee' and seed in internodes.SHELTERED and not self.legacy and lod<2:
                 a,b,c,d=internodes.shelter(self,seed,line,width)
+            elif self.name=='qy-dawn' and not self.legacy and lod<2 and seed in internodes.SHORE:
+                internodes.bearer(self,seed,line,width)
             elif self.name=='qy-dawn' and seed==119741 and not self.legacy and lod<3:
                 self.span(self.limbs,line,[width*k for k in (1.23,.932,.744,.501,.292,.153)],n,self.bark)
             elif self.name=='qy-dawn' and seed in internodes.LIMBS and not self.legacy and lod<3:

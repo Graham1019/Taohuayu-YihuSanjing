@@ -1,6 +1,6 @@
 {
   "axis": "E,U,S",
-  "bytes": 2120852,
+  "bytes": 2167484,
   "coincident_triangles": 0,
   "degenerate_rejected": 0,
   "id": "botany/qy-flare-2",
@@ -44,20 +44,20 @@
     17.804563522338867,
     3.3043854236602783
   ],
-  "mikk_loops": 78762,
+  "mikk_loops": 83010,
   "min": [
     -3.224158763885498,
-    -0.8613978028297424,
+    -0.8545246124267578,
     -3.3468751907348633
   ],
   "mirrored_objects": 0,
   "opposed_normals": 0,
-  "sha256": "9f1f3c459c35af1c9f1433208f32f44c2d3a933b249a8f438094693ee54a4b3e",
+  "sha256": "5be2ee24b4027120bfb23d8d89c13c291aae7305ca5b32f4f19d9a6d4bb2cfdf",
   "source": "QuyuanFlare.blend",
-  "source_sha256": "16f0b1fb0b8fe350b0f4a0eb3a70eba12d69abdb3c65255130a8dc7059d6a2b9",
-  "triangles": 26254,
+  "source_sha256": "ee8d1d4bace4414d850651740498ee43bc2391add8495367d4f56cf761afbe04",
+  "triangles": 27670,
   "unit": "m",
   "uv_flat": 0,
   "uv_repaired": 0,
-  "vertex_count": 45144
+  "vertex_count": 45885
 }

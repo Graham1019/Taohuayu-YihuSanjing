@@ -12,7 +12,7 @@ sys.dont_write_bytecode=True
 here=Path(__file__).resolve().parent
 sys.path.insert(0,str(here.parent))
 sys.path.insert(0,str(here))
-from atelier import Materials, collection, display, V, X, Y, Z
+from atelier import Materials, collection, display, V, X, Y, Z, clear_browser_history
 from habit import HABITS, SHORES
 from lamina import Crown
 
@@ -124,6 +124,7 @@ def compose(opts):
             view.overlay.show_extras=False
             view.overlay.show_floor=False
     dst.parent.mkdir(exist_ok=True,parents=True)
+    clear_browser_history()
     bpy.ops.wm.save_as_mainfile(filepath=str(dst),compress=True)
     if opts.preview:
         s.render.filepath=str(dst.with_suffix('.png'))

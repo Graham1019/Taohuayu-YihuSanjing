@@ -508,11 +508,11 @@ void main(){
         gloss=.064;
     }
     if(k==43||k==45||k==51)gloss=.18;
-    if(k==43&&id.y>=5.&&id.y<7.){
+    if(k==43&&id.y>=5.&&id.y<8.){
         float under=1.-smoothstep(-.068,.116,back);
         float age=fract(id.y);
         float tissue=smoothstep(.063,.132,tex.x);
-        gloss=mix(.046,mix(id.y<6.?.196:.104,.066,under),tissue);
+        gloss=mix(.046,mix(id.y>=7.?.24:id.y<6.?.196:.104,.066,under),tissue);
         c=mix(c,c*vec3(1.064,1.109,1.136)+vec3(.021,.032,.024),tissue*under);
         // Roll a minute highlight across the wax without sliding the veins.
         float detail=1.-smoothstep(.04,.169,fwidth(tex.y));
@@ -1406,7 +1406,8 @@ void main(){
             // The individually modelled needles already carry their own
             // colour and a sun-facing ridge. Limit the atlas-wide value
             // lift over those ridges, while keeping the same sky and sun.
-            float modeled=k==43&&id.y>=4.&&id.y<5.?1.:
+            float modeled=k==43&&id.y>=7.&&id.y<8.?.756:
+                          k==43&&id.y>=4.&&id.y<5.?1.:
                           feather?.533-clearLeaf*(.227+.301*openTip):0.;
             c*=mix(vec3(1.),leaf,weight*(1.-.704*modeled));
             c*=1.+(.152*(bits.b-.5)+.14*minute)*(1.-night);

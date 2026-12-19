@@ -231,6 +231,70 @@ void splitWalkCrown(Model& model){
     throw std::runtime_error("Missing Quyuan path crown");
 }
 
+// Five shrubs read as large fans when looking through the landing roots.
+// Keep their surveyed footprints, yaw, scale, tint and wind phase. Align
+// the wind at every node by sharing the understory's woody bend mode.
+void landingPrivet(Model& model,vec2 root){
+    struct Stool {vec2 offset;const char* name;const char* label;};
+    constexpr Stool stools[]{
+        {{-.293f,-1.633f},"privet","qy.privet"},
+        {{.196f,-2.153f},"privet-low","qy.privet-low"},
+        {{-.4023f,-2.945f},"privet-side","qy.privet-side"},
+        {{1.1096f,4.689f},"privet-pier","qy.privet-pier"},
+        {{-1.349f,-3.6892f},"privet-bank","qy.privet-bank"}
+    };
+    constexpr float cuts[]{2.83f,7.63f,24.f,67.f,238.f};
+    for(auto& stock:stools){
+        Group shrub;
+        for(auto& g:model.groups){
+            auto it=std::find_if(g.instances.begin(),g.instances.end(),[&](const Instance& i){
+                return i.info.w==39.f&&distance(vec2(i.posScale.x,i.posScale.z),root+stock.offset)<.015f;
+            });
+            if(it!=g.instances.end())liftBough(model,g,size_t(it-g.instances.begin()),shrub);
+        }
+        if(shrub.instances.size()!=1)throw std::runtime_error("Missing or duplicate landing privet");
+        shrub.instances.front().info.z=-6.f;
+        shrub.center={0,.38f,0};
+        shrub.projected=true;
+        shrub.lodBlend=.13f;
+        float r=0;
+        for(unsigned j=0;j<std::size(cuts);++j){
+            auto mesh=loadStudioMesh(model,std::string("botany/qy-")+stock.name+"-"+std::to_string(j));
+            for(auto& v:mesh.vertices)r=std::max(r,length(v.p-shrub.center));
+            shrub.levels.push_back({std::move(mesh),j?cuts[j-1]:0.f,cuts[j],j<4,{},0,stock.label});
+        }
+        shrub.radius=r+.136f;
+        model.groups.push_back(std::move(shrub));
+    }
+}
+
+
+// Low lobes fitted against the planted L0 collar and the walk surface at
+// 1 cm intervals. World::clear adds the visitor's own .195 m radius. Keep
+// the existing tall cylinder, the flat path, and the bridge rail untouched.
+void fitLandingRoots(Model& model,vec2 root){
+    auto fit=[&](vec2 centre,float top,std::initializer_list<vec3> lobes){
+        for(auto lobe:lobes){
+            vec2 p=centre+vec2(lobe);
+            model.walls.push_back({p,p,lobe.z,-.16f,top});
+        }
+    };
+    fit(root,1.12f,{
+        {.249f,-.473f,.425f},{-.433f,-.306f,.425f},{.415f,.309f,.425f},
+        {-.688f,-.076f,.145f},{.092f,.445f,.345f},{-.063f,-.640f,.145f},
+        {.475f,-.216f,.235f},{-.185f,.437f,.145f}});
+    fit({-1657.32f,-898.72f},1.12f,{
+        {.519f,.140f,.065f},{-.327f,.411f,.065f},{.131f,.489f,.065f},
+        {.413f,-.249f,.065f},{.134f,-.441f,.065f},{-.351f,-.232f,.065f},
+        {.189f,-.375f,.065f},{-.015f,-.419f,.065f}});
+    fit({-1657.643f,-907.021f},1.02f,{
+        {.121f,-.406f,.425f},{-.259f,-.546f,.145f},{.252f,.290f,.345f},
+        {.492f,-.311f,.145f}});
+    fit({-1661.23f,-911.77f},0.87f,{
+        {-.271f,-.512f,.065f},{.388f,.400f,.065f},{-.058f,-.509f,.065f},
+        {.468f,.075f,.065f}});
+}
+
 void northLanding(Model& model){
     constexpr vec2 root{-1655.48f,-892.718f};
     easeRootCollar(model,root);
@@ -277,9 +341,13 @@ void northLanding(Model& model){
         model.groups.push_back(std::move(bed));
     };
     placeBed(root,"bed","qy.bed");
+    placeBed({-1657.32f,-898.72f},"reed-soil","qy.reed-soil");
+    placeBed({-1657.643f,-907.021f},"flare-soil","qy.flare-soil");
     placeBed({-1661.23f,-911.77f},"lip","qy.lee-bed");
     model.groups.push_back(insideBough(model,{-1663.1f,-903.672f},33.f,"laurel","qy.laurel"));
     model.groups.push_back(insideBough(model,{-1656.466f,-895.433f},34.f,"honey","qy.honey"));
     splitWaningCrown(model);
     splitWalkCrown(model);
+    landingPrivet(model,root);
+    fitLandingRoots(model,root);
 }

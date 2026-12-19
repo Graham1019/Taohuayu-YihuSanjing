@@ -384,6 +384,41 @@ void quyuanStudies(World& w){
         ++fork;
     }
     check(fork==1,"duplicate or missing walkway crown");
+    // The four roadside toes used to be outside the circular trunk.
+    // Test a point over an exposed rib and a clear point on the footpath.
+    struct Landing {vec2 trunk,rib,path;};
+    constexpr Landing landing[]{
+        {{-1655.48f,-892.718f},{.305f,-.625f},{-1.20f,.40f}},
+        {{-1657.32f,-898.72f},{.64f,.19f},{-.84f,.01f}},
+        {{-1657.643f,-907.021f},{.56f,.34f},{-.69f,.47f}},
+        {{-1661.23f,-911.77f},{.50f,.38f},{-.79f,.26f}}
+    };
+    bool saved=w.visitors;
+    w.visitors=false;
+    for(auto& tree:landing){
+        vec2 rib=tree.trunk+tree.rib, path=tree.trunk+tree.path;
+        check(!w.clear(rib,w.surface(rib)),"unprotected root");
+        check(pathDistance(path)<0.f&&w.clear(path,w.surface(path)),"blocked bank path");
+    }
+    w.visitors=saved;
+    int privets=0;
+    for(const auto& g:w.model.groups){
+        if(g.levels.empty()||!g.levels.front().label||
+           std::string(g.levels.front().label).find("qy.privet")!=0)continue;
+        check(g.projected&&g.lodBlend>0.f&&g.levels.size()==5&&g.instances.size()==1,
+              "lost shrub transition");
+        check(g.instances.front().info.z==-6.f&&g.instances.front().info.w==39.f,
+              "detached shrub wind");
+        for(auto& lod:g.levels){
+            const auto& v=lod.mesh.vertices;
+            check(std::any_of(v.begin(),v.end(),[](const auto& t){return t.kind==32.f;})&&
+                  std::any_of(v.begin(),v.end(),[](const auto& t){
+                      return t.kind==43.f&&t.part>=7.f&&t.part<8.f;
+                  }),"missing leaf or branch");
+        }
+        ++privets;
+    }
+    check(privets==5,"missing or duplicate understory");
     Controls c;
     auto sky=w.weather;
     for(const auto& view:quyuanViews){

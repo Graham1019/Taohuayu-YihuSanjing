@@ -115,8 +115,13 @@ void survey(const Mesh& m,const Instance* instance=nullptr){
 }
 }
 int main(int argc,char** argv){
-    if(argc==4&&std::string(argv[3])=="--lee"){
-        origin={-1661.23f,-911.77f};pathSide=true;
+    if(argc==4){
+        std::string name=argv[3];
+        if(name=="--lee")origin={-1661.23f,-911.77f};
+        else if(name=="--reed")origin={-1657.32f,-898.72f};
+        else if(name=="--flare")origin={-1657.643f,-907.021f};
+        else return 2;
+        pathSide=true;
     }
     else if(argc!=3)return 2;
     auto w=wl::create(argv[1]);

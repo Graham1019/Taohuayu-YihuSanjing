@@ -209,15 +209,16 @@ void plantFragment(inout vec3 color,vec2 uv,float kind,float part,vec3 p,vec2 va
         color*=1.+resolved*(.029*sin(72.*uv.x+3.851*vein+1.934*dust)
                         -.107*ribs+.129*dust-.196*smoothstep(.471,.927,dust));
     } else if(form==43 || form==47 || form==48 || form==49) {
-        if(form==43&&part>=5.&&part<7.){
+        if(form==43&&part>=5.&&part<8.){
             // Local branch inserts. Width is a fraction of the lamina,
             // not the width of its petiole. Reconstruct the physical offset
             // from the central rib so the secondary veins fan towards the rim.
             bool camphor=part<6.;
+            bool privet=part>=7.;
             float t=clamp((uv.x-.077)*1.08342,.0,1.);
             float y=abs(uv.y-.5)*2.;
-            float breadth=pow(max(0.,sin(3.141593*t)),camphor?.663:.84);
-            float s=y*breadth*(1.+(camphor?.41:-.16)*(.46-t));
+            float breadth=pow(max(0.,sin(3.141593*t)),privet?.564:camphor?.663:.84);
+            float s=y*breadth*(1.+(privet?-.46:camphor?.41:-.16)*(.46-t));
             float width=max(.0021,fwidth(s));
             float resolve=1.-smoothstep(.066,.321,width);
             float stalk=1.-smoothstep(.071,.109,uv.x);
@@ -226,7 +227,7 @@ void plantFragment(inout vec3 color,vec2 uv,float kind,float part,vec3 p,vec2 va
             float pair=(1.-smoothstep(.003,.011+width*.614,abs(s-branch)))*
                        smoothstep(.113,.183,t)*(1.-smoothstep(.68,.835,t));
             float age=fract(part);
-            float row=t*(camphor?5.6:8.38)-s*(1.015+.349*s)+.075*age+step(.5,uv.y)*.31;
+            float row=t*(privet?4.42:camphor?5.6:8.38)-s*(1.015+.349*s)+.075*age+step(.5,uv.y)*.31;
             float minor=1.-smoothstep(.005,.018+.5*fwidth(row),abs(fract(row+.5)-.5));
             minor*=smoothstep(.048,.33,y)*(1.-smoothstep(.33,.82,fwidth(row)));
             if(camphor)minor*=smoothstep(branch-.091,branch+.019,s)+.16;

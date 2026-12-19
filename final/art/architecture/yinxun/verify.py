@@ -420,17 +420,29 @@ def probes(objects,check_return=False,check_cuts=False):
     channels=select('东次间 · 下檐 · 板瓦')
     checks['roll_topology']=roll_topology(rolls)
     if any(np.any(a[:,:,12]>=518) for a in objects.values()):
+        # All three pitches agree. Only the centre has the full
+        # 27-lane profile. Reports on the earlier SE-only master still
+        # require both pieces of original clay stock on the north side.
+        wings=('东次间','东南翼','东北翼')
+        expected={f'{label} · 下檐 · {tile} · D':part for label in wings
+                  for tile,part in (('筒瓦',518),('板瓦',519))}
         for name,a in objects.items():
-            # The central and SE courses share a measured pitch. Only
-            # the central run has all 15 laps and the 27-lane topology.
-            part=518 if name in ('东次间 · 下檐 · 筒瓦 · D','东南翼 · 下檐 · 筒瓦 · D') else (
-                 519 if name in ('东次间 · 下檐 · 板瓦 · D','东南翼 · 下檐 · 板瓦 · D') else None)
-            if part:
-                require((a[:,:,12]==part).all(),name+' tile part')
+            if name in expected:
+                require((a[:,:,12]==expected[name]).all(),name+' tile part')
             else:
                 require((a[:,:,12]<518).all(),name+' unexpected new tile part')
-        for group in ('下檐 · 东坡 · S','下檐 · 东坡 · M','下檐 · 东坡 · D',
-                      '下檐 · 东瓦 · D','下檐 · 东瓦 · F'):
+        bedding=['下檐 · 东坡 · '+layer for layer in 'SMD']
+        if any(key.startswith('东北翼 · ') for key in objects):
+            for key in expected:require(key in objects,'Missing run '+key)
+            require('下檐 · 东瓦 · F' not in objects,'Stale north laps')
+            ends=objects['下檐 · 东瓦 · D']
+            require(len(ends)==990 and (ends[:,:,12]==506).all(),'Rafter caps')
+            mixed=objects['下檐 · 东瓦 · M']
+            require(len(mixed)==3474 and (mixed[:,0,12]==502).sum()==1980 and
+                    (mixed[:,0,12]==508).sum()==1494,'Fired seals and fir rafters')
+        else:
+            bedding.extend(('下檐 · 东瓦 · D','下檐 · 东瓦 · F'))
+        for group in bedding:
             require(np.any(objects[group][:,0,12]==507),'Original roof lost its bedding part')
     # Each opening starts at the lip, crosses successive overlap returns
     # and ends under the upper-storey sill. Measure along the curved crown.

@@ -1,6 +1,6 @@
 {
   "axis": "E,U,S",
-  "bytes": 8340764,
+  "bytes": 8415428,
   "coincident_triangles": 0,
   "degenerate_rejected": 0,
   "id": "architecture/qy-m",
@@ -734,12 +734,12 @@
   ],
   "mirrored_objects": 0,
   "opposed_normals": 0,
-  "sha256": "5a3d94b2791d5eb7498b7406af1584002b76f4e70fcc44540955df6df2f94cf5",
+  "sha256": "82413018b8f22d460b9e461e02614799316ac7e02295ca323bc1789c4432bcfb",
   "source": "QuyuanPavilion.blend",
-  "source_sha256": "eb60427c47fad9c9cd1cb6f184a4b65e9600d8475057dbd07040360dc909d67a",
-  "triangles": 119380,
+  "source_sha256": "ee4fd4f26bc45b152b554a02aa2c1544732bcb2ac981c0d651623a3d7e125986",
+  "triangles": 120262,
   "unit": "m",
   "uv_flat": 0,
   "uv_repaired": 0,
-  "vertex_count": 172704
+  "vertex_count": 174306
 }

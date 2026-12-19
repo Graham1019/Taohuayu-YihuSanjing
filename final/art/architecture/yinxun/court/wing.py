@@ -1,4 +1,4 @@
-"""Three new roll shoulders and their four exposed drains at the SE hip."""
+"""Fit nine tube and nine pan courses from the central east bay into either hip."""
 import bpy
 from random import Random
 from math import pi,sin,cos
@@ -18,8 +18,10 @@ class Recorded(Random):
         return next(self.record,sample)
 
 class Eave:
-    def __init__(self,stock):self.stock=stock
-    def add(self,name,k):return self.stock.part('东南翼 · '+name,k)
+    def __init__(self,stock,north):
+        self.stock=stock
+        self.prefix='东北翼 · ' if north else '东南翼 · '
+    def add(self,name,k):return self.stock.part(self.prefix+name,k)
 
 def tagged(seq,part):
     return tuple(replace(v,name=v.name.replace(' · 507 ',f' · {part} '),part=float(part)) for v in seq)
@@ -47,7 +49,7 @@ def run(work,i,width,rng):
         mats.extend((colour,palette[0],colour))
     stations.append((high,0.))
     mats.append(primary)
-    n=(20 if i>=-16 else 16) if cover else 4
+    n=(20 if abs(i)<=16 else 16) if cover else 4
     v0=rng.uniform(-1.63,1.27)
     rows=[]
     for u,bump in stations:
@@ -71,6 +73,10 @@ def run(work,i,width,rng):
     lengths=[list(dist(line)) for line in zip(*rows)]
     for j,row in enumerate(rows):
         across=[(k-n*.5)*pi*(width+.005)/n for k in range(n+1)] if cover else list(dist(row))
+        # On the north pan, U already records the oblique hip cut.
+        # Measure V across the last full transverse section so that the
+        # diagonal cannot count twice. Retain the south master exactly.
+        if not cover and i>0 and j==len(rows)-1:across=list(dist(rows[j-1]))
         uv.append([(lengths[k][j],v+v0) for k,v in enumerate(across)])
     first=len(stock.vertices)
     stock.patch(rows,primary,uv=uv,soft=True,faces=mats)
@@ -82,16 +88,17 @@ def run(work,i,width,rng):
             pigment=.996+.022*q-.042*road-flow
             stock.tints[first+j*(n+1)+k]=(pigment,pigment+.011*flow,pigment+.03*flow)
 
-def wing(stock):
-    host=Eave(stock)
+def wing(stock,north=False):
+    host=Eave(stock,north)
+    sign=1 if north else -1
     base='下檐 · 东瓦 · '
     axis=(X+.032*Z).normalized()
     centres={}
-    for layer,count in (('M',9),('D',18),('F',65)):
+    for layer,count in (('M',9),('D',18),('F',66 if north else 65)):
         ob=bpy.data.objects[base+layer]
         def selected(p):
             return (ob.data.materials[p.faces[0].material_index]['wl_kind']==7
-                    and -22.52<p.c.y/PITCH<-13.46)
+                    and 13.46<sign*p.c.y/PITCH<22.52)
         if layer=='M':
             for p in pieces(ob):
                 if not selected(p):continue
@@ -99,12 +106,12 @@ def wing(stock):
                 pivot=sum(ring,V())/14
                 centres[round(p.c.y/PITCH)]=((ring[0]-pivot).length,pivot-axis*.014)
         cut(ob,selected,count)
-    if sorted(centres)!=list(range(-22,-13)):raise ValueError('Changed wing')
+    if sorted(centres)!=sorted(sign*k for k in range(14,23)):raise ValueError('Changed wing')
     for i,(gauge,centre) in sorted(centres.items()):
         rng=Recorded(i,gauge,centre)
         mould(host,i,rng)
         run(host,i,gauge,rng)
-    for i in range(-22,-13):
+    for i in (range(13,22) if north else range(-22,-13)):
         rng=Random(2337+i*643)
         run(host,i,None,rng)
         edge=host.add("下檐 · 滴水下沿","F")

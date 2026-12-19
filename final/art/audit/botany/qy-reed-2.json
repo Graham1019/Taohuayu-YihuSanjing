@@ -1,6 +1,6 @@
 {
   "axis": "E,U,S",
-  "bytes": 2131688,
+  "bytes": 2178320,
   "coincident_triangles": 0,
   "degenerate_rejected": 0,
   "id": "botany/qy-reed-2",
@@ -44,7 +44,7 @@
     17.82440757751465,
     2.5553040504455566
   ],
-  "mikk_loops": 78681,
+  "mikk_loops": 82929,
   "min": [
     -2.5487558841705322,
     -0.5929056406021118,
@@ -52,12 +52,12 @@
   ],
   "mirrored_objects": 0,
   "opposed_normals": 0,
-  "sha256": "126966af7ec7c3fde26ec61c74435c6c711b3e45373667ce8727e739c4c283da",
+  "sha256": "a344289d09c106a8782b756a4784e1385770b1e1e64d83af3f19d40d9b4c7b2c",
   "source": "QuyuanReed.blend",
-  "source_sha256": "51a99707eed267213d051adad7ed7869db99391bd356569034da4babda8cf889",
-  "triangles": 26227,
+  "source_sha256": "bbc0f8392404fa42200519df9eed77bc57bdfef15c17de94620a9f2d107356b7",
+  "triangles": 27643,
   "unit": "m",
   "uv_flat": 0,
   "uv_repaired": 0,
-  "vertex_count": 45423
+  "vertex_count": 46164
 }

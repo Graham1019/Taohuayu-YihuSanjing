@@ -1,15 +1,14 @@
 """Inspect the same linear data channels in Blender. GL retains season and wind."""
 from pathlib import Path
 import json,bpy
-from atelier import Materials, node
+from atelier import Materials, node, relative_packing
 
 def pack(path):
     data=bpy.data.images.load(str(path.resolve()))
     data.colorspace_settings.name='Non-Color'
     data.alpha_mode='CHANNEL_PACKED'
     data.pack()
-    data.filepath_raw='//'+path.name
-    for layer in data.packed_files:layer.filepath='//'+path.name
+    relative_packing(data,'//'+path.name)
     return data
 
 def folio(folder):

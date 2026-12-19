@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 33964,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/qy-flare-soil-2",
+  "materials": {
+    "林下 • 壤": {
+      "kind": 56,
+      "name": "林下 • 壤",
+      "part": 0.0,
+      "rough_preview": 0.7670000195503235,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    1.2000000476837158,
+    0.8227447867393494,
+    1.0399999618530273
+  ],
+  "mikk_loops": 2850,
+  "min": [
+    -0.9599999785423279,
+    -0.5419999957084656,
+    -1.3600000143051147
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "085d097dc8b7ac202d2b49970242e5ca982ed543da789130ca666e077887285c",
+  "source": "QuyuanVerge.blend",
+  "source_sha256": "8a9eb5f240c7c27b30ea91eaa4a5fed660988424638a3aee02c24cef99d728d9",
+  "triangles": 950,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 563
+}

@@ -8,7 +8,7 @@ from sprig import draft
 # Their source is the same 3D drawing as the corresponding flattened shoot.
 LAKE=(165354,165513,165687,160727)
 REAR=(146876,151822,193526,236744,201317,227521,227894)
-RIDGE=(416979,417032,417085,264019,272722)
+RIDGE=(416979,417032,417085,264019,272722,237257)
 LEE=(1948836,1912646,1912792,1923748,1947847)
 ASCENT=(146422,146475,146528,146634)
 # Lower branchlets, including the two short shoots seen side-on
@@ -20,7 +20,7 @@ UNDER=(143159,143212,143265,138092,138145,138198,138251,138304,
 # Two older tips have lost a secondary fork.
 EXPOSED=(138760,143668,141326,146514,143615)
 FULL=(155433,155486,155539,155592,263565,263618,263792,227667,227720,164590,164696,164802,181252)+LAKE+REAR+RIDGE+ASCENT+UNDER
-MIDDLE=(155433,164590,164696,164802,263565,146876,151822,193526,416979,264019)+LAKE+UNDER
+MIDDLE=(155433,164590,164696,164802,263565,146876,151822,193526,416979,264019,237257)+LAKE+UNDER
 OLDER=(164537,164391)
 BUDS=(167237,169884,167091,169738,164590,164444,196854,199501,194207)
 ELBOWS=(194154,155753,155607)
@@ -74,6 +74,10 @@ def feather(tree,a,b,face,roll,part,pigment,cell,gain):
 
 def unfold(tree,seed,slot,root,axis,width,across,normal,shade,colour,part):
     """Carry the actual minor axes, each with its own two ranks of feathers."""
+    if seed==237257:
+        # Roll the uppermost surviving feathers out of their parent's plane.
+        a=-.716
+        across,normal=across*cos(a)+normal*sin(a),normal*cos(a)-across*sin(a)
     dx,dy=tree.profiles[slot]['size']
     s=tree.metre
     length=axis.length
@@ -87,7 +91,7 @@ def unfold(tree,seed,slot,root,axis,width,across,normal,shade,colour,part):
         # Slender twigs sag as the remaining terminal growth dries.
         shorten,weight=((.137,.046),(.171,.061),(.074,.037),(.103,.033),(.075,.041))[EXPOSED.index(seed)]
 
-    thinned=lower and seed not in (134294,134347)
+    thinned=seed==237257 or (lower and seed not in (134294,134347))
     shoot=seed in ASCENT
     if shoot:
         lift=V(((.022,-.019,.042),(.027,-.018,.061),(-.019,.006,.029),
@@ -98,6 +102,7 @@ def unfold(tree,seed,slot,root,axis,width,across,normal,shade,colour,part):
         edge=u/dx
         pos=root+axis*t+across*(width*edge)+normal*(1.13*z/s+t*edge*width*torsion)+Z*(length*(.093*t-1.04*bend*t*t))
         if shoot:pos+=lift*(4.*t*(1.-t))
+        if seed==237257:pos+=V((-.033,.024,-.006))*(4.*t*(1.-t))
         if thinned:
             # Lower wood arches before the trailing tip. The two pairs at
             # either end are still rooted in their original bud.
@@ -118,6 +123,8 @@ def unfold(tree,seed,slot,root,axis,width,across,normal,shade,colour,part):
         curve=[origin+(point(ip(branch,i/n))-point(branch[0])) for i in range(n+1)]
         if order==0:leader=curve
         radii=[(r1+(r0-r1)*(1.-i/n)**.81)/s for i in range(n+1)]
+        if seed==237257 and order==0:
+            radii=[r+.000508*(1.-.59*i/n) for i,r in enumerate(radii)]
         if seed==134748 and order==0:
             # The exposed late-autumn rachis remains continuous between
             # surviving pairs even where the terminal section tapers.
@@ -171,6 +178,7 @@ def unfold(tree,seed,slot,root,axis,width,across,normal,shade,colour,part):
                 # shoot colour survive the individual needle template.
                 factor*=1.086+.085*t
                 gain=1.183+.069*cos(.275*seed-1.66*order)+.067*(1.-t)
+            if seed==237257:gain*=.894
             if skyward:
                 gain*=.904
                 factor*=.94

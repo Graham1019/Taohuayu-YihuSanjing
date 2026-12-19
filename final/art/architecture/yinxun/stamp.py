@@ -158,11 +158,27 @@ def apply(returns=False,south=False):
         assign((SOUTH_POST,),south_stamp)
 
 
+def reset_browser_directory():
+    # The first-round Shading workspace retained a Save As history entry.
+    # Short RNA assignments leave trailing bytes in this fixed-size field.
+    # Clear only that browser location; asset links stay untouched.
+    for screen in bpy.data.screens:
+        for area in screen.areas:
+            for space in area.spaces:
+                if space.type=='FILE_BROWSER' and space.params:
+                    params=space.params
+                    old=params.directory
+                    if old and old!=b'//':
+                        params.directory=b'/'*len(old)
+                        params.directory=b'//'
+
+
 def save(dst):
     path = Path(dst).resolve() / "QuyuanPavilion.blend"
     if path.exists():
         raise FileExistsError(path)
     path.parent.mkdir(exist_ok=True, parents=True)
+    reset_browser_directory()
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(path),compress=True)
 

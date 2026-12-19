@@ -99,7 +99,8 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
     } else if(form<=43) {
         float hue=clamp(.83*info.x+.51*fract(part)-.14,0.,1.);
         bool leaflet=form==43&&species==38&&part>=4.&&part<5.;
-        bool lip=form==43&&(species==33||species==34)&&part>=5.&&part<7.;
+        bool lip=form==43&&(((species==33||species==34)&&part>=5.&&part<7.)||
+                            (species==39&&part>=7.&&part<8.));
         if(part>=1.&&!leaflet&&!lip)chosen=.22+.407*chosen;
         vec3 tint=botanicalTint(family,hue,info.x);
         if(info.z== -3.&&(family==34||family==35)) {
@@ -318,6 +319,7 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
             float flutter=sin(3.15*seconds+dot(p.xz,vec2(1.16,1.93))+13.*part+phase);
             if(form==43&&species==38&&part>=4.&&part<5.)tip*=.207;
             if(form==43&&part>=5.&&part<7.)tip*=.736;
+            if(form==43&&species==39&&part>=7.&&part<8.)tip*=.244;
             float swing=family==36?.053:.014;
             p.xz+=tip*tip*air*(swing*(.36+.35*flutter));
             p.y+=tip*tip*flutter*(.007+.0027*speed);

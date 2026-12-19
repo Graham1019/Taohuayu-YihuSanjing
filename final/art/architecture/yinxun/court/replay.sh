@@ -24,7 +24,9 @@ do
 done
 batch "$OUT/original/QuyuanPavilion.blend" -P "$A/yinxun/fit.py" -- "$OUT/steps" steps
 batch "$OUT/steps/QuyuanPavilion.blend" -P "$A/yinxun/fit.py" -- "$OUT/base"
-batch "$OUT/base/QuyuanPavilion.blend" -P "$G/fit.py" -- "$OUT/fitted"
+batch "$OUT/base/QuyuanPavilion.blend" -P "$G/fit.py" -- "$OUT/south"
+batch "$OUT/south/QuyuanPavilion.blend" -P "$G/north.py" -- "$OUT/fitted"
+batch "$OUT/south/QuyuanPavilion.blend" -P "$T/export.py" -- "$OUT/south/wlx"
 batch "$OUT/base/QuyuanTerrace.blend" -P "$G/fit.py" -- "$OUT/partial"
 batch "$OUT/partial/QuyuanTerrace.blend" -P "$G/extend.py" -- "$OUT/fitted"
 batch "$OUT/partial/QuyuanTerrace.blend" -P "$T/export.py" -- "$OUT/partial/wlx"
@@ -35,7 +37,7 @@ do
         batch "$OUT/$group/$master.blend" -P "$T/export.py" -- "$OUT/$group/wlx"
     done
 done
-for group in base partial fitted
+for group in base south partial fitted
 do
     "$P" -B "$T/cook.py" "$OUT/$group/wlx" "$OUT/$group/studio" "$OUT/$group/audit"
 done
@@ -44,4 +46,4 @@ batch "$OUT/fitted/QuyuanPavilion.blend" -P "$A/yinxun/sight.py" -- "$OUT/fitted
 "$P" -B "$A/yinxun/verify.py" "$OUT/fitted/wlx" "$OUT/fitted/studio" --cuts \
     --base "$OUT/original/wlx" --slots "$OUT/slots/wlx" --output "$OUT/east.json"
 "$P" -B "$G/verify_court.py" "$OUT/fitted" "$OUT/fitted" --pavilion-base "$OUT/base" \
-    --terrace-base "$OUT/base" --terrace-partial "$OUT/partial" --output "$OUT/verify.json"
+    --pavilion-south "$OUT/south" --terrace-base "$OUT/base" --terrace-partial "$OUT/partial" --output "$OUT/verify.json"

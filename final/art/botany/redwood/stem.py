@@ -59,6 +59,32 @@ def path_root(theta,level,radius):
     limit=(1.-above)*min(.235,toe)+above*.304
     return radius/(1.+(radius*trail/limit)**8)**.125
 
+def pavement(plot,theta,level,radius):
+    """Flatten only the pavement-facing flare. Preserve gaps between toes."""
+    heading=3.517 if plot==1 else 4.842
+    side=cos(theta-heading)
+    if side<=0.:return radius
+    fade=smooth(.016,.717,level)
+    # Ground-plane clearance to the path edge is 0.687 / 0.425 m.
+    if plot==1:
+        foot=.342
+        taps=((2.74,.1,.106),(3.11,.123,.077),(3.61,.145,.083),(4.27,.173,.113))
+    else:
+        foot=.164
+        taps=((3.64,.164,.084),(4.12,.134,.067),(4.52,.087,.083),
+              (4.81,.149,.069),(5.22,.118,.086),(5.72,.178,.061),(6.12,.147,.087))
+    for i,(azimuth,width,gain) in enumerate(taps):
+        turn=.101*sin(i*9.72+plot)*fade
+        d=((theta-azimuth+turn+pi)%tau-pi)/width
+        foot+=gain*exp(-.5*d*d)
+    edge=foot+(.371-foot)*fade
+    if plot==2:
+        # Lengthen the shallow ribs over the arched foot on the slope.
+        # The path bends towards the trunk here. Keep room for soil.
+        edge=foot+(.302-foot)*smooth(.254,1.192,level)
+    return radius/(1.+(radius*side/edge)**9)**(1./9.)
+
+
 def plant(name,lod,group,key,materials,legacy,tree=None):
     label,seed,scale,_,_=HABITS[name]
     plot=list(HABITS).index(name)
@@ -75,61 +101,90 @@ def plant(name,lod,group,key,materials,legacy,tree=None):
         (.382,.768,.09),(.351,.515,.19),(.324,.399,.331),(.298,.324,.542),
         (.279,.237,.818),(.258,.151,1.122),(.244,.123,1.531),(.221,.082,2.09),
         (.201,.074,2.652),(.183,.048,3.141)]
-    if lod==2:boot=[boot[i] for i in (0,2,4,5,6,7,8,10,12)]
-    elif lod==3:boot=[boot[i] for i in (0,3,5,7,9,12)]
-    elif lod==4:boot=[boot[i] for i in (0,4,8,12)]
+    # A close eye can be over ten metres from the centre of this tree.
+    # Keep the actual root skirt and its relief stable at those distances.
+    if lod==3:boot=[boot[i] for i in (0,2,3,4,5,6,7,8,10,12)]
+    if lod==4:boot=[boot[i] for i in (0,4,8,12)]
     gain=(1.,.894,1.031,.892)[plot]
     rows=[(r*gain,s,level) for r,s,level in boot]+[(r,0.,z) for x,y,z,r in trunk[5:]]
     if lod==4:rows=rows[:len(boot)]+rows[len(boot):-1:3]+[rows[-1]]
     # Share the exact same geometric vertices at the cylindrical seam.
     # UV duplicates carry the same normal after the seam weld below.
-    frames=[]
-    for j in range(count+1):
-        theta=tau*(j%count)/count
-        flute=lambda a: sum(reach*exp(-.5*(((a-turn+pi)%tau-pi)/spread)**2)
-                            for turn,reach,spread in RIBS[plot])
-        row=[]
-        for k,(r,s,level) in enumerate(rows):
-            turn=theta+.103*sin(2.7*theta+level*1.83)*smooth(-.217,1.42,level)
-            stripe=flute(turn)
-            vein=.019*sin(11.*turn+.63*level)+.013*cos(17.*turn+1.48*level)
-            vein+=.024*sin(5.*turn+.35*level)
-            radius=r*(1.+vein)+stripe*s
-            if plot==0:
+    def mantle(rows,count):
+        frames=[]
+        for j in range(count+1):
+            theta=tau*(j%count)/count
+            flute=lambda a: sum(reach*exp(-.5*(((a-turn+pi)%tau-pi)/spread)**2)
+                                for turn,reach,spread in RIBS[plot])
+            row=[]
+            for k,(r,s,level) in enumerate(rows):
+                turn=theta+.103*sin(2.7*theta+level*1.83)*smooth(-.217,1.42,level)
+                stripe=flute(turn)
+                vein=.019*sin(11.*turn+.63*level)+.013*cos(17.*turn+1.48*level)
+                vein+=.024*sin(5.*turn+.35*level)
+                radius=r*(1.+vein)+stripe*s
+                if plot==0:
+                    if not legacy:
+                        radius+=spread(theta,level)
+                    wall=1.-smooth(.247,.536,abs((theta+.223+pi)%tau-pi))
+                    radius-=wall*max(0.,radius-.39)
+                elif plot in (1,2) and not legacy:
+                    radius=pavement(plot,theta,level,radius)
+                elif plot==3:
+                    # At the bend the water is 0.78 m away and a path starts
+                    # 0.36 m inland. The flutes follow the two bankside tangents.
+                    shore=1.-smooth(.26,.932,abs((theta-5.47+pi)%tau-pi))
+                    radius=path_root(theta,level,radius)
+                    radius-=shore*max(0.,radius-.421)
+                foot=soil(theta,radius)
+                z=level+foot*(1.-smooth(-.08,.79,level))
+                centre=stem_at(z,trunk)[0]; centre.z=z
+                pos=centre+orient(theta)*radius
+                light=1.+1.37*vein+.256*stripe
+                damp=1.-smooth(-.04,.374,z-foot)
+                light*=1.-.247*damp
+                pigment=hue*light
                 if not legacy:
-                    radius+=spread(theta,level)
-                wall=1.-smooth(.247,.536,abs((theta+.223+pi)%tau-pi))
-                radius-=wall*max(0.,radius-.39)
-            elif plot==3:
-                # At the bend the water is 0.78 m away and a path starts
-                # 0.36 m inland. The flutes follow the two bankside tangents.
-                shore=1.-smooth(.26,.932,abs((theta-5.47+pi)%tau-pi))
-                radius=path_root(theta,level,radius)
-                radius-=shore*max(0.,radius-.421)
-            foot=soil(theta,radius)
-            z=level+foot*(1.-smooth(-.08,.79,level))
-            centre=stem_at(z,trunk)[0]; centre.z=z
-            pos=centre+orient(theta)*radius
-            light=1.+1.37*vein+.256*stripe
-            damp=1.-smooth(-.04,.374,z-foot)
-            light*=1.-.247*damp
-            pigment=hue*light
-            if not legacy:
-                pigment*=V((.91+.07*stripe,.935,.951))
-            # Match three full circumferential repeats around the lower
-            # stem. Use physical height and a stable, non-sliding bark seam.
-            u=z*scale
-            v=2.88*j/count
-            if not legacy:
-                v+=.061*sin(3.*theta+.48*u)+.016*sin(7.*theta+1.114*u)
-                v+=.008*sin(11.*theta-1.425*u)
-            part=.221 if legacy else 2.221
-            row.append(bole.v(pos,pigment,(u,v),part))
-        if frames:
-            prior=frames[-1]
-            for k in range(len(row)-1):
-                bole.face(prior[k],row[k],row[k+1],prior[k+1])
-        frames.append(row)
+                    pigment*=V((.91+.07*stripe,.935,.951))
+                # Match three full circumferential repeats around the lower
+                # stem. Use physical height and a stable, non-sliding bark seam.
+                u=z*scale
+                v=2.88*j/count
+                if not legacy:
+                    v+=.061*sin(3.*theta+.48*u)+.016*sin(7.*theta+1.114*u)
+                    v+=.008*sin(11.*theta-1.425*u)
+                part=.221 if legacy else 2.221
+                row.append(bole.v(pos,pigment,(u,v),part))
+            if frames:
+                prior=frames[-1]
+                for k in range(len(row)-1):
+                    bole.face(prior[k],row[k],row[k+1],prior[k+1])
+            frames.append(row)
+        return frames
+    # Change the upper stem's ring count before reaching the lowest graft.
+    # Both ends of the strip use the same angle, but distinct texture U/Vs.
+    if lod==0:
+        frames=mantle(rows,count)
+        lower=frames
+    else:
+        cut=next(i for i,r in enumerate(rows) if r[2]>1.54)
+        lower=mantle(rows[:cut],(80,80,80,40,16)[lod])
+        rows=rows[cut:]
+        frames=mantle(rows,count)
+        a,b=len(lower)-1,len(frames)-1
+        i=j=0
+        while i<a or j<b:
+            side=(2*i+1)*b-(2*j+1)*a
+            if side==0:
+                bole.face(lower[i][-1],lower[i+1][-1],frames[j+1][0],frames[j][0])
+                i+=1
+                j+=1
+            elif side<0:
+                bole.face(lower[i][-1],lower[i+1][-1],frames[j][0])
+                i+=1
+            else:
+                bole.face(lower[i][-1],frames[j+1][0],frames[j][0])
+                j+=1
     seam={}
     assembled=tree is not None and hasattr(tree,'union')
     if assembled:
@@ -165,20 +220,24 @@ def plant(name,lod,group,key,materials,legacy,tree=None):
     normals=[v.normal.copy() for v in mesh.vertices]
     for index,direction in seam.items():
         normals[index]=direction
-    for a,b in zip(frames[0],frames[-1]):
-        normals[a]=normals[b]=unit(normals[a]+normals[b])
+    for strip in ([frames] if lower is frames else [frames,lower]):
+        for a,b in zip(strip[0],strip[-1]):
+            normals[a]=normals[b]=unit(normals[a]+normals[b])
     mesh.normals_split_custom_set_from_vertices(normals)
     mesh.update()
-    if lod==0:
+    if not legacy or lod==0:
         ob['root_samples']='footprint.csv. Authoring local metres.'
         ob.shape_key_add(name='岸坡')
         tip=ob.shape_key_add(name='根脊起伏')
-        for j,indices in enumerate(frames):
-            a=(j%count)*tau/count
+        for j,indices in enumerate(lower):
+            a=(j%(len(lower)-1))*tau/(len(lower)-1)
             for k in indices:
                 p=V(bole.p[k])
                 w=.065*(1.-smooth(.18,1.73,p.z))*smooth(-.22,.124,p.z)
                 if plot==0:w*=smooth(.249,.42,abs((a+.21+pi)%tau-pi))
+                if plot in (1,2):
+                    angle=3.517 if plot==1 else 4.842
+                    w*=smooth(1.194,1.612,abs((a-angle+pi)%tau-pi))
                 if plot==3:
                     # Keep the editable flutes out of the paving at both
                     # extremes of the key while retaining the side buttresses.
@@ -186,4 +245,5 @@ def plant(name,lod,group,key,materials,legacy,tree=None):
                     w*=smooth(1.047,1.561,edge)
                 tip.data[k].co+=orient(a)*w*(.376+.66*cos(9.*a))
         tip.slider_min=-1.
+        tip.value=1.
     scars.finish('修枝愈合 · '+key,group,key,materials)

@@ -13,7 +13,7 @@ import numpy as np
 from mathutils import Vector as V
 here=Path(__file__).resolve().parent
 sys.path.insert(0,str(here.parent))
-from atelier import Sheet,unit,orient,Z
+from atelier import Sheet,unit,orient,Z,relative_packing,clear_browser_history
 
 def ease(a,b,x):
     t=np.clip((x-a)/(b-a),0.,1.)
@@ -46,8 +46,7 @@ def scan(root):
         im.colorspace_settings.name='sRGB' if key=='diff' else 'Non-Color'
         assert tuple(im.size)==(1024,1024)
         im.pack()
-        im.filepath_raw='//sources/'+p.name
-        for layer in im.packed_files:layer.filepath=im.filepath
+        relative_packing(im,'//sources/'+p.name)
         layers[key]=im
     return layers
 
@@ -129,8 +128,9 @@ def noise(seed,scale):
     return a/np.std(a)
 
 class Site:
-    def __init__(self,record,layers,lee=False):
+    def __init__(self,record,layers,lee=False,verge=None):
         self.lee=lee
+        self.verge=verge
         mm=np.load(record)['millimetres']
         self.soil,wood,stone,bank,walk,deck=np.moveaxis(mm.astype('d')/1000.,2,0)
         j,i=np.indices(self.soil.shape)
@@ -159,16 +159,21 @@ class Site:
         if lee:
             self.u+=.279
             self.v-=.187
+        if verge:
+            self.u+=verge.du
+            self.v+=verge.dv
         h=channel(layers['disp'])[:,:,0]
         h=h[(self.v*1024).astype(int)%1024,(self.u*1024).astype(int)%1024]
         g=(h-np.mean(h))/np.std(h)
-        r0,r1,r2,r3=noise(71,.128),noise(241,.052),noise(505,.022),noise(881,.006)
+        key=verge.seed if verge else 0
+        r0,r1,r2,r3=noise(71+key,.128),noise(241+key,.052),noise(505+key,.022),noise(881+key,.006)
         # A longer washed apron on the low, lake-facing side and a much
         # thinner patch between the walk and the west root. No channel is
         # randomised again per LOD or tied to a camera's position.
         self.grit=r1*.648+r2*.398+r3*.344
         spread=.474+.163*ease(-.31,.58,east)+.067*r0+.032*r1+.01*r2
         if lee:spread=.238+.056*r0+.036*r1+.018*r2
+        if verge:spread+=verge.width
         reach=np.minimum(spread-self.edge,self.clearance-.012)
         if lee:reach=np.minimum(spread-self.edge,self.clearance-.004)
         reach=np.minimum(reach,1.588-np.maximum(abs(east),abs(north)))
@@ -232,7 +237,7 @@ class Site:
 def distribution(site):
     """One set of measured sites shared by all three meshes."""
     stones,leaves,flats,grasses=[],[],[],[]
-    rng=Random(8571)
+    rng=Random(site.verge.seed if site.verge else 8571)
     occupied=[]
     def free(x,y,r):
         if any((x-u)**2+(y-v)**2<(r+w)**2 for u,v,w in occupied):return False
@@ -240,19 +245,26 @@ def distribution(site):
         return True
     if site.lee:
         # Fallen short shoots catch at an angle in the shallow groove.
-        # The path runs NW–SE in the Blender frame. Keep the little tufts
+        # Follow the tangent to each path. Keep the little tufts
         # out of the paving and occasional debris below the root.
-        at=(site.edge>0.)&(site.edge<.09)&(site.clearance>.01)&(site.walk<.074)
+        margin=site.verge.margin if site.verge else .074
+        at=(site.edge>0.)&(site.edge<.09)&(site.clearance>.01)&(site.walk<margin)
         at&=(site.slant<.39)&(site.reach>.006)
         cells=list(zip(*np.nonzero(at)))
         rng.shuffle(cells)
         # Established clumps in wider cracks. Let a narrow blade run along
         # the joint when there is very little room for lateral spread.
         clumps=((-0.451,.037,.086),(-.232,.019,.053),(.107,.066,.11),(.428,.102,.073))
+        tx,ty=-.588,.809
+        heading=2.199
+        if site.verge:
+            clumps=site.verge.clumps
+            tx,ty=-site.verge.ny,site.verge.nx
+            heading=site.verge.heading
         for cell in cells:
             x,y=site.e[cell],site.n[cell]
             if site.clearance[cell]<.023:continue
-            along=-.588*x+.809*y
+            along=tx*x+ty*y
             for at,width,tip in clumps:
                 d=abs(along-at)/width
                 if d>1.5 or rng.random()>.63*exp(-d*d):continue
@@ -267,7 +279,7 @@ def distribution(site):
             if roll<.42 and margin>.018:
                 span=rng.uniform(.035,.064)
                 if free(x,y,.009):
-                    leaves.append((x,y,2.199+rng.uniform(-.431,.431)+rng.randrange(2)*pi,
+                    leaves.append((x,y,heading+rng.uniform(-.431,.431)+rng.randrange(2)*pi,
                                    span,rng.randrange(1000000)))
             elif roll<.56 and site.grit[cell]>.15:
                 if free(x,y,.008):stones.append((x,y,rng.uniform(.004,.008),rng.randrange(1000000)))
@@ -368,7 +380,8 @@ def reed(site,positions,lod,round_leaf=False):
                 p=stem+cast*(radius*t**1.323)+Z*(height*t*(1.46-t*t))+right*(radius*turn*t*t)
                 if tight:
                     # Keep stems off the paving even through the arch.
-                    p+=V((.809,.588,0))*max(.0,.009-site.read(site.walk,p.x,p.y))
+                    inward=(site.verge.nx,site.verge.ny,0) if site.verge else (.809,.588,0)
+                    p+=V(inward)*max(.0,.009-site.read(site.walk,p.x,p.y))
                 z0=site.surface(p.x,p.y)
                 if k:p.z=max(p.z,z0+.002*t)
                 color=tone*(.395+.782*t**.652)
@@ -461,6 +474,7 @@ def main():
             if not o:continue
             o.hide_render=bool(lod)
             o.hide_set(bool(lod))
+    clear_browser_history()
     bpy.ops.wm.save_as_mainfile(filepath=str(out/name),relative_remap=False,compress=True)
     sys.path.insert(0,str(here.parents[2]/'tools'/'studio'))
     import export,inspect_master

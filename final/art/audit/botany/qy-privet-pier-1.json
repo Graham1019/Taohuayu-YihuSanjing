@@ -1,0 +1,52 @@
+{
+  "axis": "E,U,S",
+  "bytes": 1352804,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/qy-privet-pier-1",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "43 · 单叶 · 灌丛": {
+      "kind": 43,
+      "name": "43 · 单叶 · 灌丛",
+      "part": 0.0,
+      "rough_preview": 0.4300000071525574,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.5423029661178589,
+    0.8604297637939453,
+    0.6032532453536987
+  ],
+  "mikk_loops": 63960,
+  "min": [
+    -0.5654289126396179,
+    -0.12890414893627167,
+    -0.5871706604957581
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "4c22bcb701fafbfdafb9dfec86a525681b7b0704cb4c71db0eb3c4a27f0e12ee",
+  "source": "QuyuanPrivet.blend",
+  "source_sha256": "3b629423518272a5cdd13f2f4058373a2d23ec5ce101e488052815bafbb7148c",
+  "triangles": 21320,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 27423
+}

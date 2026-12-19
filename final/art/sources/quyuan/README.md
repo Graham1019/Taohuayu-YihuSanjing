@@ -12,7 +12,7 @@
 | [Natural Walnut Veneer](https://polyhaven.com/a/natural_walnut_veneer) · Jenelle van Heerden | 1.00 | [FibreTests.blend](FibreTests.blend) 内嵌底色、粗糙度和 OpenGL 法线。扣除大尺度明暗，保留与纹理方向一致的细纹。 |
 | [Granite Tile 03](https://polyhaven.com/a/granite_tile_03) · Charlotte Baglioni | 1.802 | [StoneTests.blend](StoneTests.blend) 内嵌 2K 原图从左下 (704,192) 起的 640² 像素，取一块石料，排除原图灰缝。石作实际分缝由本项目建模。 |
 | [Chinese Cedar Bark](https://polyhaven.com/a/chinese_cedar_bark) · Charlotte Baglioni | 2.27 | 同一纤维母版的另三张 1K 图。只取细尺度纤维残差，主干纵沟与根脊由树模型及 `cortex.py` 决定。 |
-| [Mud Forest](https://polyhaven.com/a/mud_forest) · eye-candy.xyz | 2.35 | [桥头](../../botany/LandingBed.blend)和[第四株](../../botany/LeeBed.blend)各内嵌一份底色、法线、粗糙度和高度。运行包共用桥头母版的贴图。 |
+| [Mud Forest](https://polyhaven.com/a/mud_forest) · eye-candy.xyz | 2.35 | [桥头](../../botany/LandingBed.blend)、[细冠和展冠](../../botany/QuyuanVerge.blend)及[第四株](../../botany/LeeBed.blend)各内嵌一份底色、法线、粗糙度和高度。运行包共用桥头母版的贴图。 |
 
 [granite.py](granite.py) 在每轴的 128 像素重叠带内按五次平滑曲线接成周期表面，得到 512²，实际重复宽度 0.4505 m。三通道在同一位置取样。[fibres.py](fibres.py) 将胡桃木和树皮的对数亮度分别减去 σ 为 18 和 13 毫米的周期高斯低频。原始底色按 sRGB 解释，法线与粗糙度按非颜色数据解释。灰度差异只修饰本项目的本色。没有把实拍的日照或天空写入墙面和油漆。
 

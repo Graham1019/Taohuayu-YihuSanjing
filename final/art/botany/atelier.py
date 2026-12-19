@@ -11,6 +11,27 @@ V = Vector
 X, Y, Z = V((1,0,0)), V((0,1,0)), V((0,0,1))
 gold = pi * (3 - 5 ** .5)
 
+def clear_browser_history():
+    """Save portable masters without the local file-browser directory."""
+    for screen in bpy.data.screens:
+        for area in screen.areas:
+            for space in area.spaces:
+                if space.type=='FILE_BROWSER' and space.params:
+                    n=len(space.params.directory)
+                    if n:
+                        space.params.directory=b'/'*n
+                        space.params.directory=b'//'
+
+def relative_packing(image,relative):
+    """Do not retain tails of longer local paths behind the final NUL."""
+    if not relative.startswith('//') or not image.packed_files:
+        raise ValueError('Expected a packed image and a Blender relative path')
+    image.filepath_raw='/'*len(image.filepath_raw.encode('utf8'))
+    image.filepath_raw=relative
+    for layer in image.packed_files:
+        layer.filepath='/'*len(layer.filepath.encode('utf8'))
+        layer.filepath=relative
+
 def orient(angle):
     return V((cos(angle), sin(angle), 0))
 

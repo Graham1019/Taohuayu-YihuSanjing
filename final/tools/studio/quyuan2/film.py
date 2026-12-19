@@ -215,7 +215,65 @@ def cuticle(fps):
     yield from traverse(fps,1,[
         ('summer-tip',4,14.37,b,a,(-1652.588,4.899,-890.105),point,21)])
 
+def verge(fps):
+    """Pass the low hedge at the bridge and the next two root collars."""
+    yield from traverse(fps,2,[
+        ('bridge-hedge',4,13.57,(-1658.02,1.88,-893.59),(-1656.954,1.356,-893.51),
+         (-1655.84,1.183,-894.25),(-1655.96,1.147,-894.238),42),
+        ('reed-bed',4,17.57,(-1659.537598,2.343057,-898.21246),(-1658.68103,1.516057,-899.33997),
+         (-1657.629883,1.093057,-898.724548),(-1657.708984,.999057,-898.795715),43),
+        ('flare-bed',4,21.57,(-1659.37183,2.207974,-905.54230),(-1659.13635,1.380974,-906.93860),
+         (-1657.91968,.957974,-906.88116),(-1658.02258,.863974,-906.90759),43)])
+
+def casting(fps):
+    """Move around the clear coat, the foot-worn lip and the pressed eave."""
+    yield from traverse(fps,1,[
+        ('clear-finish',4,5.,(-1693.78985,3.325,-894.02348),(-1694.48092,3.06,-893.50238),
+         (-1694.6446,3.34,-894.2652),(-1694.6446,3.211,-894.2652),39),
+        ('worn-lip',4,9.,(-1692.65294,1.837,-893.33999),(-1692.46615,1.573,-892.57625),
+         (-1693.22485,1.567,-892.88611),(-1692.92758,1.445,-892.96124),35),
+        ('pressed-ends',4,13.,(-1692.34748,5.629,-893.21171),(-1692.91166,5.35,-892.19053),
+         (-1693.02541,5.515,-893.39836),(-1693.08341,5.52,-893.11683),30)])
+
+def showcase(fps):
+    """Seven full-width takes for the viewer's 3840 × 1608 back buffer.
+
+    Frame numbers and clock phases are fixed at 24 Hz. Only the approach
+    to the stairs and the close pass by the brass pulls use in-game focus.
+    """
+    def glide(a,b):
+        return lambda t:blend(a,b,t)
+    def orbit(t):
+        angle=math.radians(-23.-34.*t)
+        radius=14.65-2.51*t
+        return (-1655.48+radius*math.cos(angle),14.808+1.871*t,
+                -892.718+radius*math.sin(angle))
+    takes=[
+        ('shore',66,2,glide((-1528.4,3.31,-805.44),(-1532.,3.59,-801.54)),
+         glide((-1667.,13.17,-887.6),(-1667.1,13.28,-887.1)),14.487),
+        ('crown',72,2,orbit,
+         glide((-1656.84,22.171,-894.45),(-1656.94,22.82,-894.08)),46.38),
+        ('feather',72,2,glide((-1652.85,5.176,-889.79),(-1652.672,5.334,-889.766)),
+         glide((-1652.549,4.898,-890.195),(-1652.576,4.923,-890.151)),28),
+        ('threshold',54,1,glide((-1692.681,1.892,-893.34),(-1692.172,2.321,-892.477)),
+         glide((-1693.736,1.695,-892.11),(-1694.72,2.311,-891.77)),39),
+        ('brass',60,1,glide((-1694.773,3.095,-890.937),(-1694.737,3.221,-890.542)),
+         glide((-1695.26,3.18,-890.732),(-1695.261,3.217,-890.603)),31),
+        ('overhang',72,1,glide((-1692.246,5.895,-890.197),(-1691.654,5.01,-891.412)),
+         glide((-1693.693,5.69,-891.972),(-1694.461,5.25,-892.679)),27),
+        ('hall',84,1,glide((-1689.41,2.715,-890.117),(-1684.08,4.01,-889.56)),
+         glide((-1694.64,4.132,-891.944),(-1696.641,5.99,-893.094)),51.72)]
+    assert fps==24 and sum(row[1] for row in takes)==20*fps
+    clock={1:5.,2:6.37}
+    for shot,count,season,move,look,fov in takes:
+        for j in range(count):
+            u=j/(count-1)
+            w=.64*u+.36*u*u*(3-2*u)
+            yield shot,season,clock[season]+j/fps,move(w),look(w),fov
+        clock[season]+=count/fps
+
 def make(a):
+    height=a.width*67//160 if a.showcase else a.width*9//16
     out=a.out.resolve()
     out.mkdir(exist_ok=False,parents=True)
     tmp=out/'frames'
@@ -225,17 +283,22 @@ def make(a):
     if a.court:route=court
     if a.under:route=under
     if a.cuticle:route=cuticle
+    if a.verge:route=verge
+    if a.casting:route=casting
+    if a.showcase:route=showcase
     entries=list(sweep(a.fps,a.eco) if a.sweep else route(a.fps))
     slate=out/'route.txt'
     def command(j,scene,season,seconds,eye,target,fov):
         values=' '.join('%.8f'%v for v in (*eye,*target,fov))
-        return f'm{j:04d} @ {season} 0 0 0 {seconds:.8f} {values} empty\n'
+        lens=a.showcase and scene in ('threshold','brass')
+        focus=f' focus {math.dist(eye,target):.7f}' if lens else ''
+        return f'm{j:04d} @ {season} 0 0 0 {seconds:.8f} {values} empty{focus}\n'
     lines=[command(i,*entry) for i,entry in enumerate(entries)]
     slate.write_text(''.join(lines),encoding='utf8')
     exe=a.exe.resolve()
     digest=retake.sha(exe)
     args=[exe,'--hidden','--silent','--no-vsync','--clean','--width',str(a.width),
-          '--height',str(a.width*9//16),'--slate',slate,'--survey',tmp]
+          '--height',str(height),'--slate',slate,'--survey',tmp]
     if a.eco:
         args+=['--eco']
     with (out/'gl.log').open('wb') as f:
@@ -259,7 +322,7 @@ def make(a):
         assert abs(float(row['sim_s'])-entry[2])<1.e-4
         p=tmp/(frame+'.ppm')
         with Image.open(p) as rgb:
-            assert rgb.size==(a.width,a.width*9//16)
+            assert rgb.size==(a.width,height)
             pixels=np.asarray(rgb)
             assert pixels.std()>1
             if j==0 or j%max(1,a.fps//2)==0 or j==len(lines)-1:
@@ -297,8 +360,8 @@ if __name__=='__main__':
     p.add_argument('out',type=Path)
     p.add_argument('--ffmpeg')
     p.add_argument('--before',type=Path)
-    p.add_argument('--fps',type=int,default=30,choices=range(1,61))
-    p.add_argument('--width',type=int,default=1920,choices=(960,1280,1920,2560))
+    p.add_argument('--fps',type=int,choices=range(1,61))
+    p.add_argument('--width',type=int,choices=(960,1280,1920,2560,3840))
     p.add_argument('--eco',action='store_true')
     route=p.add_mutually_exclusive_group()
     route.add_argument('--macro',action='store_true',help='18 s wind and near-surface route')
@@ -310,4 +373,11 @@ if __name__=='__main__':
     route.add_argument('--court',action='store_true',help='18 s tea room, wall coping, wing and tablet')
     route.add_argument('--under',action='store_true',help='12 s zoom, approach and orbit at the low branch')
     route.add_argument('--cuticle',action='store_true',help='12 s backlight and surface of paired needles')
-    make(p.parse_args())
+    route.add_argument('--verge',action='store_true',help='12 s hedge and roots along the path')
+    route.add_argument('--casting',action='store_true',help='12 s shaft, stair nosing and pressed clay')
+    route.add_argument('--showcase',action='store_true',help='20 s, 24 fps, 3840 x 1608 by default')
+    args=p.parse_args()
+    if args.fps is None:args.fps=24 if args.showcase else 30
+    if args.width is None:args.width=3840 if args.showcase else 1920
+    if args.showcase and args.fps!=24:p.error('--showcase requires 24 fps')
+    make(args)

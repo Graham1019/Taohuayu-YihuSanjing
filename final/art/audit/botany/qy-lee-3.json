@@ -1,6 +1,6 @@
 {
   "axis": "E,U,S",
-  "bytes": 966044,
+  "bytes": 985068,
   "coincident_triangles": 0,
   "degenerate_rejected": 0,
   "id": "botany/qy-lee-3",
@@ -44,20 +44,20 @@
     18.890546798706055,
     2.9426209926605225
   ],
-  "mikk_loops": 32880,
+  "mikk_loops": 34596,
   "min": [
     -2.258918285369873,
-    -0.6592928171157837,
+    -0.6681622266769409,
     -2.561262607574463
   ],
   "mirrored_objects": 0,
   "opposed_normals": 0,
-  "sha256": "044636729e16c62b627a573a65458f45011daa0c7db63e543bf7ead0531c22b3",
+  "sha256": "57eea442e61018340e66cdaad58d0ad3816b55fc21678746bcd1a7428a49f56c",
   "source": "QuyuanLee.blend",
-  "source_sha256": "d1762a02c918808b74601ad7b81eedc7f02f4fa9801f0cb4d3a2dc796f8d2056",
-  "triangles": 10960,
+  "source_sha256": "f54802a8d5c254a8a3f390a8c207dee20d257d413c0ace40a9b7108b274dd74d",
+  "triangles": 11532,
   "unit": "m",
   "uv_flat": 0,
   "uv_repaired": 0,
-  "vertex_count": 20862
+  "vertex_count": 21166
 }

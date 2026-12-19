@@ -1,0 +1,74 @@
+{
+  "axis": "E,U,S",
+  "bytes": 1501800,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/qy-flare-soil-0",
+  "materials": {
+    "冲积 • 碎砾": {
+      "kind": 57,
+      "name": "冲积 • 碎砾",
+      "part": 0.0,
+      "rough_preview": 0.8140000104904175,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "林下 • 壤": {
+      "kind": 56,
+      "name": "林下 • 壤",
+      "part": 0.0,
+      "rough_preview": 0.7670000195503235,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "落羽 • 去岁": {
+      "kind": 58,
+      "name": "落羽 • 去岁",
+      "part": 0.0,
+      "rough_preview": 0.7360000014305115,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "麦冬 • 细叶": {
+      "kind": 59,
+      "name": "麦冬 • 细叶",
+      "part": 0.0,
+      "rough_preview": 0.49000000953674316,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    1.2000000476837158,
+    0.9268819093704224,
+    1.0399999618530273
+  ],
+  "mikk_loops": 91059,
+  "min": [
+    -0.9200000166893005,
+    -0.5220000147819519,
+    -1.340000033378601
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "b6f5e19cc7fbe66c2da2e2603950583bf31ae6b2185af92556eb2b14d0a960d0",
+  "source": "QuyuanVerge.blend",
+  "source_sha256": "8a9eb5f240c7c27b30ea91eaa4a5fed660988424638a3aee02c24cef99d728d9",
+  "triangles": 30353,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 28438
+}

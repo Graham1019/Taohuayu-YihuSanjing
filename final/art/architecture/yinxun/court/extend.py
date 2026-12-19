@@ -99,6 +99,8 @@ def run(dest):
     extend(work)
     work.finish()
     out.parent.mkdir(exist_ok=True,parents=True)
+    from stamp import reset_browser_directory
+    reset_browser_directory()
     bpy.context.preferences.filepaths.save_version=0
     bpy.ops.wm.save_as_mainfile(filepath=str(out.resolve()),compress=True)
 if __name__=='__main__':run(sys.argv[sys.argv.index('--')+1])

@@ -23,6 +23,10 @@
 | `bay`、`post`、`step` | 第一版石侧面出现黑块，修正接收面的连接。木纹横带读成石纹，调整柱面方向、孔隙频率与端面。阶鼻、常走路径和础脚的潮痕各自定位。保留檐下局部回光，未用全屏提亮。 |
 | `handle`、`plaque` | 删掉突出的圆片式连接，多次调整环、销、钉帽和反射方向。匾字保留笔锋与侧壁，退回掠射时出现三角斑的版本。极斜角仍可见屏幕空间遮蔽的暗边。 |
 | `wing-rake`、`tea-low` | 只修局部三垄会把缝推到隔壁。翼角接到角脊，茶舍南侧和东侧继续补搭接。检查 `--court` 前 1.5 秒右上瓦当与滴水交界。 |
+| `fork-edge`、`fork-turn`、`fork-cross` | 逆光时两组相交梢轴曾读成折线。回投主路线第 182、202、223 帧，调整末级分叉、弧度和枝端承托，保留透空。 |
+| `privet-light`、`root-shift` | 低灌木换叶型后仍有大扇面，按对生枝叶重做桥边五株。近档交替时主根外沿有重影，将三档低处截面和起伏对齐。 |
+| `reed-graze`、`flare-graze` | 根脊伸上步砖。按厘米网格检查，向土侧收根趾，补地被。四处树脚的补充阻挡避开桥面和路面。 |
+| `north-lip`、`north-tip` | 主路线第 487 帧掠过东北翼时旧瓦切回。沿相邻九列续到角脊，以原有勾头圆心和半径为准。 |
 
 ## 固定画面和录像
 
@@ -44,11 +48,13 @@ shoot_quyuan "$X" "$D/after"
 python3 "$S/pair.py" "$D/before" "$D/after" "$D/pairs.csv"
 python3 "$T/film.py" "$BASE" "$D/a" --fps 30 --ffmpeg ffmpeg
 python3 "$T/film.py" "$X" "$D/b" --fps 30 --ffmpeg ffmpeg --before "$D/a"
+python3 "$T/film.py" "$BASE" "$D/wide-a" --showcase --ffmpeg ffmpeg
+python3 "$T/film.py" "$X" "$D/wide-b" --showcase --ffmpeg ffmpeg --before "$D/wide-a"
 ```
 
-`stations.txt` 含 135 行，另加 7 个原始机位。主表 `stations.csv` 由实机回写。`pair.py` 检查两侧机位、种子、钟点、天气、画幅、视场角、光照和模拟时间等 42 个字段及帧文件。`K1A` 开头的游戏画面是相机复拍。私人实拍仅作同景对照，未提供像素级配准，也不随源码分发。
+`stations.txt` 含 176 行，另加 7 个原始机位。主表 `stations.csv` 由实机回写。`pair.py` 检查两侧机位、种子、钟点、天气、画幅、视场角、光照和模拟时间等 44 个字段及帧文件。`K1A` 开头的游戏画面是相机复拍。私人实拍仅作同景对照，未提供像素级配准，也不随源码分发。
 
-默认视频 19 秒。两端加相同参数可切到 `--macro` 低枝与材料、`--passage` 廊下、`--needles` 枝梢与根、`--coast` 迎风与背风、`--sweep` 往返换档、`--bank-light` 临岸树冠、`--court` 相邻檐口与匾额、`--under` 仰视变焦或 `--cuticle` 叶面。`--eco` 改用均衡档。`zoom.py` 接受多个 `--under` 的原始输出目录。视频时间由引擎步进，不能用于推算帧率。
+默认视频 19 秒。两端加相同参数可切到 `--macro` 低枝与材料、`--passage` 廊下、`--needles` 枝梢与根、`--coast` 迎风与背风、`--sweep` 往返换档、`--bank-light` 临岸树冠、`--court` 相邻檐口与匾额、`--under` 仰视变焦、`--cuticle` 叶面、`--verge` 根际及 `--casting` 柱、石与瓦。`--showcase` 为 20 秒的七段宽画幅路线，默认 3840 × 1608、24 帧/秒。石阶和铜环使用实机镜头的对焦，其余五段不启用景深。两版用同一参数表，编码仅转换色彩格式，不调色、不插帧。`--eco` 改用均衡档。`zoom.py` 接受多个 `--under` 的原始输出目录。视频时间由引擎步进，不能用于推算帧率。
 
 ## 定位材质问题
 
