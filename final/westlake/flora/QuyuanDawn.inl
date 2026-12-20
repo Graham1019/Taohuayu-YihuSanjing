@@ -200,16 +200,15 @@ void splitWaningCrown(Model& model){
     throw std::runtime_error("Missing Quyuan golden crowns");
 }
 
-// The low redwood branch frames one older tree against the walkway.
-// The two models have different forks. Keep the same leaf fall anchors.
-// In the original radius-based test the tree changed models half way
-// through a 53 degree zoom, with the fork still hundreds of pixels wide.
-void splitWalkCrown(Model& model){
-    constexpr vec2 position{-1661.6857f,-892.13025f};
+// Preserve the existing mesh, seed and placement, but give this
+// silhouette a per-tree transition in screen-space. The winding path
+// and the two foreground crowns have different projected scales.
+void splitWalkCrown(Model& model,vec2 position,float family,const char* label,
+                    float width,const float (&cuts)[5]){
     for(auto& grove:model.groups){
         auto& unit=grove.instances;
         auto it=std::find_if(unit.begin(),unit.end(),[&](const Instance& x){
-            return x.info.w==35.f&&distance(vec2(x.posScale.x,x.posScale.z),position)<.01f;
+            return x.info.w==family&&distance(vec2(x.posScale.x,x.posScale.z),position)<.01f;
         });
         if(it==unit.end())continue;
         Group tree;
@@ -219,15 +218,14 @@ void splitWalkCrown(Model& model){
         tree.lensReach=grove.lensReach;
         tree.projected=true;
         tree.shelter=grove.shelter;
-        tree.lodBlend=.138f;
+        tree.lodBlend=width;
         liftBough(model,grove,size_t(it-unit.begin()),tree);
-        constexpr float cuts[]{32.f,60.f,119.f,310.f,6480.f};
         if(tree.levels.size()!=std::size(cuts))throw std::runtime_error("Unexpected path crown inventory");
         for(unsigned i=0;i<tree.levels.size();++i){
             auto& b=tree.levels[i];
             b.near=i?cuts[i-1]:0.f;
             b.far=cuts[i];
-            b.label="qy.walk-crown";
+            b.label=label;
         }
         model.groups.push_back(std::move(tree));
         return;
@@ -297,6 +295,54 @@ void fitLandingRoots(Model& model,vec2 root){
     fit({-1661.23f,-911.77f},0.87f,{
         {-.271f,-.512f,.065f},{.388f,.400f,.065f},{-.058f,-.509f,.065f},
         {.468f,.075f,.065f}});
+    // West stand. Include the wood projecting above 90 mm, leaving
+    // the paving outside the three-sided tree bed open to pedestrians.
+    fit({-1696.761f,-903.77f},1.38f,{
+        {-.248f,-.581f,.065f},{-.448f,.418f,.065f},{-.601f,-.080f,.065f},
+        {.102f,.545f,.065f},{.422f,.139f,.065f},{.320f,-.296f,.065f},
+        {-.356f,-.160f,.065f},{-.042f,.385f,.065f},{-.380f,.062f,.065f}});
+    fit({-1733.186f,-908.257f},.96f,{
+        {-.234f,-.191f,.425f},{-.441f,.426f,.065f},{-.032f,-.180f,.425f},
+        {.323f,-.401f,.065f},{.159f,.482f,.065f},{-.193f,.338f,.065f},
+        {.382f,.065f,.065f}});
+    fit({-1728.5f,-907.5f},1.35f,{
+        {-.174f,-.029f,.345f},{-.422f,.158f,.065f},{.409f,.171f,.065f},
+        {-.374f,.211f,.065f},{.321f,-.272f,.065f},{.045f,.402f,.065f},
+        {-.077f,-.335f,.065f}});
+    fit({-1726.23f,-909.f},1.36f,{
+        {.408f,.359f,.065f},{-.123f,.519f,.065f},{-.105f,-.323f,.235f},
+        {.087f,-.464f,.065f},{-.417f,.099f,.065f},{.398f,-.098f,.065f}});
+}
+
+// Register the buried sedges and overlapping ledges in the
+// adjacent root gaps. These small stones have no walking proxies. Preserve scale,
+// turn, colour, wind phase, group order and the original soil embedment.
+void fitRidgeStone(Model& model){
+    struct BedMove {float kind;vec2 from,to;};
+    const BedMove shifts[]{
+        {15,{-.82739f,-.66486f},{-.814f,-.799f}},
+        {47,{-.50842f,-1.57312f},{.169f,-1.409f}},
+        {15,{-.42199f,-.04114f},{-.637f,.993f}},
+        {47,{-.34619f,.42487f},{.113f,.826f}},
+        {47,{-.53442f,.33649f},{-.166f,1.291f}},
+    };
+    vec2 centre{-1733.186f,-908.257f};
+    for(auto& g:model.groups){
+        if(g.levels.empty()||g.levels.front().mesh.vertices.empty())continue;
+        float kind=g.levels.front().mesh.vertices.front().kind;
+        if(kind!=15.f&&kind!=47.f)continue;
+        for(auto& instance:g.instances){
+            auto& a=instance.posScale;
+            vec2 p{a.x,a.z};
+            if(instance.info.w!=40.f||distance(p,centre)>1.69f)continue;
+            for(auto shift:shifts){
+                if(kind!=shift.kind||distance(p-centre,shift.from)>.003f)continue;
+                vec2 q=centre+shift.to;
+                a=vec4(q.x,ground(q)+(a.y-ground(p)),q.y,a.w);
+                break;
+            }
+        }
+    }
 }
 
 void northLanding(Model& model){
@@ -351,7 +397,32 @@ void northLanding(Model& model){
     model.groups.push_back(insideBough(model,{-1663.1f,-903.672f},33.f,"laurel","qy.laurel"));
     model.groups.push_back(insideBough(model,{-1656.466f,-895.433f},34.f,"honey","qy.honey"));
     splitWaningCrown(model);
-    splitWalkCrown(model);
+    constexpr float path[]{32.f,60.f,119.f,310.f,6480.f};
+    splitWalkCrown(model,{-1661.6857f,-892.13025f},35.f,"qy.walk-crown",.138f,path);
     landingPrivet(model,root);
     fitLandingRoots(model,root);
+
+    // Retain the pitch and orientation of all four photographed silhouettes.
+    // The flares are registered to the ground in world metres. The rest of
+    // the tree is authored in the local coordinates of the old planting.
+    constexpr vec2 arch{-1696.761f,-903.77f},ridge{-1733.186f,-908.257f};
+    constexpr vec2 hollow{-1728.5f,-907.5f},brink{-1726.23f,-909.f};
+    model.groups.push_back(landingCrown(model,arch,"arch","qy.arch"));
+    model.groups.push_back(landingCrown(model,ridge,"ridge","qy.ridge"));
+    model.groups.push_back(landingCrown(model,hollow,"hollow","qy.hollow"));
+    model.groups.push_back(landingCrown(model,brink,"brink","qy.brink"));
+    placeBed(arch,"arch-soil","qy.arch-soil");
+    placeBed(ridge,"ridge-soil","qy.ridge-soil");
+    placeBed(hollow,"hollow-soil","qy.hollow-soil");
+    placeBed(brink,"brink-soil","qy.brink-soil");
+    fitRidgeStone(model);
+
+    // These four established neighbours cross the same field of view
+    // as the skyline above the hall. Keep the two broadleaf prototypes.
+    // The other two share a stem with hollow and arch respectively.
+    constexpr float foreground[]{5.95f,14.6f,39.f,119.f,1106.f};
+    model.groups.push_back(landingCrown(model,{-1713.38403f,-900.39148f},"hollow","qy.inner-spire"));
+    splitWalkCrown(model,{-1720.24f,-894.75f},33.f,"qy.inner-shelter",.092f,foreground);
+    model.groups.push_back(landingCrown(model,{-1774.62024f,-910.5863f},"arch","qy.outer-spire"));
+    splitWalkCrown(model,{-1715.75f,-898.75f},33.f,"qy.inner-laurel",.092f,foreground);
 }

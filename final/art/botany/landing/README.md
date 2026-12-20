@@ -1,6 +1,6 @@
 # 曲院岸边的树脚、岸石与邻枝
 
-在程序内按 P，进入「曲院近观」。迎湖高杉的根际在第 7 个机位，沿径杉在第 10 个机位。镜头在原场景里，按 F7 可看变色期。岸内邻枝在第 4、8、9 个机位更清楚。树种判断与模型尺度见[杉树形态说明](../redwood/README.md)。
+在程序内按 P，进入「曲院近观」。迎湖高杉的根际在第 7 个机位，沿径杉在第 10 个机位。最后两处是阁后杉林与树池。镜头在原场景里，按 F7 可看变色期。岸内邻枝在第 4、8、9 个机位更清楚。树种判断与模型尺度见[杉树形态说明](../redwood/README.md)。
 
 ## 在 Blender 里改
 
@@ -9,14 +9,15 @@
 | [LandingBed.blend](../LandingBed.blend) | −1655.48，−892.718 | 桥畔向水面展开的土肩、碎石、散落的羽状枝和草 |
 | [LeeBed.blend](../LeeBed.blend) | −1661.23，−911.77 | 步道与根沟间的细土缝和四簇地被 |
 | [QuyuanVerge.blend](../QuyuanVerge.blend) | 细冠 −1657.32，−898.72，展冠 −1657.643，−907.021 | 两处贴路的土肩、草束、石子和落叶，分别展开「岸侧细冠」或「林缘展冠」 |
+| [WestVerge.blend](../WestVerge.blend) | [孤杉与阁后三株](../redwood/stand.md)的四个原点 | 四处表土、18 道露根、三边树池、五块缘石及细草 |
 | [QuyuanPrivet.blend](../QuyuanPrivet.blend) | 桥头杉周围五处原有的单株坐标 | 每株一组，五档，枝条、修剪顶和对生叶可分别编辑 |
 | [Bank.blend](../Bank.blend) | 沿用原岸石的实例坐标 | `botany/schist-0` 靠路石肩的三个面接到顶面 UV，保留断崖锐边和形态键 |
 | [Underbranches.blend](../Underbranches.blend) | 沿用樟树和浅金小乔的局部坐标 | 林内两处背光枝。樟树与浅金小乔各用四档 |
 | [Waning.blend](../Waning.blend) | 两株迎湖小乔各自的原树位 | 中远景冠形和对应近档交替方法见[浅金小乔](waning/README.md) |
 
-四处树脚的 Blender 轴依次为东、北、上，Z 为相对水面的高度，不叠加树的朝向和缩放。集合 0 最细，1 留给步道，2 仅留土层。移动石块或修草时同时查看 0、1 的收边。根沟和草皮之间要有一圈衔接，步砖和驳石外侧没有悬出的泥片。草束可在编辑模式下按 L 选连通网格移动。保留活动 UV、`wl_asset` 和点属性。日常复导直接使用母版，制作脚本只用于在空目录重建起点。
+四处树脚的 Blender 轴依次为东、北、上，Z 为相对水面的高度，不叠加树的朝向和缩放。集合 0 最细，1 留给步道，2 留土层，阁后四处还保留浅根或缘石。移动石块或修草时同时查看 0、1 的收边。根沟和草皮之间要有一圈衔接，步砖和驳石外侧没有悬出的泥片。草束可在编辑模式下按 L 选连通网格移动。保留活动 UV、`wl_asset` 和点属性。日常复导直接使用母版，制作脚本只用于在空目录重建起点。
 
-贴图按 2.35 米幅宽使用 [eye-candy.xyz 的 Mud Forest](https://polyhaven.com/a/mud_forest)，[Poly Haven CC0](https://polyhaven.com/license)。四个原始图层嵌在三份土层母版中，`landing.py` 核验散列。高度信号参与土面塑形，底色、起伏与粗糙度进入[运行图集](../../sources/quyuan/README.md)。草被、碎石、根脚形状和湿度变化由地形和临水关系推定。实拍能支持栽植关系，未覆盖此处的厘米级细节。
+贴图按 2.35 米幅宽使用 [eye-candy.xyz 的 Mud Forest](https://polyhaven.com/a/mud_forest)，[Poly Haven CC0](https://polyhaven.com/license)。四个原始图层嵌在四份土层母版中，`landing.py` 核验散列。高度信号参与土面塑形，底色、起伏与粗糙度进入[运行图集](../../sources/quyuan/README.md)。草被、碎石、根脚形状和湿度变化由地形和临水关系推定。实拍能支持栽植关系，未覆盖此处的厘米级细节。
 
 ## 樟树与浅金小乔的伸枝
 
@@ -98,4 +99,28 @@ do
     python3 "$L/freeze.py" "$D/$name.csv" "$D/$name.npz"
 done
 run_bank_blender -P "$L/verge.py" -- "$B/LandingBed.blend" "$D/verge-checked" --profiles "$D"
+```
+
+## 树池与西岸
+
+`west.py` 读取 `arch`、`ridge`、`hollow`、`brink` 的厘米测量格。原有主干、步道和岸线控制范围。实景只支持树群轮廓和站位。以下露根、铺边、积叶和潮痕均为按模型接触面作的园林补全。
+
+* 孤杉、隙间、圆肩分别增加 7、4、7 道浅根。`ROOTS` 中每行给出角度、根颈半径、外延、宽度、起拱和侧偏。`Flare` 从对应 L0 运行网格投射接缝，按面内位置取主干的 UV、法线与颜色。根面弯向土里，草高按距根的余量约束。风动按植床身份排除木质部分。
+* 临岸高梢保留原有伸到水边的根形。两块小岸石与三丛草沿坡就近移入根隙。高处投影会把悬挑石下面的土遮住，补一段伸入石下的土裙，沿坡长展开纹理，向草地逐渐淡出。
+* 树池沿原有三排铺石分缝，条宽 72 毫米，间缝 3 毫米。仅五块低矮短缘石不写远景地形阴影，以免斜视时在铺地上出现跳动细线。主画面和倒影保留实形、深度与受光。植穴由土层压住原路面，路面网格本身保持连续。
+* `fitLandingRoots` 给西侧四株加 29 个低矮碰撞体。按步行半径 195 毫米验算，在每处 361 × 361 的 1 厘米格上检查静止 L0 木质部分，脚面上方 90 毫米到地面上方 1.93 米为检查区间。可站立点与高根重叠由 7,288 个降到 0。树池外 43,916 个原可走的铺地采样点均仍可走。此检查不涵盖网格点之间的任意精度或游客移动。
+
+以下从新目录复演。沿用上文的 `B`、`L`、`D` 和编译好的 `rootbed`。`--walk` 单独存步行检查，`wood_mm` 无命中时为 −10000。普通栅格用于建模，`--walk` 表不能代入 `freeze.py`。只重建母版时可跳过循环并省略 `--profiles`。更换主干后，`--meshes` 应指向与所测场景相同的树木网格目录。
+
+```sh
+for name in arch ridge hollow brink
+do
+    "$D/rootbed" final/assets "$D/$name.csv" "--$name"
+    python3 "$L/freeze.py" "$D/$name.csv" "$D/$name.npz"
+    "$D/rootbed" final/assets "$D/$name-walk.csv" "--$name" --walk
+done
+run_bank_blender -P "$L/west.py" -- "$B/LandingBed.blend" "$D/west" \
+    --profiles "$D" --meshes final/assets/studio/botany
+run_bank_blender "$D/west/WestVerge.blend" -P final/tools/studio/export.py -- "$D/west/wlx"
+python3 final/tools/studio/cook.py "$D/west/wlx" "$D/west/studio" "$D/west/audit"
 ```

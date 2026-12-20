@@ -118,9 +118,12 @@ vec4 spraySample(vec2 uv) {
     }
     return ink;
 }
+// The dithered LOD boundary can remove members of a derivative quad.
+// Sample first in every pass, including the binary shadow and mirror
+// paths. Otherwise a coarse mip can fill the gaps in a backlit spray.
 void plantDepth(vec2 uv,float kind) {
-    crownCut();
     if(((kind>32.5 && kind<42.5)||(kind>52.5 && kind<53.5)) && spraySample(uv).a<(kind>52.5?.186:.479))discard;
+    crownCut();
 }
 vec3 sprayColor(vec3 color,vec4 map,int form) {
     vec3 data=map.rgb/map.a;
@@ -128,19 +131,15 @@ vec3 sprayColor(vec3 color,vec4 map,int form) {
     if(form==42||form==41)tint=mix(vec3(.485,.541,.228),tint,smoothstep(.04,.23,data.z));
     return tint*(.303+1.05*data.x)*mix(vec3(.939,.928,1.028),vec3(1.093,1.068,.886),data.z);
 }
-void plantFragment(inout vec3 color,vec2 uv,float kind,float part,vec3 p,vec2 variation) {
+void shadePlant(inout vec3 color,vec2 uv,float kind,float part,vec3 p,vec2 variation) {
 #ifdef SHOOT_MASK
     if(kind==38.&&uv.x>=2.&&uv.x<3.){
-        // The fractional LOD discard can remove members of a derivative
-        // quad. Compute the footprint before it or whole branches flash.
         vec4 map=coveredSpray(uv);
-        crownCut();
         if(shootBits==0)discard;
         color=sprayColor(color,map,38);
         return;
     }
 #endif
-    crownCut();
     int form=int(kind+.5);
     if(form==32) {
         if(part>=2.&&part<4.)return; // paired bark and young cambium, colour pass
@@ -334,4 +333,9 @@ void plantFragment(inout vec3 color,vec2 uv,float kind,float part,vec3 p,vec2 va
         float edge=abs(.5-uv.y);
         color+=vec3(.052,.061,.015)*(1.-smoothstep(.0,.06,edge));
     }
+}
+
+void plantFragment(inout vec3 color,vec2 uv,float kind,float part,vec3 p,vec2 variation) {
+    shadePlant(color,uv,kind,part,p,variation);
+    crownCut();
 }

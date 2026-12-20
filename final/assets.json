@@ -104,20 +104,20 @@
     "size": 59
   },
   "shaders/plantDepth.frag": {
-    "sha256": "db8b27d1dfee5239369120fc718a1b775f742f5b1d065a2360a8f3d0fd9917da",
-    "size": 210
+    "sha256": "41c8e3c075fd02ff551c5a299748a2d24e161aa674f9149f1f747b38ab7ff733",
+    "size": 468
   },
   "shaders/plantFragment.glsl": {
-    "sha256": "0f883a7a283e120fd54902aa9c79cda2e84c2a5d8411acee6270f4d02c71638e",
-    "size": 17507
+    "sha256": "aae7ecf7fe00805027bac15f9592d0bb8b5f10d00daec9a8a5b5ea530a0c8fd0",
+    "size": 17690
   },
   "shaders/plantSpray.frag": {
     "sha256": "aefef043448875d3971ced3944d4841b83d1e56f6f1aeb0c1349560f9a54202b",
     "size": 158
   },
   "shaders/plantVertex.glsl": {
-    "sha256": "a376ed81c096a86eb8f35f306839d50b1657cf90e33f7450e92f05f0ff768675",
-    "size": 17600
+    "sha256": "8f8e9ba8f70b0cd3f0e5bcaf0f7a068b3e7ea627618ada5e1bcbe09239af608c",
+    "size": 17815
   },
   "shaders/pondFlux.frag": {
     "sha256": "5020c4b8e23597a7733085f0179a93fc2be416d7df9c5e9d605247ac20154cdc",
@@ -236,8 +236,8 @@
     "size": 211
   },
   "shaders/westSurface.glsl": {
-    "sha256": "8978cfdaf1edaeea698afa607f2d233720553ebacabb86997509b370908abeed",
-    "size": 93414
+    "sha256": "9b7b0a854b45b1b56a1ffc302247e29e3920297b3d03401a1840edea2d4f6c61",
+    "size": 94074
   },
   "shaders/westTea.glsl": {
     "sha256": "e4a481c5b43af29800214de0d5611ccdc5b2c135ee8d759c57e52e9406270bd4",
@@ -1183,6 +1183,38 @@
     "sha256": "defbcf10e2b8a3ef398c40db98dd8ac3a13eea5160e44c8a54dc438e9140a757",
     "size": 90352
   },
+  "studio/botany/qy-arch-0.wlm": {
+    "sha256": "9d15645ceb0bab307a4f93339ea35bea975780744553780e4ab98beb6f53d4f0",
+    "size": 4993684
+  },
+  "studio/botany/qy-arch-1.wlm": {
+    "sha256": "109d6985c5c29e1d1ade1281795cc06272f283737a80e7a55e60de3e1d7ebf3b",
+    "size": 2971204
+  },
+  "studio/botany/qy-arch-2.wlm": {
+    "sha256": "66192501b3eebf795b52ca1d5e60ca70f6a505700b639cf83d622e988a03c554",
+    "size": 1878856
+  },
+  "studio/botany/qy-arch-3.wlm": {
+    "sha256": "15aba5ffad842845c1de0a93347ddc7d390d341eb28e665e0a67ef6c790c313d",
+    "size": 1111188
+  },
+  "studio/botany/qy-arch-4.wlm": {
+    "sha256": "07803ec96798f3164856b98fe38074b629eab983df8518effa031144e84bf068",
+    "size": 165840
+  },
+  "studio/botany/qy-arch-soil-0.wlm": {
+    "sha256": "e67242d6bf00481a9dad481df5769c7e03b21bc5952470682dfca859232254f7",
+    "size": 2966432
+  },
+  "studio/botany/qy-arch-soil-1.wlm": {
+    "sha256": "9c621b9fc5eac0669e261a8df8ffc6ea7335f181271025a727d865383d4a60ab",
+    "size": 335852
+  },
+  "studio/botany/qy-arch-soil-2.wlm": {
+    "sha256": "baccf97c1e9ccf55db1fb0abf1614401fb09d6a68ac66181e661bed80850d6ae",
+    "size": 53132
+  },
   "studio/botany/qy-bed-0.wlm": {
     "sha256": "9fe40f7bfc96b80e603fb49b1cba5ed65f4d47b44dd8f72b12e288f4786f32e3",
     "size": 4142548
@@ -1194,6 +1226,38 @@
   "studio/botany/qy-bed-2.wlm": {
     "sha256": "4e4fc2077380e270651c6bd62ac29d884df7afc5406a13ea07b24f9c1d34106f",
     "size": 82996
+  },
+  "studio/botany/qy-brink-0.wlm": {
+    "sha256": "52e0c88858dbeacbea07f0075ab08da1cac56b8a84d4cb852912efc7fb7990d7",
+    "size": 6480368
+  },
+  "studio/botany/qy-brink-1.wlm": {
+    "sha256": "40013f3157eb948f95d7cad834ff7d3b718fd949166d499734ced9b0b7b4933d",
+    "size": 3607604
+  },
+  "studio/botany/qy-brink-2.wlm": {
+    "sha256": "0ccdd3a6c04f65250d7b6bd44dca8c4eca972f2028fba7bd3e25ef0c612f58ba",
+    "size": 2383080
+  },
+  "studio/botany/qy-brink-3.wlm": {
+    "sha256": "d6edd67f2b92008defefa03daffe3ec26a87f5224238e0c3dc396bce3bcbdced",
+    "size": 1449548
+  },
+  "studio/botany/qy-brink-4.wlm": {
+    "sha256": "236a139842ed748dcd201f626adbe402a029fd872aebe5e6411a42964a428573",
+    "size": 219076
+  },
+  "studio/botany/qy-brink-soil-0.wlm": {
+    "sha256": "b1b86edd210b7507cba4ddc0db7ad7c87007a19dcd336135175655f6107e186a",
+    "size": 2772156
+  },
+  "studio/botany/qy-brink-soil-1.wlm": {
+    "sha256": "9627682e0e2d0a0568b0f0b3fa8301536f23b3184ebf40c30d101409237ef515",
+    "size": 301780
+  },
+  "studio/botany/qy-brink-soil-2.wlm": {
+    "sha256": "b86ae1f069aa1a3b4b8372eb320a0f4053b23bfce4c3bae6d85e464d3c06cdc9",
+    "size": 46460
   },
   "studio/botany/qy-dawn-0.wlm": {
     "sha256": "f610936928f7951dcf2c988239abf0e1913dc77eb388c02f7b1ec157018a3ffb",
@@ -1262,6 +1326,38 @@
   "studio/botany/qy-flare-soil-2.wlm": {
     "sha256": "085d097dc8b7ac202d2b49970242e5ca982ed543da789130ca666e077887285c",
     "size": 33964
+  },
+  "studio/botany/qy-hollow-0.wlm": {
+    "sha256": "ae3afc7abc82fbc995478c6723620b80af9dbf21c1e36d30b7cfb784d31243d9",
+    "size": 5915820
+  },
+  "studio/botany/qy-hollow-1.wlm": {
+    "sha256": "3ac2f1383095a707835414bdc0ffc5cc3fb777f60908ed6580d49b8c85b02275",
+    "size": 3182732
+  },
+  "studio/botany/qy-hollow-2.wlm": {
+    "sha256": "3c620688efab9bedcdd8fea862a6a103d38ada81a57d5d74bfa40fb36acda513",
+    "size": 2169676
+  },
+  "studio/botany/qy-hollow-3.wlm": {
+    "sha256": "7c671fd475eff734c244707e7327edf3b676d569807e328ee344d932d099ce7a",
+    "size": 1299996
+  },
+  "studio/botany/qy-hollow-4.wlm": {
+    "sha256": "a8b332ebf17505ac23ed45971b7839d0e54d19e546efd33fc42beaa2746b80df",
+    "size": 202932
+  },
+  "studio/botany/qy-hollow-soil-0.wlm": {
+    "sha256": "5cc02ec3bb2a5743ea7e50b2e86de1683e4cccd7684fe580aa35e7875789a94a",
+    "size": 2778460
+  },
+  "studio/botany/qy-hollow-soil-1.wlm": {
+    "sha256": "633b29b52c897c63b76da1f0063fc9f4ae6b16d6e36197b65eb63d05cff8298e",
+    "size": 311180
+  },
+  "studio/botany/qy-hollow-soil-2.wlm": {
+    "sha256": "b8caea228d17630030d06a67642a662e4cbb1233b35c265fc54e9c0dae1b2b37",
+    "size": 49028
   },
   "studio/botany/qy-honey-1.wlm": {
     "sha256": "13999d97a142fb5391e80f3afa7c79263a543527ccb84293d1e6b8ff7dcebad8",
@@ -1462,6 +1558,38 @@
   "studio/botany/qy-reed-soil-2.wlm": {
     "sha256": "3d03251ad397b2f6be53e60afbf82f814ee6e414eb6bb1304643ae21d6fd9562",
     "size": 35628
+  },
+  "studio/botany/qy-ridge-0.wlm": {
+    "sha256": "43861b815f173c372892cec9cafc4f91f05919ae7eff59d822f60d61d07409ed",
+    "size": 6808172
+  },
+  "studio/botany/qy-ridge-1.wlm": {
+    "sha256": "d2ac854eb3de3c1d4f1e9a29cb7f5f7ecc766ab4274633162e07afacd50809e1",
+    "size": 3812404
+  },
+  "studio/botany/qy-ridge-2.wlm": {
+    "sha256": "8c819f2dbd8ca034dc8a5a4e8aba9cf9168cc1070ce31f52818c734f40176fd9",
+    "size": 2472684
+  },
+  "studio/botany/qy-ridge-3.wlm": {
+    "sha256": "e3c76114ffcc41af97b7c90cea9ba18f1848baf6c42a96c3d838ce3190a1b37f",
+    "size": 1497780
+  },
+  "studio/botany/qy-ridge-4.wlm": {
+    "sha256": "eed1ded7d39b2da77beea08051f19fc9e7320206a1ef9edb244e96a39306e9fb",
+    "size": 225108
+  },
+  "studio/botany/qy-ridge-soil-0.wlm": {
+    "sha256": "af7a1852139232b6f078a27bfd3141b69cb2d95f831e1dfc6feabdb8a9634976",
+    "size": 2442864
+  },
+  "studio/botany/qy-ridge-soil-1.wlm": {
+    "sha256": "0d725ad305ca657252f2973c35841b8ecd23fbb41df47be932c460245d131a3d",
+    "size": 353148
+  },
+  "studio/botany/qy-ridge-soil-2.wlm": {
+    "sha256": "5f5cca8375b9f62a44f204387639d4a7c6ccf8274e9fa894979862bed44a0254",
+    "size": 43732
   },
   "studio/botany/rags-0.wlm": {
     "sha256": "0be0d4e271b8fb196199180f14a57e91fa7e6b8b2634b6e7f98f8e310aa85f86",

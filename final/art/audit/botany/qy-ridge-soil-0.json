@@ -1,0 +1,85 @@
+{
+  "axis": "E,U,S",
+  "bytes": 2442864,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/qy-ridge-soil-0",
+  "materials": {
+    "冲积 • 碎砾": {
+      "kind": 57,
+      "name": "冲积 • 碎砾",
+      "part": 0.0,
+      "rough_preview": 0.8140000104904175,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "林下 • 壤": {
+      "kind": 56,
+      "name": "林下 • 壤",
+      "part": 0.0,
+      "rough_preview": 0.7670000195503235,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "矮丛 • 草心": {
+      "kind": 60,
+      "name": "矮丛 • 草心",
+      "part": 0.0,
+      "rough_preview": 0.6110000014305115,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "落羽 • 去岁": {
+      "kind": 58,
+      "name": "落羽 • 去岁",
+      "part": 0.0,
+      "rough_preview": 0.7360000014305115,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "麦冬 • 细叶": {
+      "kind": 59,
+      "name": "麦冬 • 细叶",
+      "part": 0.0,
+      "rough_preview": 0.49000000953674316,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    1.0,
+    0.8106018900871277,
+    1.1200000047683716
+  ],
+  "mikk_loops": 136905,
+  "min": [
+    -1.3600000143051147,
+    -0.574999988079071,
+    -1.6399999856948853
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "af7a1852139232b6f078a27bfd3141b69cb2d95f831e1dfc6feabdb8a9634976",
+  "source": "WestVerge.blend",
+  "source_sha256": "2095ebc965f05a292acb67b8d3596bd6fa3998f1cc87e26a341c316969786113",
+  "triangles": 45635,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 47380
+}

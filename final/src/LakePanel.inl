@@ -36,7 +36,7 @@ constexpr const char32_t* plateName[]={
 static_assert(std::size(plateName)==wl::plates.size());
 constexpr const char32_t* closeName[]={
     U"杉林全景",U"树梢",U"侧面枝影",U"背光",U"近枝",U"临水叶影",U"岸边树脚",U"林间青叶",U"杉林背面",U"水边山石",
-    U"阁前",U"柱脚",U"石阶",U"窗格",U"铜环",U"横题",U"檐下",U"檐上"
+    U"阁前",U"柱脚",U"石阶",U"窗格",U"铜环",U"横题",U"檐下",U"檐上",U"阁后杉林",U"树池"
 };
 static_assert(std::size(closeName)==wl::quyuanViews.size());
 constexpr int plateScale=3;
@@ -128,8 +128,9 @@ struct Panel {
             int close=wl::quyuanIndex(w.current);
             int count=w.quyuanPage?int(std::size(closeName)):int(wl::plates.size());
             for(int j=0;j<count;++j){
-                float row=j<10?93.f+35*(j/2):298.f+35*((j-10)/2);
-                if(w.quyuanPage)add(x+20+(j%2)*202,y+row,194,32,FirstClose+j,closeName[j],j==close);
+                bool hall=w.quyuanPage&&j>=10;
+                float row=j<10?93.f+35*(j/2):298.f+(hall?30:35)*((j-10)/2);
+                if(w.quyuanPage)add(x+20+(j%2)*202,y+row,194,hall?28:32,FirstClose+j,closeName[j],j==close);
                 else add(x+20+(j%2)*202,y+row,194,32,FirstPlate+j,plateName[j],j==plate);
             }
             if(plate>=0){

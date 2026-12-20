@@ -12,7 +12,8 @@ sys.path.insert(0,str(here.parents[1]/'westlake'/'lens-regression'))
 from route import Replay
 
 # A repeat of the independent reference order catches accidental button swaps.
-names='flight peak side back2 frond blade-top root green-toward lee-rear lee-shore bay post step frame handle plaque eave tile'.split()
+names=('flight peak side back2 frond blade-top root green-toward lee-rear lee-shore '
+       'bay post step frame handle plaque eave tile row-over hollow-right').split()
 
 def script():
     r=Replay(1600,900,['--lake','tea','--season','2','--hour','0','--weather','0'])
@@ -22,14 +23,18 @@ def script():
     r.click(364,103)
     r.mark(2)
     for i,key in enumerate(names):
-        r.choose(i)
+        if i<10:
+            r.choose(i)
+        else:
+            r.click(146+(i%2)*202,341+30*((i-10)//2))
+            r.barrier()
         r.photo(key)
         if key in ('flight','blade-top','handle'):r.mark(i+10)
     r.key('P')
     r.key("'")
     r.photo('flight')
     r.key(';')
-    r.photo('tile')
+    r.photo('hollow-right')
     r.key('P')
     r.mark(39)
     r.click(364,103)

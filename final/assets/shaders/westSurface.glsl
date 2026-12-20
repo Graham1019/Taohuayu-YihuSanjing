@@ -429,9 +429,22 @@ void main(){
         gloss=.021+(.114+.093*c.g)*(1.-slope.a);
         c=mix(border,soil*(.89+.104*fresh),bankInk);
     }else if(k==57){
-        vec3 fleck=texture(moss,tex*.71).rgb;
-        c*=.663+.656*fleck.g;
-        gloss=.026+.069*moisture;
+        if(id.y>=2.){
+            // Chisel-finished edging. The joints are separate bevelled
+            // blocks, and each face has a metric patch of the stone grain.
+            vec4 chip=texture(paper,tex*3.13);
+            vec4 pits=texture(paper,tex*16.7+id.y);
+            float patina=texture(dust,tex*1.28).g;
+            float edge=smoothstep(.623,.814,patina+.063*chip.g);
+            c*=vec3(.791+.264*chip.r+.174*pits.g-.049*edge);
+            c*=mix(vec3(1.),vec3(.945,.973,.895),edge);
+            n=normalize(n+(chip.rga-.5)*.126+(pits.grb-.5)*.063);
+            gloss=.041+.069*moisture+.073*(pits.g-.5);
+        }else{
+            vec3 fleck=texture(moss,tex*.71).rgb;
+            c*=.663+.656*fleck.g;
+            gloss=.026+.069*moisture;
+        }
     }else if(k==58){
         c*=.933+.066*tex.x;
         gloss=.021;

@@ -44,9 +44,13 @@ BORDERS=(
 )
 
 
-def build(args):
+DATUM='Bed centres E,S  reed (-1657.32,-898.72)   flare (-1657.643,-907.021). Local East, North, lake datum.'
+
+
+def build(args,*,filename='QuyuanVerge.blend',title='曲院 · 双杉路侧',datum=DATUM,
+          styles=BORDERS,site_class=Site,detail=None,scatter=distribution):
     dst=args.out.resolve()
-    path=dst/'QuyuanVerge.blend'
+    path=dst/filename
     if path.exists():
         raise FileExistsError(path)
     dst.mkdir(exist_ok=True,parents=True)
@@ -54,15 +58,15 @@ def build(args):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc=bpy.context.scene
     sc.unit_settings.system='METRIC'
-    sc.name='曲院 · 双杉路侧'
-    sc['datum']='Bed centres E,S  reed (-1657.32,-898.72)   flare (-1657.643,-907.021). Local East, North, lake datum.'
-    sc['edit']='显示一株的一个分档。两株在此文件中使用同一局部坐标原点。'
+    sc.name=title
+    sc['datum']=datum
+    sc['edit']='显示一株的一个分档。各株在此文件中使用同一局部坐标原点。'
     layers=scan(source)
     paint=Paint(layers)
-    for i,style in enumerate(BORDERS):
+    for i,style in enumerate(styles):
         patch=folder(sc.collection,style.label)
-        site=Site(args.profiles/(style.name+'.npz'),layers,lee=True,verge=style)
-        stone,leaves,grass,herbs=distribution(site)
+        site=site_class(args.profiles/(style.name+'.npz'),layers,lee=True,verge=style)
+        stone,leaves,grass,herbs=scatter(site)
         print('SITES',style.name,len(stone),len(leaves),len(grass),len(herbs))
         for lod in range(3):
             c=folder(patch,f'{style.label} · L{lod}')
@@ -73,6 +77,9 @@ def build(args):
             key=f'qy-{style.name}-soil-{lod}'
             for tag,mesh in zip(('表土','砾石','落羽','隙草','伴草'),items):
                 mesh.finish(f'{style.label} · {tag} L{lod}',c,key,paint)
+            if detail:
+                for label,mesh in detail(site,lod,paint):
+                    mesh.finish(f'{style.label} · {label} L{lod}',c,key,paint)
             if i or lod:
                 c.hide_render=True
                 layers3d=bpy.context.view_layer.layer_collection

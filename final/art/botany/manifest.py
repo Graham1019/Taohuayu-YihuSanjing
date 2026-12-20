@@ -18,6 +18,7 @@ special={
     'LandingBed.blend': {'qy-bed':series('qy-bed',3)},
     'LeeBed.blend': {'qy-lip':series('qy-lip',3)},
     'QuyuanVerge.blend': {k:series(k,3) for k in ('qy-reed-soil','qy-flare-soil')},
+    'WestVerge.blend': {k:series(k,3) for k in ('qy-arch-soil','qy-ridge-soil','qy-hollow-soil','qy-brink-soil')},
     'QuyuanDawn.blend': {'qy-dawn':series('qy-dawn',5),'qy-dawn-tips':series('qy-dawn-tips',4)},
     'Underbranches.blend': {k:{k+s for s in ('','-1','-2','-tip-3')} for k in ('qy-honey','qy-laurel')},
     'Waning.blend': {'qy-honey':{'qy-honey-3'}},

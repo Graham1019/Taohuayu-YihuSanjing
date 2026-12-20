@@ -62,6 +62,12 @@ void plantVertex(inout vec3 p,inout vec3 n,inout vec3 color,vec2 uv,float kind,f
         }
         return;
     }
+    // Root ribs in a fitted bed use world elevations, not stem height.
+    // They continue the planted, immobile bark below the wind joint.
+    if(form==32&&species==59){
+        color*=.99;
+        return;
+    }
     if(form==32) {
         // Compact the exposed end of a low root on saturated banks.
         // Leave the contact ring and the full bole unchanged. The same

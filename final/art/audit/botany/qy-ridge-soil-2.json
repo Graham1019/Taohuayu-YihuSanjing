@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 43732,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/qy-ridge-soil-2",
+  "materials": {
+    "林下 • 壤": {
+      "kind": 56,
+      "name": "林下 • 壤",
+      "part": 0.0,
+      "rough_preview": 0.7670000195503235,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    1.0399999618530273,
+    0.77585369348526,
+    1.1200000047683716
+  ],
+  "mikk_loops": 3762,
+  "min": [
+    -1.3600000143051147,
+    -0.5759999752044678,
+    -1.6799999475479126
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "5f5cca8375b9f62a44f204387639d4a7c6ccf8274e9fa894979862bed44a0254",
+  "source": "WestVerge.blend",
+  "source_sha256": "2095ebc965f05a292acb67b8d3596bd6fa3998f1cc87e26a341c316969786113",
+  "triangles": 1254,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 716
+}

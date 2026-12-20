@@ -7,6 +7,12 @@ import sys
 from pathlib import Path
 
 here=Path(__file__).resolve().parent
+roots={
+    'dawn':(-1655.48,-892.718), 'reed':(-1657.32,-898.72),
+    'flare':(-1657.643,-907.021), 'lee':(-1661.23,-911.77),
+    'arch':(-1696.761,-903.77), 'ridge':(-1733.186,-908.257),
+    'hollow':(-1728.5,-907.5), 'brink':(-1726.23,-909.0),
+}
 templates=('final/src','final/include','final/westlake','final/app','final/vendor','final/tests','final/tools',
            'third_party','include','assets','src','cmake')
 
@@ -32,6 +38,7 @@ def build(a):
     sample='msaa&&u.shoots' in cpp
     exchange='exchangeCrown(' in cpp
     control=(here/'coverage.cpp.in').read_text()
+    control=control.replace('@ROOTS@',','.join(f'{{{x:.4f}f,{y:.4f}f}}' for x,y in roots.values()))
     control=control.replace('@PROGRAM@','instanceProgram(u)' if 'auto instanceProgram=' in cpp else 'shader')
     split="""
                                 auto slots=wl::lodSamples(u.exchange,samples);
@@ -94,7 +101,7 @@ def collect(path):
             ms=samples[frame]
             assert ms==max(1,int(row['msaa']))
             denom=ms*int(row['width'])*int(row['height'])
-            for target,name in enumerate(('dawn','reed','flare','lee')):
+            for target,name in enumerate(roots):
                 parts=values.get((frame,target),[])
                 triangles,raw,cut,front,solid,visible,total=[sum(x) for x in zip(*parts)] if parts else (0,)*7
                 if not (front<=cut<=raw<=total and visible<=solid):
@@ -107,13 +114,14 @@ def collect(path):
                                     depth_screens=round(front/denom,6),opaque_screens=round(solid/denom,6),
                                     discard_fraction=round(1-cut/raw,6) if raw else '',
                                     layers_at_depth=round(cut/front,5) if front else ''))
-    if not records or not any(r['raster'] for r in records):
-        raise ValueError('No representative trees in these views')
+    missing=set(roots)-{r['plant'] for r in records if r['raster']}
+    if missing:
+        raise ValueError('No representative samples for '+', '.join(sorted(missing)))
     with (path/'coverage.csv').open('w',newline='') as stream:
         writer=csv.DictWriter(stream,records[0].keys())
         writer.writeheader()
         writer.writerows(records)
-    print(f'{len(records)//4} frames, {len(records)} tree observations')
+    print(f'{len(records)//len(roots)} frames, {len(records)} tree observations')
 
 
 def main():
@@ -135,11 +143,12 @@ def main():
         out.mkdir(parents=True,exist_ok=True)
         slate=out/'poses.txt'
         keys=('flight shoulder bough up side back back2 root root-back peak frond blade-top '
-              'lee-row lee-shape lee-rear lee-peak lee-path lee-shore lee-bough').split()
+              'lee-row lee-shape lee-rear lee-peak lee-path lee-shore lee-bough '
+              'arch-view arch-rain row-over row-turn row-rear row-branch').split()
         poses=(here/'stations.txt').read_text().splitlines()
         if set(keys)-{p.split()[0] for p in poses if p}:raise ValueError('Missing coverage pose')
         slate.write_text(''.join(p+'\n' for p in poses if p and p.split()[0] in keys))
-        args=[sys.executable,here.parent/'retake.py',viewer,out,'K1A1566','quyuan-fir','K1A1558',
+        args=[sys.executable,here.parent/'retake.py',viewer,out,'K1A1566','quyuan-fir','K1A1558','K1A1575',
               '--slate',slate,'--trace']
         subprocess.run(args+(['--eco'] if a.eco else []),check=True)
     collect(out)

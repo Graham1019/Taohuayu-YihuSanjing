@@ -7,8 +7,7 @@
                     if(!glIsEnabled(GL_DEPTH_TEST)||func!=GL_LEQUAL)
                         throw std::runtime_error("Unexpected foliage depth state");
                     std::cout<<"METER "<<meterFrame<<' '<<samples<<'\n';
-                    constexpr vec2 roots[]{{-1655.48f,-892.718f},{-1657.32f,-898.72f},
-                                           {-1657.643f,-907.021f},{-1661.23f,-911.77f}};
+                    constexpr vec2 roots[]{@ROOTS@};
                     glDepthMask(GL_FALSE);
                     glColorMask(GL_FALSE,GL_FALSE,GL_FALSE,GL_FALSE);
                     for(size_t j=model.batches.size();j<units.size();++j){
@@ -16,7 +15,7 @@
                         if(!u.plants||!u.count||j==panes||!u.active(pass))continue;
                         for(const auto& x:u.previous[pass]){
                             if(x.info.w!=38.f)continue;
-                            for(int i=0;i<4;++i){
+                            for(size_t i=0;i<sizeof(roots)/sizeof(*roots);++i){
                                 if(distance(vec2(x.posScale.x,x.posScale.z),roots[i])>=.02f)continue;
                                 GLuint vao,instance,query[6]{};
                                 glGenQueries(6,query);

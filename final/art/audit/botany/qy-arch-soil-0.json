@@ -1,0 +1,96 @@
+{
+  "axis": "E,U,S",
+  "bytes": 2966432,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/qy-arch-soil-0",
+  "materials": {
+    "冲积 • 碎砾": {
+      "kind": 57,
+      "name": "冲积 • 碎砾",
+      "part": 0.0,
+      "rough_preview": 0.8140000104904175,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "林下 • 壤": {
+      "kind": 56,
+      "name": "林下 • 壤",
+      "part": 0.0,
+      "rough_preview": 0.7670000195503235,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "根际 • 木质": {
+      "kind": 32,
+      "name": "根际 • 木质",
+      "part": 0.0,
+      "rough_preview": 0.7940000295639038,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "矮丛 • 草心": {
+      "kind": 60,
+      "name": "矮丛 • 草心",
+      "part": 0.0,
+      "rough_preview": 0.6110000014305115,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "落羽 • 去岁": {
+      "kind": 58,
+      "name": "落羽 • 去岁",
+      "part": 0.0,
+      "rough_preview": 0.7360000014305115,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "麦冬 • 细叶": {
+      "kind": 59,
+      "name": "麦冬 • 细叶",
+      "part": 0.0,
+      "rough_preview": 0.49000000953674316,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    1.1200000047683716,
+    1.3314340114593506,
+    1.2799999713897705
+  ],
+  "mikk_loops": 165957,
+  "min": [
+    -1.2400000095367432,
+    0.9758976697921753,
+    -1.2999999523162842
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "e67242d6bf00481a9dad481df5769c7e03b21bc5952470682dfca859232254f7",
+  "source": "WestVerge.blend",
+  "source_sha256": "2095ebc965f05a292acb67b8d3596bd6fa3998f1cc87e26a341c316969786113",
+  "triangles": 55319,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 57564
+}

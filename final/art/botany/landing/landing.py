@@ -128,10 +128,16 @@ def noise(seed,scale):
     return a/np.std(a)
 
 class Site:
+    def map_surface(self):
+        """Default map follows the flat survey. A steep bank can unfold it."""
+
+    def profile(self,record):
+        return np.load(record)['millimetres']
+
     def __init__(self,record,layers,lee=False,verge=None):
         self.lee=lee
         self.verge=verge
-        mm=np.load(record)['millimetres']
+        mm=self.profile(record)
         self.soil,wood,stone,bank,walk,deck=np.moveaxis(mm.astype('d')/1000.,2,0)
         j,i=np.indices(self.soil.shape)
         east,north=self.e,self.n=(i-180)*.01,(180-j)*.01
@@ -162,6 +168,7 @@ class Site:
         if verge:
             self.u+=verge.du
             self.v+=verge.dv
+        self.map_surface()
         h=channel(layers['disp'])[:,:,0]
         h=h[(self.v*1024).astype(int)%1024,(self.u*1024).astype(int)%1024]
         g=(h-np.mean(h))/np.std(h)

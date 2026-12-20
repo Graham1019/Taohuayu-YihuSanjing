@@ -18,7 +18,7 @@ using namespace wl;
 namespace {
 constexpr int radius=180,side=2*radius+1;
 vec2 origin(-1655.48f,-892.718f);
-bool pathSide=false;
+bool pathSide=false,walkCheck=false;
 constexpr float pitch=.01f;
 struct Sample {
     float soil=-10,root=-10,stone=-10;
@@ -66,13 +66,14 @@ void writeFace(vec3 a,vec3 b,vec3 c,float Sample::*field){
             float h=a.y+x*(b.y-a.y)+z*(c.y-a.y);
             // On the narrow path the leaning bole overhangs the paving at
             // knee height. Survey just the soil contact, not its top projection.
-            if(pathSide&&field==&Sample::root){
+            if(pathSide&&!walkCheck&&field==&Sample::root){
                 float groundY=grid[j+radius][i+radius].soil;
                 if(groundY< -5)groundY=ground(origin+vec2(i,j)*pitch);
                 if(h>groundY+.083f)continue;
             }
             auto& value=grid[j+radius][i+radius].*field;
-            if(h<1.93f)value=std::max(value,h);
+            float ceiling=walkCheck?ground(origin+vec2(i,j)*pitch)+1.93f:1.93f;
+            if(h<ceiling)value=std::max(value,h);
         }
 }
 void survey(const Mesh& m,const Instance* instance=nullptr){
@@ -87,6 +88,10 @@ void survey(const Mesh& m,const Instance* instance=nullptr){
         if(length(xz(shift))>12)return;
     }
     bool tree=instance&&instance->info.w==38.f&&length(xz(shift))<.02f;
+    // The bed surfaces (type 59) are measured independently of the
+    // planting. Check their added wood only on a walking survey.
+    bool toe=walkCheck&&instance&&instance->info.w==59.f&&length(xz(shift))<.02f;
+    if(walkCheck&&!tree&&!toe)return;
     auto local=[&](const Vertex& k){
         if(!instance)return k.p+shift;
         auto t=rot*k.p;
@@ -105,21 +110,26 @@ void survey(const Mesh& m,const Instance* instance=nullptr){
     };
     for(size_t i=0;i<m.indices.size();i+=3){
         auto& v=m.vertices[m.indices[i]];
-        if(tree?v.kind!=32.f:v.kind>=32.f)continue;
+        if((tree||toe)?v.kind!=32.f:v.kind>=32.f)continue;
         auto a=local(v);
         if(a.y>5||std::abs(a.x)>21||std::abs(a.z)>21)continue;
         auto b=local(m.vertices[m.indices[i+1]]),c=local(m.vertices[m.indices[i+2]]);
-        if(pathSide&&tree)traceCollar(a,b,c);
-        writeFace(a,b,c,tree?&Sample::root:v.kind==1.f?&Sample::soil:&Sample::stone);
+        if(pathSide&&tree&&!walkCheck)traceCollar(a,b,c);
+        writeFace(a,b,c,(tree||toe)?&Sample::root:v.kind==1.f?&Sample::soil:&Sample::stone);
     }
 }
 }
 int main(int argc,char** argv){
+    if(argc>3&&std::string(argv[argc-1])=="--walk"){walkCheck=true;--argc;}
     if(argc==4){
         std::string name=argv[3];
         if(name=="--lee")origin={-1661.23f,-911.77f};
         else if(name=="--reed")origin={-1657.32f,-898.72f};
         else if(name=="--flare")origin={-1657.643f,-907.021f};
+        else if(name=="--arch")origin={-1696.761f,-903.77f};
+        else if(name=="--ridge")origin={-1733.186f,-908.257f};
+        else if(name=="--hollow")origin={-1728.5f,-907.5f};
+        else if(name=="--brink")origin={-1726.23f,-909.f};
         else return 2;
         pathSide=true;
     }
@@ -129,8 +139,30 @@ int main(int argc,char** argv){
     for(auto& g:w->model.groups)if(!g.levels.empty())
         for(auto& i:g.instances)survey(g.levels.front().mesh,&i);
     std::ofstream out(argv[2]);
-    out<<"east_cm,south_cm,soil_mm,buttress_mm,stone_mm,bank_mm,path_mm,walk_mm\n";
     auto mm=[](float x){return int(std::lround(x*1000));};
+    if(walkCheck){
+        w->visitors=false;
+        out<<"east_cm,south_cm,wood_mm,floor_mm,path_mm,clear\n";
+        int count=0,open=0,exposed=0,peak=0;
+        for(int j=-radius;j<=radius;j++)for(int i=-radius;i<=radius;i++){
+            auto p=origin+vec2(i,j)*pitch;
+            auto floor=w->surface(p);
+            bool clear=w->clear(p,floor);
+            int wood=mm(grid[j+radius][i+radius].root);
+            int height=wood-mm(floor);
+            count+=height>90;
+            if(clear){
+                ++open;
+                exposed+=height>90;
+                peak=std::max(peak,height);
+            }
+            out<<i<<','<<j<<','<<wood<<','<<mm(floor)<<','<<mm(pathDistance(p))<<','<<clear<<'\n';
+        }
+        std::cout<<"Walk "<<side*side<<" sites, "<<open<<" clear, "<<count
+                 <<" high wood, "<<exposed<<" reachable, peak "<<peak<<" mm\n";
+        return out&&open&&count&&!exposed?0:1;
+    }
+    out<<"east_cm,south_cm,soil_mm,buttress_mm,stone_mm,bank_mm,path_mm,walk_mm\n";
     int fallback=0,roots=0;
     float error=0;
     for(int j=-radius;j<=radius;j++)for(int i=-radius;i<=radius;i++){

@@ -5,7 +5,7 @@
 namespace wl {
 // Full-window, free-flight bookmarks. The matching test poses in
 // tools/studio/quyuan2/stations.txt can be shot by the earlier executable.
-inline const std::array<View,18> quyuanViews={{
+inline const std::array<View,20> quyuanViews={{
     {"quyuan-flight",{-1633.2f,8.25f,-878.15f},{-1655.48f,15.23f,-892.718f},59},
     {"quyuan-peak",{-1642.42f,21.85f,-883.96f},{-1655.48f,23.8f,-892.718f},40},
     {"quyuan-side",{-1650.42f,14.25f,-899.96f},{-1655.48f,17.6f,-892.718f},57},
@@ -24,6 +24,8 @@ inline const std::array<View,18> quyuanViews={{
     {"quyuan-plaque",{-1692.4695027f,5.0290000f,-892.6080912f},{-1694.4378994f,5.0290000f,-892.9005200f},32},
     {"quyuan-eave",{-1690.85f,5.1f,-888.98f},{-1694.24f,5.486f,-891.68f},29},
     {"quyuan-tile",{-1690.604f,7.5f,-890.81f},{-1693.94f,6.204f,-891.442f},35},
+    {"quyuan-row-over",{-1700,15,-890},{-1729.5f,19.5f,-908.5f},30},
+    {"quyuan-hollow-right",{-1729.486f,1.481f,-905.977f},{-1728.825f,1.125f,-907.42f},36},
 }};
 inline int quyuanIndex(const std::string& id){
     if(id.rfind("quyuan-",0)==0)

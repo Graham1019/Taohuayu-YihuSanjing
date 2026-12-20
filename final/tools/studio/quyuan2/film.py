@@ -195,6 +195,32 @@ def traverse(fps,season,takes):
             u=.30*w+.70*w*w*(3.-2.*w)
             yield label,season,t0+j/fps,blend(start,end,u),blend(point,target,u),angle
 
+def spires(fps):
+    """Autumn skyline behind the hall. Pass the near spire, then the three western crowns."""
+    yield from traverse(fps,2,[
+        ('roofline',4,6.37,(-1529.1017,2.63,-803.4078),(-1530.86,2.71,-801.84),
+             (-1702.2,15.8,-904.4),(-1705.5,15.8,-905.6),8.52),
+        ('over-gate',4,10.37,(-1689.8,18.3,-890.3),(-1685.4,17.1,-895.7),
+             (-1696.761,21.26,-903.77),(-1696.761,20.76,-903.77),39.5),
+        ('triad',4,14.37,(-1703.5,15.16,-890.51),(-1706.7,15.82,-898.5),
+             (-1729.81,19.2,-908.6),(-1730.1,19.68,-908.41),26.5),
+        ('into-sun',4,18.37,(-1734.6,17.14,-918.82),(-1726.6,16.48,-917.8),
+             (-1730.46,20.45,-908.92),(-1729.21,19.61,-908.62),48.2)
+    ])
+
+def footing(fps):
+    """Stay just above the path, pass the waterside flare and turn back to the footway."""
+    yield from traverse(fps,2,[
+        ('kerb',4,6.37,(-1729.66,1.655,-909.022),(-1730.119,1.498,-906.854),
+             (-1729.063,1.145,-907.712),(-1728.933,1.151,-907.329),43.2),
+        ('reedbank',4,10.37,(-1734.905,1.413,-907.456),(-1734.606,1.438,-910.198),
+             (-1733.458,.648,-908.085),(-1733.392,.676,-908.71),51.7),
+        ('bole',4,14.37,(-1698.916,1.931,-902.495),(-1697.737,1.421,-902.492),
+             (-1697.227,1.337,-903.353),(-1697.062,1.161,-903.273),44.),
+        ('return',4,18.37,(-1726.863,2.388,-904.413),(-1728.063,1.922,-905.319),
+             (-1727.241,1.357,-908.716),(-1728.417,1.382,-907.89),58.9)
+    ])
+
 def court(fps):
     """Walk to the tea rooms. Pass the drip tiles, wall coping and raised sign."""
     yield from traverse(fps,1,[
@@ -305,6 +331,8 @@ def make(a):
     if a.verge:route=verge
     if a.casting:route=casting
     if a.overhang:route=overhang
+    if a.spires:route=spires
+    if a.footing:route=footing
     if a.showcase:route=showcase
     entries=list(sweep(a.fps,a.eco) if a.sweep else route(a.fps))
     slate=out/'route.txt'
@@ -323,7 +351,7 @@ def make(a):
         args+=['--eco']
     with (out/'gl.log').open('wb') as f:
         env=dict(os.environ)
-        if a.sweep or a.bank_light or a.under or a.overhang:env['WL_TRACE_DETAILS']='1'
+        if a.sweep or a.bank_light or a.under or a.overhang or a.spires or a.footing:env['WL_TRACE_DETAILS']='1'
         for key in ('WL_INSPECT','WL_MATERIAL_RIG_DIR','WL_DISTANCE_ONLY'):
             env.pop(key,None)
         subprocess.run(args,check=True,cwd=out,env=env,stdout=f,stderr=subprocess.STDOUT,timeout=1200)
@@ -390,6 +418,8 @@ if __name__=='__main__':
     route.add_argument('--coast',action='store_true',help='19 s locked wind, underbranches and fourth crown')
     route.add_argument('--sweep',action='store_true',help='16 s four LOD crossings in both directions')
     route.add_argument('--overhang',action='store_true',help='18 s branch crossings, use --width 1280 --eco')
+    route.add_argument('--spires',action='store_true',help='16 s autumn skyline and the grove behind Yingxun')
+    route.add_argument('--footing',action='store_true',help='16 s planting strip, lake bank and tree flares')
     route.add_argument('--bank-light',action='store_true',help='12 s across the gold treetops beside the hall')
     route.add_argument('--court',action='store_true',help='18 s tea room, wall coping, wing and tablet')
     route.add_argument('--under',action='store_true',help='12 s zoom, approach and orbit at the low branch')

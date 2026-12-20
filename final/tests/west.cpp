@@ -342,7 +342,98 @@ void tracks(World& w){
     w.weather=original;w.trail={};
     std::cout<<"steps=10 sprint=16 step_delta_m="<<error<<" residual_after_1.2="<<reduced<<'\n';
 }
+// The west verge is registered to the planted stems in metres. A sign
+// flip in the azimuth leaves a similar silhouette but breaks the bark UV
+// join. Keep the original phase and transform, including the western row.
+void westStand(const World& w){
+    struct Stock {
+        const char* label;
+        vec2 site;
+        float family;
+    };
+    const Stock stems[]{
+        {"qy.arch",{-1696.761f,-903.77f},38},
+        {"qy.ridge",{-1733.186f,-908.257f},38},
+        {"qy.hollow",{-1728.5f,-907.5f},38},
+        {"qy.brink",{-1726.23f,-909.f},38},
+        {"qy.inner-spire",{-1713.38403f,-900.39148f},38},
+        {"qy.outer-spire",{-1774.62024f,-910.5863f},38},
+        {"qy.inner-shelter",{-1720.24f,-894.75f},33},
+        {"qy.inner-laurel",{-1715.75f,-898.75f},33},
+    };
+    struct Plant {float height,yaw,scale,hue,phase;};
+    constexpr Plant fit[]{
+        {1.02502f,-.243f,1.341f,.439f,.321915f},
+        {.601375f,2.916f,1.362f,.930f,.149682f},
+        {.99488f,-1.461f,1.197f,.538f,.741096f},
+        {1.004735f,-2.881f,1.214f,.519f,.249273f},
+    };
+    auto single=[&](const std::string& label,size_t levels)->const Group&{
+        const Group* result=nullptr;
+        for(auto& g:w.model.groups){
+            if(g.levels.empty()||!g.levels.front().label||label!=g.levels.front().label)continue;
+            check(!result&&g.instances.size()==1&&g.projected&&g.levels.size()==levels,
+                  "invalid west stand group");
+            float cursor=0;
+            for(auto& b:g.levels){
+                check(b.label&&label==b.label&&b.near==cursor&&b.far>cursor&&!b.mesh.indices.empty(),
+                      "gap in Quyuan planting ranges");
+                cursor=b.far;
+            }
+            result=&g;
+        }
+        check(result,"missing west stand group");
+        return *result;
+    };
+    for(size_t k=0;k<std::size(stems);++k){
+        const auto& s=stems[k];
+        const auto& tree=single(s.label,5);
+        const auto& t=tree.instances[0];
+        check(tree.lodBlend>0&&t.info.w==s.family&&distance(xz(vec3(t.posScale)),s.site)<.003f,
+              "lost projected crown or displaced tree");
+        int copies=0;
+        for(auto& g:w.model.groups)for(auto& plant:g.instances)
+            if(plant.info.w==s.family&&distance(xz(vec3(plant.posScale)),s.site)<.003f)++copies;
+        check(copies==1,"duplicate grove and singleton tree");
+        if(k>=std::size(fit))continue;
+        const auto& f=fit[k];
+        quat yaw=angleAxis(f.yaw,vec3(0,1,0));
+        check(distance(t.rotation,vec4(yaw.x,yaw.y,yaw.z,yaw.w))<.0001f&&
+              std::abs(t.posScale.y-f.height)<.002f&&std::abs(t.posScale.w-f.scale)<.0001f&&
+              distance(vec2(t.info),vec2(f.hue,f.phase))<.0001f,"changed west stem attachment");
+        const auto& bed=single(std::string(s.label)+"-soil",3);
+        const auto& soil=bed.instances.front();
+        check(soil.info.w==59.f&&distance(soil.posScale,vec4(s.site.x,0,s.site.y,1))<.003f&&
+              soil.rotation==vec4(0,0,0,1),"root bed outside survey frame");
+        for(auto& b:bed.levels){
+            bool turf=false,wood=false;
+            unsigned kerb=0;
+            for(size_t i=0;i<b.mesh.vertices.size();++i){
+                const auto& v=b.mesh.vertices[i];
+                turf|=v.kind==56;
+                wood|=v.kind==32&&v.part>=2&&v.part<3;
+                // Studio only holds tangents up to the last mapped vertex.
+                // The GPU upload pads trailing grass or grit records.
+                if(v.kind==56||(v.kind==32&&v.part>=2&&v.part<3)){
+                    const auto& t=b.mesh.studioTangents.at(i);
+                    vec3 axis=vec3(t)/127.f;
+                    check(std::abs(int(t.w))==127&&std::abs(dot(axis,v.n))<.014f&&
+                          std::abs(dot(axis,axis)-1.f)<.017f,"invalid ground or root tangent");
+                }
+                if(v.kind==57&&v.part>=2){
+                    int block=int(std::round((v.part-2.f)/.183f));
+                    check(block>=0&&block<5,"unexpected stone id");
+                    kerb|=1u<<block;
+                }
+            }
+            check(turf&&wood==(k!=1)&&
+                  kerb==(k==2?31u:0u),"incomplete root bed or paving return");
+        }
+    }
+}
+
 void quyuanStudies(World& w){
+    westStand(w);
     // Five B6 trees used to be consecutive instances of the same grove.
     // The two pairs of edited branches must not re-seed their neighbours.
     constexpr vec2 roots[]={{-1662.63f,-888.72f},{-1669.579f,-888.981f},{-1659.671f,-888.613f},
@@ -399,6 +490,15 @@ void quyuanStudies(World& w){
         vec2 rib=tree.trunk+tree.rib, path=tree.trunk+tree.path;
         check(!w.clear(rib,w.surface(rib)),"unprotected root");
         check(pathDistance(path)<0.f&&w.clear(path,w.surface(path)),"blocked bank path");
+    }
+    for(vec2 rib:{vec2(-1696.761f,-903.77f)+vec2(-.59f,-.16f),
+                  vec2(-1733.186f,-908.257f)+vec2(-.60f,-.13f),
+                  vec2(-1728.5f,-907.5f)+vec2(-.52f,-.21f),
+                  vec2(-1726.23f,-909.f)+vec2(.14f,-.55f)})
+        check(!w.clear(rib,w.surface(rib)),"exposed west root");
+    for(int i=-19;i<=19;++i){
+        vec2 path=vec2(-1728.5f,-907.5f)+vec2(-1.13f,.065f*i);
+        check(pathDistance(path)<0.f&&w.clear(path,w.surface(path)),"blocked path by tree bed");
     }
     w.visitors=saved;
     int privets=0;
