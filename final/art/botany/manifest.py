@@ -9,6 +9,32 @@ from functools import lru_cache
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[1]
 
+# Replacement ranges are local to each master. The shoreline crown and
+# the overhanging branch deliberately have different third reductions.
+def series(prefix,count):
+    return {prefix+'-'+str(i) for i in range(count)}
+
+special={
+    'LandingBed.blend': {'qy-bed':series('qy-bed',3)},
+    'LeeBed.blend': {'qy-lip':series('qy-lip',3)},
+    'QuyuanVerge.blend': {k:series(k,3) for k in ('qy-reed-soil','qy-flare-soil')},
+    'QuyuanDawn.blend': {'qy-dawn':series('qy-dawn',5),'qy-dawn-tips':series('qy-dawn-tips',4)},
+    'Underbranches.blend': {k:{k+s for s in ('','-1','-2','-tip-3')} for k in ('qy-honey','qy-laurel')},
+    'Waning.blend': {'qy-honey':{'qy-honey-3'}},
+}
+
+def check_profiles(sources):
+    total=0
+    for name,keys in sources.items():
+        if name in special:
+            expected=special[name]
+        else:
+            expected={stem:series(stem,5) for stem in {k.rsplit('-',1)[0] for k in keys}}
+        diff=keys.symmetric_difference(set().union(*expected.values()))
+        if diff:raise ValueError(f'Unexpected LOD inventory in {name}: {sorted(diff)}')
+        total+=len(expected)
+    return total
+
 @lru_cache(maxsize=None)
 def digest(path):
     return sha256(path.read_bytes()).hexdigest()
@@ -29,7 +55,9 @@ def verify(candidates=None,source=None):
     if candidates:
         pending=dict(entries(candidates))
         old={key for key,entry in published.items() if entry['source']==source}
-        for key in pending:
+        for key,entry in pending.items():
+            if entry['source']!=source:
+                raise ValueError('Mismatched candidate master for '+key)
             if key in published and key not in old:
                 raise ValueError('Key '+key+' belongs to '+published[key]['source'])
         if old and old!=set(pending):
@@ -37,23 +65,25 @@ def verify(candidates=None,source=None):
         return
     counts=Counter()
     groups=defaultdict(set)
+    masters={}
+    for path in HERE.rglob('*.blend'):
+        if path.name in masters:raise ValueError('Ambiguous master '+path.name)
+        masters[path.name]=path
     for key,data in published.items():
-        blend=HERE/data['source']
+        blend=masters.get(data['source'])
+        if blend is None:raise ValueError('Missing master for '+key)
         if digest(blend)!=data['source_sha256']:
             raise ValueError('Wrong source hash for '+key)
         target=ROOT/'assets/studio/botany'/(key+'.wlm')
         if digest(target)!=data['sha256']:
             raise ValueError('Wrong binary hash for '+key)
         counts[blend.name]+=1
-        k,index=key.rsplit('-',1)
-        groups[(blend.name,k)].add(int(index))
-    if set(p.name for p in HERE.glob('*.blend'))!=set(counts):
+        groups[blend.name].add(key)
+    if set(masters)!=set(counts):
         raise ValueError('Missing master')
     if set(p.stem for p in (ROOT/'assets/studio/botany').glob('*.wlm'))!=set(published):
         raise ValueError('Unexpected runtime assets')
-    for pair,levels in groups.items():
-        if levels!=set(range(5)):raise ValueError(f'Missing LOD {pair} {levels}')
-    print(len(groups),'profiles',sum(counts.values()),'LODs',dict(counts))
+    print(check_profiles(groups),'profiles',sum(counts.values()),'LODs',dict(counts))
 
 if __name__=='__main__':
     cli=ArgumentParser(description=__doc__)

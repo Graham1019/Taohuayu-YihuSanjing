@@ -56,6 +56,10 @@ solid = '''
 '''
 leaf = '''
     if(studioView>=22 && studioView<=27 && k>=33 && k<=43){
+#ifdef SHOOT_MASK
+        // Inspect the atlas itself before the sample pattern is applied.
+        gl_SampleMask[0]=-1;
+#endif
         vec4 tr=k==43?vec4(pigment,1.):spraySample(tex);
         if(studioView!=22 && tr.a<.479)discard;
         vec3 ink=vec3(tr.a);
@@ -210,14 +214,20 @@ def main():
 #ifdef GARDEN
     if(studioView==28||studioView==29){
         vec3 mark=vec3(.01);
+        float area=shootCoverage;
+#ifdef SHOOT_MASK
+        gl_SampleMask[0]=shootBits;
+        bvec4 live=notEqual(ivec4(shootBits)&ivec4(1,2,4,8),ivec4(0));
+        area=.25*dot(vec4(live),vec4(1.));
+#endif
         if(k==38&&tex.x>=2.&&tex.x<3.){
             mark=studioView==28 ? .5+.5*n :
                 vec3(.19*log2(max(1.,2048.*max(length(dFdx(tex)),length(dFdy(tex))))),
-                     .125*floor(fract(tex.y)*4.),shootCoverage);
+                     .125*floor(fract(tex.y)*4.),area);
         }
         if(k==43&&id.y>=4.&&id.y<5.)mark=studioView==28?.5+.5*n:vec3(.064,.81,.253);
         if(k==32&&id.y>=2.&&id.y<4.)mark=studioView==28?.5+.5*n:vec3(.71,.18,.01);
-        scene=vec4(mark,1.);
+        scene=vec4(mark,shootCoverage);
         identity=vec4(0.);
         return;
     }

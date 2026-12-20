@@ -31,6 +31,12 @@ inline float instanceCut(float ordinary,float reach,float bias){
 inline float projectionFactor(float tanY,int height,bool economical){
     return height>0&&tanY>0 ? tanY/.472f*(1080.f/height)*(economical?1.36f:1.f) : 1.f;
 }
+// The eye can pass through a spray far from the tree centre. Use twice
+// the distance to its authored volume so the foreground boost falls away
+// as the viewer clears the branch. Calibrated at back2 and green-spring.
+inline float overhangRange(float centre,float tip,float radius){
+    return radius>0 ? std::min(centre,2.f*std::max(0.f,tip-radius)) : centre;
+}
 // The same scalar is used by all passes, including the light cameras.
 // Zero width leaves the existing hysteresis policy entirely untouched.
 inline float coarseFraction(float d,float boundary,float width){

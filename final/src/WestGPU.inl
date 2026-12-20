@@ -203,7 +203,7 @@ struct WestGPU {
     Target glowHalf,glowFull;
     std::unique_ptr<Shader> diffusion;
     Path assets;
-    std::unique_ptr<Shader> solid,boundary,foliage,depth,leafDepth,sky,water,rain,aerosol,puddles;
+    std::unique_ptr<Shader> solid,boundary,foliage,sprigs,depth,leafDepth,sky,water,rain,aerosol,puddles;
     Target atmosphere;
     std::vector<std::unique_ptr<WestUnit>> units;
     struct GroupInfo {
@@ -389,6 +389,7 @@ struct WestGPU {
             caustics.build();break;
         case 20:programs(boundary,"west.vert","westCut.frag");break;
         case 21:shoots.begin(priming);break;
+        case 22:programs(sprigs,"plant.vert","plantSpray.frag");break;
         default:
             const size_t initial=budget;
             if(!swatches.transfer(w.swatches,budget)||budget==0){uploaded+=initial-budget;break;}
@@ -503,7 +504,7 @@ struct WestGPU {
     }
     void set(Shader& s,const Frame& f,const WestLight& d,vec3 from,bool mirror){
         s.use();
-        const bool isSurface=&s==solid.get()||&s==boundary.get()||&s==foliage.get();
+        const bool isSurface=&s==solid.get()||&s==boundary.get()||&s==foliage.get()||&s==sprigs.get();
         if(isSurface){
             s.setInt("studioView",studioView);
             s.setBool("throughWater",mirror);
@@ -600,7 +601,12 @@ struct WestGPU {
                 auto delta=eye-pos;
                 float d=std::max(.0f,length(delta)-r);
                 if(g.projected&&!distanceOnly){
-                    d=length(eye-instanceCentre(g,g.instances[i]))*projection/std::max(.001f,b.w);
+                    float range=length(eye-instanceCentre(g,g.instances[i]));
+                    if(g.overhang.w>0){
+                        auto tip=instancePoint(vec3(g.overhang),g.instances[i]);
+                        range=wl::overhangRange(range,length(eye-tip),g.overhang.w*b.w);
+                    }
+                    d=range*projection/std::max(.001f,b.w);
                 }else if(g.levels.size()>1||extend)d*=bias;
                 // The old broad crowns change the extent and orientation of
                 // whole sprays between rings. Give each covered sample to
@@ -637,10 +643,13 @@ struct WestGPU {
             }
         }
     }
-    static vec3 instanceCentre(const wl::Group& g,const wl::Instance& x){
+    static vec3 instancePoint(vec3 local,const wl::Instance& x){
         vec3 t=vec3(x.rotation);
-        vec3 c=g.center+2.f*cross(t,cross(t,g.center)+x.rotation.w*g.center);
+        vec3 c=local+2.f*cross(t,cross(t,local)+x.rotation.w*local);
         return vec3(x.posScale)+c*x.posScale.w;
+    }
+    static vec3 instanceCentre(const wl::Group& g,const wl::Instance& x){
+        return instancePoint(g.center,x);
     }
     // A standard 84 m cascade covers many needles with one texel. Only
     // the small, individually modelled branch gets another depth interval.
@@ -715,7 +724,8 @@ struct WestGPU {
             glDisable(GL_SAMPLE_MASK);
         }
     }
-    void submit(const Frame& frame,const WestLight& d,DrawStats& stats,int pass,const mat4& vp,vec3 origin,GLuint empty,int samples=1) {
+    void submit(const Frame& frame,const WestLight& d,DrawStats& stats,int pass,const mat4& vp,vec3 origin,GLuint empty,
+                int samples=1,int rasterSamples=0) {
         bool msaa=samples>1;
         const bool roofPass=pass==4,casting=pass==0||pass==3||roofPass,flip=pass==1;
         const Frustum cut(vp);
@@ -783,8 +793,8 @@ struct WestGPU {
                 }
             }
         }
-        // Transfer no per-object uniforms. One program per family, with the
-        // exact same level of detail in the mirror and depth passes.
+        // Transfer no per-object uniforms. Keep the same level of detail
+        // in the mirror and depth passes.
         for(int family=0;family<(roofPass?1:2);++family){
             Shader& shader=*(family?(casting?leafDepth:foliage):(casting?depth:(flip?boundary:solid)));
             auto prepare=[&](Shader& program){
@@ -875,13 +885,32 @@ struct WestGPU {
             }
             if(!roofPass){
                 shader.setBool("instanced",true);
+                // Writing a sample mask can affect early depth tests and
+                // interpolation on unrelated leaves. Specialise only the
+                // batches with the fitted redwood atlas, preserving order.
+                const bool grid=family&&pass==2&&samples==4&&rasterSamples==4;
+                bool sprigsReady=false;
+                Shader* current=&shader;
+                auto instanceProgram=[&](const WestUnit& u)->Shader&{
+                    auto* wanted=grid&&(u.shoots||priming)?sprigs.get():&shader;
+                    if(wanted!=current){
+                        if(wanted==sprigs.get()&&!sprigsReady){
+                            prepare(*wanted);
+                            wanted->setBool("instanced",true);
+                            sprigsReady=true;
+                        }else wanted->use();
+                        current=wanted;
+                    }
+                    return *current;
+                };
                 for(size_t j=model.batches.size();j<units.size();++j){
                     WestUnit& u=*units[j];
                     if(int(u.plants)!=family||j==panes)continue;
                     if(!u.active(pass)){u.previous[pass].clear();continue;}
                     stats.visible+=unsigned(u.active(pass));
+                    auto& drawing=instanceProgram(u);
                     if(msaa&&u.shoots)glEnable(GL_SAMPLE_ALPHA_TO_COVERAGE);
-                    if(u.exchange!=0)exchangeCrown(u,shader,stats,pass,samples);
+                    if(u.exchange!=0)exchangeCrown(u,drawing,stats,pass,samples);
                     else u.draw(stats,pass,true);
                     if(msaa&&u.shoots)glDisable(GL_SAMPLE_ALPHA_TO_COVERAGE);
                 }
@@ -1085,7 +1114,7 @@ struct WestGPU {
         enclosure.bind(5,true);
         mirror.bind();submit(frame,day,work.reflected,1,reflection,eye*vec3(1,-1,1),empty);
         work.reflectW=mirror.w;work.reflectH=mirror.h;mark(1);
-        hdr.bind();submit(frame,day,work.mainPass,2,view,eye,empty,work.samples);
+        hdr.bind();submit(frame,day,work.mainPass,2,view,eye,empty,work.samples,hdr.rasterSamples);
         auto& m=work.mainPass;auto& r=work.reflected;
         work.draws+=m.draws+r.draws;work.uploaded+=m.uploaded+r.uploaded;
         work.triangles+=m.triangles+r.triangles;work.visible=m.visible;

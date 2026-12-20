@@ -56,6 +56,7 @@ void Renderer::primePipelines(const Frame& first,const Garden& garden,const Wind
         cache->solid=std::move(sample.solid);
         cache->boundary=std::move(sample.boundary);
         cache->foliage=std::move(sample.foliage);
+        cache->sprigs=std::move(sample.sprigs);
         cache->depth=std::move(sample.depth);
         cache->leafDepth=std::move(sample.leafDepth);
         cache->sky=std::move(sample.sky);

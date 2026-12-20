@@ -24,18 +24,20 @@
                                 glGenBuffers(1,&instance);
                                 u.describe(vao,instance);
                                 glBufferData(GL_ARRAY_BUFFER,sizeof(x),&x,GL_STREAM_DRAW);
+                                auto& meterShader=@PROGRAM@;
                                 @ENABLE@
                                 auto one=[&]{glDrawElementsInstanced(GL_TRIANGLES,u.count,GL_UNSIGNED_INT,nullptr,1);};
                                 int draws=1;
                                 @SPLIT@
                                 for(int n=0;n<6;++n){
                                     glDepthFunc(n==2||n==4?GL_LEQUAL:GL_ALWAYS);
-                                    shader.setInt("leafMeter",n+1);
+                                    meterShader.setInt("leafMeter",n+1);
                                     glBeginQuery(GL_SAMPLES_PASSED,query[n]);
                                     if(n==5){for(int k=0;k<draws;++k)one();}
                                     else weighted();
                                     glEndQuery(GL_SAMPLES_PASSED);
                                 }
+                                meterShader.setInt("leafMeter",0);
                                 @DISABLE@
                                 std::cout<<"COVER "<<meterFrame<<' '<<i<<' '<<j<<' '<<u.count/3*draws;
                                 for(GLuint name:query){
@@ -51,7 +53,6 @@
                         }
                     }
                     ++meterFrame;
-                    shader.setInt("leafMeter",0);
                     glDepthFunc(func);
                     glColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_TRUE);
                     glDepthMask(GL_TRUE);

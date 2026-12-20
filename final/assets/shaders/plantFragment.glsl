@@ -9,7 +9,8 @@ uniform bool shootAA;
 uniform float lodExchange;
 // Stratify each small block independently in the target's pixel grid.
 // Only the one sample that is changing sides uses this threshold.
-// No time, UV or mesh index in this test. Exact 1:1 ownership across LODs.
+// The default rank gives each screen sample to one LOD. The registered
+// leaves and sprays below can carry the decision with the moving branch.
 void crownCut(){
     if(lodExchange==0.)return;
     uvec2 uv=uvec2(gl_FragCoord.xy);
@@ -27,17 +28,65 @@ void crownCut(){
         float key=fract(id.y*1303.373);
         rank=.872*key+.128*rank;
     }
+    if(economy&&id.x==43.&&id.y>=5.&&id.y<7.){
+        // Same seasonal key and sockets on the four reductions of each
+        // overhanging leaf. Replace its petiole and blade in one step.
+        rank=fract(id.y*1303.373);
+    }
+    if(economy&&(id.x==33.||id.x==34.)){
+        // A single channel switch on a big spray makes a whole branch
+        // appear at once. Divide it into domains in the local atlas cell,
+        // stagger by shoot, then spread only the moving edge over pixels.
+        float seed=fract(id.y*1303.373);
+        vec2 xy=fract(tex*4.);
+        vec2 q=xy+vec2(seed);
+        float sweep=abs(2.*fract(seed+dot(xy,vec2(.354,.628))+
+                   .10*sin(43.*q.x+22.*q.y)+.167*cos(46.*q.y-15.*q.x)+
+                   .064*sin(81.*q.y-73.*q.x))-1.);
+        rank=min(.999999,1.-abs(1.-abs(sweep+.113*(rank-.5))));
+    }
     bool useCoarse=rank<abs(lodExchange);
     if(useCoarse!=(lodExchange>0.))discard;
 }
 float shootCoverage=1.;
+vec3 shootCell(vec2 st){
+    vec2 grid=clamp(floor(st),vec2(0.),vec2(3.));
+    return vec3(st-grid,grid.x+4.*grid.y);
+}
+#ifdef SHOOT_MASK
+int shootBits=-1;
+vec4 coveredSpray(vec2 uv){
+    // Estimate the area of a premultiplied shoot over a pixel. A rotated
+    // four-point filter sees the gaps between the two ranks of leaflets.
+    // These are quadrature points, independent of the driver's mask order.
+    vec2 st=(uv-vec2(2.,0.))*4.;
+    vec3 centre=shootCell(st);
+    vec2 dx=.887*dFdx(st),dy=.887*dFdy(st);
+    const vec4 x=vec4(-1., 3.,-3.,1.);
+    const vec4 y=vec4(-3.,-1., 1.,3.);
+    vec4 sum=vec4(0.),alpha;
+    for(int i=0;i<4;++i){
+        vec3 p=centre+vec3(.1325*(x[i]*dx+y[i]*dy),0.);
+        vec4 t=textureGrad(shootAtlas,p,dx*.614,dy*.614);
+        alpha[i]=t.a;
+        sum+=t*t.a;
+    }
+    // Keep the .479 contour of the fitted mips. The rank is attached to
+    // the spray across wind and LOD changes. Reusing the same hardware
+    // pattern on overlapping sprays opens unwanted holes in the canopy.
+    float samples=floor(dot(smoothstep(.183,.775,alpha),vec4(1.))+.5);
+    int phase=int(4.*fract(id.y*1303.373));
+    ivec4 rank=(ivec4(0,1,3,2)+phase)&3;
+    shootBits=int(dot(vec4(lessThan(rank,ivec4(int(samples)))),vec4(1.,2.,4.,8.)));
+    return sum*.25;
+}
+#endif
 vec4 spraySample(vec2 uv) {
     if(uv.x>=2.&&uv.x<3.&&id.x==38.){
         // Sixteen independent subtrees, each anchored at the bottom.
         // Derive footprint before taking the fractional cell coordinate.
         vec2 st=(uv-vec2(2.,0.))*4.;
-        vec2 grid=clamp(floor(st),vec2(0.),vec2(3.));
-        vec3 coord=vec3(st-grid,grid.x+4.*grid.y);
+        vec3 coord=shootCell(st);
         vec2 dx=.887*dFdx(st),dy=.887*dFdy(st);
         float sx=dot(dx,dx),sy=dot(dy,dy);
         vec2 axis=sx>sy?dx:dy;
@@ -73,7 +122,24 @@ void plantDepth(vec2 uv,float kind) {
     crownCut();
     if(((kind>32.5 && kind<42.5)||(kind>52.5 && kind<53.5)) && spraySample(uv).a<(kind>52.5?.186:.479))discard;
 }
+vec3 sprayColor(vec3 color,vec4 map,int form) {
+    vec3 data=map.rgb/map.a;
+    vec3 tint=mix(vec3(.466,.382,.263),color,clamp(data.y,0.,1.));
+    if(form==42||form==41)tint=mix(vec3(.485,.541,.228),tint,smoothstep(.04,.23,data.z));
+    return tint*(.303+1.05*data.x)*mix(vec3(.939,.928,1.028),vec3(1.093,1.068,.886),data.z);
+}
 void plantFragment(inout vec3 color,vec2 uv,float kind,float part,vec3 p,vec2 variation) {
+#ifdef SHOOT_MASK
+    if(kind==38.&&uv.x>=2.&&uv.x<3.){
+        // The fractional LOD discard can remove members of a derivative
+        // quad. Compute the footprint before it or whole branches flash.
+        vec4 map=coveredSpray(uv);
+        crownCut();
+        if(shootBits==0)discard;
+        color=sprayColor(color,map,38);
+        return;
+    }
+#endif
     crownCut();
     int form=int(kind+.5);
     if(form==32) {
@@ -98,10 +164,7 @@ void plantFragment(inout vec3 color,vec2 uv,float kind,float part,vec3 p,vec2 va
             shootCoverage=floor(4.*smoothstep(.244,.714,map.a)+.5)*.25;
             if(shootCoverage<=.0001)discard;
         }else if(map.a<.479)discard;
-        vec3 data=map.rgb/map.a;
-        vec3 tint=mix(vec3(.466,.382,.263),color,clamp(data.y,0.,1.));
-        if(form==42||form==41)tint=mix(vec3(.485,.541,.228),tint,smoothstep(.04,.23,data.z));
-        color=tint*(.303+1.05*data.x)*mix(vec3(.939,.928,1.028),vec3(1.093,1.068,.886),data.z);
+        color=sprayColor(color,map,form);
     } else if(form==53) {
         if(spraySample(uv).a<.186)discard;
     } else if(form==44) {

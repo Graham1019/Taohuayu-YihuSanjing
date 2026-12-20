@@ -1,6 +1,6 @@
 {
   "axis": "E,U,S",
-  "bytes": 2363260,
+  "bytes": 3819384,
   "coincident_triangles": 0,
   "degenerate_rejected": 0,
   "id": "botany/qy-laurel-1",
@@ -55,7 +55,7 @@
     13.675642967224121,
     5.6111297607421875
   ],
-  "mikk_loops": 103164,
+  "mikk_loops": 169185,
   "min": [
     -5.45028829574585,
     -0.8190000057220459,
@@ -63,12 +63,12 @@
   ],
   "mirrored_objects": 0,
   "opposed_normals": 0,
-  "sha256": "3df017bcc6d21c377b441e5c0a45d61b9e24fb64eb41fc71bf4ec42c67b27e48",
+  "sha256": "89133562aa4b9ec4572cb42d72b9dc1fc3230634e4272d106482995b0bf89a55",
   "source": "Underbranches.blend",
-  "source_sha256": "de67b6f0e666b7fc5faca867208762aea1ebe7967c1b79edfb7b155a048206ac",
-  "triangles": 34388,
+  "source_sha256": "0ad50e677520f23d660b909c6b5fab5dc69557d72be09bc47cff75b32477a3bb",
+  "triangles": 56395,
   "unit": "m",
   "uv_flat": 0,
   "uv_repaired": 0,
-  "vertex_count": 48764
+  "vertex_count": 78565
 }

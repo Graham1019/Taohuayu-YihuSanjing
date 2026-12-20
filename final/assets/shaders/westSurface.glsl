@@ -4,7 +4,7 @@ in vec3 world, normalW, pigment;
 #ifndef GARDEN
 in vec4 tangentW;
 centroid in vec4 contactLight;
-centroid in vec3 coveredPosition;
+noperspective centroid in vec4 coveredPosition;
 #ifdef CUT_LAYER
 in float detailField;
 #endif
@@ -1360,7 +1360,9 @@ void main(){
     // Keep world and the UV gradients centred for material filtering.
     vec3 receiver=world;
 #ifndef GARDEN
-    if(studio&&id.y>=501.&&id.y<=536.)receiver=coveredPosition;
+    // The pass eye is also the local origin in the lake reflection.
+    if(studio&&id.y>=501.&&id.y<=536.&&coveredPosition.w>1.e-6)
+        receiver=eye+coveredPosition.xyz/coveredPosition.w;
 #endif
     float occlusion=sunprint(receiver,nl);
 #ifdef GARDEN
@@ -1808,8 +1810,16 @@ void main(){
     }
     film*=1.-cover;
     scene=vec4(studioView>0?result:aerial(result,world),film>.004?-film:1.);
+#ifndef GARDEN
+    // Positive radiance alpha above one requests finer contact sampling
+    // on this opaque metalwork. Negative values remain reserved for film.
+    if(handle&&id.y==516.)scene.a=2.;
+#endif
 #ifdef GARDEN
     if(shootAA&&k==38&&tex.x>=2.&&tex.x<3.)scene.a=shootCoverage;
+#ifdef SHOOT_MASK
+    gl_SampleMask[0]=shootBits;
+#endif
 #endif
     if(k==28&&!study)scene.a=mix(.516,.872,pow(1.-sat(abs(back)),3.));
     if(chart){

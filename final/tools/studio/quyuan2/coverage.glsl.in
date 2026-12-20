@@ -8,6 +8,9 @@
             plantFragment(c,tex,id.x,id.y,world,objectInfo.xy);
         }@CUT@
         scene=vec4(0.,0.,0.,@ALPHA@);
+#ifdef SHOOT_MASK
+        gl_SampleMask[0]=shootBits;
+#endif
         identity=vec4(0.);
         return;
     }

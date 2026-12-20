@@ -1,4 +1,4 @@
-"""Test the LOD endpoints on both approach and retreat at fixed wind, 1080p.
+"""Test LOD on both approach and retreat at fixed wind, default 1080p.
 
 At each nominal threshold and hysteresis limit two lens values only 0.02%
 apart bound ordinary parallax. These are raw, separate GL framebuffers.
@@ -29,11 +29,26 @@ records=[
     ('lee-bed',(-1661.359985,.668,-911.840027),1.,(5.6,14),(-.793,.259,.618),(-.113,0,.074)),
 ]
 
-def stations(group,eco):
+# Approach through each hand-shaped spray. Retain the original 'laurel'
+# crossing on the opposite side, where the crown centre still wins.
+patches={
+    'laurel-tip': ('laurel', (-1663.09998,9.351889,-903.672),1.264,(-1661.3405,13.042769,-897.32111),1.567),
+    'honey-tip': ('honey', (-1656.4659,4.790808,-895.43298),.695,(-1658.3018,7.390108,-895.08112),1.290),
+}
+for alias,(_,centre,size,tip,radius) in patches.items():
+    towards=np.subtract(tip,centre)
+    records.append((alias,centre,size,(10.8,17.4,32,119),towards,towards))
+
+def stations(group,eco,height=1080):
     for name,p,scale,cuts,v,shift in records:
         if group and name not in group:continue
         for k,d in enumerate(cuts):
-            eye=np.array(p)+np.array(v)/np.linalg.norm(v)*d*scale/(1.36 if eco else 1.)
+            reach=d*scale*(height/1080)/(1.36 if eco else 1.)
+            if name in patches:
+                # Both centres lie on the ray. At the outer crossing of
+                # their union min(centreRange,2*clearance) equals reach.
+                reach=max(reach,np.linalg.norm(v)+patches[name][-1]*scale+reach*.5)
+            eye=np.array(p)+np.array(v)/np.linalg.norm(v)*reach
             aim=np.array(p)+np.array(shift)
             for j,t in enumerate((.91,.9999,1.0001,1.0389,1.0391,1.09,.9611,.9609)):
                 key=f'{name}-{k}-{j}'
@@ -43,11 +58,12 @@ def stations(group,eco):
 def shoot(a):
     out=a.out.resolve()
     out.mkdir(exist_ok=False,parents=True)
-    plan=list(stations(a.group,a.eco))
+    width,height=a.height*16//9,a.height
+    plan=list(stations(a.group,a.eco,height))
     slate=out/'sweep.txt'
     slate.write_text(''.join(x+'\n' for k,x in plan),encoding='utf8')
     cmd=[a.exe.resolve(),'--hidden','--silent','--no-vsync','--clean','--slate',slate,'--survey',out,
-         '--width','1920','--height','1080']
+         '--width',str(width),'--height',str(height)]
     env=dict(os.environ,WL_TRACE_DETAILS='1')
     for k in ('WL_DISTANCE_ONLY','WL_INSPECT','WL_MATERIAL_RIG_DIR'):env.pop(k,None)
     with (out/'sweep.log').open('wb') as f:
@@ -70,6 +86,7 @@ def shoot(a):
         x=(i-len(rows))*offset
         slate=traces[x:][:offset]
         name=r['frame'].rsplit('-',2)[0]
+        if name in patches:name=patches[name][0]
         states[r['frame']]=' '.join(f'{d}/{e or 0}' for g,d,sel,shown,tris,e in slate if g==name and int(shown))
         if [(g,d) for g,d,*_ in slate]!=order:raise ValueError('Invalid trace order')
     stats=[]
@@ -80,10 +97,11 @@ def shoot(a):
             images=[]
             for j in (f,g):
                 with Image.open(out/(j+'.ppm')) as im:
-                    if im.size!=(1920,1080):raise ValueError(j)
+                    if im.size!=(width,height):raise ValueError(j)
                     images.append(np.asarray(im,dtype=np.int16))
             delta=np.abs(images[0]-images[1]).max(2)
-            roi=delta[180:900,460:1460]
+            half=round(500*height/1080)
+            roi=delta[height//6:height*5//6,width//2-half:width//2+half]
             stats.append(dict(pair=key[:-2],edge=label,first=states[f],second=states[g],
                               mean=round(float(roi.mean()),4),over24=int((roi>=24).sum()),
                               over60=int((roi>=60).sum()),whole24=int((delta>=24).sum()),
@@ -98,5 +116,6 @@ if __name__=='__main__':
     ap.add_argument('exe',type=Path)
     ap.add_argument('out',type=Path)
     ap.add_argument('--group',nargs='+',choices=[r[0] for r in records])
+    ap.add_argument('--height',type=int,default=1080,choices=[540,720,900,1080,1440])
     ap.add_argument('--eco',action='store_true')
     shoot(ap.parse_args())

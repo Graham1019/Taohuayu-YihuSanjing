@@ -161,6 +161,52 @@ vec3 cloudPassage(vec3 base,vec2 px){
     return driftPetals(film,t,side,metric,px.y);
 }
 
+// The upright and drop handles stand millimetres above a fitted brass
+// plate. Their radiance is resolved over all covered samples, but the
+// depth attachment returns just one. Recover both receiver depths only
+// in mixed pixels and only across the narrow gap to the facing metal.
+vec2 plateDepths(float depth,float fraction,vec2 px,float radius){
+    if(fraction>=.999)return vec2(depth);
+    vec2 levels=vec2(depth);
+    const ivec2 stepXY[4]=ivec2[4](ivec2(1,0),ivec2(-1,0),ivec2(0,1),ivec2(0,-1));
+    for(int i=0;i<4;++i){
+        vec2 tap=st+px*vec2(stepXY[i]);
+        float z=linearZ(tap);
+        if(abs(z-depth)<radius){
+            float a=texture(hdr,tap).a;
+            if(a>1.99)levels.y=max(levels.y,z);
+            if(a<=1.)levels.x=min(levels.x,z);
+        }
+    }
+    return levels;
+}
+
+float horizonPair(vec2 z,float depth,float radius,float span){
+    float left=depth-z.x,right=depth-z.y;
+    float slope=max(0.,(left+right)*.5-.026*span);
+    float mask=1.-smoothstep(.77*radius,2.1*radius,max(abs(left),abs(right)));
+    return mask*slope*inversesqrt(slope*slope+span*span);
+}
+
+// Same paired horizon estimator, strength and physical radius. The
+// ordinary six pairs can cast six distinct arcs inside the 7 mm wire.
+float plateHorizon(vec2 levels,float fraction,float extent,float radius,float metersPerPixel,vec2 px){
+    const int count=30;
+    float total=0.;
+    for(int i=0;i<count;++i){
+        // A golden step on a half circle. The second tap is opposite.
+        float a=1.94161104*(float(i)+.5);
+        vec2 v=vec2(cos(a),sin(a))*mix(.29,1.,(float(i)+.5)/float(count));
+        vec2 offset=px*v*extent;
+        vec2 z=vec2(linearZ(st+offset),linearZ(st-offset));
+        float span=max(length(v)*extent*metersPerPixel,.00002);
+        float back=horizonPair(z,levels.y,radius,span);
+        if(fraction<.999)back=mix(horizonPair(z,levels.x,radius,span),back,fraction);
+        total+=back;
+    }
+    return total*(6./float(count));
+}
+
 void main(){
     vec2 px=1./vec2(textureSize(hdr,0));
     vec4 original=texture(hdr,st);
@@ -194,11 +240,15 @@ void main(){
             float a=2.39996323*float(k);
             vec2 v=vec2(cos(a),sin(a))*mix(.29,1.,float(k)/5.);
             vec2 offset=px*v*extent;
-            float left=depth-linearZ(st+offset),right=depth-linearZ(st-offset);
+            vec2 z=vec2(linearZ(st+offset),linearZ(st-offset));
             float project=max(length(v)*extent*metersPerPixel,.00002);
-            float slope=max(0.,(left+right)*.5-.026*project);
-            float mask=1.-smoothstep(.77*radius,2.1*radius,max(abs(left),abs(right)));
-            occlusion+=mask*slope*inversesqrt(slope*slope+project*project);
+            occlusion+=horizonPair(z,depth,radius,project);
+        }
+        if(lakeBloom&&original.a>1.001&&metersPerPixel<.00152){
+            float plate=min(original.a-1.,1.);
+            vec2 levels=plateDepths(depth,plate,px,radius);
+            float fine=plateHorizon(levels,plate,extent,radius,metersPerPixel,px);
+            occlusion=mix(fine,occlusion,smoothstep(.00048,.00152,metersPerPixel));
         }
         c*=1.-min(.46,occlusion*.134);
     }

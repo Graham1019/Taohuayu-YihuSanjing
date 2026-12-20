@@ -1,5 +1,7 @@
 # 西湖植物、岸脚与林缘复核
 
+> 本页和 `district_review.py review` 记录 B5 的 61 个完整五档原型。第二轮曲院加入局部替换与独立的树脚、枝梢档位。当前清单用 `python3 final/art/botany/manifest.py` 核对。整景重建、实机观察与回归见[曲院近观](../../tools/studio/quyuan2/README.md)。
+
 [曲院样板](README.md) 说明 B4 的建模、观测与修形。下文记录样板推广之后的程序核查。运行目录在 `final/assets/studio/botany/`，位置、季节、风动和切换距离在 [flora](../../westlake/flora/) 与同名运行着色器中。原照片只用来读形，未作为场景背景、叶片照片或贴花使用。
 
 ## 打开和重导

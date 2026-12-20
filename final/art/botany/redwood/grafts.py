@@ -33,6 +33,128 @@ def bezier(arc,t):
     h=1.-t
     return a*(h**3)+b*(3.*h*h*t)+c*(3.*h*t*t)+d*(t**3)
 
+
+# The keys name the bearing twig, node and side. Stations follow the
+# short shoot from the axis to its tip. Each pair shares a station.
+# Only the exposed short shoots at the lakeside fork use this F0 profile.
+# The columns are station, width factor, forward deflection,
+# twist (radians) and extra arch as a fraction of the blade length.
+NEAR_PAIRS={
+    (128652,1,1):((0.,.89,.041,-.059,.012),(.29,1.,-.052,.212,-.033),
+                (.48,.873,.069,-.071,.025),(.614,.806,.024,.324,.033),
+                (.73,.953,-.074,.041,-.025),(.85,.849,-.022,-.171,.009),
+                (1.,.747,.085,.092,.023)),
+    (128652,2,1):((0.,.881,-.013,.209,-.014),(.34,.976,.032,-.185,.027),
+                (.54,.846,-.071,.173,-.018),(.78,.937,-.017,-.102,.018),
+                (1.,.838,.073,.179,.024)),
+    (128652,3,1):((0.,.935,.02,-.048,-.019),(.39,.856,.088,.179,.03),
+                (.628,1.021,-.046,-.099,-.011),(.81,.908,.042,-.239,.016),
+                (1.,.851,.065,-.114,.023)),
+    (128652,4,1):((0.,.86,.052,-.153,.021),(.373,.931,-.008,.207,-.017),
+                (.549,.979,-.059,.098,.028),(.721,.883,.075,-.153,-.018),
+                (1.,.815,.103,-.047,.018)),
+    (128599,2,1):((0.,.912,-.02,.161,-.011),(.265,1.,.051,.319,.034),
+                (.48,.923,-.066,.136,.026),(.65,.971,-.033,-.156,-.013),
+                (.80,.869,.069,.25,.025),(1.,.831,.103,.086,.016)),
+    (128652,1,-1):((0.,.947,-.031,.072,.018),(.242,1.027,.067,-.173,-.014),
+                   (.414,.976,.015,.215,.011),(.637,1.039,-.086,-.093,.033),
+                   (.814,.916,.067,.296,-.018),(1.,.905,.077,.117,.019)),
+    (128652,2,-1):((0.,1.016,.018,-.165,-.007),(.253,.954,-.073,.139,.024),
+                   (.45,1.035,.063,-.043,.034),(.69,.918,.017,.259,-.023),
+                   (1.,.976,.071,.412,.013)),
+    (128652,4,-1):((0.,.934,.057,-.129,.026),(.337,1.048,.019,.197,-.014),
+                   (.534,.953,-.063,.047,.032),(.716,1.04,.043,-.169,.009),
+                   (1.,.958,.062,.183,-.021)),
+    (128652,5,1):((0.,1.041,-.023,-.115,-.018),(.249,.931,.077,.159,.014),
+                  (.402,1.032,-.052,.011,.027),(.628,.981,.086,-.264,-.022),
+                  (.823,1.026,-.014,.249,.018),(1.,.926,.051,.033,.03)),
+    (128652,6,1):((0.,1.038,.021,.124,.021),(.34,.936,-.065,-.103,-.013),
+                  (.55,1.024,.074,.243,.025),(.75,1.018,-.033,-.176,.011),
+                  (1.,.959,.081,.136,-.021)),
+    (128546,0,-1):((0.,1.024,-.021,-.147,.017),(.206,1.053,.085,.014,-.015),
+                   (.483,.956,-.064,.23,.024),(.713,1.073,.029,-.124,-.018),
+                   (1.,.921,.085,.297,.012)),
+    (128546,1,-1):((0.,.921,.054,.109,.026),(.306,.998,-.062,-.048,-.017),
+                   (.54,.97,.083,.239,.032),(.765,.909,-.043,.084,-.011),
+                   (1.,.987,.089,.382,.023)),
+    (128546,2,-1):((0.,.968,.068,.126,-.019),(.268,1.015,-.041,.334,.029),
+                   (.523,.927,.062,.063,.012),(.711,1.019,-.054,.376,-.014),
+                   (1.,.981,.034,.253,.016)),
+    (128599,2,-1):((0.,1.055,-.024,-.277,.019),(.324,.973,.065,-.113,-.016),
+                   (.572,1.04,-.055,-.246,.024),(.714,.991,-.016,.068,-.007),
+                   (1.,.966,.075,-.113,.013)),
+    (128599,1,1):((0.,1.016,.063,-.204,-.011),(.296,.948,-.043,-.089,.035),
+                  (.523,.981,.072,-.251,.012),(.719,1.011,-.066,.126,-.011),
+                  (1.,.942,.066,-.187,.01)),
+}
+
+def needle_pose(rows,t,side,age):
+    """Adjacent pairs develop together. One side rolls a little farther."""
+    for a,b in zip(rows,rows[1:]):
+        if t<=b[0]:
+            v=smooth(a[0],b[0],t)
+            width,forward,turn,bow=(u+(w-u)*v for u,w in zip(a[1:],b[1:]))
+            # The lower rank loses a little width as it curls.
+            width*=1.-side*forward*.46-.043*age
+            forward+=side*(bow-.016)
+            turn+=side*(.046+forward*.583)+age*.123
+            return width,forward,turn,bow
+
+def supple_shape(direction,across,up,sign,length,width,bend,weather,roll,profile):
+    """Change the arch and the shoulder, retaining the basal edge and chord."""
+    breadth,forward,turn,bow=profile
+    hook=.071+sign*.082*sin(5.117*bend)+weather*.076
+    fall=-bend*.413
+    arch=.061+.043*cos(6.19*bend)+bow
+    lift=-.83*bow+sign*forward*.424
+    # Rotation of the free end preserves the end-to-end length.
+    end=(1.+hook*hook+fall*fall-(hook+forward)**2-(fall+lift)**2)**.5
+    shoulder=.323+.792*forward+.121*turn
+    waist=.807-.448*forward+.084*turn
+
+    # Use the ratio of width to length to shape the blunt tip.
+    # One margin opens before the other as the leaf turns off the stem.
+    radius=max(.061,min(.156,width*breadth*.596/length))
+    throat=.115+.24*forward-.094*turn
+    fullness=.915+.27*turn-1.174*bow
+    skew=.52*turn-.302*roll+.76*forward
+    def sample(t,u,ridge):
+        mark=t
+        if mark==.118:t=throat+.046*u
+        elif mark==.34:t=shoulder+.073*u*skew
+        elif mark==.614:t=.594+.223*forward-.092*turn+.059*u*skew
+        elif mark==.835:t=waist+.124*u*skew
+        elif mark==.963:t=1.-radius*(.477+.437*turn+.673*u*skew)
+        elif mark==.992:t=1.-radius*(.118+.17*turn+.437*u*skew)
+        v=smooth(.02,.909,t)
+        angle=turn*(.492*smooth(.014,.392,t)+.508*v)
+        wing=across*cos(angle)+up*sin(angle)
+        face=up*cos(angle)-across*sin(angle)
+        curl=hook+forward
+        sag=fall+lift
+        width_at=breadth*(1.+(.043*turn+bow)*u)
+        width_at*=1.-(.071+.54*forward)*v
+        if mark==.118:width_at*=1.+.371*turn-.97*bow
+        elif mark==.614:width_at*=1.011-.233*turn+.9*bow
+        elif mark==.835:width_at*=fullness
+        elif mark>.835:width_at*=.77+.23*fullness
+        relief=.099+bow*.387 if ridge else -.117*abs(u)
+        x=length*t*(1.+(end-1.)*t)
+        y=length*t*(curl*t+forward*.732*(1.-t))
+        z=length*t*(arch*4.*(1.-t)+sag*t)
+        if mark==.118:
+            # A very short decurrent neck remains seated on the axis.
+            y-=width*.071
+            z-=width*(.056+.049*u)
+        pos=direction*x+across*y+up*z
+        pos+=wing*(width*u*width_at)+face*width*(relief+u*roll*t)
+        slope=(4.*arch*(1.-2.*t)+2.*sag*t)*cos(angle)
+        slope-=(2.*curl*t+forward*.732*(1.-2.*t))*sin(angle)
+        normal=unit(face+wing*(u*.544-roll*t)-direction*slope)
+        return pos,normal
+    return sample
+
+
 class Graft(Crown):
     def __init__(self,tree,detail):
         super().__init__(tree.name,0,tree.profiles)
@@ -379,6 +501,7 @@ class Graft(Crown):
             or seed==128599 and sign>0 and node<=5
             or seed==128705 and sign<0 and node==4
             or seed==128758 and sign>0 and node==1)
+        shape=NEAR_PAIRS.get((seed,node,sign)) if exposed_fork else None
         if self.detail==0 and (exposed_fork or seed in (128773,131047)):
             self.close_rachis(spine,colour*V((.914,.766,.612)),phase)
         count=max(10,round(span/pick.uniform(.00318,.00421)))
@@ -443,20 +566,26 @@ class Graft(Crown):
                     width*=.978-.071*scorch
                     bend+=.45*inner+.294*outer
                     tone*=V((.961,.945,.936)).lerp(V((.723,.558,.531)),scorch)
-                self.needle(socket,leaf,neck,shade,side,length,width,bend,tone,phase,weather,agephase,scorch)
+                pose=needle_pose(shape,t,side,weather) if shape else None
+                self.needle(socket,leaf,neck,shade,side,length,width,bend,tone,phase,weather,agephase,scorch,pose)
 
-    def needle(self,root,direction,across,up,sign,length,width,bend,colour,phase,weather,palette,scorch):
+    def needle(self,root,direction,across,up,sign,length,width,bend,colour,phase,weather,palette,scorch,pose=None):
         self.count+=1
         target=self.ribbons
         # A flat two-ranked needle, slightly arched and waisted, with a
         # narrow basal neck, a real central rib, and a soft, blunt apex.
         if self.full_rib:
-            rim=((0.,-.195),(.34,-.518),(.835,-.49),(.963,-.292),(1.,0.),
-                 (.963,.292),(.835,.49),(.34,.518),(0.,.195))
-            if self.round_tip:
-                # Subdivide only the crown of the blunt tip. Retain its
-                # centre, exact length, shoulders, curl and original base.
-                rim=rim[:4]+((.992,-.157),rim[4],(.992,.157))+rim[5:]
+            if pose:
+                half=((0.,-.195),(.118,-.312),(.34,-.518),(.614,-.506),
+                      (.835,-.49),(.963,-.292),(.992,-.157))
+                rim=half+((1.,0.),)+tuple((t,-u) for t,u in reversed(half))
+            else:
+                rim=((0.,-.195),(.34,-.518),(.835,-.49),(.963,-.292),(1.,0.),
+                     (.963,.292),(.835,.49),(.34,.518),(0.,.195))
+                if self.round_tip:
+                    # Subdivide only the crown of the blunt tip. Retain its
+                    # centre, exact length, shoulders, curl and original base.
+                    rim=rim[:4]+((.992,-.157),rim[4],(.992,.157))+rim[5:]
             ring=((.506,0.),)+rim
         elif self.detail==0:
             ring=((0.,-.208),(.333,-.52),(.837,-.487),(.98,-.218),
@@ -469,13 +598,19 @@ class Graft(Crown):
         straw=V((.891,1.151,1.343))
         cool=bronze.lerp(straw,smooth(-.74,.871,cos(palette)))
         roll=.106*sin(9.31*bend)+sign*.178*weather
+        sample=supple_shape(direction,across,up,sign,length,width,bend,weather,roll,
+                            pose) if pose else None
         for j,(t,u) in enumerate(ring):
-            z=length*((.061+.043*cos(6.19*bend))*4.*t*(1.-t)-bend*.413*t*t)
-            z+=u*width*roll*t
-            rib=width*(.099 if self.full_rib and j==0 else -.117*abs(u))
-            curl=.071+sign*.082*sin(5.117*bend)+weather*.076
-            point=root+direction*(length*t)+across*(width*u+curl*length*t*t)+up*(z+rib)
-            n=unit(up+across*(u*.487-roll*t)+direction*(.534*(2*t-1.)+t*bend*.543))
+            if sample and t>0.:
+                pos,n=sample(t,u,j==0)
+                point=root+pos
+            else:
+                z=length*((.061+.043*cos(6.19*bend))*4.*t*(1.-t)-bend*.413*t*t)
+                z+=u*width*roll*t
+                rib=width*(.099 if self.full_rib and j==0 else -.117*abs(u))
+                curl=.071+sign*.082*sin(5.117*bend)+weather*.076
+                point=root+direction*(length*t)+across*(width*u+curl*length*t*t)+up*(z+rib)
+                n=unit(up+across*(u*.487-roll*t)+direction*(.534*(2*t-1.)+t*bend*.543))
             value=.758+.284*t+.058*u
             if t>.79:value+=.064
             if self.full_rib and j==0:value*=1.119
@@ -486,6 +621,18 @@ class Graft(Crown):
             vertices.append(target.v(point,pigment*value,(t,.5+.89*u),phase,n))
         order=vertices if sign>0 else vertices[::-1]
         if self.full_rib:
+            if pose:
+                # Keep the centre vein slightly raised. Tie the blade across
+                # its width at the stem and the apex to follow the roll.
+                def surface(*indices):
+                    if sign<0:indices=indices[::-1]
+                    target.face(*(vertices[i] for i in indices))
+                for j in (1,2,5,6):
+                    surface(j,j+1,15-j,16-j)
+                surface(7,8,9)
+                for start,stop in ((3,4),(4,5),(5,11),(11,12),(12,13),(13,3)):
+                    surface(0,start,stop)
+                return
             rim=vertices[1:] if sign>0 else vertices[:0:-1]
             for a,b in zip(rim,rim[1:]+rim[:1]):
                 target.face(vertices[0],a,b)

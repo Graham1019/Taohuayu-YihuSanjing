@@ -1,0 +1,74 @@
+{
+  "axis": "E,U,S",
+  "bytes": 1574696,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/qy-laurel-tip-3",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "32 · 树皮.001": {
+      "kind": 32,
+      "name": "32 · 树皮.001",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "33 · 樟叶": {
+      "kind": 33,
+      "name": "33 · 樟叶",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "43 · 单叶 · 樟叶.001": {
+      "kind": 43,
+      "name": "43 · 单叶 · 樟叶.001",
+      "part": 0.0,
+      "rough_preview": 0.4300000071525574,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    6.291269302368164,
+    13.742390632629395,
+    5.491081237792969
+  ],
+  "mikk_loops": 58173,
+  "min": [
+    -5.52939510345459,
+    -0.8190000057220459,
+    -6.0009446144104
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "f96a40ededf427318877097668426ccb6111a8823d39bbb2606ea6cfefa12ddb",
+  "source": "Underbranches.blend",
+  "source_sha256": "0ad50e677520f23d660b909c6b5fab5dc69557d72be09bc47cff75b32477a3bb",
+  "triangles": 19391,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 33549
+}

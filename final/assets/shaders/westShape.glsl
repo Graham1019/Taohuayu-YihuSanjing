@@ -14,7 +14,7 @@ out vec4 tangentW;
 // A subpixel riser can miss the pixel centre by many triangle widths.
 // Sample the baked visibility inside its covered MSAA footprint.
 centroid out vec4 contactLight;
-centroid out vec3 coveredPosition;
+noperspective centroid out vec4 coveredPosition;
 uniform float detailWeight;
 out float detailField;
 #else
@@ -346,7 +346,12 @@ void main(){
 #ifndef GARDEN
     tangentW=vec4(instanced?rotateBy(fibre):fibre,grain.w);
     contactLight=transfer;
-    coveredPosition=p;
+    // Interpolate P/w and 1/w at the same covered location. Mixed
+    // centre/centroid perspective interpolation can otherwise put
+    // the receiver metres away on a grazing MSAA triangle.
+    float clipW=gl_Position.w;
+    float validW=clipW<0. ? min(clipW,-1.e-6) : max(clipW,1.e-6);
+    coveredPosition=vec4(p-origin,1.)/validW;
     // Shared endpoints use the same fade field, also in the mirror and depth maps.
     uvec3 ix=floatBitsToUint(floor(vertex*128.)+vec3(1.));
     uint h=ix.x*1664525u^ix.y*22695477u^ix.z*1103515245u;

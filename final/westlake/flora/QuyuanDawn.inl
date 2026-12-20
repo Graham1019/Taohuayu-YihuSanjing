@@ -139,15 +139,19 @@ Group insideBough(Model& model,vec2 root,float family,const char* name,const cha
         tree.radius=group.radius;
         tree.projected=true;
         tree.lodBlend=.164f;
+        // Same two authored volumes as the 'edits' in landing/skirts.py.
+        // Convert Blender east/north/up to engine east/up/south, unscaled.
+        tree.overhang=family==33.f ? vec4(3.32f,9.52f,-4.02f,1.567f)
+                                   : vec4(2.36f,9.54f,1.29f,1.290f);
         constexpr float cuts[]{10.8f,17.4f,32.f,119.f,1106.f};
         if(group.levels.size()!=5)throw std::runtime_error("Invalid grove inventory");
         for(unsigned lod=0;lod<5;++lod){
-            // The north-facing camphor tips keep their centres from the
-            // nearest approach through the third ring. All others reuse
-            // original grove meshes beyond the close-up.
-            bool revised=lod==0||(family==33.f&&lod<3);
-            Mesh shape=revised?loadStudioMesh(model,std::string("botany/qy-")+name+
-                                              (lod?"-"+std::to_string(lod):"")):group.levels[lod].mesh;
+            // Keep the projecting shoots registered for four rings.
+            // qy-honey-3 belongs to the two shoreline trees in Waning.
+            static constexpr const char* suffix[]{"","-1","-2","-tip-3"};
+            bool revised=lod<std::size(suffix);
+            Mesh shape=revised?loadStudioMesh(model,std::string("botany/qy-")+name+suffix[lod])
+                              :group.levels[lod].mesh;
             if(revised)for(const auto& v:shape.vertices)
                 tree.radius=std::max(tree.radius,length(v.p-tree.center)+.84f);
             tree.levels.push_back({std::move(shape),lod?cuts[lod-1]:0.f,cuts[lod],

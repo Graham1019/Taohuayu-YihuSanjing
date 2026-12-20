@@ -1,6 +1,6 @@
 """Measure physical F0 leaf widths and chords from the shipped WLM mesh.
 
-The topology check targets the three leaf profiles used by Graft.needle().
+The topology check targets the four leaf profiles used by Graft.needle().
 The smaller geometry-only survey uses the endpoints of the outer short shoot
 in the original tree frame. Move the endpoints after moving that shoot.
 """
@@ -24,7 +24,7 @@ def islands(faces):
             break
     order=np.argsort(group)
     _,sizes=np.unique(group[order],return_counts=True)
-    if not np.isin(sizes,[8,10,12]).all():
+    if not np.isin(sizes,[8,10,12,16]).all():
         raise ValueError('The F0 leaf topology has changed. Check blade profiles.')
     return faces.reshape(-1)[first[order]],sizes
 
@@ -36,16 +36,20 @@ def blades(path):
     vertices,sizes=islands(triangles[mask])
     stops=sizes.cumsum()
     rows=[]
-    for count in (8,10,12):
+    for count in (8,10,12,16):
         ends=stops[sizes==count]
         group=vertices[ends[:,None]-np.arange(count,0,-1)]
-        # U increases along the leaf. All profiles have two base corners
-        # and a wide section at U ~ .34. Only a ribbed tip is a single point.
+        # U increases along the leaf. Every leaf has two base corners.
+        # Ribbed profiles have an extra midrib vertex and a single apex.
         order=np.argsort(group['uv'][:,:,0],axis=1)
         xyz=np.take_along_axis(group['p'].astype(float),order[:,:,None],axis=1)
         base=xyz[:,:2].mean(axis=1)
         apex=xyz[:,-(2 if count==8 else 1):].mean(axis=1)
-        width=np.linalg.norm(xyz[:,2]-xyz[:,3],axis=1)
+        # Match opposite edges by shared U. Most leaves are widest at
+        # U=.34. A curved 16-point blade may widen farther along its edge.
+        pairs={8:[2,4],10:[2,5,7],12:[2,5,7,9],16:[2,4,7,9,11,13]}
+        i=np.array(pairs[count])
+        width=np.linalg.norm(xyz[:,i]-xyz[:,i+1],axis=2).max(axis=1)
         chord=np.linalg.norm(apex-base,axis=1)
         rows.append(np.column_stack((base,chord,width,group['part'][:,0])))
     return np.concatenate(rows)

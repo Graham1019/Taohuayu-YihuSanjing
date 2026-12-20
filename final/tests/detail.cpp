@@ -12,6 +12,16 @@ int main(){
     require(wl::projectionFactor(.472f,1080,false)==1.f);
     require(wl::projectionFactor(.236f,2160,false)==.25f);
     require(wl::projectionFactor(.236f,2160,true)>.25f);
+    // Low resolution, wide-angle backlit stations. The lens sits just
+    // outside the yellow spray and inside the camphor shoot volume.
+    float small=wl::projectionFactor(.509525f,540,true);
+    require(wl::coarseFraction(6.346f*small,10.8f,.164f)==1.f);
+    float tip=wl::overhangRange(6.346f,2.494f,1.29f);
+    require(wl::coarseFraction(tip*small,10.8f,.164f)==0.f);
+    require(wl::overhangRange(6.011f,.559f,1.567f)==0.f);
+    require(wl::overhangRange(31.f,27.f,1.567f)==31.f);
+    require(wl::overhangRange(12.f,0.f,0.f)==12.f);
+    require(std::abs(wl::overhangRange(6.346f*.695f,2.494f*.695f,1.29f*.695f)/.695f-tip)<1.e-5f);
     require(wl::coarseFraction(2,2,0)==1.f&&wl::coarseFraction(1.99f,2,0)==0.f);
     for(int msaa:{1,2,4,8,16}){
         float last=0;

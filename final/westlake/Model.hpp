@@ -39,6 +39,7 @@ struct Group {
     bool projected=false; // replacement cuts at 1080p in prototype metres, from centre
     float contactRadius=0; // small moving foliage receivers, in unscaled local metres
     float lodBlend=0; // fractional half width for a single opt-in crown
+    vec4 overhang{0}; // local sphere of hand-built tips, radius 0 disables it
     // Only a split, shedding grove needs to remember its old windfall sequence.
     std::vector<unsigned> driftKeys{};
     unsigned driftKey(unsigned group,unsigned index)const{

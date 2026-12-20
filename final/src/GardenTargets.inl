@@ -1,6 +1,7 @@
 // Context-bound targets used only by Renderer.cpp.
 struct Target {
     GLuint fbo=0,image=0,depth=0,coverage=0;
+    GLint rasterSamples=0;
     int w=0,h=0;
     bool texture=false,pairEnabled=false;
     Target()=default;
@@ -11,7 +12,7 @@ struct Target {
         if(texture)glDeleteTextures(1,&coverage);
         else glDeleteRenderbuffers(1,&coverage);
         pairEnabled=false;coverage=0;glDeleteFramebuffers(1,&fbo);
-        fbo=image=depth=0;w=h=0;
+        fbo=image=depth=0;w=h=0;rasterSamples=0;
     }
     ~Target(){release();}
     void init(int width,int height,int samples,bool tex,bool needZ=true,bool ids=false){
@@ -58,6 +59,9 @@ struct Target {
         }
         if(glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE)
             throw std::runtime_error("Incomplete HDR, reflection or resolve framebuffer");
+        // A multisample renderbuffer can round the requested count up.
+        // Query once with the completed target bound, including after resize.
+        if(samples&&!tex)glGetIntegerv(GL_SAMPLES,&rasterSamples);
         glBindFramebuffer(GL_FRAMEBUFFER,0);
     }
     void bind()const{

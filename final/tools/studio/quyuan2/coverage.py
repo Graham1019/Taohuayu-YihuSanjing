@@ -32,6 +32,7 @@ def build(a):
     sample='msaa&&u.shoots' in cpp
     exchange='exchangeCrown(' in cpp
     control=(here/'coverage.cpp.in').read_text()
+    control=control.replace('@PROGRAM@','instanceProgram(u)' if 'auto instanceProgram=' in cpp else 'shader')
     split="""
                                 auto slots=wl::lodSamples(u.exchange,samples);
                                 if(u.exchange!=0)draws=int(slots.fixed!=0)+int(slots.split!=0);
@@ -44,9 +45,9 @@ def build(a):
                                     }
                                     if(slots.split){
                                         if(samples>1)glSampleMaski(0,slots.split);
-                                        shader.setFloat("lodExchange",slots.fraction);
+                                        meterShader.setFloat("lodExchange",slots.fraction);
                                         one();
-                                        shader.setFloat("lodExchange",0);
+                                        meterShader.setFloat("lodExchange",0);
                                     }
                                     if(samples>1){glSampleMaski(0,~0u);glDisable(GL_SAMPLE_MASK);}
                                 };"""

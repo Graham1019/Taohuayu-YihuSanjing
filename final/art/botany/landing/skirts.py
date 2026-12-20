@@ -17,7 +17,7 @@ from mathutils.bvhtree import BVHTree
 
 here=Path(__file__).resolve().parent
 sys.path[:0]=[str(here.parent),str(here.parents[2]/'tools'/'studio')]
-from atelier import Sheet, Materials, unit, X, Y, Z, gold, ip
+from atelier import clear_browser_history, Sheet, Materials, unit, X, Y, Z, gold, ip
 import inspect_master
 import export
 
@@ -41,6 +41,8 @@ class Twig:
         self.olive=family==33
         self.wood=V((.335,.259,.172) if self.olive else (.379,.312,.212))
         self.stats=Counter()
+        self.sparse=False
+        self.ties=set()
 
     def blade(self,root,axis,normal,tone,key,rand,shade):
         right=unit(normal.cross(axis),X)
@@ -59,8 +61,17 @@ class Twig:
         stamp=(5 if self.olive else 6)+min(key,.99999)
         shape=((-.1,.0),(0.,.077),(.061,.133),(.173,.234),(.326,.368),(.499,.526),
                (.712,.722),(.904,.908),(1.,1.))
-        grid=((0,1,2,3,4,5,6,7,8),(0,1,3,5,6,8),(0,1,4,6,8))[self.lod]
+        grid=((0,1,2,3,4,5,6,7,8),(0,1,3,5,6,8),(0,1,4,6,8),(0,5,8))[self.lod]
         profile=(-1,1) if self.lod else (-1,0,1)
+        # At the first reduction retain each actual leaf and stalk.
+        # Replace the midrib by its average tint, preserve the root and tip
+        # and move the two outline pairs out to match the integrated area.
+        if self.sparse:
+            # At L2 the petiole is a few pixels long. Carry the base
+            # directly to the first shoulder, retaining the same socket,
+            # age and tip. Account for the triangle over the former neck.
+            if self.lod==1:grid=(0,1,4,6,8)
+            elif self.lod==2:grid=(0,4,6,8)
         for index in grid:
             t,frac=shape[index]
             if t<0.:
@@ -73,16 +84,36 @@ class Twig:
                 width*=1.+(.41 if self.olive else -.16)*(.46-t)
                 half=max((.00067 if t<.1 else .00036)/self.scale,width*reach)
             row=[]
-            for s in profile:
+            columns=profile
+            if self.sparse:
+                if index in (0,8):columns=(0,)
+                if self.lod==3 and index==5:
+                    # One folded outline per leaf. Its diamond includes the
+                    # stalk from the same insertion to the same terminal.
+                    area=1.366 if self.olive else 1.309
+                    peak=.984 if self.olive else 1.006
+                    half*=max(.902,min(1.178,area/(peak*(1.+stalk/length))))
+                if index in (4,6):
+                    if self.lod==1:half*=1.126 if self.olive else 1.088
+                    else:
+                        area=1.366 if self.olive else 1.309
+                        low=1.194 if self.olive else 1.183
+                        neck=(.932 if self.olive else .853)*stalk/length
+                        half*=max(.875,min(1.016,area/(low+neck)))
+            for s in columns:
                 m=max(0.,t)
                 v=pos+right*half*s+up*half*(s*roll*m-.166*abs(s)+s*.051*sin(14*m+22*key))
                 n=up+right*(.29*s-roll*m)+axis*(droop*1.88*m-.11)
                 color=tone*(.869+.105*m+.084*(1-abs(s)))
+                if self.sparse and s:color*=1.044
                 if t<=0:color*=V((.937,.856,.717))
                 row.append(self.leaf.v(v,color,(frac,.5+.5*s),stamp,n))
             if p:
-                for j in range(len(row)-1):
-                    self.leaf.face(p[j],row[j],row[j+1],p[j+1])
+                if len(p)==1:self.leaf.face(p[0],*row)
+                elif len(row)==1:self.leaf.face(p[0],row[0],p[1])
+                else:
+                    for j in range(len(row)-1):
+                        self.leaf.face(p[j],row[j],row[j+1],p[j+1])
             p=row
         self.stats['leaves']+=1
 
@@ -96,8 +127,10 @@ class Twig:
             # Keep the same phyllotaxy and crown even when the older
             # branch is represented by a different pencil at L2.
             near,_,_,dist=self.tree.find_nearest(anchor)
-            if dist>.001:
-                self.stem.strand([near,anchor],[.0052,.0047],3,self.wood)
+            # Two buds occasionally share an attachment. Build only one tie.
+            if dist>.001 and tuple(anchor) not in self.ties:
+                self.ties.add(tuple(anchor))
+                self.stem.strand([near,anchor],[.0052,.0047],2 if self.sparse and self.lod>1 else 3,self.wood)
             self.stats['tie_mm']=max(self.stats['tie_mm'],round(1000*dist*self.scale))
             start=anchor
         if (centre-start).dot(axis)<.0:axis=-axis
@@ -108,7 +141,7 @@ class Twig:
         elbow=start.lerp(point,.492)+Z*(.113*d)+across*(rand.uniform(-.098,.076)*d)
         nodes=[start,elbow,point]
         thick=min(.0077,max(.0018,d*.0094))
-        self.stem.strand(nodes,[thick,.72*thick,.0009],5-self.lod,self.wood,
+        self.stem.strand(nodes,[thick,.72*thick,.0009],max(2,4-self.lod) if self.sparse else 5-self.lod,self.wood,
                          steps=1 if self.lod else 2,tip=True)
         if self.olive:self.bud(point,unit(point-elbow),part)
         self.stats['systems']+=1
@@ -129,7 +162,7 @@ class Twig:
             tip=base+shoot*run
             joints=[base,base.lerp(tip,.536)+Z*(run*.068)+branch*(.078*run),tip]
             r=min(thick*.59,.0027*sqrt(run/.34))
-            self.stem.strand(joints,[r,.665*r,.00068/self.scale],4-self.lod,self.wood*1.067,tip=True)
+            self.stem.strand(joints,[r,.665*r,.00068/self.scale],min(2,4-self.lod) if self.sparse else 4-self.lod,self.wood*1.067,tip=True)
             if self.olive:self.bud(tip,unit(tip-joints[1]),(part+j*.381966)%1.)
             self.stats['laterals']+=1
             normal=unit(Z+face*.247+radial*.319)
@@ -168,15 +201,20 @@ def author(source,out):
     scene.name='曲院 · 杉林背侧的两段伸枝'
     scene.unit_settings.system='METRIC'
     with bpy.data.libraries.load(str(source),link=False) as (data,selected):
-        selected.objects=[s for s in data.objects if any(n+'-0' in s for n,*_ in edits)
-                          or any('laurel-'+k in s for k in '12')]
+        selected.objects=[s for s in data.objects if any(f'{n}-{level}' in s for n,*_ in edits for level in range(4))]
     notes={}
     materials=Materials(None)
     shared={}
-    for (name,family,scale,center,radius),lod in [(r,0) for r in edits]+[(edits[0],k) for k in (1,2)]:
+    # One source spray can split into two cards or disappear in a lower level. Keep
+    # the complete set of old bud sites, discarding only cards descended
+    # from these sites. A radius test would trim unrelated neighbours.
+    overhang={name:{} for name,*_ in edits}
+    for (name,family,scale,center,radius),lod in [(r,l) for l in range(4) for r in edits]:
         suffix=('-'+str(lod)) if lod else ''
+        # Keep the distinct qy-honey-3 asset in Waning.blend untouched.
+        if lod==3:suffix='-tip-3'
         key='qy-'+name+suffix
-        root=bpy.data.collections.new('樟树 · 岸内横伸枝'+suffix if family==33 else '浅金小乔 · 上层背光')
+        root=bpy.data.collections.new('樟树 · 岸内横伸枝'+suffix if family==33 else '浅金小乔 · 上层背光'+suffix)
         scene.collection.children.link(root)
         original=[o for o in selected.objects if o and o.get('wl_asset')=='botany/'+name+'-'+str(lod)]
         bones=next(o for o in original if '骨架' in o.name)
@@ -194,10 +232,11 @@ def author(source,out):
             for i,v in enumerate(mesh.vertices):
                 part=a['wl_part'].data[i].value
                 tag=next((p for p in shoulder if family==33 and abs(p-part)<.000001),None)
-                if lod and tag is None:continue
+                inherited=lod and part in overhang[name]
+                if lod and tag is None and not inherited:continue
                 rot=Euler(a['spray_turn'].data[i].vector).to_matrix()
                 size=V(a['spray_size'].data[i].vector)
-                if not tag and (v.co+rot@(Y*size.y*.5)-V(center)).length>radius:continue
+                if not lod and not tag and (v.co+rot@(Y*size.y*.5)-V(center)).length>radius:continue
                 color=V(a['wl_color'].data[i].color[:3])
                 if not lod:
                     args=(v.co.copy(),size,rot,color,part)
@@ -205,6 +244,9 @@ def author(source,out):
                     if tag:
                         if tag in shared:raise ValueError('Ambiguous fork')
                         shared[tag]=(*args,start)
+                    else:
+                        if part in overhang[name]:raise ValueError('Repeated source spray')
+                        overhang[name][part]=(*args,start)
                 removed.append(i)
                 cut.append((ob.name,i,part))
             if removed:
@@ -215,8 +257,12 @@ def author(source,out):
                 bm.to_mesh(mesh)
                 bm.free()
                 mesh.update()
-        if lod:
+        tree.sparse=lod==3
+        if lod and family==33:
             for k in shoulder:tree.grow(*shared[k])
+        if lod:
+            tree.sparse=True
+            for args in overhang[name].values():tree.grow(*args)
         tree.stem.finish('伸枝 · '+name+suffix,root,key,materials)
         tree.leaf.finish('互生叶与叶柄 · '+name+suffix,root,key,materials)
         if family==34 or lod:
@@ -233,7 +279,16 @@ def author(source,out):
     samples.hide_render=True
     bpy.context.view_layer.update()
     (out/'inserts.json').write_text(json.dumps(notes,indent=2,ensure_ascii=False))
-    bpy.ops.wm.save_as_mainfile(filepath=str(out/'Underbranches.blend'),compress=True)
+    clear_browser_history()
+    # All appended data are local. Keep Blender's optional reuse hints
+    # relative to this pair of masters. Overwrite the previous path in
+    # full so shorter names leave no private suffix in the fixed field.
+    for data in bpy.data.user_map():
+        ref=data.library_weak_reference
+        if ref and ref.filepath and bpy.path.basename(ref.filepath)==source.name:
+            ref.filepath='/'*max(len(ref.filepath.encode()),len(str(source).encode()))
+            ref.filepath='//'+source.name
+    bpy.ops.wm.save_as_mainfile(filepath=str(out/'Underbranches.blend'),compress=True,relative_remap=False)
     bpy.ops.wm.open_mainfile(filepath=str(out/'Underbranches.blend'),load_ui=False,use_scripts=False)
     inspect_master.main(out/'edit.json')
     export.main(out/'wlx')

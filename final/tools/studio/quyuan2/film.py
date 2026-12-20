@@ -157,6 +157,25 @@ def sweep(fps,eco=False):
     yield from pass_by('camphor',(-1663.09998,9.351889,-903.672),(1.,4.,-1.),(-.294,.661,-.745),
                        1.264,17.4,18.37)
 
+def overhang(fps):
+    """Along each projecting spray at 1280 x 720, balanced, both directions.
+
+    The ordinary sweep looks across the opposite side of the camphor.
+    Here the viewer looks into the two edited branches, through the three
+    closest rings and back. Keep the route fixed for the reference viewer.
+    """
+    from rings import patches
+    for label in ('honey-tip','laurel-tip'):
+        _,centre,scale,tip,radius=patches[label]
+        normal=np.subtract(tip,centre)
+        normal/=np.linalg.norm(normal)
+        for j in range(9*fps):
+            w=j/(9*fps-1)
+            t=.5-.5*math.cos(2*math.pi*w)
+            distance=scale*(radius+.94+12.2*(.62*t+.38*t*t))
+            eye=tuple(tip+normal*distance)
+            yield label,2,6.37+j/fps,eye,tip,math.degrees(2*math.atan(.472))
+
 def bank_light(fps):
     """Across the original sightline, a held view and the approach to the bridge."""
     aim=(-1664.5,6.75,-888.8)
@@ -285,6 +304,7 @@ def make(a):
     if a.cuticle:route=cuticle
     if a.verge:route=verge
     if a.casting:route=casting
+    if a.overhang:route=overhang
     if a.showcase:route=showcase
     entries=list(sweep(a.fps,a.eco) if a.sweep else route(a.fps))
     slate=out/'route.txt'
@@ -303,7 +323,7 @@ def make(a):
         args+=['--eco']
     with (out/'gl.log').open('wb') as f:
         env=dict(os.environ)
-        if a.sweep or a.bank_light or a.under:env['WL_TRACE_DETAILS']='1'
+        if a.sweep or a.bank_light or a.under or a.overhang:env['WL_TRACE_DETAILS']='1'
         for key in ('WL_INSPECT','WL_MATERIAL_RIG_DIR','WL_DISTANCE_ONLY'):
             env.pop(key,None)
         subprocess.run(args,check=True,cwd=out,env=env,stdout=f,stderr=subprocess.STDOUT,timeout=1200)
@@ -369,6 +389,7 @@ if __name__=='__main__':
     route.add_argument('--needles',action='store_true',help='12 s needle, bark and root inspection')
     route.add_argument('--coast',action='store_true',help='19 s locked wind, underbranches and fourth crown')
     route.add_argument('--sweep',action='store_true',help='16 s four LOD crossings in both directions')
+    route.add_argument('--overhang',action='store_true',help='18 s branch crossings, use --width 1280 --eco')
     route.add_argument('--bank-light',action='store_true',help='12 s across the gold treetops beside the hall')
     route.add_argument('--court',action='store_true',help='18 s tea room, wall coping, wing and tablet')
     route.add_argument('--under',action='store_true',help='12 s zoom, approach and orbit at the low branch')
