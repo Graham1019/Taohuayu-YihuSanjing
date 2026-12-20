@@ -11,9 +11,10 @@ from pathlib import Path
 import subprocess
 import sys
 import time
-import os
 
 here=Path(__file__).resolve().parent
+sys.path.insert(0,str(here.parent))
+import retake
 sys.path.insert(0,str(here.parents[1]/'westlake'))
 from sample import digest,track
 from measurements import read,collect,table
@@ -26,9 +27,7 @@ def write_json(path,values):
 
 
 def launch(exe,folder,args):
-    env=os.environ.copy()
-    for k in ('WL_INSPECT','WL_MATERIAL_RIG_DIR','WL_DISTANCE_ONLY'):
-        env.pop(k,None)
+    env=retake.viewer_env()
     with (folder/'console.txt').open('wb') as out:
         rc=subprocess.run([exe,*args],cwd=folder,stdout=out,stderr=subprocess.STDOUT,env=env,timeout=300)
     log=(folder/'console.txt').read_text(encoding='utf8')
@@ -65,7 +64,9 @@ def pose(stations,name,starter,quality):
 
 def measure(exe,folder,key,quality,setting,params):
     folder.mkdir()
-    name=folder.name
+    # The course collector reserves row-* for a 529 m rowing journey.
+    # A stationary view such as row-over must still pass its frame checks.
+    name='station-'+folder.name
     write_json(folder/'camera.json',params)
     (folder/'play.txt').write_text(track((.2,32)))
     args=['--restore','camera.json','--hidden','--no-vsync','--seconds',str(setting.seconds),
@@ -118,7 +119,6 @@ def main():
         master=starter(a.base.resolve(),neg)
     rows=[]
     if a.inventory_only:
-        sys.path.insert(0,str(here.parent))
         from inventory import capture
         for key in a.keys:
             for quality in a.qualities:
@@ -141,6 +141,8 @@ def main():
                     record=folder/'run.json'
                     if a.resume and record.exists():
                         meta=json.loads(record.read_text())
+                        if meta['test']!='station-'+folder.name:
+                            raise ValueError(f'Incompatible earlier survey directory {folder}')
                         assert meta['sha256']==digest(exe) and meta['seconds']==a.seconds and meta['skip']==a.skip
                         assert json.loads((folder/'camera.json').read_text())==params
                     else:

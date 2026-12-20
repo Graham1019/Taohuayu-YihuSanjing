@@ -18,6 +18,10 @@
         "final/art/botany/landing/verge.py", "final/art/botany/QuyuanVerge.blend",
         "final/art/botany/landing/README.md", "final/art/architecture/yinxun/court/README.md",
         "final/art/botany/Waning.blend", "final/art/botany/Underbranches.blend",
+        "final/art/botany/redwood/WestStand.blend", "final/art/botany/redwood/stand.py",
+        "final/art/botany/WestVerge.blend", "final/art/botany/landing/west.py",
+        "final/art/botany/Inlet.blend", "final/art/botany/landing/inlet/README.md",
+        "final/art/botany/Quay.blend", "final/art/botany/landing/quay/README.md",
         "final/art/architecture/GardenBoard.blend", "final/art/architecture/QuyuanPavilion.blend",
         "final/art/architecture/yinxun/README.md", "final/art/architecture/gilt/outline.py",
         "final/art/architecture/gilt/board.py", "final/assets/OFL-WenKai.txt"
@@ -57,9 +61,9 @@
       ]
     },
     {
-      "role": "西湖 · 迎薰阁东檐反射采样",
+      "role": "西湖 · 迎薰阁与茶舍檐口反射采样",
       "files": ["studio/porch.bin"],
-      "origin": "按本项目实景网格与材料反射率计算的五组方向可见度和近处反射率，日照与天空颜色在运行时计算。",
+      "origin": "按本项目实景网格计算九组方向可见度与邻近表面回光。五组位于门环、柱、阶、匾额，四组位于两处瓦坡及瓦当。日照与天空颜色在运行时计算。",
       "sources": [
         "final/tools/westlake/porch.cpp", "final/tools/westlake/Occlusion.inl",
         "final/assets/shaders/relief.glsl"

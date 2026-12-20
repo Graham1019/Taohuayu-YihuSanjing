@@ -7,7 +7,6 @@ first-round WLM export. No input assets are modified.
 import argparse
 import csv
 import json
-import os
 from pathlib import Path
 import shutil
 import struct
@@ -19,6 +18,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 here = Path(__file__).resolve().parent
+sys.path.insert(0,str(here.parent))
+import retake
 # The inspection view bypasses the art grade, so these are measured in
 # the matched neutral display curve with the original scene perspective.
 solid = '''
@@ -146,7 +147,7 @@ def main():
     atlas=runtime/'studio/coats.bin'
     groups=args.only or ['axes','slots','leaf']
     def take(label, mode, shots=None):
-        env=dict(os.environ,WL_INSPECT=str(mode))
+        env=retake.viewer_env(WL_INSPECT=str(mode))
         if shots:
             lines=(here/'stations.txt').read_text(encoding='utf8').splitlines()
             samples = [line for line in lines if line and line.split()[0] in shots.split()]

@@ -15,7 +15,9 @@ import retake
 keys = """K1A1566 quyuan-fir side back2 frond blade-top root lee-shore
 green-spring lee-winter finger-shower quyuan-walk bay step handle plaque
 tile tea-rake lee-night finger-green ground-eye roundel shaft stone-cut
-privet-light fork-turn north-lip screen-dusk arch-view row-over ridge-bank hollow-right""".split()
+privet-light fork-turn north-lip screen-dusk arch-view row-over ridge-bank hollow-right
+low-arm inlet quay-crown quay-fan west-low wire-right
+roundel-wet tea-join-wet glide-east-wet lip-tea-wet""".split()
 submission = {'draws', 'instances', 'triangles'}
 
 

@@ -1,6 +1,6 @@
 {
   "axis": "E,U,S",
-  "bytes": 4993684,
+  "bytes": 4994308,
   "coincident_triangles": 0,
   "degenerate_rejected": 0,
   "id": "botany/qy-arch-0",
@@ -55,7 +55,7 @@
     17.759571075439453,
     2.787337064743042
   ],
-  "mikk_loops": 260460,
+  "mikk_loops": 260496,
   "min": [
     -3.007481336593628,
     -0.7509999871253967,
@@ -63,12 +63,12 @@
   ],
   "mirrored_objects": 0,
   "opposed_normals": 0,
-  "sha256": "9d15645ceb0bab307a4f93339ea35bea975780744553780e4ab98beb6f53d4f0",
+  "sha256": "06777211549a9748a1556b45b02c5c41c7eb11be5f1e92a4835c112b5d944e9d",
   "source": "WestStand.blend",
-  "source_sha256": "1a0a363cea61f0bd24652c64eecc9601d6826c97834ed5a58cd02d05ba059cf7",
-  "triangles": 86820,
+  "source_sha256": "af6d70ae2bcc2065c2f8fa4e257c17b1899bcd49dee89cba8741891c0b4d8acd",
+  "triangles": 86832,
   "unit": "m",
   "uv_flat": 0,
   "uv_repaired": 0,
-  "vertex_count": 98795
+  "vertex_count": 98807
 }

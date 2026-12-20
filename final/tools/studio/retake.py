@@ -9,6 +9,15 @@ def save(path,rows):
     with path.open('w',encoding='utf-8-sig',newline='') as out:
         w=csv.DictWriter(out,list(rows[0]));w.writeheader();w.writerows(rows)
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
+def viewer_env(**overrides):
+    """Start paired measurements without inheriting an unrelated debug pass."""
+    debug=('WL_DISTANCE_ONLY','WL_TRACE_DETAILS','WL_INSPECT','WL_MATERIAL_RIG_DIR',
+           'WL_FULL_SHADOW_CUT','WL_KEEP_INNER_SHADOW','WL_NO_CANOPY_DEPTH',
+           'WL_KEEP_PLANT_ORDER','WL_GL_INVENTORY','WL_TRAIL_TRACE')
+    env={k:v for k,v in os.environ.items() if k not in debug}
+    env.update(overrides)
+    return env
+
 def main():
     from PIL import Image
     import numpy as np

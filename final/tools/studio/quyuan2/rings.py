@@ -6,7 +6,6 @@ Run from the project root with the executable and an empty scratch path.
 """
 import argparse
 import math
-import os
 from pathlib import Path
 import re
 import subprocess
@@ -37,6 +36,16 @@ records=[
     ('outer-spire',(-1774.62024,11.608269,-910.5863),1.193873,(7.5,15.8,39),(.761,.289,.542),(0,4.16,0)),
     ('inner-laurel',(-1715.75,7.773497,-898.75),1.031,(5.95,14.6,39),(.926,.188,.449),(0,1.28,0)),
     ('inner-shelter',(-1720.24,7.864861,-894.75),1.091,(5.95,14.6,39),(.651,.384,.774),(0,1.48,0)),
+    # The two shared quay crowns retain distinct transform and growth.
+    # Inlet-back and inlet-copper use the old grove's instance buffer
+    # except in the short overlap between reductions.
+    ('inner-low',(-1728.14661,8.416318,-904.93268),.839062,(7.5,15.8,39),(.417,.18,.898),(0,2.61,0)),
+    ('inlet',(-1641.21118,7.619584,-846.68842),.963352,(42,69,103,210),(.931,-.039,.361),(0,2.57,0)),
+    ('quay-split',(-1632.52893,9.101911,-833.07947),1.285014,(8,21,46,126),(.949,-.067,.318),(0,2.31,0)),
+    ('quay-fan',(-1634.37854,8.744569,-827.729),1.223692,(8,21,46,126),(.972,-.051,.227),(0,2.04,0)),
+    ('inlet-back',(-1739.09753,6.205611,-824.20752),.806355,(5.9,24,121,210),(.986,-.043,.115),(0,1.76,0)),
+    ('inlet-copper',(-1721.08496,9.106192,-845.03339),.847413,(5.9,24,149,242),(.944,.103,.228),(0,2.39,0)),
+    ('inlet-shadow',(-1802.08459,8.470287,-849.74011),1.167982,(5.9,24,121,210),(.977,-.036,.189),(0,2.85,0)),
     # A reverse glance from the water and a walk along the paving.
     ('ridge-soil',(-1733.31604,.668,-908.327026),1.,(5.6,14,38),(-.638,.36,-.709),(-.432,.01,-.61)),
     ('hollow-soil',(-1728.630005,.668,-907.570007),1.,(5.6,14,38),(-.85,.414,.427),(-.649,.42,.173)),
@@ -77,8 +86,7 @@ def shoot(a):
     slate.write_text(''.join(x+'\n' for k,x in plan),encoding='utf8')
     cmd=[a.exe.resolve(),'--hidden','--silent','--no-vsync','--clean','--slate',slate,'--survey',out,
          '--width',str(width),'--height',str(height)]
-    env=dict(os.environ,WL_TRACE_DETAILS='1')
-    for k in ('WL_DISTANCE_ONLY','WL_INSPECT','WL_MATERIAL_RIG_DIR'):env.pop(k,None)
+    env=retake.viewer_env(WL_TRACE_DETAILS='1')
     with (out/'sweep.log').open('wb') as f:
         subprocess.run(cmd+(['--eco'] if a.eco else []),env=env,stdout=f,stderr=subprocess.STDOUT,check=True,cwd=out)
     raw=(out/'sweep.log').read_text(encoding='utf8')

@@ -136,8 +136,8 @@
     "size": 5356
   },
   "shaders/relief.glsl": {
-    "sha256": "4b3e62d37d334ab0f71b9b5621dff5ec46d141ce0a489bc084ec1194dda0f187",
-    "size": 33731
+    "sha256": "d2c764a51926b4d317896ec3624b31a01a77d4c4df65287054f5b03f782ba65a",
+    "size": 37876
   },
   "shaders/screen.vert": {
     "sha256": "59beef5dde9b90a1c59e32299c4ff127aefcab3f128addd0aabf55221eae7d3e",
@@ -224,8 +224,8 @@
     "size": 3132
   },
   "shaders/westShape.glsl": {
-    "sha256": "749b804822b60584a28af08d5ab7e8d1d159520dec3a88f0c8aa830e16786417",
-    "size": 16252
+    "sha256": "e45b79a0f44530f0b27c9f066b8bef90bf1013e8e825f176dd88551a2797e7db",
+    "size": 16547
   },
   "shaders/westSky.frag": {
     "sha256": "6fdfe298c09a58e7ea4c04c0cf7f7bad50a76a563e084dd2e863d8d56c80477f",
@@ -236,8 +236,8 @@
     "size": 211
   },
   "shaders/westSurface.glsl": {
-    "sha256": "9b7b0a854b45b1b56a1ffc302247e29e3920297b3d03401a1840edea2d4f6c61",
-    "size": 94074
+    "sha256": "76e141356e701dea8ef89abd543d3e4714d62d6cf19069c0c67a28dbffba82e4",
+    "size": 97908
   },
   "shaders/westTea.glsl": {
     "sha256": "e4a481c5b43af29800214de0d5611ccdc5b2c135ee8d759c57e52e9406270bd4",
@@ -1184,20 +1184,20 @@
     "size": 90352
   },
   "studio/botany/qy-arch-0.wlm": {
-    "sha256": "9d15645ceb0bab307a4f93339ea35bea975780744553780e4ab98beb6f53d4f0",
-    "size": 4993684
+    "sha256": "06777211549a9748a1556b45b02c5c41c7eb11be5f1e92a4835c112b5d944e9d",
+    "size": 4994308
   },
   "studio/botany/qy-arch-1.wlm": {
-    "sha256": "109d6985c5c29e1d1ade1281795cc06272f283737a80e7a55e60de3e1d7ebf3b",
-    "size": 2971204
+    "sha256": "f3dad7a3c6bfa2edec699611c3aea35ba94bd965d5d146581a2f2c0ebc8adef1",
+    "size": 2972956
   },
   "studio/botany/qy-arch-2.wlm": {
-    "sha256": "66192501b3eebf795b52ca1d5e60ca70f6a505700b639cf83d622e988a03c554",
-    "size": 1878856
+    "sha256": "eb69c7cc8542a0403964d4dca61c20ddb022e088dbddf50bc43d74763bafe71e",
+    "size": 1880896
   },
   "studio/botany/qy-arch-3.wlm": {
-    "sha256": "15aba5ffad842845c1de0a93347ddc7d390d341eb28e665e0a67ef6c790c313d",
-    "size": 1111188
+    "sha256": "36569d6ddf3b657693687640913ff69c183ca4beca8a52c9a7be9140c4ecf78c",
+    "size": 1113276
   },
   "studio/botany/qy-arch-4.wlm": {
     "sha256": "07803ec96798f3164856b98fe38074b629eab983df8518effa031144e84bf068",
@@ -1348,16 +1348,16 @@
     "size": 202932
   },
   "studio/botany/qy-hollow-soil-0.wlm": {
-    "sha256": "5cc02ec3bb2a5743ea7e50b2e86de1683e4cccd7684fe580aa35e7875789a94a",
-    "size": 2778460
+    "sha256": "56f43fbdd0804ccd8a092b406ad0988484a7745a10978f9054854db41e75c9cf",
+    "size": 2745448
   },
   "studio/botany/qy-hollow-soil-1.wlm": {
-    "sha256": "633b29b52c897c63b76da1f0063fc9f4ae6b16d6e36197b65eb63d05cff8298e",
-    "size": 311180
+    "sha256": "2bbc4777e657a999422e7399d287a80c7fbfc0abe2744a196ea07b0b4cfb2fa5",
+    "size": 318692
   },
   "studio/botany/qy-hollow-soil-2.wlm": {
-    "sha256": "b8caea228d17630030d06a67642a662e4cbb1233b35c265fc54e9c0dae1b2b37",
-    "size": 49028
+    "sha256": "774bfddfa07d2328584c0c6f4cf7da7a2cf11f6e687f0e01a1ad22c4098e38af",
+    "size": 51692
   },
   "studio/botany/qy-honey-1.wlm": {
     "sha256": "13999d97a142fb5391e80f3afa7c79263a543527ccb84293d1e6b8ff7dcebad8",
@@ -1378,6 +1378,26 @@
   "studio/botany/qy-honey.wlm": {
     "sha256": "030aa3d507ba4a67b92221c3db0cbb52bf64618564135b934013d45d34a82d69",
     "size": 4741184
+  },
+  "studio/botany/qy-inlet-0.wlm": {
+    "sha256": "98cc876ffa651fae4bc0e40d640fcfefe7e665c3236162d9f1f3af003ca42fac",
+    "size": 1390900
+  },
+  "studio/botany/qy-inlet-1.wlm": {
+    "sha256": "d3023569bc6c133a12001fcd2c681527ad48abe046c6c342118bb1755959ec66",
+    "size": 516996
+  },
+  "studio/botany/qy-inlet-2.wlm": {
+    "sha256": "a8bac2d31578202f640e6a9e43517203bcdabe2fc9035ea4315d4f2d5c086bce",
+    "size": 275964
+  },
+  "studio/botany/qy-inlet-3.wlm": {
+    "sha256": "03b952d66f57a0a72856d7f19b86d20a9277ea09f205486484bc9bad3acd030c",
+    "size": 169480
+  },
+  "studio/botany/qy-inlet-4.wlm": {
+    "sha256": "b91c12c97b4e85573f96c9bc19ddf6b98fec3e24ef892ee468086518d5673b8d",
+    "size": 123848
   },
   "studio/botany/qy-laurel-1.wlm": {
     "sha256": "89133562aa4b9ec4572cb42d72b9dc1fc3230634e4272d106482995b0bf89a55",
@@ -1526,6 +1546,26 @@
   "studio/botany/qy-privet-side-4.wlm": {
     "sha256": "56a6886847a559fe56d8449f6350db0893ab58cbd00f76388871e484be999cf5",
     "size": 44396
+  },
+  "studio/botany/qy-quay-0.wlm": {
+    "sha256": "ba391b0787c4e416af392f91060bbcf7378dd8cb503726506d103b09fb8c5d01",
+    "size": 1436820
+  },
+  "studio/botany/qy-quay-1.wlm": {
+    "sha256": "d85257c108ad051b6996dfbfb8599bf51ba8a6257bb122914d229304b39c4e50",
+    "size": 551788
+  },
+  "studio/botany/qy-quay-2.wlm": {
+    "sha256": "f1fb19187a4cfef4376188678d9288a2731c60ad02e4f405270eaa01230f8727",
+    "size": 301932
+  },
+  "studio/botany/qy-quay-3.wlm": {
+    "sha256": "e1232521cca503095e00ce63bcb6ee5b53a9c799b9ffb65626877956e623f4e8",
+    "size": 215640
+  },
+  "studio/botany/qy-quay-4.wlm": {
+    "sha256": "4cbd252f9ba9cde4588c1ccb3aa38fff7edb8ab74dbc13bae28c07ef0491a20c",
+    "size": 152464
   },
   "studio/botany/qy-reed-0.wlm": {
     "sha256": "3e719ed7f7a2aec8f09309d6acb468279cc5a1f358b778fcc08684b49d452b2e",
@@ -2840,8 +2880,8 @@
     "size": 164284
   },
   "studio/porch.bin": {
-    "sha256": "9e3c3cf824eded5eaf85e13036726eb86763491cc8be4ddaf0eb5af908ed808c",
-    "size": 5242896
+    "sha256": "6a7a537e420a337bcfef30f1e23123b134e347145f843dbfe0a1d616dfb53c69",
+    "size": 9437200
   },
   "studio/scales.bin": {
     "sha256": "88adc6a37dd0bea7d87b50b8a1108a25caf1cfca89eb37ff0755f4d56875e931",

@@ -22,7 +22,7 @@ here=Path(__file__).resolve().parent
 sys.dont_write_bytecode=True
 sys.path.insert(0,str(here))
 from verge import Border,build
-from landing import Site,ease,reed,distribution
+from landing import Site,ease,reed,distribution,field
 from atelier import Sheet
 
 DATUM=('Local east and north. Pivots E,S (m)  arch (-1696.761,-903.77), '
@@ -276,6 +276,27 @@ def scatter(site):
     site.weight=np.maximum(site.weight,.931*pocket)
     site.moist=np.maximum(site.moist,.811*pocket)
     site.height+=pocket*(.004+.0038*site.grit)
+    if site.verge.name=='hollow':
+        # The paving has a kerb. On the lawn let a thin margin of existing
+        # turf merge into the loam without an exposed vertical skirt.
+        apron=ease(.071,.165,site.old)*ease(-.006,.052,site.edge)
+        band=site.reach>.044
+        distance=field(~band)-field(band)
+        cover=ease(-.037,.076,distance)
+        site.weight*=1.-apron*(1.-cover)
+        bank=.011*ease(-.027,.115,distance)-.0045*ease(.012,-.091,distance)
+        eased=bank+ease(.031,.116,distance)*(site.height-site.soil-bank)
+        site.height+=apron*(eased-(site.height-site.soil))
+        # Extend the signed clip distance by up to 98 mm in the blend.
+        # Its upper bound in metres rises from -.989 to .011 across
+        # the apron. This leaves the original 15 mm cut under the kerb.
+        extension=np.minimum(apron-.989,distance+.098)
+        site.reach=np.maximum(site.reach,extension)
+        # A short spent shoot lies on bare loam. At a mown margin it
+        # settles below the grass tips, out of view.
+        rim=apron*(1.-ease(.0,.053,distance))
+        litter=[q for q in litter if site.read(rim,*q[:2])<.642]
+        stone=[q for q in stone if site.read(rim,*q[:2])<.774]
     def left(x,y):return site.read(gap,x,y)
     def fringe(rows):
         # Preserve the original clumps where there is room. Near

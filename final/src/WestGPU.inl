@@ -1,7 +1,8 @@
 // Included inside Renderer.cpp's anonymous namespace. All ownership and GL
 // submission stay on this context, even when the model is built on another thread.
 struct WestUnit {
-    GLuint vao=0,vbo=0,ebo=0,tangents=0,transferField=0,lights=0,streams[5]{},views[5]{};
+    static constexpr int passCount=6; // close depth, lake, eye, outer depth, shelter, canopy
+    GLuint vao=0,vbo=0,ebo=0,tangents=0,transferField=0,lights=0,streams[passCount]{},views[passCount]{};
     GLsizei count=0;
     vec3 center{},halfBox{};
     float nearD=0,farD=0;
@@ -9,14 +10,14 @@ struct WestUnit {
     wl::Visibility detail{false,0,0,0};
     bool casts=false,plants=false,kinetic=false,used=false,reuse=false,shoots=false;
     size_t cursor=0,uploadedTangentBytes=0;
-    std::vector<wl::Instance> visible,previous[5];
+    std::vector<wl::Instance> visible,previous[passCount];
     WestUnit()=default;
     WestUnit(const WestUnit&)=delete;
     ~WestUnit(){
         if(vao)--meshArrays;
         for(GLuint name:views)if(name)--meshArrays;
-        glDeleteVertexArrays(1,&vao);glDeleteVertexArrays(5,views);
-        glDeleteBuffers(1,&vbo);glDeleteBuffers(1,&ebo);glDeleteBuffers(1,&lights);glDeleteBuffers(1,&tangents);glDeleteBuffers(1,&transferField);glDeleteBuffers(5,streams);
+        glDeleteVertexArrays(1,&vao);glDeleteVertexArrays(passCount,views);
+        glDeleteBuffers(1,&vbo);glDeleteBuffers(1,&ebo);glDeleteBuffers(1,&lights);glDeleteBuffers(1,&tangents);glDeleteBuffers(1,&transferField);glDeleteBuffers(passCount,streams);
     }
     void describe(GLuint name,GLuint stream){
         glBindVertexArray(name);
@@ -214,8 +215,8 @@ struct WestGPU {
         unsigned alternate=0; // next coarser mesh of a single crown, zero if absent
     };
     std::vector<GroupInfo> prototypes;
-    struct CutKey {mat4 vp{0};vec3 origin{0};mat4 receiver{0};};
-    std::array<CutKey,4> cuts{};
+    struct CutKey {mat4 vp{0};vec3 origin{0};mat4 receiver{0},inner{0};vec3 anchor{0};};
+    std::array<CutKey,WestUnit::passCount> cuts{};
     vec3 lastEye{0};
     float lastBias=-1,lastShoreBias=-1,lastProjection=-1;
     bool levelsMatch=false;
@@ -228,6 +229,7 @@ struct WestGPU {
     mat4 frondView{1};
     vec3 frondCentre{};
     float frondWeight=0;
+    vec3 crownLight{0};
     static constexpr int farMapSize=2304;
     static constexpr int roofSize=1024;
     bool trafficRoof=false;
@@ -476,7 +478,13 @@ struct WestGPU {
             float hill=std::min(height,f.west->relief.at(wl::xz(eye)));
             height-=hill*smoothstep(80.f,148.f,hill)*(1.f-smoothstep(52.f,127.f,height-hill));
         }
-        float width=clamp(42.f+12.f*(tangent-.46f)+.33f*max(0.f,height-10),16.f,190.f);
+        // Snapping the origin to whole texels is effective only while
+        // their pitch stays fixed. Use the old 51-degree footprint through
+        // the tree tops. Restore the height term gradually on ascent.
+        // The outer map below still follows the optical reach of the lens.
+        const float canopy=tan(radians(51.f)*.5f);
+        float rise=max(0.f,height-10)*smoothstep(27.f,65.f,height);
+        float width=clamp(42.f+12.f*(canopy-.46f)+.33f*rise,16.f,190.f);
         if(distance(eye,f.west->tea)<2.6f)width=10.5f;
         if(distance(eye,f.west->bell)<6.f)width=16.f;
         float reach=width*2.f+112.f;
@@ -553,9 +561,11 @@ struct WestGPU {
         s.setVec3("along",direction*warp);s.setVec3("above",up*warp*tangent);
         s.setVec3("across",right*(aspect*tangent));
     }
-    // Calculate once per frame. All five passes see the same membership.
+    // Calculate once per frame. All passes see the same membership.
     int studioView=std::getenv("WL_INSPECT")?std::atoi(std::getenv("WL_INSPECT")):0;
     bool traceDetails=std::getenv("WL_TRACE_DETAILS")!=nullptr;
+    bool canopyDepth=std::getenv("WL_NO_CANOPY_DEPTH")==nullptr;
+    bool trimOuter=std::getenv("WL_KEEP_INNER_SHADOW")==nullptr;
     bool sweepShadows=std::getenv("WL_FULL_SHADOW_CUT")==nullptr;
     bool distanceOnly=std::getenv("WL_DISTANCE_ONLY")!=nullptr;
     void architectureLevels(const Frame& f){
@@ -567,6 +577,56 @@ struct WestGPU {
                                           distanceOnly?0:b.feature,u.used);
             u.used=u.detail.keep;
         }
+    }
+    // Override only registered, static trees. Cull by the same outer
+    // limit as the parent batch and retain its instance order. Reuse
+    // these assignments across all passes until the lens changes.
+    std::vector<wl::CrownLevel> inlet;
+    void chooseCrowns(const wl::Model& model,float projection){
+        inlet.clear();
+        if(distanceOnly)return;
+        for(const auto& rule:model.crownRanges){
+            auto& meta=prototypes[rule.group];
+            if(meta.dynamic)throw std::runtime_error("Moving crown in a static planting");
+            auto& old=meta.previous[rule.instance];
+            if(old==255){inlet.push_back({255,0});continue;}
+            const auto& g=model.groups[rule.group];
+            const auto& x=g.instances[rule.instance];
+            float d=distance(eye,instanceCentre(g,x))*projection/x.posScale.w;
+            auto choice=wl::crownLevel(d,rule.limits,rule.width);
+            inlet.push_back(choice);
+            old=static_cast<unsigned char>(choice.level);
+            if(choice.coarse>0){
+                auto it=std::lower_bound(meta.active.begin(),meta.active.end(),rule.instance);
+                if(it==meta.active.end()||*it!=rule.instance)throw std::runtime_error("Missing active crown");
+                meta.active.erase(it);
+            }
+        }
+    }
+    // Keep coplanar ties in planting order within each set. Submit the
+    // individual near crowns first so their covered samples can reject
+    // expensive sprays behind them. Never move the mirror, shadow,
+    // static detail or window passes. This is independent of LOD.
+    bool foregroundFirst=std::getenv("WL_KEEP_PLANT_ORDER")==nullptr;
+    std::vector<size_t> plantOrder,background;
+    void orderPlants(const wl::Model& model){
+        plantOrder.clear();
+        if(!foregroundFirst)return;
+        background.clear();
+        for(size_t j=0;j<model.groups.size();++j){
+            const auto& g=model.groups[j];
+            bool near=false;
+            if(g.projected&&g.instances.size()==1){
+                const auto& x=g.instances[0];
+                near=x.info.w>=33.f&&x.info.w<=39.f&&distance(eye,instanceCentre(g,x))<38.f;
+            }
+            auto& list=near?plantOrder:background;
+            for(size_t k=0;k<g.levels.size();++k){
+                auto slot=prototypes[j].first+k;
+                if(units[slot]->plants)list.push_back(slot);
+            }
+        }
+        if(!plantOrder.empty())plantOrder.insert(plantOrder.end(),background.begin(),background.end());
     }
     void chooseLevels(const Frame& frame){
         auto& groups=frame.west->model.groups;
@@ -642,6 +702,10 @@ struct WestGPU {
                 }
             }
         }
+        if(!levelsMatch){
+            chooseCrowns(frame.west->model,projection);
+            orderPlants(frame.west->model);
+        }
     }
     static vec3 instancePoint(vec3 local,const wl::Instance& x){
         vec3 t=vec3(x.rotation);
@@ -704,19 +768,65 @@ struct WestGPU {
             }
         }
     }
-    static void exchangeCrown(WestUnit& u,Shader& program,DrawStats& stats,int pass,int samples){
+    // Two surveyed stands fill the same narrow field of view. Keep their
+    // light-space pixel footprint fixed during zooms. The near branch
+    // already has its own finer projection and takes precedence.
+    static constexpr vec3 inletStand{-1636.9f,8.63f,-837.2f};
+    static constexpr vec3 landingStand{-1657.8f,14.66f,-901.f};
+    // Semiaxes in east, up and south. Both include wind at the crown tips.
+    static constexpr vec3 canopyScale{15.5f,20.7f,22.5f};
+    void crownDepth(const Frame& frame,const WestLight& d,DrawStats& stats,GLuint empty){
+        crownLight=vec3(0);
+        if(!canopyDepth||priming||frondWeight>0||frame.west->chart||frame.west->grey)return;
+        const auto lens=1.f-smoothstep(.231f,.395f,tangent);
+        if(lens<=0)return;
+        const Frustum direct(view),mirror(reflection);
+        const auto factor=wl::projectionFactor(tangent,frame.height,eco);
+        const float nearTree=smoothstep(24.f,58.f,distance(eye,landingStand));
+        auto amount=[&](vec3 point){
+            if(!direct.intersects(point-eye,canopyScale.z)&&
+               !mirror.intersects(point-eye*vec3(1,-1,1),canopyScale.z))return 0.f;
+            float range=distance(eye,point);
+            return nearTree*smoothstep(61.f,94.f,range)*
+                   (1.f-smoothstep(48.f,95.f,range*factor));
+        };
+        crownLight.x=lens*amount(inletStand);
+        crownLight.y=lens*amount(landingStand);
+        if(crownLight.x==0&&crownLight.y==0)return;
+        // The half-distance (33.7 m) plus the longest semi-axis
+        // (22.5 m) fits the 58 m radius in every sun direction.
+        const vec3 centre=(inletStand+landingStand)*.5f;
+        constexpr float radius=58.f,reach=381.f;
+        frondCentre=centre;
+        frondView=ortho(-radius,radius,-radius,radius,1.f,2.f*reach+1.f)*
+                  lookAt(d.sun*(reach+1.f),vec3(0),vec3(0,1,0));
+        crownLight.z=radius/(reach*frondSize);
+        bindMap(14,0);
+        if(!frondShadow)depthMap(frondShadow,frondFBO,frondSize);
+        glBindFramebuffer(GL_FRAMEBUFFER,frondFBO);
+        glViewport(0,0,frondSize,frondSize);
+        const auto previous=stats.triangles;
+        auto draws=stats.draws;
+        submit(frame,d,stats,5,frondView,centre,empty);
+        bindMap(14,moon?moon:ink);
+        if(traceDetails)std::cout<<"Local canopy shadow "<<stats.triangles-previous
+                                 <<" triangles, draws "<<stats.draws-draws<<" weight "<<crownLight.x
+                                 <<" / "<<crownLight.y<<" width "<<2*radius<<'\n';
+    }
+    template<class Draw>
+    static void exchangeCrown(float weight,Shader& program,int samples,Draw draw){
         // Work on coverage, before the ordinary opaque depth test. No
         // colour blending, extra offscreen surfaces or GL 4 requirements.
-        const auto slots=wl::lodSamples(u.exchange,samples);
+        const auto slots=wl::lodSamples(weight,samples);
         if(samples>1)glEnable(GL_SAMPLE_MASK);
         if(slots.fixed){
             if(samples>1)glSampleMaski(0,slots.fixed);
-            u.draw(stats,pass,true);
+            draw();
         }
         if(slots.split){
             if(samples>1)glSampleMaski(0,slots.split);
             program.setFloat("lodExchange",slots.fraction);
-            u.draw(stats,pass,true);
+            draw();
             program.setFloat("lodExchange",0);
         }
         if(samples>1){
@@ -727,10 +837,18 @@ struct WestGPU {
     void submit(const Frame& frame,const WestLight& d,DrawStats& stats,int pass,const mat4& vp,vec3 origin,GLuint empty,
                 int samples=1,int rasterSamples=0) {
         bool msaa=samples>1;
-        const bool roofPass=pass==4,casting=pass==0||pass==3||roofPass,flip=pass==1;
+        const bool roofPass=pass==4,casting=pass==0||pass==3||pass==5||roofPass,flip=pass==1;
         const Frustum cut(vp);
         const bool check=sweepShadows&&casting&&!roofPass;
-        // Both shadow cascades feed the main image, the mirrored image and
+        const bool outer=check&&(pass==3||pass==5)&&trimOuter;
+        const auto inner=outer?wl::InnerShadow(eye,sunlight,sunOrigin):wl::InnerShadow();
+        const bool fit=check&&pass==5&&trimOuter;
+        const wl::CanopyFootprint footprint(canopyScale,d.sun);
+        auto reachesCrown=[&](vec3 p,float radius,vec3 box){
+            return (crownLight.x>0&&footprint.reaches(p-inletStand,radius,box))||
+                   (crownLight.y>0&&footprint.reaches(p-landingStand,radius,box));
+        };
+        // The two landscape shadow maps feed the main image, the mirrored image and
         // the aerial integral. Include refraction at depth, wind excursions,
         // PCF radii and displaced rays from the wet stone of the vaults.
         const auto receivers=check?wl::ShadowReceivers(eye,view,d.sun,eco?4.8f:10.f):wl::ShadowReceivers();
@@ -744,7 +862,8 @@ struct WestGPU {
             // Actors, loose leaves and contact effects always rebuild.
             auto& key=cuts[pass];
             bool same=levelsMatch&&key.vp==vp&&key.origin==origin&&(!check||key.receiver==view);
-            key={vp,origin,view};
+            if(outer)same=same&&key.inner==sunlight&&key.anchor==sunOrigin;
+            key={vp,origin,view,sunlight,sunOrigin};
             for(size_t j=0;j<model.groups.size();++j){
                 auto& meta=prototypes[j];
                 const auto& group=model.groups[j];
@@ -757,16 +876,18 @@ struct WestGPU {
                 for(unsigned k:meta.active){
                     auto lod=meta.previous[k];
                     WestUnit& unit=*units[meta.first+lod];
-                    if(casting&&!unit.casts)continue;
+                    if(!unit.count||(casting&&!unit.casts))continue;
                     const auto& x=group.instances[k];float scale=x.posScale.w;
                     vec3 p=group.shelter||group.projected?instanceCentre(group,x):vec3(x.posScale)+group.center*scale;
                     float r=group.radius*scale+.38f;
                     if(flip&&p.y+r<0)continue;
                     if(!cut.intersects(p-origin,r)||(check&&!receivers.possible(p,r)))continue;
+                    if(fit&&!reachesCrown(p,r,vec3(0)))continue;
+                    if(!meta.dynamic&&inner.covers(p,r))continue;
                     unit.visible.push_back(x);
                     if(meta.alternate){
                         auto& other=*units[meta.first+meta.alternate];
-                        if(!casting||other.casts)other.visible.push_back(x);
+                        if(other.count&&(!casting||other.casts))other.visible.push_back(x);
                     }
                 }
             }
@@ -807,7 +928,13 @@ struct WestGPU {
                     program.setMat4("frondView",frondView);
                     program.setVec3("frondCentre",frondCentre);
                     program.setFloat("frondWeight",frondWeight);
-                    bindMap(14,frondWeight>0?frondShadow:farShadow);
+                    program.setVec3("crownLight",crownLight);
+                    if(crownLight.z>0){
+                        program.setVec3("inletStand",inletStand);
+                        program.setVec3("landingStand",landingStand);
+                        program.setVec3("canopyScale",canopyScale);
+                    }
+                    bindMap(14,frondWeight>0||crownLight.z>0?frondShadow:farShadow);
                 }
                 if(roofPass)program.setFloat("snow",0);
             };
@@ -834,7 +961,9 @@ struct WestGPU {
                     <<" px="<<u.detail.pixels<<" selected="<<u.used<<" submitted="<<(u.used&&intersects)
                     <<" triangles="<<u.count/3<<" coverage="<<u.detail.coverage<<'\n';
                 if(!u.used||!intersects)continue;
-                if(check&&!receivers.possible(u.center,length(u.halfBox)))continue;
+                if(fit&&!reachesCrown(u.center,0.f,u.halfBox))continue;
+                if(check&&(!receivers.possible(u.center,length(u.halfBox))||
+                           (!u.kinetic&&inner.covers(u.center,length(u.halfBox)))))continue;
                 if(!family&&u.detail.coverage!=coverage){
                     coverage=u.detail.coverage;
                     auto* wanted=(!casting&&!flip&&coverage<1)?boundary.get():&shader;
@@ -903,16 +1032,68 @@ struct WestGPU {
                     }
                     return *current;
                 };
-                for(size_t j=model.batches.size();j<units.size();++j){
+                const bool ordered=family&&pass==2&&!plantOrder.empty();
+                const size_t first=model.batches.size();
+                const size_t amount=ordered?plantOrder.size():units.size()-first;
+                for(size_t i=0;i<amount;++i){
+                    const size_t j=ordered?plantOrder[i]:first+i;
                     WestUnit& u=*units[j];
                     if(int(u.plants)!=family||j==panes)continue;
                     if(!u.active(pass)){u.previous[pass].clear();continue;}
                     stats.visible+=unsigned(u.active(pass));
                     auto& drawing=instanceProgram(u);
                     if(msaa&&u.shoots)glEnable(GL_SAMPLE_ALPHA_TO_COVERAGE);
-                    if(u.exchange!=0)exchangeCrown(u,drawing,stats,pass,samples);
+                    if(u.exchange!=0)exchangeCrown(u.exchange,drawing,samples,[&]{u.draw(stats,pass,true);});
                     else u.draw(stats,pass,true);
                     if(msaa&&u.shoots)glDisable(GL_SAMPLE_ALPHA_TO_COVERAGE);
+                }
+                // A transitioning tree reuses the very same vertex / index
+                // buffers. Attributes 5..7 are disabled on the static VAO,
+                // so supply the one transform as generic attribute values.
+                if(family){
+                    bool constants=false;
+                    for(size_t i=0;i<inlet.size();++i){
+                        auto choice=inlet[i];
+                        if(!traceDetails&&choice.coarse==0)continue;
+                        const auto& rule=model.crownRanges[i];
+                        const auto& g=model.groups[rule.group];
+                        const auto& x=g.instances[rule.instance];
+                        auto first=prototypes[rule.group].first;
+                        vec3 p=g.shelter||g.projected?instanceCentre(g,x):vec3(x.posScale)+g.center*x.posScale.w;
+                        float radius=g.radius*x.posScale.w+.38f;
+                        bool visible=(!flip||p.y+radius>=0)&&cut.intersects(p-origin,radius)&&
+                                     (!check||receivers.possible(p,radius))&&
+                                     (!fit||reachesCrown(p,radius,vec3(0)))&&!inner.covers(p,radius);
+                        for(unsigned k=0;k<g.levels.size();++k){
+                            auto& u=*units[first+k];
+                            bool main=k==choice.level;
+                            bool alt=k==choice.level+1&&choice.coarse>0;
+                            bool shown=(main||alt)&&visible&&(!casting||u.casts)&&u.count;
+                            float exchange=alt?choice.coarse:main?-choice.coarse:0.f;
+                            if(traceDetails){
+                                float limit=k<4?rule.limits[k]:g.levels[k].far;
+                                std::cout<<"instance-detail "<<rule.label<<" pass="<<pass
+                                    <<" far="<<limit<<" total=1 selected="<<int(main||alt)
+                                    <<" submitted="<<int(shown)<<" triangles="<<(shown?u.count/3:0)
+                                    <<" exchange="<<exchange<<'\n';
+                            }
+                            if(!shown||exchange==0)continue;
+                            auto& program=instanceProgram(u);
+                            glBindVertexArray(u.vao);
+                            glVertexAttrib4fv(5,&x.posScale[0]);
+                            glVertexAttrib4fv(6,&x.rotation[0]);
+                            glVertexAttrib4fv(7,&x.info[0]);
+                            constants=true;
+                            ++stats.visible;
+                            if(msaa&&u.shoots)glEnable(GL_SAMPLE_ALPHA_TO_COVERAGE);
+                            exchangeCrown(exchange,program,samples,[&]{
+                                u.draw(stats,pass,false);
+                                ++stats.instances;
+                            });
+                            if(msaa&&u.shoots)glDisable(GL_SAMPLE_ALPHA_TO_COVERAGE);
+                        }
+                    }
+                    if(constants)for(unsigned k=5;k<=7;++k)glVertexAttrib4f(k,0,0,0,1);
                 }
             }
         }
@@ -1103,6 +1284,7 @@ struct WestGPU {
         submit(frame,day,work,3,distantLight,distantOrigin,empty);
         bindMap(11,farShadow);
         branchDepth(frame,day,work);
+        crownDepth(frame,day,work,empty);
         work.shadows=work.draws;work.shadowTriangles=work.triangles;mark(0);
         bindMap(4,shadow);bindMap(8,roof);
         // In the geometry passes slot 7 is free. In the water pass

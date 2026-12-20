@@ -8,6 +8,11 @@
                         throw std::runtime_error("Unexpected foliage depth state");
                     std::cout<<"METER "<<meterFrame<<' '<<samples<<'\n';
                     constexpr vec2 roots[]{@ROOTS@};
+                    // Keep the regular fragment programs byte for byte. Only the two
+                    // measurements before the opacity test need an auxiliary shader.
+                    programs(leafFootprint,"plant.vert","plantFootprint.frag");
+                    prepare(*leafFootprint);
+                    leafFootprint->setBool("instanced",true);
                     glDepthMask(GL_FALSE);
                     glColorMask(GL_FALSE,GL_FALSE,GL_FALSE,GL_FALSE);
                     for(size_t j=model.batches.size();j<units.size();++j){
@@ -17,26 +22,41 @@
                             if(x.info.w!=38.f)continue;
                             for(size_t i=0;i<sizeof(roots)/sizeof(*roots);++i){
                                 if(distance(vec2(x.posScale.x,x.posScale.z),roots[i])>=.02f)continue;
-                                GLuint vao,instance,query[6]{};
+                                GLuint vao,instance,indices,query[6]{};
+                                glGenBuffers(1,&indices);
                                 glGenQueries(6,query);
                                 glGenVertexArrays(1,&vao);
                                 glGenBuffers(1,&instance);
                                 u.describe(vao,instance);
                                 glBufferData(GL_ARRAY_BUFFER,sizeof(x),&x,GL_STREAM_DRAW);
-                                auto& meterShader=@PROGRAM@;
+                                glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,indices);
+                                auto& actual=@PROGRAM@;
+                                GLsizei count=0;
+                                Shader* program=nullptr;
                                 @ENABLE@
-                                auto one=[&]{glDrawElementsInstanced(GL_TRIANGLES,u.count,GL_UNSIGNED_INT,nullptr,1);};
+                                auto one=[&]{glDrawElementsInstanced(GL_TRIANGLES,count,GL_UNSIGNED_INT,nullptr,1);};
                                 int draws=1;
                                 @SPLIT@
                                 for(int n=0;n<6;++n){
                                     glDepthFunc(n==2||n==4?GL_LEQUAL:GL_ALWAYS);
-                                    meterShader.setInt("leafMeter",n+1);
+                                    // 0 all spray samples, 1 with alpha, 2 also after depth,
+                                    // 3 and 4 opaque leaves before/after depth, 5 all submitted
+                                    // spray samples before LOD masks (including extra draws).
+                                    if(n==0||n==3||n==5){
+                                        const auto& list=u.surveyIndices[n==3];
+                                        count=GLsizei(list.size());
+                                        if(count)glBufferData(GL_ELEMENT_ARRAY_BUFFER,GLsizeiptr(count*sizeof(unsigned)),
+                                                              list.data(),GL_STREAM_DRAW);
+                                    }
+                                    program=n==0||n==5?leafFootprint.get():&actual;
+                                    program->use();
                                     glBeginQuery(GL_SAMPLES_PASSED,query[n]);
-                                    if(n==5){for(int k=0;k<draws;++k)one();}
-                                    else weighted();
+                                    if(count){
+                                        if(n==5){for(int k=0;k<draws;++k)one();}
+                                        else weighted();
+                                    }
                                     glEndQuery(GL_SAMPLES_PASSED);
                                 }
-                                meterShader.setInt("leafMeter",0);
                                 @DISABLE@
                                 std::cout<<"COVER "<<meterFrame<<' '<<i<<' '<<j<<' '<<u.count/3*draws;
                                 for(GLuint name:query){
@@ -46,6 +66,7 @@
                                 }
                                 std::cout<<'\n';
                                 glDeleteQueries(6,query);
+                                glDeleteBuffers(1,&indices);
                                 glDeleteVertexArrays(1,&vao);
                                 glDeleteBuffers(1,&instance);
                             }

@@ -1,4 +1,4 @@
-// Directional diffuse return for small glossy details in deep shade.
+// Directional diffuse return for the porch, tile courses and tea room.
 // Carries only the registered static geometry, its reflectance and its
 // hemispherical visibility. No photograph, sky colour or time of day.
 #include "geo/Geo.hpp"
@@ -26,7 +26,11 @@ constexpr float tau=6.28318530718f;
 // Just outside the two sets of pulls, shaft, steps and raised east plaque.
 constexpr vec3 pins[]={{-1695.116f,3.22f,-890.665f},{-1694.433f,3.22f,-895.237f},
                        {-1694.746f,3.261f,-891.603f},{-1693.314f,1.937f,-892.714f},
-                       {-1694.405f,5.029f,-892.896f}};
+                       {-1694.405f,5.029f,-892.896f},
+                       // East lower slope beneath the second roof, east
+                       // tile ends, tea-room south slope and tile ends.
+                       {-1694.0413f,6.2200f,-892.8416f},{-1692.8790f,5.5350f,-892.6689f},
+                       {-1685.5837f,5.2700f,-894.0323f},{-1685.6920f,4.2850f,-892.1705f}};
 static_assert(sizeof(pins)/sizeof(*pins)==wl::porchCount);
 constexpr int taps=12;
 

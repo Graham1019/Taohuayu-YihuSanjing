@@ -1,6 +1,7 @@
 #pragma once
 #include <glm/glm.hpp>
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace wl {
@@ -43,6 +44,19 @@ inline float coarseFraction(float d,float boundary,float width){
     float offset=boundary*width;
     if(offset<=0)return d<boundary?0.f:1.f;
     return glm::smoothstep(boundary-offset,boundary+offset,d);
+}
+struct CrownLevel {
+    unsigned level;
+    float coarse;
+};
+// The same instance can sit in any ring of a shared batch. Only an
+// overlap needs two separate draws. All other trees stay instanced.
+inline CrownLevel crownLevel(float d,const std::array<float,4>& limits,float width){
+    for(unsigned i=0;i<limits.size();++i){
+        float next=coarseFraction(d,limits[i],width);
+        if(next<1.f)return {i,next};
+    }
+    return {4,0.f};
 }
 struct LodSamples {
     unsigned fixed,split;

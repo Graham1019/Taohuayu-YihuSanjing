@@ -160,6 +160,19 @@ ARMS={
     5133494:((.216,.079,-.136,.148,.012,-.154),2,(.034,-.088,.057),.139,3),
 }
 
+# Two radially exposed twigs. The secondary and its terminal have separate
+# taper controls. Their faces almost disappear together from the shore.
+# Keep both woody sockets and the seasonal keys of every spray.
+# Secondary: terminal, secondary radii, terminal radii.
+EXPOSED={
+    4977095:(4977148, (.00775,.00673,.00617), (.00604,.00517)),
+    5062985:(5063038, (.00454,.00431,.00406), (.00402,.00321)),
+}
+# The lower shoot rises between its old end points. Samples include the two
+# opposite pairs at .32 and .692, so their leaf bases can follow the wood.
+LIFT=((.32,(.0116,.0137,.0107)),(.508,(.0136,.0178,.0133)),
+      (.692,(.0104,.0151,.0116)))
+
 class Rachis(Sheet):
     # At a grazing view of the upper bough one narrow face loses the
     # basal internode. Retain the second face of the near level on the
@@ -185,6 +198,10 @@ class West(Crown):
         self.squeeze=None
         self.samples=None
         self.arm=None
+        self.support=None
+        self.bearing_tip=False
+        self.petiole=False
+        self.follow=None
 
     def scaffold(self,seed,*args):
         self.arm=ARMS.get(seed)
@@ -224,6 +241,8 @@ class West(Crown):
               'laterals',self.secondary,'sprays',self.panels,flush=True)
 
     def lateral(self,seed,*args):
+        if self.name=='qy-arch' and self.lod<4:
+            self.support=EXPOSED.get(seed)
         self.protected=TWIGS.get(seed)
         self.terminal=False
         level=self.lod
@@ -257,9 +276,11 @@ class West(Crown):
         if self.protected and level==3:self.lod=2
         super().lateral(seed,*args)
         self.lod=level
+        self.support=None
         self.protected=None
 
     def pendants(self,seed,*args):
+        self.bearing_tip=self.support and seed==self.support[0]
         self.terminal=seed==self.protected
         if self.lod==3:
             # Carry the original terminal and one or both flanks of the
@@ -275,6 +296,26 @@ class West(Crown):
 
     def span(self,sheet,line,radii,sides,colour):
         if self.samples is not None:return
+        if self.support and sheet==self.forks:
+            sheet.strand(line,self.support[1],max(2,sides),colour)
+            return
+        if sheet==self.twig and self.bearing_tip:
+            self.bearing_tip=False
+            taper=self.support[2]
+            if self.support[0]==4977148:
+                a,b=line
+                line=[a]+[a.lerp(b,t)+V(d) for t,d in LIFT]+[b]
+                taper=[taper[0],.00582,.00563,.00543,taper[1]]
+            sheet.strand(line,taper,2,colour)
+            return
+        if sheet==self.twig and self.petiole:
+            # Follow the shoulder of the original folded spray.
+            sheet.strand(line,[.00517,.00218],2,colour)
+            self.petiole=False
+            return
+        if sheet==self.twig and self.follow is not None:
+            # A short petiole inside the folded blade ends 34.6% up the axis.
+            line=[line[0]+self.follow,line[1]+self.follow*.654]
         if sheet==self.limbs:
             self.bearing=line
             if self.arm and self.lod<2:
@@ -327,9 +368,22 @@ class West(Crown):
         if self.name=='qy-brink':tint=V((.99,.975,.943))
         tint*=1.+.187*weight
         self.twig.cross=self.lod==1 and seed==5942443
+        if self.support and self.support[0]==4977148:
+            self.petiole=seed==4977148
+            if seed in (4977201,4977254):self.follow=V(LIFT[2][1])
+            if seed in (4977307,4977360):self.follow=V(LIFT[0][1])
         old=len(self.leaves.p)
         super().spray(seed,root,axis*size,width*size,roll,bulge,colour*tint,
                       part,quality,shade,cell,leader)
+        if self.petiole:
+            # Coarse feathers omit the basal petiole. Extend it just to
+            # the first needles while the axis itself is still present.
+            self.span(self.twig,[root,root+.244*size*axis],[.00517,.00218],2,self.bark*.918)
+        if self.follow is not None:
+            for i in range(old,len(self.leaves.p)):
+                t=(self.leaves.uv[i][1]*4.-cell//4-.022)/.952
+                self.leaves.p[i]=tuple(V(self.leaves.p[i])+self.follow*max(0.,1.-t))
+            self.follow=None
         for i in range(old,len(self.leaves.p)):
             n=V(self.leaves.normals[i])
             self.leaves.normals[i]=tuple(unit(n*.823+Z*.407+shade*.133))

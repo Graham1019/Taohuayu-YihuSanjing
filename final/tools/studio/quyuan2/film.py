@@ -8,7 +8,6 @@ import csv
 import math
 import hashlib
 import json
-import os
 from pathlib import Path
 import subprocess
 import sys
@@ -208,6 +207,37 @@ def spires(fps):
              (-1730.46,20.45,-908.92),(-1729.21,19.61,-908.62),48.2)
     ])
 
+def inlet(fps):
+    """Fixed wind clock and sight line through the trees at the frame edge."""
+    eye=(-1529.1017,2.63,-803.4078)
+    target=(-1641.21118,7.4,-846.68842)
+    # Use the original 9°–21.6° move, then cross both background reductions
+    # on the way out to 57.28°. The survey has 500 exposures at 30 fps.
+    first=5*fps
+    second=round(23*fps/3)
+    last=4*fps
+    for j in range(first+second+last):
+        if j<first:
+            t=j/(first-1)
+            angle=9.+12.6*(.34*t+.66*t*t*(3.-2.*t))
+        elif j<first+second:
+            t=(j+1-first)/second
+            angle=21.6+21.4*(.5*t+.5*t*t*(3.-2.*t))
+        else:
+            angle=43.+14.28*(j+1-first-second)/last
+        yield 'inlet',2,6.37+j/fps,eye,target,angle
+
+def understory(fps):
+    """Two passes beside the lower tree and the grass behind the kerb."""
+    yield from traverse(fps,2,[
+        ('copper',4,11.37,(-1729.88,13.18,-901.94),(-1727.12,12.91,-901.63),
+             (-1731.24,14.82,-907.14),(-1731.18,14.2,-907.46),47.),
+        ('between',3,15.37,(-1727.24,14.38,-904.95),(-1727.76,14.62,-905.05),
+             (-1727.5,14.8,-908.9),(-1727.5,14.8,-908.9),60.),
+        ('turf',4,18.37,(-1726.939,1.39,-906.878),(-1726.955,1.211,-907.947),
+             (-1727.81,1.112,-907.34),(-1727.82,1.087,-907.689),44.)
+    ])
+
 def footing(fps):
     """Stay just above the path, pass the waterside flare and turn back to the footway."""
     yield from traverse(fps,2,[
@@ -220,6 +250,20 @@ def footing(fps):
         ('return',4,18.37,(-1726.863,2.388,-904.413),(-1728.063,1.922,-905.319),
              (-1727.241,1.357,-908.716),(-1728.417,1.382,-907.89),58.9)
     ])
+
+def runoff(fps):
+    """Follow the wet, fired clay from the tea room to the pavilion in summer rain."""
+    yield from traverse(fps,1,[
+        ('drip',3,5.,(-1684.60,4.065,-891.8125),(-1685.80735,3.775,-891.6152),
+         (-1685.6749,4.268,-892.464),(-1687.3752,4.226,-892.5768),31),
+        ('pan',3,8.,(-1686.404,4.796,-890.721),(-1684.934,4.36,-890.904),
+         (-1685.809,4.381,-892.512),(-1685.312,4.226,-892.459),30),
+        ('shoulder',3,11.,(-1692.406,6.812,-891.018),(-1692.851,6.475,-889.697),
+         (-1694.241,5.852,-889.737),(-1694.078,5.746,-889.045),34),
+        ('waterway',3,14.,(-1692.7129,6.29,-894.4337),(-1693.243,6.484,-893.213),
+         (-1693.8309,5.82,-893.0328),(-1693.862,5.803,-891.876),36),
+        ('petal',3,17.,(-1692.247,5.813,-893.539),(-1692.391,5.414,-892.923),
+         (-1693.021,5.531,-893.507),(-1693.05,5.489,-893.304),33)])
 
 def court(fps):
     """Walk to the tea rooms. Pass the drip tiles, wall coping and raised sign."""
@@ -326,6 +370,7 @@ def make(a):
     route=closeups if a.macro else passage if a.passage else needles if a.needles else coast if a.coast else path
     if a.bank_light:route=bank_light
     if a.court:route=court
+    if a.runoff:route=runoff
     if a.under:route=under
     if a.cuticle:route=cuticle
     if a.verge:route=verge
@@ -333,6 +378,8 @@ def make(a):
     if a.overhang:route=overhang
     if a.spires:route=spires
     if a.footing:route=footing
+    if a.understory:route=understory
+    if a.inlet:route=inlet
     if a.showcase:route=showcase
     entries=list(sweep(a.fps,a.eco) if a.sweep else route(a.fps))
     slate=out/'route.txt'
@@ -340,7 +387,7 @@ def make(a):
         values=' '.join('%.8f'%v for v in (*eye,*target,fov))
         lens=a.showcase and scene in ('threshold','brass')
         focus=f' focus {math.dist(eye,target):.7f}' if lens else ''
-        return f'm{j:04d} @ {season} 0 0 0 {seconds:.8f} {values} empty{focus}\n'
+        return f'm{j:04d} @ {season} {int(a.runoff)} 0 0 {seconds:.8f} {values} empty{focus}\n'
     lines=[command(i,*entry) for i,entry in enumerate(entries)]
     slate.write_text(''.join(lines),encoding='utf8')
     exe=a.exe.resolve()
@@ -350,10 +397,9 @@ def make(a):
     if a.eco:
         args+=['--eco']
     with (out/'gl.log').open('wb') as f:
-        env=dict(os.environ)
-        if a.sweep or a.bank_light or a.under or a.overhang or a.spires or a.footing:env['WL_TRACE_DETAILS']='1'
-        for key in ('WL_INSPECT','WL_MATERIAL_RIG_DIR','WL_DISTANCE_ONLY'):
-            env.pop(key,None)
+        env=retake.viewer_env()
+        if a.sweep or a.bank_light or a.under or a.overhang or a.spires or a.footing or a.understory or a.inlet:
+            env['WL_TRACE_DETAILS']='1'
         subprocess.run(args,check=True,cwd=out,env=env,stdout=f,stderr=subprocess.STDOUT,timeout=1200)
     log=(out/'gl.log').read_text(encoding='utf8')
     assert 'GL_errors=0' in log
@@ -367,6 +413,7 @@ def make(a):
     for j,(row,line,entry) in enumerate(zip(rows,lines,entries)):
         frame=f'm{j:04d}'
         assert row['frame']==frame and row['bridge_visitors']=='0'
+        assert int(row['weather'])==int(a.runoff)
         assert abs(float(row['sim_s'])-entry[2])<1.e-4
         p=tmp/(frame+'.ppm')
         with Image.open(p) as rgb:
@@ -420,7 +467,10 @@ if __name__=='__main__':
     route.add_argument('--overhang',action='store_true',help='18 s branch crossings, use --width 1280 --eco')
     route.add_argument('--spires',action='store_true',help='16 s autumn skyline and the grove behind Yingxun')
     route.add_argument('--footing',action='store_true',help='16 s planting strip, lake bank and tree flares')
+    route.add_argument('--understory',action='store_true',help='11 s under the lower spire and along the grass')
+    route.add_argument('--inlet',action='store_true',help='500 frames at 30 fps across the inlet, 9 to 57.28 degrees')
     route.add_argument('--bank-light',action='store_true',help='12 s across the gold treetops beside the hall')
+    route.add_argument('--runoff',action='store_true',help='15 s on the tea room and pavilion tiles in summer rain')
     route.add_argument('--court',action='store_true',help='18 s tea room, wall coping, wing and tablet')
     route.add_argument('--under',action='store_true',help='12 s zoom, approach and orbit at the low branch')
     route.add_argument('--cuticle',action='store_true',help='12 s backlight and surface of paired needles')

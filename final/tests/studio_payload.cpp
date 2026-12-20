@@ -99,7 +99,28 @@ void damaged(const fs::path& root){
         check(std::equal(c.begin()+16,c.end(),sheets.begin()+(wl::finishCount+wl::fishPatterns)*layer),"east bay layer order");
         auto light=read(root/"porch.bin");
         check(std::equal(light.begin()+16,light.end(),sheets.end()-wl::porchCount*layer),"porch layer order");
+        // Guard the surface shader's layer numbers. The lower east roof
+        // sees the storey above it. Both tea-room positions see open sky
+        // overhead, but only its lip sees the bright ground looking down.
+        static_assert(wl::swatchCount-wl::porchCount==25 && wl::porchCount==9);
+        auto sector=[&](int slot,int from,int to,int channel){
+            constexpr int side=wl::swatchSide;
+            double sum=0.;
+            for(int y=from;y<to;++y)for(int x=0;x<side;++x)
+                sum+=sheets[slot*layer+(y*side+x)*4+channel];
+            return sum/(side*(to-from));
+        };
+        constexpr int n=wl::swatchSide;
+        check(sector(30,n-8,n,3)<8 && sector(31,n-8,n,3)>247,"upper storey and east lip");
+        check(sector(32,n-8,n,3)>247 && sector(33,n-8,n,3)>247,"tea-room sky");
+        check(sector(30,n/2,n,3)>sector(27,n/2,n,3)+25,"east roof vs porch column");
+        check(sector(33,0,n/4,0)>sector(32,0,n/4,0)+6,"tea slope vs exposed lip");
         write(d.root/"bay.bin",c);
+        reject(test,"porch.bin");
+        // A valid old five-probe stack cannot satisfy the new sampler.
+        Bytes old(light.begin(),light.begin()+16+5*layer);
+        put(old,8,uint32_t(5));put(old,12,crc(old,16));
+        write(d.root/"porch.bin",old);
         reject(test,"porch.bin");
         light.back()^=2;write(d.root/"porch.bin",light);
         reject(test,"porch.bin");

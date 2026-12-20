@@ -1,6 +1,6 @@
 {
   "axis": "E,U,S",
-  "bytes": 49028,
+  "bytes": 51692,
   "coincident_triangles": 0,
   "degenerate_rejected": 0,
   "id": "botany/qy-hollow-soil-2",
@@ -40,24 +40,24 @@
     }
   },
   "max": [
-    1.0399999618530273,
+    1.1200000047683716,
     1.2251572608947754,
     1.2000000476837158
   ],
-  "mikk_loops": 3636,
+  "mikk_loops": 3882,
   "min": [
     -1.1200000047683716,
     0.9467364549636841,
-    -0.9599999785423279
+    -1.0399999618530273
   ],
   "mirrored_objects": 0,
   "opposed_normals": 0,
-  "sha256": "b8caea228d17630030d06a67642a662e4cbb1233b35c265fc54e9c0dae1b2b37",
+  "sha256": "774bfddfa07d2328584c0c6f4cf7da7a2cf11f6e687f0e01a1ad22c4098e38af",
   "source": "WestVerge.blend",
-  "source_sha256": "2095ebc965f05a292acb67b8d3596bd6fa3998f1cc87e26a341c316969786113",
-  "triangles": 1212,
+  "source_sha256": "289280eec390281259d9c987cbb138353914b93b56c28a01fc71c910ec4d69f5",
+  "triangles": 1294,
   "unit": "m",
   "uv_flat": 0,
   "uv_repaired": 0,
-  "vertex_count": 861
+  "vertex_count": 903
 }

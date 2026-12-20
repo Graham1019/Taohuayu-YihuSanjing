@@ -14,6 +14,8 @@ out vec4 tangentW;
 // A subpixel riser can miss the pixel centre by many triangle widths.
 // Sample the baked visibility inside its covered MSAA footprint.
 centroid out vec4 contactLight;
+// Keep pigment and position on the same covered point below.
+noperspective centroid out vec3 coveredDetail;
 noperspective centroid out vec4 coveredPosition;
 uniform float detailWeight;
 out float detailField;
@@ -352,6 +354,9 @@ void main(){
     float clipW=gl_Position.w;
     float validW=clipW<0. ? min(clipW,-1.e-6) : max(clipW,1.e-6);
     coveredPosition=vec4(p-origin,1.)/validW;
+    // The wire uses one alloy tint on every vertex. There the
+    // unresolved quantity at grazing incidence is its smooth normal.
+    coveredDetail=(k==9&&skin.y==517.?n:col)/validW;
     // Shared endpoints use the same fade field, also in the mirror and depth maps.
     uvec3 ix=floatBitsToUint(floor(vertex*128.)+vec3(1.));
     uint h=ix.x*1664525u^ix.y*22695477u^ix.z*1103515245u;

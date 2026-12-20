@@ -3,9 +3,9 @@ The counts cover the lake, shared render targets and shared textures. They
 exclude the driver, pipelines, allocation padding, window swap chain, UI and
 the parked garden's separate mesh buffers. They are not a VRAM measurement.
 """
-import argparse,os,subprocess
+import argparse,subprocess
 from pathlib import Path
-from retake import sha,read,save
+from retake import sha,read,save,viewer_env
 
 columns='kind name objects mip width height layers samples bits internal_format bytes'.split()
 def collect(log):
@@ -39,9 +39,7 @@ def capture(app,root,view,weather,hour,quality,profile=None):
         if quality=='eco':args+=['--eco']
     else:
         args+=['--restore',str(profile.resolve())]
-    env=os.environ.copy()
-    for k in ('WL_DISTANCE_ONLY','WL_MATERIAL_RIG_DIR','WL_INSPECT'):env.pop(k,None)
-    env['WL_GL_INVENTORY']='1'
+    env=viewer_env(WL_GL_INVENTORY='1')
     with log.open('wb') as stream:
         subprocess.run(args,stdout=stream,stderr=subprocess.STDOUT,check=True,timeout=120,cwd=out,env=env)
     rows=collect(log);save(out/'storage.csv',rows)

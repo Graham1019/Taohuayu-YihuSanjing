@@ -23,6 +23,70 @@ int main(){
     require(wl::overhangRange(12.f,0.f,0.f)==12.f);
     require(std::abs(wl::overhangRange(6.346f*.695f,2.494f*.695f,1.29f*.695f)/.695f-tip)<1.e-5f);
     require(wl::coarseFraction(2,2,0)==1.f&&wl::coarseFraction(1.99f,2,0)==0.f);
+    // A close camera can push a member of an ordinary tree batch through
+    // all four hand-tuned boundaries without changing its neighbours.
+    constexpr std::array<float,4> bands{8.f,21.f,46.f,126.f};
+    for(unsigned k=0;k<bands.size();++k){
+        auto before=wl::crownLevel(bands[k]*.89f,bands,.10f);
+        auto on=wl::crownLevel(bands[k],bands,.10f);
+        auto after=wl::crownLevel(bands[k]*1.11f,bands,.10f);
+        require(before.level==k&&before.coarse==0);
+        require(on.level==k&&std::abs(on.coarse-.5f)<1.e-5f);
+        require(after.level==k+1&&after.coarse==0);
+        require(wl::crownLevel(bands[k],bands,0).level==k+1);
+    }
+    // Independent light-map origins are permitted, parallel light rays
+    // and a valid close-map depth interval are necessary for omission.
+    {
+        auto centre=glm::vec3(-1655,7,-892);
+        auto light=[](glm::vec3 d){
+            return glm::ortho(-42.f,42.f,-42.f,42.f,1.f,393.f)*
+                   glm::lookAt(glm::normalize(d)*196.f,glm::vec3(0),glm::vec3(0,1,0));
+        };
+        auto mat=light({-.2f,.59f,.78f});
+        auto inv=glm::inverse(mat);
+        auto point=[&](float x,float y,float z){return centre+glm::vec3(inv*glm::vec4(x,y,z,1));};
+        wl::InnerShadow inner(centre,mat,centre);
+        require(inner.covers(centre,8));
+        require(inner.covers(point(-.46f,.43f,0.f),8));
+        require(!inner.covers(point(.7f,.0f,0.f),2));
+        require(!inner.covers(point(0,-.81f,0),0));
+        require(!inner.covers(point(.2f,.2f,.95f),6));
+        require(!wl::InnerShadow().covers(centre,0));
+        require(!wl::InnerShadow(centre,light({.8f,.11f,-.5f}),centre).enabled);
+        require(!wl::InnerShadow(centre,light({.8f,-.71f,-.5f}),centre).enabled);
+        require(!wl::InnerShadow(point(0,0,.85f),mat,centre).enabled);
+        auto high=centre+glm::vec3(0,158,0);
+        require(!wl::InnerShadow(high,mat,high).enabled);
+        for(float x:{-.81f,.81f})for(float y:{-.81f,.81f})require(point(x,y,1).y< -32.f);
+    }
+    // Rays through the full receiver ellipsoid, grazing both spherical
+    // tree bounds and rectangular caster boxes. Exercise grazing sun,
+    // steep sun and light from behind the camera.
+    {
+        const glm::vec3 extent(15.5f,20.7f,22.5f),half(2.41f,7.33f,4.02f);
+        for(auto sun:{glm::vec3(-.2f,.59f,.78f),glm::vec3(-.9f,.011f,.31f),
+                      glm::vec3(.14f,.96f,-.22f),glm::vec3(0.f,1.f,0.f)}){
+            sun=glm::normalize(sun);
+            wl::CanopyFootprint patch(extent,sun);
+            for(int j=-6;j<=6;++j)for(int i=0;i<48;++i){
+                float y=j/6.f,rad=std::sqrt(std::max(0.f,1.f-y*y)),turn=i*.1309f;
+                glm::vec3 n(rad*std::cos(turn),y,rad*std::sin(turn));
+                for(float depth:{0.f,.1f,5.f,63.f,380.f}){
+                    glm::vec3 caster=extent*n+depth*sun;
+                    require(patch.reaches(caster,0,glm::vec3(0)));
+                    require(patch.reaches(caster+11.f*n,11.f,glm::vec3(0)));
+                    require(patch.reaches(caster+half*glm::sign(n),0,half));
+                }
+            }
+            require(!patch.reaches(-sun*52.f,0,half));
+        }
+        // The terrace bounds are close to the receiving trees. Keep
+        // them for a low afternoon sun, omit them for the noon sun.
+        glm::vec3 offset(-34.61f,-8.65f,7.12f),roof(12.89f,5.59f,6.97f);
+        require(wl::CanopyFootprint(extent,{-.92f,.18f,.19f}).reaches(offset,0,roof));
+        require(!wl::CanopyFootprint(extent,{-.20f,.59f,.78f}).reaches(offset,0,roof));
+    }
     for(int msaa:{1,2,4,8,16}){
         float last=0;
         for(int i=0;i<=2048;i++){

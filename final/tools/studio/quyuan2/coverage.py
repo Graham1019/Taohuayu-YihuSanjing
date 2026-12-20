@@ -7,6 +7,8 @@ import sys
 from pathlib import Path
 
 here=Path(__file__).resolve().parent
+sys.path.insert(0,str(here.parent))
+import retake
 roots={
     'dawn':(-1655.48,-892.718), 'reed':(-1657.32,-898.72),
     'flare':(-1657.643,-907.021), 'lee':(-1661.23,-911.77),
@@ -52,23 +54,39 @@ def build(a):
                                     }
                                     if(slots.split){
                                         if(samples>1)glSampleMaski(0,slots.split);
-                                        meterShader.setFloat("lodExchange",slots.fraction);
+                                        program->setFloat("lodExchange",slots.fraction);
                                         one();
-                                        meterShader.setFloat("lodExchange",0);
+                                        program->setFloat("lodExchange",0);
                                     }
                                     if(samples>1){glSampleMaski(0,~0u);glDisable(GL_SAMPLE_MASK);}
                                 };"""
     control=control.replace('@SPLIT@',split if exchange else 'auto weighted=one;')
     for key,fn in (('ENABLE','glEnable'),('DISABLE','glDisable')):
         control=control.replace(f'@{key}@',f'if(msaa&&u.shoots){fn}(GL_SAMPLE_ALPHA_TO_COVERAGE);' if sample else '')
+    cpp=before(cpp,'    std::unique_ptr<Shader> solid,','    std::unique_ptr<Shader> leafFootprint;\n')
+    cpp=before(cpp,'    WestUnit()=default;', '    std::vector<unsigned> surveyIndices[2];\n')
+    # The material is flat, read from the provoking vertex. Reuse the original
+    # VBO and instance data in all six measurements. No instrumented change to
+    # the alpha or depth path can perturb the driver’s derivative selection.
+    cpp=before(cpp,'            nearD=b.near;',"""
+            if(plants){
+                for(size_t t=0;t+2<m.indices.size();t+=3){
+                    int kind=int(m.vertices[m.indices[t+2]].kind+.5f);
+                    if(kind<33||kind>43)continue;
+                    auto& dest=surveyIndices[kind==43];
+                    dest.insert(dest.end(),m.indices.data()+t,m.indices.data()+t+3);
+                }
+            }
+""")
     cpp=before(cpp,'            }\n        }\n\n        if(!casting){',control)
     gpu.write_text(cpp)
-    shader=src/'final/assets/shaders/westSurface.glsl'
-    code=before(shader.read_text(),'void main(){','uniform int leafMeter;\n')
-    exposure=(here/'coverage.glsl.in').read_text().replace('@ALPHA@','shootCoverage' if sample else '1.')
-    exposure=exposure.replace('@CUT@','else if(leafMeter!=6)crownCut();' if exchange else '')
-    code=before(code,'    plantFragment(c,tex,id.x,id.y,world,objectInfo.xy);',exposure)
-    shader.write_text(code)
+    directory=src/'final/assets/shaders'
+    shader=(directory/'westSurface.glsl').read_text()
+    exposure=(here/'coverage.glsl.in').read_text().replace('@CUT@','crownCut();' if exchange else '')
+    code=before(shader,'    plantFragment(c,tex,id.x,id.y,world,objectInfo.xy);',exposure)
+    (directory/'westFootprint.glsl').write_text(code)
+    (directory/'plantFootprint.frag').write_text((directory/'plant.frag').read_text()
+                                                .replace('westSurface.glsl','westFootprint.glsl'))
     subprocess.run(['cmake','-S',src,'-B',out/'build','-DCMAKE_BUILD_TYPE=Release','-DBUILD_TESTING=OFF'],check=True)
     subprocess.run(['cmake','--build',out/'build','--config','Release','--target','CGFinalProject',
                     '--parallel',str(a.threads)],check=True)
@@ -150,7 +168,7 @@ def main():
         slate.write_text(''.join(p+'\n' for p in poses if p and p.split()[0] in keys))
         args=[sys.executable,here.parent/'retake.py',viewer,out,'K1A1566','quyuan-fir','K1A1558','K1A1575',
               '--slate',slate,'--trace']
-        subprocess.run(args+(['--eco'] if a.eco else []),check=True)
+        subprocess.run(args+(['--eco'] if a.eco else []),check=True,env=retake.viewer_env())
     collect(out)
 
 

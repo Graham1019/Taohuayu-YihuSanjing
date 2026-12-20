@@ -3,6 +3,7 @@
 in vec3 world, normalW, pigment;
 #ifndef GARDEN
 in vec4 tangentW;
+noperspective centroid in vec3 coveredDetail;
 centroid in vec4 contactLight;
 noperspective centroid in vec4 coveredPosition;
 #ifdef CUT_LAYER
@@ -59,6 +60,32 @@ float overstory(float key,float nl){
     // 21 taps with a total squared grid radius of 68.
     return mix((sum/(21.-.104*68.))*highland(world),key,smoothstep(.72,.81,edge));
 }
+// Reuse the close branch depth texture when looking across the water.
+// The world-space footprint remains fixed as magnification changes.
+// X and Y are the blend weights of the two disjoint stands. Z is the
+// normalized depth bias per texel, or zero for the regular cascades.
+uniform vec3 crownLight,inletStand,landingStand;
+uniform vec3 canopyScale;
+float contactCrown(float key,float nl){
+    if(crownLight.z<=0.)return key;
+    float a=1.-smoothstep(.826,1.,length((world-inletStand)/canopyScale));
+    float b=1.-smoothstep(.826,1.,length((world-landingStand)/canopyScale));
+    float weight=dot(crownLight.xy,vec2(a,b));
+    if(weight<=0.)return key;
+    vec3 q=(sunlight*vec4(world-shadowOrigin,1.)).xyz;
+    float outer=abs(q.z)<1.?smoothstep(.81,1.,max(abs(q.x),abs(q.y))):1.;
+    if(outer<=0.)return key;
+    vec3 proj=(frondView*vec4(world-frondCentre,1.)).xyz;
+    vec3 uv=proj*.5+.5;
+    float slope=.764+1.79*(1.-abs(nl))/max(.237,abs(nl));
+    uv.z-=crownLight.z*(slope+.17);
+    vec2 t=vec2(.795,.416)/vec2(textureSize(frondShadow,0));
+    vec3 u=vec3(t,0.),v=vec3(t.y,-t.x,0.);
+    float pass=.25*(texture(frondShadow,uv+u)+texture(frondShadow,uv-u)+
+                    texture(frondShadow,uv+v)+texture(frondShadow,uv-v));
+    return mix(key,pass*highland(world),outer*weight);
+}
+
 // Slender shoots can project onto one another at a spacing of millimetres.
 // The four depth taps sample the current *moving* branch, in addition to
 // the broad landscape shadows already shared by the main view and mirror.
@@ -345,6 +372,14 @@ void main(){
     if(detailField<0.)discard;
 #endif
     bool studio=dot(tangentW.xyz,tangentW.xyz)>.5;
+    // A tiny chamfer can cover a sample and miss the pixel centre.
+    // Extrapolating pigment there can produce a bright single-pixel
+    // flash. Recover it on the triangle without moving the UV gradients.
+    if(studio&&id.y>=501.&&id.y<=536.&&coveredPosition.w>1.e-6){
+        if(k==9&&id.y==517.)n=normalize(coveredDetail);
+        else c=coveredDetail/coveredPosition.w;
+    }
+    vec3 faceColor=c;
     int layer=studio?finishIndex(k):-1;
     int stock=studio?bayLayer(int(id.y+.5)):-1;
     if(stock>=0)layer=stock;
@@ -1096,7 +1131,7 @@ void main(){
     bool bayPiece=stock>=0&&(id.y<520.||id.y>527.);
     bool tablet=studio&&id.y>=528.&&id.y<=534.;
     if(tablet){
-        if(k==9||k==10)c=pigment;
+        if(k==9||k==10)c=faceColor;
         surfaceData=tabletFinish(int(id.y+.5),c,n,gloss,reflection);
     }else if(handle){
         surfaceData=handBrass(int(id.y+.5),c,n,gloss,reflection);
@@ -1178,6 +1213,15 @@ void main(){
     if(dot(nearTea,nearTea)<.98&&abs(nearTea.y)<.21)
         footOcclusion=teaWork(c,gloss,nearTea,n,k);
 #endif
+    // Project the shadow from a covered point. In particular a cap tile
+    // can graze a sample while its centre extrapolates outside the eave.
+    // Keep world and the UV gradients centred for material filtering.
+    vec3 receiver=world;
+#ifndef GARDEN
+    // The pass eye is also the local origin in the lake reflection.
+    if(studio&&id.y>=501.&&id.y<=536.&&coveredPosition.w>1.e-6)
+        receiver=eye+coveredPosition.xyz/coveredPosition.w;
+#endif
     float exposed=1.,film=0.;
     vec3 track=vec3(0.);
 #ifndef GARDEN
@@ -1222,8 +1266,18 @@ void main(){
         film*=1.-.631*slick;
         reflection+=wet*(.062+.314*puddle)+.043*slick;
         gloss+=wet*.251;
-        if(climate.x>.001&&distanceToEye<25.&&top>.5){
-            c+=spots(world.xz)*climate.x*exposed*vec3(.126,.162,.18);
+        if(climate.x>.001&&distanceToEye<25.){
+            float catchment=top>.5?1.:0.;
+            vec2 impact=world.xz;
+#ifndef GARDEN
+            if(k==7&&bayPiece&&eaveTile(int(id.y+.5),receiver)){
+                // Impacts taper around the roll towards its steep side.
+                catchment=smoothstep(.31,.877,normalize(normalW).y);
+                impact=receiver.xz;
+            }
+#endif
+            if(catchment>0.)
+                c+=spots(impact)*climate.x*exposed*catchment*vec3(.126,.162,.18);
         }
         if(snow>.001){
             float pattern=ink(q*.233);
@@ -1368,17 +1422,9 @@ void main(){
     }
     float nl=dot(n,sun);
     float ndv=sat(abs(dot(n,v)));
-    // Project the shadow from a covered point. In particular a cap tile
-    // can graze a sample while its centre extrapolates outside the eave.
-    // Keep world and the UV gradients centred for material filtering.
-    vec3 receiver=world;
-#ifndef GARDEN
-    // The pass eye is also the local origin in the lake reflection.
-    if(studio&&id.y>=501.&&id.y<=536.&&coveredPosition.w>1.e-6)
-        receiver=eye+coveredPosition.xyz/coveredPosition.w;
-#endif
     float occlusion=sunprint(receiver,nl);
 #ifdef GARDEN
+    if(k>=32&&k<=43)occlusion=contactCrown(occlusion,nl);
     if((k==43&&id.y>=4.&&id.y<5.)||(k==32&&id.y>=3.&&id.y<4.))
         occlusion=frondLight(occlusion,nl);
 #endif
@@ -1416,7 +1462,8 @@ void main(){
             vec3 leaf=mix(vec3(.817,.853,.906),vec3(1.311,1.312,1.24),patchV);
             leaf*=vec3(.867,.873,.938)+child*vec3(.297,.29,.123);
             leaf*=mix(vec3(1.),vec3(1.12,1.126,1.27),season.z*evergreen*lift);
-            leaf*=mix(vec3(1.),vec3(.908,1.063,1.243),season.z*bronze);
+            vec3 amber=feather?vec3(1.002,1.072,1.161):vec3(.908,1.063,1.243);
+            leaf*=mix(vec3(1.),amber,season.z*bronze);
             leaf*=mix(vec3(1.),vec3(.871,.912,1.),season.z*flaming);
             // The individually modelled needles already carry their own
             // colour and a sun-facing ridge. Limit the atlas-wide value
@@ -1540,6 +1587,14 @@ void main(){
         float movingSun=hours.x*(1.-obscured);
         float birch=movingSun*(.168+.374*season.z)*(1.-smoothstep(26.,71.,world.y));
         float solarOpen=sat(.28+.92*occlusion)*shade;
+        if(feather||(objectInfo.w==38.&&k==43&&id.y>=4.&&id.y<5.&&tex.y>=.003)){
+            // Secondary transmission through neighbouring autumn sprays.
+            // Use the existing sky opening and the projected blade density.
+            float gaps=feather?sat(1.-.88*overlap+.19*openTip):.89;
+            float through=mix(.46,1.,sat(.52-.62*nl));
+            float flux=season.z*opening*shade*sat(sun.y*2.)*gaps*through*(1.-cover);
+            light+=vec3(1.000,0.618,0.245)*solar*(0.126*flux*(1.-0.727*occlusion));
+        }
         light+=birch*opening*vec3(.511,.513,.433)*solarOpen;
         if(k==46){
             float fibre=(id.y>.32&&id.y<.5)?.19:1.;
@@ -1621,7 +1676,27 @@ void main(){
         int part=int(id.y+.5);
         float coatRough=surfaceData.b;
         float coatWeight=handle?1.:k==4?.85:k==7?.46:1.3;
-        vec3 local=porchReflection(n,v,skyTerm,opening,coatRough,part);
+        if(k==7&&eaveTile(part,receiver)){
+            // A thin film gathers on exposed rolls and in the pans.
+            // Use the unflipped side for rain. At a grazing view the
+            // inner return of a drip can otherwise reflect open sky
+            // through the next few millimetres of clay.
+            vec3 outside=normalize(normalW);
+            float run=moisture*(.118+.882*smoothstep(-.045,.813,outside.y));
+            run*=smoothstep(-.41,-.016,outside.y);
+            coatRough=max(.345,coatRough*(1.-.334*run));
+            coatWeight=mix(.46,1.143,run);
+            reflection*=1.-.51*run;
+            if(part==508){
+                vec2 facing=receiver.y>5.?vec2(.98914,.14695):vec2(-.0581,.9983);
+                float under=smoothstep(.214,.648,-outside.y);
+                float inward=smoothstep(.04,.481,-dot(outside.xz,facing));
+                float admittance=1.-.903*under*inward;
+                coatWeight*=admittance;
+                reflection*=admittance;
+            }
+        }
+        vec3 local=porchReflection(n,v,skyTerm,opening,coatRough,part,receiver);
         if(handle)result*=mix(vec3(part==517?.273:part==516?.771:.462),vec3(1.),cover);
         if(tablet){
             coatWeight=part==534?.938:part==531?1.039:part<530?1.18:.862;
@@ -1791,7 +1866,7 @@ void main(){
              mod(floor(mm.x)+floor(mm.y),2.))+vec3(.38*grid);
         if(studioView==3)result=edited?vec3(1.7,.016,.076):vec3(.035)*(.49+.51*direct);
         if(studioView==4)result=vec3(occlusion*.75);
-        if(studioView==5)result=pow(pigment,vec3(2.2));
+        if(studioView==5)result=pow(faceColor,vec3(2.2));
         if(studioView==6)result=vec3(opening);
         if(studioView==7&&edited)result=.5+.5*tangentW.xyz;
         if(studioView==8&&edited)result=vec3(surfaceData.b);

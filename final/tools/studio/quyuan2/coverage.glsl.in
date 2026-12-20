@@ -1,16 +1,5 @@
-    if(leafMeter!=0) {
-        // 1 all spray raster samples, 2 after cut / MSAA, 3 also at front depth.
-        // 4 and 5 isolate opaque leaf geometry before and after the depth test.
-        // 6 projected spray workload, before LOD ownership, repeated if
-        // a fractional split sample requires a second indexed submission.
-        if((leafMeter<=3||leafMeter==6) ? (k<33 || k>42) : (k!=43))discard;
-        if(leafMeter==2 || leafMeter==3) {
-            plantFragment(c,tex,id.x,id.y,world,objectInfo.xy);
-        }@CUT@
-        scene=vec4(0.,0.,0.,@ALPHA@);
-#ifdef SHOOT_MASK
-        gl_SampleMask[0]=shootBits;
-#endif
-        identity=vec4(0.);
-        return;
-    }
+    // Isolated raw samples. Keep the original geometry, wind and LOD choice.
+    @CUT@
+    scene=vec4(1.);
+    identity=vec4(0.);
+    return;

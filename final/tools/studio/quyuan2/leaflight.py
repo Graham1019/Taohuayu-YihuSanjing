@@ -6,7 +6,6 @@ the same windows and simulation times. This is not a general flicker score.
 """
 from pathlib import Path
 import argparse
-import os
 import shutil
 import subprocess
 import sys
@@ -65,8 +64,7 @@ def main():
     sample='min(overstory(key,nl),'
     if shader.count(sample)!=1:
         raise ValueError('Check the shadow lookup in westSurface.glsl')
-    env=os.environ.copy()
-    for k in ('WL_DISTANCE_ONLY','WL_MATERIAL_RIG_DIR','WL_INSPECT'):env.pop(k,None)
+    env=retake.viewer_env()
     records=[]
     for variant in ['coarse','filtered']:
         source=shader.replace(sample,'min(key,') if variant=='coarse' else shader

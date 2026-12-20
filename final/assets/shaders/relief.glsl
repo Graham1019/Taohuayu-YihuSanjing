@@ -460,10 +460,17 @@ vec4 bayFinish(int layer,int part,vec2 metric,inout vec3 tint,inout vec3 n,
 }
 
 
+// Valid for the two surveyed eaves only. The separate white wall
+// has the same part numbers on its cap but faces the covered court.
+bool eaveTile(int part,vec3 hit){
+    return part==518||part==519||part==535||part==536||
+           (part==508&&(hit.y>5.||hit.z> -893.5));
+}
+
 // The angular fields store linear diffuse return and sky visibility.
 // Their illumination is evaluated with this frame's sun and ambient sky.
 // The averaging width follows the roughness of the reflecting surface.
-vec3 porchReflection(vec3 n,vec3 v,vec3 ambient,float opening,float rough,int part){
+vec3 porchReflection(vec3 n,vec3 v,vec3 ambient,float opening,float rough,int part,vec3 hit){
     vec3 r=reflect(-v,n);
     bool brass=part>=515&&part<=517;
     bool tablet=part>=528&&part<=534;
@@ -477,12 +484,30 @@ vec3 porchReflection(vec3 n,vec3 v,vec3 ambient,float opening,float rough,int pa
     float angular=max(length(dFdx(r)),length(dFdy(r)));
     float radius=max(1.25,84.*lobe);
     if(brass||foil)radius=clamp(sqrt(radius*radius+angular*angular*3168.),4.,56.);
-    float mip=clamp(log2(radius),.0,5.8);
+    bool eaves=eaveTile(part,hit);
+    if(eaves){
+        // The ridges on the fired surface leave a broad return
+        // even where a thin water film lowers the surface roughness.
+        float width=180.*lobe;
+        radius=min(84.,sqrt(1024.+width*width+4096.*angular*angular));
+    }
+    float mip=clamp(log2(radius),.0,eaves?6.4:5.8);
     float guard=radius/512.;
     vec2 uv=vec2(azimuth,clamp(height,guard,1.-guard));
     float panel=world.z< -893.4?26.:25.;
     float layer=tablet?29.:brass?panel:stair?28.:27.;
+    float rim=0.;
+    if(eaves){
+        // Interpolate down each slope, independently of UV islands.
+        // End tiles face outward even on the lifted shoulders.
+        bool tea=part>=535||(part==508&&hit.y<5.);
+        layer=tea?32.:30.;
+        float span=dot(hit.xz-vec2(-1697.8,-893.4),vec2(.9891441,.1469491));
+        float pitch=dot(hit.xz-vec2(-1685.5837,-894.0323),vec2(-.0581,.9983));
+        rim=part==508?1.:tea?smoothstep(.16,1.44,pitch):.80*smoothstep(3.42,4.76,span);
+    }
     vec4 transfer=textureLod(studioSurface,vec3(uv,layer),mip);
+    if(rim>0.)transfer=mix(transfer,textureLod(studioSurface,vec3(uv,layer+1.),mip),rim);
     if(brass||foil){
         vec2 arc=guard*vec2(.77/max(.37,length(r.xz)),1.16);
         vec2 h=arc*vec2(.973,.23);
@@ -505,6 +530,29 @@ vec3 porchReflection(vec3 n,vec3 v,vec3 ambient,float opening,float rough,int pa
     if(brass){
         f0=part==517?vec3(.765,.458,.171):part==516?vec3(.339,.178,.074):vec3(.544,.332,.127);
         surround+=ambient*(part==517?.103:.034);
+        if(part==517){
+            // The opening map was integrated just outside the pair. A
+            // return directed back into the strap should see the nearby
+            // burnished blank, before it can see the rest of the porch.
+            const vec2 outwards=vec2(.98915,.14695);
+            const vec2 along=vec2(-.14695,.98915);
+            vec2 door=world.xz-vec2(-1697.8,-893.4);
+            float stepAlong=dot(door,along);
+            if(abs(stepAlong)>1.32){
+                float inward=-dot(r.xz,outwards);
+                float gap=clamp(dot(door,outwards)-2.9104,.001,.019);
+                float t=gap/max(.104,inward);
+                vec2 at=vec2(stepAlong,world.y-3.221)+t*vec2(dot(r.xz,along),r.y);
+                float s=abs(abs(abs(at.x)-2.3132465)-.0282);
+                float width=length(vec2(s,max(0.,abs(at.y+.002)-.048)));
+                float penumbra=min(.021,.001+t*(.692*lobe+.204*angular));
+                float onPlate=1.-smoothstep(.0185-penumbra,.0185+penumbra,width);
+                float occluder=smoothstep(-.043,.365,inward);
+                vec3 warm=vec3(.56,.286,.117);
+                vec3 turn=mix(ambient,indirect*.192,.406)*warm*(.216+.784*cavity);
+                surround=mix(surround,turn,occluder*onPlate*.805);
+            }
+        }
     }
     if(foil){
         // The stroke face catches the view through the open side of the
@@ -533,6 +581,11 @@ vec3 porchReflection(vec3 n,vec3 v,vec3 ambient,float opening,float rough,int pa
         f0*=vec3(1.17,1.097,1.024);
     }
     vec3 f=f0+(max(f0,vec3(1.-rough))-f0)*fresnel;
+    if(part==535||part==518){
+        // Mask the far side of a rough roll at grazing incidence.
+        float g=lobe*lobe;
+        f*=2.*nv/max(.001,nv+sqrt(g+(1.-g)*nv*nv));
+    }
     return surround*f*(1.-.84*lobe);
 }
 
@@ -630,6 +683,31 @@ vec4 handBrass(int part,inout vec3 tint,inout vec3 n,inout float gloss,inout flo
     tint*=mix(vec3(1.),vec3(.454,.497,.478),socket);
     tint*=mix(vec3(1.),vec3(1.168,1.16,1.099),touch);
     vec2 slope=(metal.rg-.5)*.82+(forging.rg-.5)*(plate?.739:.277)+(buff.rg-.5)*.67;
+    if(!tall&&(ring||plate)){
+        // The plates are 56.4 mm apart. Finger contact polishes the
+        // returning arc and leaves the eye relatively dull.
+        float leaf=abs(local.x)-2.3132465;
+        vec2 delta=vec2(abs(leaf)-.0282,local.y+.0085);
+        float roll=smoothstep(-.008,.011,delta.x);
+        float useSide=leaf<0.?1.:.782;
+        vec2 arc=delta/vec2(.0168,.028);
+        float contact=1.-smoothstep(-.026,.004,local.y);
+        float rub=contact*useSide*(.744+.256*roll);
+        float nearLoop=1.-smoothstep(.031,.321,abs(length(arc)-1.));
+        float heel=1.-smoothstep(.003,.008,abs(abs(local.y)-.0505));
+        float rivet=heel*(1.-smoothstep(.004,.009,abs(delta.x)));
+        // The beaten blank has broad islands of old oxide. Fingertips
+        // clear the edges of those islands before the casting pits.
+        vec4 blank=texture(studioSurface,vec3(tex*vec2(21.4,16.8),5.));
+        float patina=smoothstep(.355,.643,.682*blank.b+.318*forging.b+.42*(buff.a-.5));
+        float dulled=clamp(.224+.438*patina+.321*socket+.192*rivet,0.,1.);
+        float polish=plate?nearLoop*contact*.371:rub;
+        float stain=dulled*(1.-.763*polish);
+        tint*=mix(vec3(1.07,1.016,.958),vec3(.817,.802,.783),stain);
+        rough=clamp((plate?.557:.396)+.097*stain+.734*haze+.053*pits-.153*polish+
+                    .051*socket+.086*rivet,.224,.704);
+        slope+=((blank.rg-.5)*(ring?.321:.243)+(forging.rg-.5)*(ring?.186:.096))*(1.-.484*polish);
+    }
     vec3 t=tangentW.xyz-n*dot(n,tangentW.xyz);
     t*=inversesqrt(max(dot(t,t),1.e-7));
     n=normalize(n+t*slope.x+cross(n,t)*sign(tangentW.w)*slope.y);

@@ -42,6 +42,14 @@
 | `--footing` 155、217、234 帧 | 水边小石和草曾穿根。换位后发现悬挑石下还有黄带，垂直投影遗漏了侧面的坡。延展湿土，按坡长校正落叶比例，接回草丛下的裸土。 |
 | `--footing` 322、335–339、408 帧 | 浅根的 UV、色调和法线从主干的实机网格取样。分叉方案在极近处出现针尖或草丝，保留逐渐入土的单根，草丛按距根余量收短。该处逆光仍偏暗。 |
 | `hollow-left`、`hollow-right` | 树身曾压住步砖。沿原砖缝做三边树池，略低的短缘石在远景阴影中跳动，保留可见实体及受光，仅排除五块短缘石的投影。 |
+| `west-low`、`--understory` | 树池开口朝草坪的一边像一张裁开的土皮。硬切、等高收边和缓坡同位对照后保留缓坡。树根没有跨上步道，短枝和碎石随土边退回。 |
+| `arch-back`、`arch-view` | 两根迎着天空的细梢在侧看时只剩叶子。依据原连接点让木轴向上微弯，交叉面共用同一段枝节和季相。上方金梢在均衡档仍有零星间断。 |
+| `K1A1566`、`--bank-light` | 五组秋色在同刻检查。最红的一组让逆光亮梢连片，单独加透射时内层仍偏灰。留下一组温和的叶色变化和来自相邻叶片的暖光。只作用于变色杉叶，保留其他季节。 |
+| `--inlet`、`--bank-light` | 左缘旧树缩成刺，低档整个树顶缺失。一株保留 225 个短梢端点，另两株共用枝架并独立换档。沿岸第 270–271 帧金叶和均衡档林隙第 493–494 帧右侧矮篱属于另外两株，沿用原树位与网格，改按投影交接。 |
+| `--inlet` 第 42–62 帧 | 同一枝隙忽明忽暗，固定风仍复现。定焦后亮度稳定。放大阴影滤波核会冲淡冠层层次。让两处树冠在长焦共享固定尺度的局部影图。21 像素检查窗的相邻帧绿色均值最大跳幅约从 66 降到 3.4，均衡档从 45 降到 3.3。数据来自同一版树形开关局部影图的对照，原版此处的树形不同。 |
+| `wire`、`twin` | 固定眼后留暗斑，环内侧反射近处底板。`--macro` 第 455、457 帧的小亮点在单独钳制背面时仍存在。517 细铜件改在有覆盖的采样点读法线，极斜边缘不再用三角形外的值。 |
+| `tea-join-wet`、`wing-rake-wet` | 增加屋檐取样后，雨中瓦背出现锯齿横纹。分查受雨量、法线和天空方向权重，后者把上檐和天空交界映得过锐。扩大反射积分范围，依入射角衰减筒瓦擦边的高光，内折边按原始外法线遮挡。 |
+| `--runoff` 第 6–10 帧 | 筒瓦侧面有一条平切亮斑。只关瓦面雨点即可消失。保留原雨点时序，沿瓦肩连续减弱。两组入选候选中，盲审偏爱稍亮的一组，制作复核与逐帧投影检查更偏向温和的一组。保留后者。天际窄缝、前景雨丝仍可能出现亮点。 |
 
 ## 固定画面和录像
 
@@ -67,9 +75,9 @@ python3 "$T/film.py" "$BASE" "$D/wide-a" --showcase --ffmpeg ffmpeg
 python3 "$T/film.py" "$X" "$D/wide-b" --showcase --ffmpeg ffmpeg --before "$D/wide-a"
 ```
 
-`stations.txt` 含 203 行，另加 7 个原始机位，共 210 组。主表 `stations.csv` 由实机回写。`pair.py` 检查两侧机位、种子、钟点、天气、画幅、视场角、光照和模拟时间等 44 个字段及帧文件。`K1A` 开头的游戏画面是相机复拍。私人实拍仅作同景对照，未提供像素级配准，也不随源码分发。
+`stations.txt` 含 239 行，另加 7 个原始机位，共 246 组。主表 `stations.csv` 由实机回写。`pair.py` 检查两侧机位、种子、钟点、天气、画幅、视场角、光照和模拟时间等 44 个字段及帧文件。`K1A` 开头的游戏画面是相机复拍。私人实拍仅作同景对照，未提供像素级配准，也不随源码分发。
 
-默认视频 19 秒。两端加相同参数可切到 `--macro` 低枝与材料、`--passage` 廊下、`--needles` 枝梢与根、`--coast` 迎风与背风、`--sweep` 往返换档、`--bank-light` 临岸树冠、`--court` 相邻檐口与匾额、`--under` 仰视变焦、`--cuticle` 叶面、`--verge` 根际、`--casting` 柱、石与瓦、`--spires` 阁后树冠及 `--footing` 树池和岸石。`--overhang --width 1280 --eco --fps 30` 沿两处伸枝依次往返，各 9 秒。`--showcase` 为 20 秒的七段宽画幅路线，默认 3840 × 1608、24 帧/秒。石阶和铜环使用实机镜头的对焦，其余五段不启用景深。两版用同一参数表，编码仅转换色彩格式，不调色、不插帧。`--eco` 改用均衡档。`zoom.py` 接受多个 `--under` 的原始输出目录。视频时间由引擎步进，不能用于推算帧率。
+默认视频 19 秒。两端加相同参数可切到 `--macro` 低枝与材料、`--passage` 廊下、`--needles` 枝梢与根、`--coast` 迎风与背风、`--sweep` 往返换档、`--bank-light` 临岸树冠、`--court` 相邻檐口与匾额、`--under` 仰视变焦、`--cuticle` 叶面、`--verge` 根际、`--casting` 柱、石与瓦、`--spires` 阁后树冠及 `--footing` 树池和岸石。`--understory` 检查窄梢、树池和草皮，`--inlet` 检查林隙与两侧枝影，`--runoff` 沿夏雨中的檐口拍摄 15 秒。`--overhang --width 1280 --eco --fps 30` 沿两处伸枝依次往返，各 9 秒。`--showcase` 为 20 秒的七段宽画幅路线，默认 3840 × 1608、24 帧/秒。石阶和铜环使用实机镜头的对焦，其余五段不启用景深。两版用同一参数表，编码仅转换色彩格式，不调色、不插帧。`--eco` 改用均衡档。`zoom.py` 接受多个 `--under` 的原始输出目录。视频时间由引擎步进，不能用于推算帧率。
 
 ## 定位材质问题
 
@@ -105,8 +113,14 @@ python3 "$T/viewbook.py" "$X" "$D/panel"
 python3 "$T/rings.py" "$X" "$D/levels"
 python3 "$T/rings.py" "$X" "$D/levels-eco" --eco
 python3 "$T/rings.py" "$X" "$D/sprays" --height 720 --eco --group honey-tip laurel-tip
+python3 "$T/outer.py" "$X" "$D/outer"
+python3 "$T/outer.py" "$X" "$D/historic" --historic
+python3 "$T/film.py" "$BASE" "$D/pull-a" --inlet --fps 30
+python3 "$T/film.py" "$X" "$D/pull-b" --inlet --fps 30 --before "$D/pull-a"
+python3 "$T/inlet.py" "$D/pull-a" "$D/pull-b" "$D/jumps"
+python3 "$T/outer.py" "$X" "$D/outer-zoom" --slate "$D/pull-a/route.txt"
 python3 "$T/benchmark.py" "$BASE" "$X" "$D/after/stations.csv" "$D/timing" \
-  --seconds 20 --skip 2 --keys K1A1566 side back2 frond blade-top root quyuan-walk handle step tile tea-rake row-over arch-view hollow-right ridge-bank
+  --seconds 20 --skip 2 --keys K1A1566 side back2 frond blade-top root quyuan-walk handle step tile tea-rake row-over arch-view hollow-right ridge-bank inlet quay-crown
 python3 "$T/benchmark.py" "$BASE" "$X" "$D/after/stations.csv" "$D/inventory" \
   --inventory-only --keys blade-top quyuan-walk
 python3 "$T/coverage.py" build "$D/probe"
@@ -114,11 +128,13 @@ python3 "$T/coverage.py" capture "$D/probe"
 python3 "$T/coverage.py" capture "$D/probe" --eco
 ```
 
+近景阴影以 51° 为参考角度固定覆盖宽度，飞高后逐渐扩大。镜头视场角和树木换档仍由玩家控制。`WL_NO_CANOPY_DEPTH=1` 关闭长焦局部影图，`WL_KEEP_INNER_SHADOW=1` 保留被近景影图覆盖或落在两株群外的提交，`WL_KEEP_PLANT_ORDER=1` 恢复原树组顺序。这些开关供直接调用程序时诊断。`outer.py` 在两个质量档核查裁剪前后逐像素相同，保留不一致的原图。`film.py` 等配对工具会清除外部诊断开关。
+
 单独运行计时，关闭录屏、视图诊断和其他重负载。固定为 1920 × 1080、关闭垂直同步，分别读取主画面与全帧的提交、帧时间和 GPU 计时可用性。库存记录 OpenGL 各类存储的逻辑大小，驱动额外开销和实际驻留未测。用 `coverage.py build` 的 `--source` 参数指向另一棵首轮源码树可以建立对照。它另建带采样查询的程序，按八株、29 个机位统计主画面的栅格样本、通过 alpha 与通过深度的样本。用屏幕像素数乘每像素样本数归一。层间有遮挡，`layers_at_depth` 记录通过透明裁切的样本数除以通过场景深度测试的样本数。不能把八株相加当作唯一可见面积，也不能用查询程序报告实际帧时间。
 
 ## 渲染器交叉检查
 
-`ports.py` 只用于驱动排查。它用同一组 32 个机位，每档 960 × 540。此处的 `K1A1566` 不用作构图验收，正式横幅仍为 1840 × 1380。每边需要与各自构建配套的资源。两端均生成 `art` 和 `eco` 子目录并保留原始 PPM。下例把第一端写到 `host-a`，另一端重复后带回 `host-b`。
+`ports.py` 只用于驱动排查。它用同一组 42 个机位，每档 960 × 540。此处的 `K1A1566` 不用作构图验收，正式横幅仍为 1840 × 1380。每边需要与各自构建配套的资源。两端均生成 `art` 和 `eco` 子目录并保留原始 PPM。下例把第一端写到 `host-a`，另一端重复后带回 `host-b`。
 
 ```sh
 python3 "$T/ports.py" plan "$D/portable.txt"

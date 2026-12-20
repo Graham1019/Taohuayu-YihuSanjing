@@ -200,19 +200,19 @@ void splitWaningCrown(Model& model){
     throw std::runtime_error("Missing Quyuan golden crowns");
 }
 
-// Preserve the existing mesh, seed and placement, but give this
-// silhouette a per-tree transition in screen-space. The winding path
-// and the two foreground crowns have different projected scales.
+// A tree can appear in front of a bright gap, or shade it from outside
+// the frame. Keep the original planting, including its wind phase.
+// The inlet and quay broadleaves have replacements for all five levels.
 void splitWalkCrown(Model& model,vec2 position,float family,const char* label,
-                    float width,const float (&cuts)[5]){
+                    float width,const float (&cuts)[5],const char* replacement=nullptr){
     for(auto& grove:model.groups){
         auto& unit=grove.instances;
         auto it=std::find_if(unit.begin(),unit.end(),[&](const Instance& x){
             return x.info.w==family&&distance(vec2(x.posScale.x,x.posScale.z),position)<.01f;
         });
         if(it==unit.end())continue;
+        if(grove.levels.size()!=std::size(cuts))throw std::runtime_error("Unexpected path crown inventory");
         Group tree;
-        tree.levels=grove.levels;
         tree.center=grove.center;
         tree.radius=grove.radius;
         tree.lensReach=grove.lensReach;
@@ -220,7 +220,15 @@ void splitWalkCrown(Model& model,vec2 position,float family,const char* label,
         tree.shelter=grove.shelter;
         tree.lodBlend=width;
         liftBough(model,grove,size_t(it-unit.begin()),tree);
-        if(tree.levels.size()!=std::size(cuts))throw std::runtime_error("Unexpected path crown inventory");
+        if(replacement){
+            float bound=0;
+            for(unsigned i=0;i<std::size(cuts);++i){
+                auto mesh=loadStudioMesh(model,std::string(replacement)+std::to_string(i));
+                for(const auto& v:mesh.vertices)bound=std::max(bound,length(v.p-tree.center));
+                tree.levels.push_back({std::move(mesh),0,0,grove.levels[i].casts});
+            }
+            tree.radius=bound+.84f;
+        }else tree.levels=grove.levels;
         for(unsigned i=0;i<tree.levels.size();++i){
             auto& b=tree.levels[i];
             b.near=i?cuts[i-1]:0.f;
@@ -231,6 +239,146 @@ void splitWalkCrown(Model& model,vec2 position,float family,const char* label,
         return;
     }
     throw std::runtime_error("Missing Quyuan path crown");
+}
+
+void inletCrowns(Model& model){
+    constexpr float outline[]{42.f,69.f,103.f,210.f,6480.f};
+    splitWalkCrown(model,{-1641.21118f,-846.68842f},33.f,"qy.inlet",.117f,outline,"botany/qy-inlet-");
+
+    // The two camphors on the near shore share the five authored
+    // reductions but cross them at different projected distances.
+    constexpr vec2 split{-1632.52893f,-833.07947f},fan{-1634.37854f,-827.72900f};
+    constexpr float quay[]{8.f,21.f,46.f,126.f,6480.f};
+    splitWalkCrown(model,split,33.f,nullptr,0.f,quay,"botany/qy-quay-");
+    auto& pair=model.groups.back();
+    for(auto& grove:model.groups){
+        if(&grove==&pair)continue;
+        auto& trees=grove.instances;
+        auto it=std::find_if(trees.begin(),trees.end(),[&](const Instance& x){
+            return x.info.w==33.f&&distance(vec2(x.posScale.x,x.posScale.z),fan)<.012f;
+        });
+        if(it==trees.end())continue;
+        if(distance(grove.center,pair.center)>.001f)throw std::runtime_error("Mismatched quay tree");
+        liftBough(model,grove,size_t(it-trees.begin()),pair);
+        break;
+    }
+    if(pair.instances.size()!=2)throw std::runtime_error("Missing quay tree");
+    constexpr std::array<float,4> ranges{quay[0],quay[1],quay[2],quay[3]};
+    model.crownRanges.push_back({model.groups.size()-1,0,ranges,.100f,"qy.quay-split"});
+    model.crownRanges.push_back({model.groups.size()-1,1,ranges,.100f,"qy.quay-fan"});
+
+    // Keep the original instances in their groves. Only the silhouettes
+    // bracketing the inlet, their overlaps and their direct casters have
+    // their own projection limits. Resolve after all transplants.
+    using Ranges=std::array<float,4>;
+    constexpr Ranges green{5.9f,24.f,121.f,210.f},copper{5.9f,24.f,149.f,242.f};
+    constexpr Ranges bay{7.f,15.f,31.f,121.f},avenue{7.2f,22.f,89.f,226.f};
+    struct Plant {vec2 root;float family;const char* name;Ranges cuts;float overlap;};
+    constexpr Plant planting[]{
+        // Silhouettes, close overlapped branches and their shadow casters.
+        {{-1739.09753f,-824.20752f},33.f,"qy.inlet-back",green,.122f},
+        {{-1721.08496f,-845.03339f},38.f,"qy.inlet-copper",copper,.122f},
+        {{-1662.00232f,-828.86249f},33.f,"qy.inlet-fork",green,.122f},
+        {{-1802.08459f,-849.74011f},33.f,"qy.inlet-shadow",green,.122f},
+        {{-1626.53430f,-811.44519f},33.f,"qy.inlet-close",green,.122f},
+        {{-1756.01318f,-839.30524f},33.f,"qy.inlet-east",green,.122f},
+        {{-1744.95923f,-819.61737f},33.f,"qy.inlet-east-back",green,.122f},
+        {{-1643.65979f,-787.98450f},38.f,"qy.inlet-west",copper,.110f},
+        {{-1626.06921f,-797.96503f},38.f,"qy.inlet-lean",copper,.110f},
+        {{-1623.31238f,-807.70654f},33.f,"qy.inlet-bank",green,.110f},
+        {{-1620.97925f,-802.92419f},33.f,"qy.inlet-arch",green,.110f},
+        {{-1612.28015f,-798.16009f},38.f,"qy.inlet-spire",copper,.110f},
+        {{-1591.23242f,-790.53821f},38.f,"qy.inlet-crest",copper,.110f},
+        {{-1596.95203f,-792.26837f},34.f,"qy.inlet-gold",green,.110f},
+        {{-1782.75562f,-892.41412f},33.f,"qy.inlet-curtain",green,.114f},
+        {{-1630.74890f,-914.94171f},33.f,"qy.inlet-gap",green,.114f},
+        {{-1639.57617f,-919.21051f},33.f,"qy.inlet-tip",green,.114f},
+        {{-1651.27332f,-840.10095f},33.f,"qy.inlet-veil",green,.114f},
+        {{-1641.27844f,-819.01367f},33.f,"qy.inlet-rise",green,.114f},
+        {{-1639.58521f,-822.91907f},33.f,"qy.inlet-outcrop",green,.114f},
+        // The lower tip of the avenue and the rows beside the pavilion.
+        {{-1671.88000f,-894.41998f},33.f,"qy.inlet-nearside",bay,.102f},
+        {{-1677.81006f,-891.37000f},33.f,"qy.inlet-farther",bay,.102f},
+        {{-1643.95996f,-919.55798f},33.f,"qy.inlet-porch",bay,.102f},
+        {{-1638.32202f,-916.40997f},38.f,"qy.inlet-north",bay,.102f},
+        {{-1624.45850f,-913.71851f},38.f,"qy.inlet-distant",avenue,.102f},
+        {{-1709.06006f,-894.27002f},33.f,"qy.inlet-cover",bay,.102f},
+        {{-1671.50195f,-921.43903f},33.f,"qy.inlet-shade",bay,.102f},
+        {{-1720.00000f,-909.75000f},38.f,"qy.inlet-sun",bay,.102f},
+        // Secondary gaps, the sunny shore and the trees reflected below them.
+        {{-1785.30969f,-806.56616f},38.f,"qy.inlet-canal-shadow",copper,.105f},
+        {{-1613.11414f,-908.04303f},38.f,"qy.inlet-alcove",avenue,.105f},
+        {{-1598.17712f,-938.50525f},34.f,"qy.inlet-water-side",green,.105f},
+        {{-1656.46899f,-855.69489f},33.f,"qy.inlet-arch-gap",green,.105f},
+        {{-1646.47644f,-824.22528f},33.f,"qy.inlet-leaf-gap",green,.105f},
+        {{-1635.98022f,-955.19464f},33.f,"qy.inlet-recess",green,.105f},
+        {{-1633.25891f,-923.86023f},33.f,"qy.inlet-rear-cut",green,.105f},
+        {{-1605.37585f,-927.53223f},33.f,"qy.inlet-far-cut",green,.105f},
+        {{-1789.20544f,-888.13532f},33.f,"qy.inlet-gallery-shadow",green,.105f},
+        {{-1793.40955f,-883.37994f},34.f,"qy.inlet-gallery-dapple",green,.105f},
+        {{-1635.01660f,-965.56018f},33.f,"qy.inlet-bend",green,.105f},
+        {{-1677.99927f,-979.27429f},38.f,"qy.inlet-bend-back",copper,.105f},
+        {{-1681.16016f,-946.33905f},33.f,"qy.inlet-bend-inner",green,.105f},
+        {{-1667.89319f,-948.57971f},34.f,"qy.land-gold",green,.115f},
+    };
+    // The legacy groups are shared with other shores. Match the recorded
+    // pivot, not the index, which can move as neighbouring trees are lifted.
+    // Resolve once, in planting order so both projections see the same ties.
+    constexpr float tolerance=.012f;
+    vec2 lo=planting[0].root,hi=lo;
+    for(const auto& p:planting){
+        lo=glm::min(lo,p.root-tolerance);
+        hi=glm::max(hi,p.root+tolerance);
+    }
+    std::array<CrownRange,std::size(planting)> rangesByTree{};
+    for(size_t j=0;j<model.groups.size();++j){
+        const auto& g=model.groups[j];
+        if(g.levels.size()!=5||g.projected||g.shelter)continue;
+        for(unsigned k=0;k<g.instances.size();++k){
+            const auto& tree=g.instances[k];
+            vec2 root{tree.posScale.x,tree.posScale.z};
+            if(any(lessThan(root,lo))||any(greaterThan(root,hi)))continue;
+            for(size_t n=0;n<rangesByTree.size();++n){
+                const auto& p=planting[n];
+                if(tree.info.w!=p.family||distance(root,p.root)>=tolerance)continue;
+                if(rangesByTree[n].label)throw std::runtime_error("Ambiguous inlet planting");
+                rangesByTree[n]={j,k,p.cuts,p.overlap,p.name};
+            }
+        }
+    }
+    for(size_t n=0;n<rangesByTree.size();++n){
+        const auto& rule=rangesByTree[n];
+        if(!rule.label)throw std::runtime_error(std::string("Missing planted crown ")+planting[n].name);
+        for(const auto& prev:model.crownRanges)
+            if(rule.group==prev.group&&rule.instance==prev.instance)
+                throw std::runtime_error("Repeated canopy range");
+        model.crownRanges.push_back(rule);
+    }
+
+    // The clipped hedge at the east end is still more than 20 pixels
+    // tall when the shared 156 m cut removes it in the pullback. Keep
+    // its four original meshes and phase. Fade the last spray to zero
+    // before the outside metre cap. No change to the rest of the grove.
+    Group hedge;
+    constexpr vec2 foot{-1574.97546f,-895.27399f};
+    for(auto& g:model.groups){
+        if(g.levels.size()!=4||g.projected||g.shelter)continue;
+        auto it=std::find_if(g.instances.begin(),g.instances.end(),[&](const Instance& t){
+            return t.info.w==39.f&&distance(vec2(t.posScale.x,t.posScale.z),foot)<.012f;
+        });
+        if(it==g.instances.end())continue;
+        liftBough(model,g,size_t(it-g.instances.begin()),hedge);
+        hedge.radius=g.radius;
+        hedge.center=g.center;
+        hedge.levels=g.levels;
+    }
+    if(hedge.instances.size()!=1)throw std::runtime_error("Missing or duplicate inlet hedge");
+    hedge.projected=true;
+    hedge.lodBlend=.117f;
+    for(auto& b:hedge.levels)b.label="qy.east-hedge";
+    hedge.levels.back().far=214.f;
+    hedge.levels.push_back({{},214.f,482.f,false,{},0,"qy.east-hedge"});
+    model.groups.push_back(std::move(hedge));
 }
 
 // Five shrubs read as large fans when looking through the landing roots.
@@ -425,4 +573,8 @@ void northLanding(Model& model){
     splitWalkCrown(model,{-1720.24f,-894.75f},33.f,"qy.inner-shelter",.092f,foreground);
     model.groups.push_back(landingCrown(model,{-1774.62024f,-910.5863f},"arch","qy.outer-spire"));
     splitWalkCrown(model,{-1715.75f,-898.75f},33.f,"qy.inner-laurel",.092f,foreground);
+    // A shorter stem directly in front of the split top. Keep its
+    // original height and orientation in the understorey.
+    model.groups.push_back(landingCrown(model,{-1728.14661f,-904.93268f},"hollow","qy.inner-low"));
+    inletCrowns(model);
 }

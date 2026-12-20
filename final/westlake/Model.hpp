@@ -64,10 +64,20 @@ struct View {
     vec3 eye{}, target{};
     float fov=43; // vertical degrees
 };
+// A few existing trees around the inlet share their original draw batch.
+// Resolve the lens independently at these particular planted positions.
+struct CrownRange {
+    size_t group;
+    unsigned instance;
+    std::array<float,4> limits;
+    float width;
+    const char* label;
+};
 struct Model {
     std::filesystem::path studioRoot;
     std::vector<Batch> batches;
     std::vector<Group> groups;
+    std::vector<CrownRange> crownRanges;
     std::array<size_t,4> planterGroup{}; // 1-based prototype slots, allocated only at Huagang
     std::vector<Deck> decks;
     std::vector<WallSegment> walls;
@@ -86,7 +96,7 @@ struct Model {
     }
 };
 constexpr int swatchSide=512,finishCount=8,fishPatterns=9,bayCount=8;
-constexpr int porchCount=5;
+constexpr int porchCount=9;
 constexpr int swatchCount=finishCount+fishPatterns+bayCount+porchCount;
 std::vector<unsigned char> loadSwatches(const std::filesystem::path& root);
 constexpr int spraySide=512,sprayLayers=16,sprayMips=6,cortexSide=1024,cortexLayers=5;
