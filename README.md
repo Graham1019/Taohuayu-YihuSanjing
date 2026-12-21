@@ -1,59 +1,58 @@
-# CG Homework 2 · 程序化桃花林
+<h1 align="center">桃花屿-一壶三境</h1>
 
-在 macOS 上运行交互式 OpenGL 场景。启动后六棵树的芽苞自动生长；按 **B** 观察桃花依次开放，成熟后可见轻风与落瓣。M6 已整理算法初稿、真实渲染图版和独立性能样本。[算法报告](docs/hw2/report.md) · [证据索引与复拍命令](docs/hw2/evidence_index.md) · [验收记录](docs/hw2/m6_validation.md)
+<p align="center">一石通幽，入桃花林。亭中点茶，见西湖十景。</p>
 
-| 阶段 | 场景实现 |
-|---|---|
-| M1 | 确定性丘陵、平缓种植区、与渲染三角形一致的高度查询及射线拾取 |
-| M2 | 高度与坡度控制三层材质混合；草地基础层可切换 |
-| M3 | 五瓣桃花、花梗、花蕊和锯齿叶片按程序生成，以三角形锚点附着 |
-| M4 | 15 个权威锚点错峰开花，支持暂停、重置和成熟预览 |
-| M5 | 每树 15 朵原花加 60 朵派生花，六树共 450 花；加入风和落瓣 |
-| M5.2 | 辅助枝条沿三次 Bézier 曲线收细，通过运输截面和末端切向对齐花梗 |
+<p align="center">
+  <a href="https://github.com/Graham1019/Taohuayu-YihuSanjing/raw/refs/heads/main/index.html"><strong>下载离线游览页</strong></a>　·　
+  <a href="https://github.com/Graham1019/Taohuayu-YihuSanjing/tree/codex/westlake-realism"><strong>完整工程与运行说明</strong></a>　·　
+  <a href="https://github.com/Graham1019/Taohuayu-YihuSanjing/tree/codex/westlake-realism/final/art">Blender 源文件</a>
+</p>
 
-## macOS 构建、运行与检查
+![雷峰夕照，塔下的湖面与秋林](gallery/sunset.webp)
 
-需要 CMake ≥3.20、C++17、OpenGL 3.3 Core、GLFW、GLM 和 Assimp。GLAD 与 stb_image 随仓库提供。从仓库根目录执行：
+<p align="center"><em>雷峰夕照</em>　 · 　杭州西湖　 / 　C++ · OpenGL 实机画面</p>
 
-```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --parallel
-build/bin/CGHomework2
-ctest --test-dir build --output-on-failure
-build/bin/CGHomework1GeometryCheck
-python3 tests/geometry_check_failures.py build/bin/CGHomework1GeometryCheck assets/models/tree/*.glb assets/config/tree_anchors.txt
-```
+下载 [单文件 HTML](index.html) 后用浏览器打开。离线也能选看十景、播放两段曲院短片，拖动分界线对照两轮实机画面。
 
-Debug 可将配置改为 Debug，使用独立目录 build/debug。资源随构建复制到 bin/assets，程序按可执行文件位置查找。Windows 依赖与打包由独立分支处理；M7 发行另行安排。[资产来源](assets/ATTRIBUTION.md) · [HW1 历史说明](README_HW1.md)
+## 从岛上出发
 
-## 操作
+| 桃花屿 | 桃花林 | 壶中西湖 |
+| :---: | :---: | :---: |
+| ![桃花屿全景，古树与山亭](gallery/isle.webp) | ![林口题石与开花的小径](gallery/grove.webp) | ![平湖秋月，临湖的茶席](gallery/tea.webp) |
+| 按 **B** 唤花，右键拖动送风 | 轻点题石入林，沿小径步行 | 按 **Y** 靠近茶席，轻点青瓷壶 |
 
-| 输入 | 普通 GUI 中的行为 |
-|---|---|
-| B | Idle 或 Finished 时从零开花；进行中或暂停中重复按键不会重启 |
-| SPACE | 开花中暂停或恢复开花；其余状态控制芽苞生长暂停 |
-| R | 重置芽苞生长和开花控制器，退出成熟预览；再按 B 启动新一轮 |
-| P | 切换成熟预览。显示成熟花叶，冻结真实开花时间，隐藏芽苞与粒子；退出后回到原进度 |
-| T | 切换树林与仅主树显示 |
-| G | 切换尚未交接的原芽苞显示，涵盖背景树 |
-| H | 切换主树锚点作者模式及调试标记 |
-| K / L | 分别切换花叶风摆、落瓣模拟与显示 |
-| 1 / 2 / 3 | 选择 Leafy / Sparse / Withered Grass 基础层 |
-| 左键 | 普通模式双击地形命中后循环纹理；作者模式单击主树表面添加候选 |
-| [ / ] | 作者模式选择上一个 / 下一个候选 |
-| Q / E / F | 作者模式将枝向旋转 −10° / +10° / 反向 |
-| Backspace / Enter | 作者模式删除所选候选 / 导出到 bin/assets/config/anchor_candidates.txt |
-| W / S / A / D | 相机前进 / 后退 / 左移 / 右移 |
-| 右键拖动 / 滚轮 | 调整相机方向 / 视场角 |
-| Esc | 退出 |
+岛上有两条路。古树下的题石通往桃花林，山亭里的茶壶通往孤山。回程再点一次题石或壶身，三处各自记得离开时的光景。
 
-作者工具编辑内存副本。运行时附着仍取权威文件 tree_anchors.txt。普通 GUI 失焦时冻结动画推进，恢复时丢弃离开期间的时间差。
+## 曲院风荷
 
-## 抓取阶段图与测量
+![从对岸望向秋日水杉和迎薰阁](gallery/shoreline.webp)
 
-```sh
-build/bin/CGHomework2 --single-tree --no-ambient --m3-view twig --m4-autostart --m51-evidence --m4-captures build/evidence/twig --m3-seconds 14
-build/bin/CGHomework2 --m3-view forest --no-ambient --performance --m3-seconds 40
-```
+<p align="center"><em>隔岸看杉</em>　 · 　沿树梢看向水面，风从林隙里穿过。</p>
 
-第一条写出六张 framebuffer PPM；第二条须保持窗口焦点，以日志中的活动秒数及 complete=yes 判定完成。[完整同机位纹理与视频复现条件](docs/hw2/evidence_index.md)
+| 杉影临水 | 晚照入廊 |
+| :---: | :---: |
+| ![枝梢与背光羽叶](gallery/frond.webp) | ![暮色映入迎薰阁的木构与石阶](gallery/hall-dusk.webp) |
+
+![迎薰阁外的池水、重檐与回廊](gallery/pavilion.webp)
+
+| 迎薰阁东檐 | 朱雀仿宋 · 自右向左 |
+| :---: | :---: |
+| ![沿东侧看廊柱与匾额](gallery/letters.webp) | ![仿宋金字，迎薰閣](gallery/plaque.webp) |
+
+到西湖后按 **P** 选「曲院近观」，再按 **P** 收起面板。**F7** 看秋杉，**F6** 看夏日檐下。用 **A / D** 沿廊横移，近看瓦口、门环与匾字的侧面。
+
+## 湖山四时
+
+| 曲院风荷 | 湖上行舟 |
+| :---: | :---: |
+| ![荷塘边的桥与亭](gallery/lotus.webp) | ![船工摇橹，木舟横过水面](gallery/skiff.webp) |
+| **断桥残雪** | **三潭印月** |
+| ![白堤的雪与长凳](gallery/bridge.webp) | ![月色下的石塔和水中倒影](gallery/santan.webp) |
+
+**U** 展开游湖图，**Z** 换季节、时段与天气，**X** 留下照片和机位。
+
+---
+
+完整工程在 [`codex/westlake-realism`](https://github.com/Graham1019/Taohuayu-YihuSanjing/tree/codex/westlake-realism)，包含源码、运行资源、可编辑模型和[复拍工具](https://github.com/Graham1019/Taohuayu-YihuSanjing/tree/codex/westlake-realism/final/tools/studio)。主分支保留[作业二 · 程序化桃花林](README_HW2.md)和[作业一](README_HW1.md)的入口。
+
+[素材与许可](https://github.com/Graham1019/Taohuayu-YihuSanjing/blob/codex/westlake-realism/assets/ATTRIBUTION.md)　·　[地形与地图来源](https://github.com/Graham1019/Taohuayu-YihuSanjing/blob/codex/westlake-realism/final/westlake/geo/atlas/NOTICE.md)
