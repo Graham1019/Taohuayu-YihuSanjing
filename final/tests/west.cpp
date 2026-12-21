@@ -442,6 +442,17 @@ void westStand(const World& w){
 
 void quyuanStudies(World& w){
     westStand(w);
+    // This tree comes from the jittered woodland grid, not a fixed placement.
+    // Its shadow crosses the inlet when viewed from the eastern quay.
+    int inletCasters=0;
+    for(const auto& rule:w.model.crownRanges){
+        if(!rule.label||std::string(rule.label)!="qy.inlet-shadow")continue;
+        const auto& tree=w.model.groups.at(rule.group).instances.at(rule.instance);
+        check(tree.info.w==33.f&&distance(xz(vec3(tree.posScale)),vec2(-1802.08459f,-849.74011f))<.012f&&
+              std::abs(tree.posScale.w-1.167982f)<.0001f,"changed inlet tree seed or root");
+        ++inletCasters;
+    }
+    check(inletCasters==1,"missing or duplicate inlet shadow caster");
     // Five B6 trees used to be consecutive instances of the same grove.
     // The two pairs of edited branches must not re-seed their neighbours.
     constexpr vec2 roots[]={{-1662.63f,-888.72f},{-1669.579f,-888.981f},{-1659.671f,-888.613f},

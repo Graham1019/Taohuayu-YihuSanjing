@@ -6,7 +6,11 @@
         for(int j=0;j<ny;++j)for(int i=0;i<nx;++i) {
             vec2 a=p-extent+vec2(i,j)*spacing;
             dice=Seed(salt(a,99917071u));
-            a+=vec2(dice(-.574f,.631f),dice(-.551f,.623f))*spacing;
+            // The order of constructor arguments varies across compilers.
+            // Sample X first, then Z so the surveyed crowns keep their roots.
+            const float jitterX=dice(-.574f,.631f);
+            const float jitterZ=dice(-.551f,.623f);
+            a+=vec2(jitterX,jitterZ)*spacing;
             float y=ground(a);
             if(y<.91f || bridgeEnd(a) || !room(a,5.93f))continue;
             if(a.x>72.f&&a.x<223.f&&a.y< -1825.f&&a.y> -1874.f)continue;
