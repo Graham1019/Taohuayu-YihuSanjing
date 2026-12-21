@@ -16,12 +16,12 @@
     "size": 32
   },
   "shaders/finish.frag": {
-    "sha256": "48c173a19c431d20e234f1ac552aca1f0bcad854add7993188f140143883e682",
-    "size": 2994
+    "sha256": "6e4bd3b7bfd0410be11256683aeb57ddfddbe67286055f65759753540dadd115",
+    "size": 9673
   },
   "shaders/garden.frag": {
-    "sha256": "fc414712c6931f1897b49c9f2708b8ecb8517c27da45fc70380e43ee045a74cf",
-    "size": 19932
+    "sha256": "60ed5df1eb509e3f3123c2b69d54c41fb2eefb06f9bbb5fa665f802c7ea6a461",
+    "size": 21735
   },
   "shaders/garden.vert": {
     "sha256": "4b152fb0a62b6d5de73e2cf302272eb3bccfadf3d978e5c4ae9953641a7aaa0f",
@@ -44,16 +44,20 @@
     "size": 177
   },
   "shaders/overlay.vert": {
-    "sha256": "a757f828e067ea8260b30a751b2b93cff18c5d28d9af44c33f2565b497944b6d",
-    "size": 223
+    "sha256": "037f08f7871d50a7fbf3b78941531e5fe9c8e38167f7780007126119a87054e3",
+    "size": 391
   },
   "shaders/screen.vert": {
     "sha256": "59beef5dde9b90a1c59e32299c4ff127aefcab3f128addd0aabf55221eae7d3e",
     "size": 140
   },
+  "shaders/selection.frag": {
+    "sha256": "8edb45d1b5c5c4c2e5777f39c794982edfaa050a931ada1989224039c2699c9a",
+    "size": 692
+  },
   "shaders/sky.frag": {
-    "sha256": "40788b17cd2fcb0afcca87fca2c15932e6d9bc1b8716cca37b6d481777dffb28",
-    "size": 1982
+    "sha256": "8f1779923ff6db6b83902a4ee6e2ad1cdaab45562e183ee9d172bbc1dde41063",
+    "size": 2223
   },
   "shaders/sky.vert": {
     "sha256": "5e34878ce95f17e86251009e9510485e26434442970cb3676fb6105d05b34645",
@@ -92,11 +96,11 @@
     "size": 15899272
   },
   "type.png": {
-    "sha256": "4a39f5dd0c282e3866b33c74b0fe69ad6d61a18afb0f649581ffa4162da9e36c",
-    "size": 227433
+    "sha256": "08f30717b84dfdab86aada2ea80d0dd5b4bbc640fb61d84fddf4d84be6a27a9b",
+    "size": 234307
   },
   "type.txt": {
-    "sha256": "48f71d0e25886c2faaa08ffef927981f2b5254fd954f60a86db59589505ff06f",
-    "size": 8375
+    "sha256": "fbc41a31569ec7bd1856f548e7766dab71ddd6c09ded63123e4e286b90ca6705",
+    "size": 8593
   }
 }

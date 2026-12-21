@@ -17,7 +17,7 @@ public static class GroveWindow {
 }
 '@
 $log="$WorkingFolder/win-input.csv"
-$exeOptions='--eco --width 640 --height 360 --album photos --log win-input.csv --seconds 165 --no-vsync'
+$exeOptions='--eco --width 640 --height 360 --album photos --log win-input.csv --seconds 450 --no-vsync'
 $p=Start-Process -FilePath $Executable -WorkingDirectory $WorkingFolder -ArgumentList $exeOptions -PassThru -RedirectStandardOutput "$WorkingFolder/win-input-out.txt" -RedirectStandardError "$WorkingFolder/win-input-error.txt"
 $elapsed=[Diagnostics.Stopwatch]::StartNew()
 do {
@@ -44,7 +44,7 @@ function Save-GroveCheckpoint([string]$Label,[int[]]$Keys=@()) {
     $start=$elapsed.Elapsed.TotalSeconds
     do {
         Start-Sleep -Milliseconds 80
-        if($p.HasExited -or $elapsed.Elapsed.TotalSeconds -gt 145 -or ($elapsed.Elapsed.TotalSeconds - $start) -gt 28){
+        if($p.HasExited -or $elapsed.Elapsed.TotalSeconds -gt 425 -or ($elapsed.Elapsed.TotalSeconds - $start) -gt 28){
             throw "Missing completed frame at $Label"
         }
         $photo=Get-ChildItem $album -Filter '*.json' -File -ErrorAction SilentlyContinue |
@@ -54,6 +54,22 @@ function Save-GroveCheckpoint([string]$Label,[int[]]$Keys=@()) {
     if ((Get-Item "$album/$($photo.BaseName).png").Length -lt 1024 -or $meta.size.Count -ne 2){throw "Incomplete $Label"}
     Add-Content $ledger "$Label -> $($photo.Name)"
     return $meta
+}
+function Invoke-StoneClick([int]$X,[int]$Y,[int]$Visit) {
+    # The motion and both button edges are queued to this HWND only.
+    $pixel=($Y -shl 16) + $X
+    Send-TestEvent 0x0200 0 ($pixel-1)
+    Send-TestEvent 0x0200 0 $pixel
+    Send-TestEvent 0x0201 1 $pixel
+    Send-TestEvent 0x0202 0 $pixel
+    $start=$elapsed.Elapsed.TotalSeconds
+    do {
+        Start-Sleep -Milliseconds 120
+        if($p.HasExited -or $elapsed.Elapsed.TotalSeconds - $start -gt 115){
+            Get-Content "$log.events"
+            throw "No stable target after WM_LBUTTONUP, trip $Visit"
+        }
+    } until (Select-String -Path "$log.events" -SimpleMatch "passage $Visit settled" -Quiet)
 }
 try {
 # L cycles 0 (daylight), 1 (stone), 2 (flower), 3 (leaf). Restore P and T.
@@ -123,6 +139,15 @@ if($high.eco -or !$eco.eco -or $eco.samples -ne 0 -or $high.bloom_s -gt $eco.blo
 $shore=Save-GroveCheckpoint shore @(120)
 $exitWalk=Save-GroveCheckpoint shore_takeover @(49)
 if($shore.eye_m[1] -gt 8 -or [math]::Abs($exitWalk.eye_m[2]-69) -gt .01){throw 'F9 walk takeover failed'}
+# Confirm navigation with Win32 events in the live window as well as the
+# independent hidden replay. X emits the actual scene name at each stop.
+if ($exitWalk.place -ne 'islet'){throw 'The tour returned to the wrong place'}
+Invoke-StoneClick 240 180 1
+$entrance=Save-GroveCheckpoint valley
+if ($entrance.place -ne 'grove' -or $entrance.bloom_s -ge 0){throw 'Wrong first valley arrival'}
+Invoke-StoneClick 180 188 2
+$returned=Save-GroveCheckpoint island_return
+if ($returned.place -ne 'islet' -or [math]::Abs($returned.eye_m[2]-$exitWalk.eye_m[2]) -gt .01) {throw 'Island camera was lost'}
 Start-Sleep -Milliseconds 1000
 if($p.HasExited){throw 'Application exited before WM_CLOSE'}
 } finally {

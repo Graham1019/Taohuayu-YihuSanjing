@@ -6,6 +6,9 @@ uniform float exposure,nearD,farD,focus,aperture;
 uniform bool economical;
 uniform float tangentY;
 uniform vec4 season;
+uniform sampler2D selection;
+uniform bool allowHover,showCinnabar;
+uniform float pixelScale;
 float linearZ(vec2 uv){
     float z=texture(zBuffer,uv).x;
     return nearD*farD/max(nearD,farD+z*(nearD-farD));
@@ -19,9 +22,121 @@ vec3 displayColor(vec3 linear){
     vec3 s=pow(max(vec3(.0001),c),vec3(1./2.2));
     return mix(vec3(.017,.023,.043),vec3(.997,.998,.999),smoothstep(-.13,1.17,s))*.26+.74*s;
 }
+// The passage is a display-referred ink wash. x is the transition clock,
+// y the fixed travel direction and zw the current stone origin in UV.
+uniform vec4 passage;
+
+float ink(vec2 p){
+    vec2 i=floor(p),u=fract(p);
+    u=u*u*(3.-2.*u);
+    vec4 h=fract((i.x+151.*i.y+vec4(0.,1.,151.,152.))*.1031);
+    h*=h+33.33;
+    h=fract(h*(2.*h));
+    return mix(mix(h.x,h.y,u.x),mix(h.z,h.w,u.x),u.y);
+}
+
+// A few petals drawn only in the moving mist, never stored in the grove.
+// Before the scene swap, their paths disengage from the old origin.
+vec3 driftPetals(vec3 rgb,float t,float side,vec2 metric,float pixel){
+    float age=t-.91;
+    for(int i=0;i<6;++i){
+        if(economical&&i==3)break;
+        float j=float(i);
+        vec2 seed=fract(vec2(.275,.41)+vec2(.618034,.382732)*j+vec2(0.,.1635*j*j));
+        vec2 centre=vec2(.52,.5)+vec2(.786,.613)*(seed-.5);
+        centre.x+=side*age*(.15+.15*seed.y);
+        centre.y+=.058*sin(age*3.7+j*2.46)-.087*age*age;
+        if(t<.76)centre=mix(passage.zw,centre,smoothstep(.14,.76,t));
+        vec2 p=(st-centre)*metric;
+        float radius=.009+.014*seed.y;
+        if(dot(p,p)>radius*radius*2.55)continue;
+        float turn=age*(3.1+j*.35)+j*4.07;
+        float tilt=.51+.24*sin(turn)+.068*sin(2.*turn);
+        float a=side*(.38+.88*sin(turn*.72));
+        p=mat2(cos(a),sin(a),-sin(a),cos(a))*p/radius;
+        p.y=(p.y-.12*p.x*p.x)/tilt;
+        p.y*=1.1-.36*p.x;
+        float notch=.17*smoothstep(.4,1.,p.x)*(1.-smoothstep(0.,.32,abs(p.y)));
+        float aa=clamp(pixel/radius,.05,.53);
+        float edge=1.-smoothstep(1.-aa,1.+aa,length(p)+notch);
+        vec3 silk=mix(vec3(.85,.30,.34),vec3(1.,.875,.74),smoothstep(-1.,.8,p.x+.31*p.y));
+        silk+=.108*(1.-smoothstep(.05,.52,abs(p.y)));
+        silk-=vec3(.016,.085,.065)*(1.-smoothstep(.04,.22,abs(p.y+.24*p.x)));
+        silk+=.11*smoothstep(.35,1.,length(p));
+        float alpha=smoothstep(.18,.54,t-.032*j)*(1.-smoothstep(1.33,1.97,t+.02*j));
+        rgb=mix(rgb,silk,(.64+.36*seed.y)*alpha*edge);
+    }
+    return rgb;
+}
+// Two translucent, vanishing ridgelines in the fog. A wash is denser
+// immediately below its edge, then breaks up into the horizontal vapour.
+float ridge(vec2 p,float seed,float width,float rise,float air){
+    float x=p.x*width+seed;
+    x+=.127*(ink(vec2(2.28*x+p.y*1.9,seed))-.5);
+    float a=ink(vec2(x,seed+8.1));
+    float b=ink(vec2(x*2.74,seed+3.4));
+    float y=p.y+.15-rise-.10*abs(p.x)+.236*(a-.46)+.136*(b-.47);
+    float inkline=ink(vec2(x*21.26,p.y*3.8+seed));
+    y+=.066*(ink(vec2(7.53*x,p.y*1.9+seed))-.5)+.031*(inkline-.45);
+    if(!economical)y+=.016*(ink(vec2(52.*x,seed+p.y*6.9))-.5);
+    return (1.-smoothstep(-.027,.018,y+air*.042))*
+            (.26+.74*smoothstep(-.164,-.046,y+air*.084))*(.905+.19*inkline);
+}
+vec3 cloudPassage(vec3 base,vec2 px){
+    float t=passage.x, side=passage.y;
+    bool opening=t>=.91;
+    // Both fills use an explicit solid end, independent of corner distance.
+    float phase=clamp(opening?(t-1.06)/.96:(t-.15)/.61,0.,1.);
+    vec2 metric=vec2(px.y/px.x,1.);
+    vec2 p=(st-.5)*metric;
+    vec2 q=p-vec2(side*.153,.043)*(t-.91);
+    const mat2 spin=mat2(.80,.60,-.60,.80);
+    vec2 flow=vec2(ink(2.56*spin*q+3.8),ink(q*3.07-vec2(.23,8.4)))-.5;
+    vec2 k=(q+.155*flow)*vec2(3.26,7.9);
+    float bank=ink(k+vec2(.47,.52));
+    k+=vec2(.41,-.74)*(bank-.5);
+    float mid=ink(spin*k*2.14+vec2(t*.075,8.8));
+    k+=.125*(mid-.5);
+    float field=.53*bank+.31*mid+.16*ink(k*4.25);
+    if(!economical)field+=.083*(ink(9.52*spin*k)-.5)+.045*(ink(k*22.8)-.5);
+    float sweep=q.y-.22*q.x-.23*flow.x-.17*flow.y;
+    float ribbon=1.-smoothstep(.02,.58,abs(sweep+.46*field-.23));
+    float light=clamp(.44+.31*sweep+.39*(field-.5)+.21*q.x,0.,1.);
+    vec3 sky=mix(vec3(.129,.272,.341),vec3(.758,.831,.815),light);
+    vec3 cloud=mix(sky,vec3(.936,.895,.797),max(0.,.73*ribbon+.16*(field-.5)));
+    float r=length(p-vec2(.462,.216));
+    float sun=1.-smoothstep(.036,.044,r);
+    cloud=mix(cloud,vec3(1.,.829,.596),sun*(1.-smoothstep(.57,.77,field)));
+    cloud+=vec3(.095,.057,.023)*(1.-smoothstep(.03,.32,r));
+    float farHill=ridge(p-vec2(side*.024,0.)*t,6.8,3.86,.185,field-.5);
+    float nearHill=ridge(p-vec2(side*.042,0.)*t,9.6,4.54,-.042,field-.5);
+    cloud=mix(cloud,vec3(.18,.36,.437),.44*farHill);
+    cloud=mix(cloud,vec3(.085,.236,.328),.63*nearHill);
+    cloud=mix(cloud,vec3(.892,.918,.876),.66*smoothstep(.19,.86,field-.12*sweep));
+    cloud+=vec3(.074,.052,.024)*smoothstep(.54,.87,field+.23*q.x);
+    cloud+=vec3(.078,.043,.009)*ribbon*(1.-smoothstep(.06,.60,length(p-vec2(.26,.13))));
+    cloud-=.088*min(1.,dot(p,p));
+    // Dry pigment in the final silk fibres.
+    if(!economical)cloud+=.024*(ink((st-.5)*metric*390.)-.5);
+    vec2 stretch=vec2(sqrt(metric.x),1.36);
+    float farthest=length(stretch*max(passage.zw,1.-passage.zw));
+    float distanceToStone=length((st-passage.zw)*stretch)/farthest;
+    float front=phase*(.56+.49*phase);
+    float plume=distanceToStone*(1.+.89*(field-.5)+.28*flow.y);
+    float softness=.059+.467*phase;
+    float wash=1.-smoothstep(front-softness,front+softness,plume);
+    wash=mix(wash*smoothstep(0.,.26,phase),1.,smoothstep(.68,1.,phase));
+    float coverage=opening?1.-wash:wash;
+    if(t>=.76&&t<=1.06)coverage=1.;
+    vec3 film=coverage>=1.?cloud:mix(base,cloud,coverage);
+    film+=vec3(.34,.22,.098)*coverage*(1.-coverage);
+    return driftPetals(film,t,side,metric,px.y);
+}
+
 void main(){
     vec2 px=1./vec2(textureSize(hdr,0));
-    vec3 c=texture(hdr,st).rgb;
+    vec4 original=texture(hdr,st);
+    vec3 c=original.rgb;
     float depth=linearZ(st);
     vec3 sum=c;
     if(aperture>0.&&focus>0.){
@@ -70,6 +185,24 @@ void main(){
     vec2 q=st*2.-1.;
     c*=1.0-.043*dot(q,q)-.036*q.x*q.x*q.y*q.y;
     vec3 srgb=displayColor(c);
+    // The rim is an inward edge of the resolved object. A foreground
+    // occluder always wins, including where the surface meets the lake.
+    if(original.a<.999&&(allowHover||(passage.x>=0.&&passage.x<.76))){
+        float amount=allowHover?smoothstep(0.,1.,texelFetch(selection,ivec2(0),0).r):
+            1.-smoothstep(.25,.75,passage.x);
+        if(amount>.001){
+            vec2 d=px*clamp(1.42*pixelScale,1.35,3.1);
+            float edge=max(max(texture(hdr,st+vec2(d.x,0)).a,texture(hdr,st-vec2(d.x,0)).a),
+                           max(texture(hdr,st+vec2(0,d.y)).a,texture(hdr,st-vec2(0,d.y)).a));
+            float onStone=amount*(1.-original.a);
+            vec3 jade=mix(vec3(1.,.864,.573),vec3(.89,.99,.82),.56*season.z);
+            float red=showCinnabar?smoothstep(.054,.19,srgb.r-max(srgb.g,srgb.b)):0.;
+            vec3 warmth=vec3(.063,.054,.023)*float(showCinnabar)+red*vec3(.155,.076,.025);
+            srgb+=onStone*warmth*(1.-.31*season.w);
+            srgb=mix(srgb,jade,.89*onStone*smoothstep(.035,.84,edge));
+        }
+    }
+    if(passage.x>.15&&passage.x<2.02)srgb=cloudPassage(srgb,px);
     float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
     color=vec4(srgb+(grain-.5)/255.,1.);
 }

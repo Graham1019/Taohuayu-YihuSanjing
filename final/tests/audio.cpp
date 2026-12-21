@@ -155,12 +155,128 @@ void distance(){
     };
     check(run(2.f)==1&&run(50.f)==0,"bell has no spatial range");
 }
+void ownership(const HeightField& field){
+    std::vector<Inst> flowers;
+    Wind island,forest;
+    auto touch=[&](){
+        island.reset(flowers);
+        check(island.touch({-18,4}),"could not stage contact");
+        island.update(1./60.,1.f,-1.f,{-18,1,4},{},field,flowers);
+    };
+    touch();
+    Audio audio(false);
+    SoundState st;
+    st.island=false;st.walking=true;
+    audio.update(0.,st,forest);
+    st.eye.x=.63f;audio.update(.25,st,forest);
+    // A small cross-world jump would trigger a footstep without resetting
+    // distance. Both layouts use the same non-island rendering mode.
+    ++st.sceneEpoch;st.eye.x=.74f;audio.update(.50,st,forest);
+    check(audio.events()==0,"footstep bridged stress terrain and grove");
+    st.eye.x=1.51f;audio.update(.75,st,forest);
+    check(audio.events()==1,"new footsteps suppressed");
+    ++st.sceneEpoch;st.island=true;st.eye={-18,.3f,4};
+    audio.update(.9,st,island);audio.update(1.1,st,island);
+    check(audio.events()==1,"restored island replayed old contact");
+    touch();audio.update(1.28,st,island);
+    check(audio.events()==2,"fresh contact suppressed on return");
 }
-int main() try {
+void pausedPassage(){
+    SampleFile file;
+    Audio audio(false,file.path);
+    Wind wind;
+    SoundState st;
+    st.paused=true;
+    audio.update(0.,st,wind);
+    st.passage=1;
+    audio.update(.1,st,wind);
+    st.passageTime=.1f;
+    audio.update(.2,st,wind);
+    audio.update(.05,st,wind); // a simulation clock cannot reset the mixer
+    audio.update(1.58,st,wind); // stopped delivery, then the same request
+    st.passageTime=1.01f;++st.sceneEpoch;st.island=false;
+    audio.update(1.9,st,wind);
+    st.passage=0;audio.update(2.35,st,wind);
+    check(audio.events()==1,"suspended portal sounded more than once");
+    audio.toggleMute();
+    st.passage=2;st.passageTime=0;
+    audio.update(2.5,st,wind);
+    audio.toggleMute();
+    st.passageTime=.14f;audio.update(2.64,st,wind);
+    st.passageTime=.92f;++st.sceneEpoch;st.island=true;
+    audio.update(3.42,st,wind);
+    st.passage=0;audio.update(4.58,st,wind);
+    check(audio.events()==1&&!audio.muted(),"muted press replayed on unmute");
+    audio.finish(4.8);
+    Recording r(file.path,int(4.8*rate));
+    check(r.rms(0,.1)==0&&r.rms(.11,.20)>.004,"pause silenced accepted click");
+    check(r.rms(1.20,4.8)==0,"ambient or old cue audible on pause");
+}
+void activeBell(){
+    SampleFile file;
+    Audio audio(false,file.path);
+    SoundState st;
+    st.eye=pavilionBell();
+    st.season={0,0,0,1};
+    Wind wind;
+    for(int i=0;i<384;++i)audio.update(i/60.,st,wind);
+    check(audio.events()==1&&audio.active()==1,"fixture did not start the eave bell");
+    st.passage=1;
+    audio.update(6.4,st,wind);
+    st.passageTime=.05f;audio.update(6.45,st,wind);
+    check(audio.active()==2,"old bell cut abruptly");
+    st.passageTime=.15f;audio.update(6.55,st,wind);
+    check(audio.active()==1&&audio.events()==2,"old bell leaked into the passage");
+}
+void roundTrips(const fs::path& preview){
+    SampleFile file;
+    Audio audio(false,file.path);
+    Wind island,forest;
+    SoundState st;
+    unsigned voices=0;
+    constexpr int passes=40,frames=150;
+    for(int i=0;i<passes*frames;++i){
+        int n=i/frames,step=i%frames;
+        // 60 Hz input. A single request stays active for 125 frames. At
+        // 0.917 s it changes both wind owner and listener position.
+        st.sceneEpoch=n+(step>=79);
+        st.island=(st.sceneEpoch%2)==0;
+        st.passage=step>=24&&step<149?std::uint64_t(n+1):0;
+        st.passageTime=st.passage?float(step-24)/60.f:0;
+        st.eye=st.island?V(-18,.5f,4):V(.12f,1.81f,8);
+        st.shore={-17,0,5};
+        st.season=st.island?glm::vec4(0,0,1,0):glm::vec4(1,0,0,0);
+        audio.update(i/60.,st,st.island?island:forest);
+        voices=std::max(voices,audio.active());
+    }
+    constexpr int seconds=passes*frames/60;
+    audio.finish(seconds);
+    check(audio.events()==passes&&voices==1,"extra cues or overlapping portal voices");
+    Recording r(file.path,seconds*rate);
+    int peak=0,delta=0;
+    for(std::size_t i=2;i<r.pcm.size();++i){
+        peak=std::max(peak,std::abs(int(r.pcm[i])));
+        delta=std::max(delta,std::abs(int(r.pcm[i])-int(r.pcm[i-2])));
+    }
+    check(peak<32000&&delta<4500,"excessive peak or discontinuity in portal mix");
+    double source=r.rms(.04,.38),mist=r.rms(1.20,1.43),grove=r.rms(2.34,2.68);
+    check(mist>.0004&&mist<source&&mist<grove,"missing or overpowering mist bed");
+    if(!preview.empty())fs::copy_file(file.path,preview);
+    std::cout<<"portal_transits="<<passes<<" pcm_frames="<<r.pcm.size()/2
+             <<" events="<<audio.events()<<" peak_voices="<<voices<<" peak_pcm="<<peak
+             <<" max_delta_pcm="<<delta<<" shore_rms="<<source
+             <<" mist_rms="<<mist<<" grove_rms="<<grove<<'\n';
+}
+}
+int main(int argc,char** argv) try {
     HeightField field;
     timeline(field);
     distance();
     repeatedFrames(field);
+    ownership(field);
+    pausedPassage();
+    activeBell();
+    roundTrips(argc==3&&std::string(argv[1])=="--preview"?fs::u8path(argv[2]):fs::path{});
     std::cout<<"Audio checks passed\n";
     return 0;
 } catch(const std::exception& e) {

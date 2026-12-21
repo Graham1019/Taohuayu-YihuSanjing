@@ -1,5 +1,6 @@
 #pragma once
 #include "Controls.hpp"
+#include "Portal.hpp"
 #include <memory>
 namespace grove {
 struct Frame {
@@ -12,6 +13,12 @@ struct Frame {
     float focus=0, aperture=0, exposure=1;
     bool mist=true;
     int inspection=0;
+    Place place=Place::Islet;
+    std::uint64_t sceneEpoch=1;
+    Pixel pointer{};
+    float uiSeconds=0,pixelScale=1;
+    glm::vec4 passage{-1,1,.5f,.5f};
+    bool hideSelection=false,resetSelection=false;
 };
 struct DrawStats {
     unsigned visible=0, wood[3]{}, flowers[3]{}, leaves[3]{};
@@ -30,7 +37,18 @@ class Renderer {
 public:
     Renderer(const std::filesystem::path& assets,const Garden&,const Mesh&,bool economical,bool cache=true,int samples=4);
     ~Renderer();
-    void reloadTerrain(const Garden&);
+    // Stage immutable terrain while its owner is still parked. All GL work
+    // stays on the context thread. Activation only selects a prepared set.
+    void prepareWorld(const Garden&,Place);
+    void activate(const Garden&,Place);
+#ifdef CG_PORTAL_TEST
+    void failNextGroveStage();
+#endif
+    Pick pick(Pixel)const;
+    unsigned selectionMap()const;
+    glm::vec4 selectionSample()const; // explicit inspection only
+    unsigned residentBlocks()const;
+    unsigned meshArrays()const;
     void setQuality(bool economical,int samples);
     Work draw(const Frame&,const Garden&,const Wind&,const unsigned* queries=nullptr);
     int shadowSize()const;

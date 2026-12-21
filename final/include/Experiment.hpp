@@ -11,7 +11,8 @@ struct Options {
     int width=1920,height=1080,view=1,light=0,msaa=4,season=0;
     double seconds=0,captureAt=0;
     std::string scenario="live";
-    fs::path log, snapshots, record, verify, capture, album;
+    fs::path log, snapshots, record, verify, capture, album, track, stills, wave;
+    bool pointer=false;
     bool eco=false,vsync=true,open=false,clean=false,smoke=false,hidden=false;
     bool tour=false,transmission=true,pigment=true,cache=true,sound=true,passes=false;
     Options(int argc,char** argv);
@@ -31,6 +32,13 @@ struct Metric {
     float fov=0,focus=0,aperture=0;
     bool paused=false,transmission=true,pigment=true;
     int lighting=0;
+    Place place=Place::Islet;
+    std::uint64_t epoch=0,passage=0;
+    float passageTime=-1;
+    unsigned meshArrays=0,blocks=0;
+    int mouseX=-1,mouseY=-1;
+    float seasonProgress=1;
+    bool pendingBloom=false;
 };
 double cpuMilliseconds();
 class Meter {

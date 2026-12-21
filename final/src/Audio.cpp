@@ -1,6 +1,7 @@
 #include "Audio.hpp"
 #include "Lake.hpp"
 #include "Pavilion.hpp"
+#include "Portal.hpp"
 #include "Scene.hpp"
 #include "Wind.hpp"
 
@@ -29,7 +30,7 @@ namespace fs=std::filesystem;
 using V=glm::vec3;
 using Pair=glm::vec2;
 using Sample=std::int16_t;
-constexpr unsigned rate=48000,block=512,polyphony=12;
+constexpr unsigned rate=48000,block=512,polyphony=12,idleFrames=rate*3/4;
 constexpr float dt=1.f/rate, tau=6.28318530718f;
 constexpr std::uint32_t maxFrames=(0xffffffffu-36u)/4u;
 struct Random {
@@ -53,7 +54,7 @@ Pair spatial(V location,const SoundState& listener,float distanceScale){
     float projection=glm::dot(d,listener.right)/std::sqrt(.02f+glm::dot(d,d));
     return pan(projection)*attenuation(location,listener.eye,distanceScale);
 }
-enum class Kind { Chime, Bird, Touch, Petal, Turf, StoneStep, Snow };
+enum class Kind { Chime, Bird, Touch, Petal, Turf, StoneStep, Snow, Seal };
 struct Cue {
     Kind kind=Kind::Bird;
     Pair gain{0};
@@ -61,35 +62,54 @@ struct Cue {
     float shape=.5f;
 };
 struct Target {
-    float level=0,wind=0;
+    float level=0,feedback=0,wind=0;
     Pair leaf{0},water{0};
 };
 struct Message {
     Target target;
     std::array<Cue,4> cues{};
     unsigned count=0;
+    bool releaseWorld=false;
 };
 
 // The event clock and listener remain on the viewer thread. The same bounded
 // messages drive the output callback and the wall-synchronous PCM recorder.
 struct Director {
     Random rng;
-    bool initialized=false,travelling=false;
+    bool initialized=false,travelling=false,wasIsland=true,wasQuiet=false;
     V previous{};
     bool foot=false;
     float distance=0;
-    double nextBird=3.14,nextBell=6.3,bellRest=0,nextDrop=0,nextStep=0;
-    std::uint64_t total=0, lastSplash=0;
+    double nextBird=3.14,nextBell=6.3,bellRest=0,nextDrop=0,nextStep=0,previousTime=0;
+    std::uint64_t total=0,lastSplash=0,epoch=0,lastPassage=0;
     Message direct(double t,const SoundState& state,const Wind& flow,float level) {
         Message msg;
         auto& target=msg.target;
+        const bool changed=initialized&&(state.sceneEpoch!=epoch||state.island!=wasIsland);
+        const bool wake=initialized&&t-previousTime>double(idleFrames)/rate;
+        const bool crossing=state.passage!=0;
+        const bool accepted=crossing&&lastPassage!=state.passage;
+        const bool quiet=state.paused||crossing;
+        // A restored wind pool may still expose the impacts it reported on
+        // its last frame. Consume their serials without replaying them.
+        const auto& impacts=flow.frameSplashes();
+        if(changed)lastSplash=impacts.empty()?0:impacts.back().serial;
+        const bool fresh=!impacts.empty()&&impacts.back().serial!=lastSplash;
+        if(fresh)lastSplash=impacts.back().serial;
+        if(changed||wake||(!quiet&&wasQuiet)){
+            previous=state.eye;
+            distance=0;foot=travelling=false;nextStep=t+.18;
+            nextBird=t+3.14;nextBell=t+6.3;bellRest=t+1.15;nextDrop=t+.25;
+        }
+        msg.releaseWorld=changed||wake||accepted;
+        epoch=state.sceneEpoch;wasIsland=state.island;wasQuiet=quiet;previousTime=t;
         auto emit=[&](Kind kind,V p,float range,float gain,float variation){
-            if(msg.count>=msg.cues.size()) return;
+            if(level<=0||msg.count>=msg.cues.size()) return;
             Cue c;
             c.kind=kind;
             c.gain=spatial(p,state,range)*gain;
             c.pitch=1.f+rng.noise()*variation;
-            c.shape=rng.number();
+            c.shape=kind==Kind::Seal?(state.island?1.f:4.f/3.f):rng.number();
             msg.cues[msg.count++]=c;
             ++total;
         };
@@ -99,6 +119,7 @@ struct Director {
         V gust=flow.userWind();
         float strength=glm::clamp(glm::length(gust)/9.f,0.f,1.f);
         target.level=state.paused?0.f:level;
+        target.feedback=level; // a click is audible on pause, never through mute
         target.wind=(.35f+.83f*strength)*(.99f+.18f*autumn-.14f*summer-.25f*winter);
         // Flutter is local. The opening point over the water has much
         // less leaf rustle than a listener under a canopy.
@@ -109,11 +130,24 @@ struct Director {
         target.leaf=(.049f+.33f*strength)*(.82f*spring+1.18f*summer+1.10f*autumn+.09f*winter)
                    *(.62f*foliage+.33f*direction);
         if(state.island) target.water=(spatial(state.shore,state,3.9f)+Pair(.08f))*(.93f+.14f*summer-.63f*winter);
+        if(crossing) {
+            if(accepted){
+                lastPassage=state.passage;
+                emit(Kind::Seal,ear,1.f,.091f,.0006f);
+            }
+            // Both scenes reach the same soft air bed before the ownership
+            // change. The mixer keeps one set of filters and one noise clock.
+            const float s=state.passageTime;
+            const float world=1.f-glm::smoothstep(.10f,float(Passage::cover),s)
+                            +glm::smoothstep(float(Passage::reveal),float(Passage::duration)-.17f,s);
+            target.wind=glm::mix(.155f,target.wind,world);
+            target.water*=world;target.leaf*=world;
+        }
         if(!initialized) {initialized=true;previous=ear;}
         V change=ear-previous;
         previous=ear;
         float stepLength=glm::length(Pair(change.x,change.z));
-        if(state.paused||!state.walking||stepLength>.85f) {
+        if(quiet||!state.walking||stepLength>.85f) {
             travelling=false;
             distance=0;
         } else {
@@ -130,12 +164,7 @@ struct Director {
                 emit(shoe,sole,2.f,stone?.225f:.19f,.13f);
             }
         }
-        // The render loop can sample the same simulation frame more than
-        // once. Consume events on pause, too, to avoid a delayed cue on resume.
-        auto& impacts=flow.frameSplashes();
-        bool fresh=!impacts.empty()&&impacts.back().serial!=lastSplash;
-        if(fresh)lastSplash=impacts.back().serial;
-        if(state.paused||!state.island)return msg;
+        if(quiet||!state.island)return msg;
         V bell=pavilionBell();
         if(glm::distance(bell,ear)<15.f&&t>=bellRest&&(strength>.37f||t>=nextBell)){
             emit(Kind::Chime,bell,4.5f,.127f+.164f*strength,.0009f);
@@ -209,6 +238,8 @@ struct Air {
 struct Voice {
     Cue cue{};
     unsigned age=0;
+    static constexpr unsigned releaseFrames=rate/12;
+    unsigned release=0;
     std::array<float,5> phase{};
     float low1=0,low2=0;
     bool sounding=false;
@@ -221,6 +252,17 @@ struct Voice {
     float sample(float noise) {
         float t=dt*float(age++);
         switch(cue.kind) {
+        case Kind::Seal:{
+            // The stone's pair is an octave under the eave bell on the
+            // outward trip, a fifth under it on return. Keep a shared overtone.
+            if(t>=1.72f){sounding=false;return 0;}
+            const float body=.54f*tone(0,419.15f*cue.shape)+.29f*tone(1,420.04f*cue.shape);
+            const float ring=.26f*tone(2,839.6f)+.14f*tone(3,1346.1f*cue.shape);
+            const float grain=low(low1,noise,.38f)-low(low2,noise,.06f);
+            const float edge=.12f*tone(4,2311.f*cue.shape)+.29f*grain;
+            return fade(t/.006f)*fade((1.72f-t)*4.f)*
+                   (body*std::exp(-2.13f*t)+ring*std::exp(-5.6f*t)+edge*std::exp(-43.f*t));
+        }
         case Kind::Chime:{
             // Inharmonic bronze partials with a beating pair at the rim.
             // Higher resonances decay before the body of the note.
@@ -279,8 +321,18 @@ struct Mixer {
     std::array<Pair,5977> tail{};
     unsigned pos=0,active=0,mod=0;
     float sway=0,spray=0,veil=0,f1=0,f2=0,f3=0;
+    void retire(bool includeSeal){
+        for(auto& v:voices)
+            if(v.sounding&&!v.release&&(includeSeal||v.cue.kind!=Kind::Seal))
+                v.release=Voice::releaseFrames;
+    }
+    void idle(){
+        target.level=target.feedback=0;
+        retire(true);
+    }
     void accept(const Message& m) {
         target=m.target;
+        if(m.releaseWorld||target.feedback==0)retire(target.feedback==0);
         for(unsigned i=0;i<m.count;++i) for(auto& v:voices)if(!v.sounding){
             v={};v.cue=m.cues[i];v.sounding=true;break;
         }
@@ -303,14 +355,22 @@ struct Mixer {
             float shiver=std::max(.08f,.59f+5.7f*low(f3,veil,.0018f));
             low(current.wind,target.wind,.00024f);
             low(current.level,target.level,.0021f);
+            low(current.feedback,target.feedback,.0021f);
             current.leaf+=.00032f*(target.leaf-current.leaf);
             current.water+=.00031f*(target.water-current.water);
             float common=rng.noise();
             Pair room;
             for(int j=0;j<2;++j)room[j]=air[j].sample(.60f*common+.76f*rng.noise(),
                 current.wind*movement,current.leaf[j]*(.35f*movement+.65f*shiver),current.water[j]*foam,rng);
-            Pair accents(0);
-            for(auto& v:voices) if(v.sounding) accents+=v.cue.gain*v.sample(rng.noise());
+            Pair accents(0),feedback(0);
+            for(auto& v:voices) if(v.sounding){
+                float x=v.sample(rng.noise());
+                if(v.release){
+                    x*=fade(float(--v.release)/float(Voice::releaseFrames));
+                    if(!v.release)v.sounding=false;
+                }
+                (v.cue.kind==Kind::Seal?feedback:accents)+=v.cue.gain*x;
+            }
             // Two quiet, asymmetric early reflections. Both gains below
             // unity. A small dither-free floor also avoids denormal tails.
             Pair returnA=tail[(pos+1733u)%tail.size()],returnB=tail[pos];
@@ -318,7 +378,7 @@ struct Mixer {
             tail[pos]=accents+echo;
             if(std::abs(tail[pos].x)+std::abs(tail[pos].y)<1.e-13f)tail[pos]=Pair(0);
             pos=(pos+1)%unsigned(tail.size());
-            Pair sound=current.level*(room+accents+echo);
+            Pair sound=current.level*(room+accents+echo)+current.feedback*feedback;
             out[i*2]=encode(sound.x);
             out[i*2+1]=encode(sound.y);
         }
@@ -351,7 +411,7 @@ struct Bus {
         }
         // No fresh frame after a focus loss or a sleep: fade instead of
         // replaying a gust until the user returns to the window.
-        if(age>rate*3/4) mixer.target.level=0;
+        if(age>idleFrames) mixer.idle();
         else age+=block;
         mixer.mix(out,block);
         active.store(mixer.active,std::memory_order_relaxed);
@@ -484,8 +544,10 @@ struct Recording {
         if(t>double(maxFrames)/rate)throw std::length_error("WAV exceeds RIFF PCM limit");
         auto end=static_cast<unsigned>(std::llround(t*rate));
         std::array<Sample,block*2> pcm;
+        const unsigned start=count;
         while(count<end){
             unsigned n=std::min(end-count,block);
+            if(count-start>idleFrames)mix.idle();
             mix.mix(pcm.data(),n);
             // Both supported platforms use little-endian, signed 16-bit PCM.
             out.write(reinterpret_cast<const char*>(pcm.data()),std::streamsize(n*4));

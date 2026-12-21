@@ -72,7 +72,8 @@ def negative(exe):
             if (result.returncode==0)!=good:
                 raise RuntimeError(f"unexpected asset probe exit {result.returncode} expected success={good}")
         trial(True)
-        for name in ("type.png","shaders/garden.vert","textures/grass/grass_01.jpg","stone/spring.stone"):
+        for name in ("type.png","type.txt","shaders/garden.vert","shaders/selection.frag","shaders/finish.frag",
+                     "textures/grass/grass_01.jpg","stone/spring.stone"):
             p=art/name
             data=p.read_bytes()
             p.rename(p.with_suffix(".absent"))
@@ -82,7 +83,7 @@ def negative(exe):
             trial(False)
             p.write_bytes(data)
         trial(True)
-        print("Unicode path, unrelated CWD, 4 omissions and 4 single-byte changes verified")
+        print("Unicode path, unrelated CWD, 7 omissions and 7 single-byte changes verified")
 if __name__=="__main__":
     p=argparse.ArgumentParser()
     group=p.add_mutually_exclusive_group()

@@ -1,8 +1,8 @@
-name: Island of Four Seasons - Windows x64
+name: Stone Portal - Windows x64
 on:
   workflow_dispatch:
   push:
-    branches: [codex/taohuayuan-dreamscape, codex/final-peach-grove, main]
+    branches: [codex/stone-scene-portal, codex/taohuayuan-dreamscape, codex/final-peach-grove, main]
   pull_request:
     branches: [main]
 permissions:
@@ -46,6 +46,7 @@ jobs:
           name: Graphics-checks-${{ github.sha }}
           path: |
             build-win/frames/*.ppm
+            build-win/portal/*.ppm
             build-win/photos/*
             build-win/mesa*
             build-win/win-*

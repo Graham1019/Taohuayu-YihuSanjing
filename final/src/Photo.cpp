@@ -94,7 +94,7 @@ fs::path postcard(const fs::path& album,const Frame& f,const Renderer& renderer,
 #else
     localtime_r(&stamp,&now);
 #endif
-    std::ostringstream stem;stem<<"Island-"<<std::put_time(&now,"%Y%m%d-%H%M%S");
+    std::ostringstream stem;stem<<(f.place==Place::Islet?"Island-":f.place==Place::Grove?"Grove-":"Range-")<<std::put_time(&now,"%Y%m%d-%H%M%S");
     auto path=dir/stem.str();
     for(unsigned i=2;fs::exists(fs::path(path)+=".png")||fs::exists(fs::path(path)+=".json");++i)
         path=dir/(stem.str()+"-"+std::to_string(i));
@@ -107,7 +107,7 @@ fs::path postcard(const fs::path& album,const Frame& f,const Renderer& renderer,
         for(int i=0;i<p.length();++i){if(i)os<<", ";os<<p[i];}
         os<<']';
     };
-    os<<std::setprecision(9)<<std::boolalpha<<"{\n  \"size\": ["<<f.width<<", "<<f.height<<"],\n  \"eye_m\": ";
+    os<<std::setprecision(9)<<std::boolalpha<<"{\n  \"place\": \""<<placeName(f.place)<<"\",\n  \"size\": ["<<f.width<<", "<<f.height<<"],\n  \"eye_m\": ";
     tuple(f.camera.eye);os<<",\n  \"forward\": ";tuple(f.camera.forward());
     os<<",\n  \"vertical_fov_degrees\": "<<f.camera.fov<<",\n  \"focus_m\": "<<f.focus<<",\n  \"aperture\": "<<f.aperture
       <<",\n  \"season_weights\": ";tuple(f.season);os<<",\n  \"sun\": ";tuple(f.sun);os<<",\n  \"wind_m_s\": ";tuple(f.hand);

@@ -25,8 +25,10 @@ struct Overlay::Impl {
     std::unordered_map<char32_t,Glyph> glyphs;
     std::vector<Point> stream;
     vec2 texSize{},screen{};
-    explicit Impl(const std::filesystem::path& folder):
+    vec3 lo{1e6f},hi{-1e6f};
+    Impl(const std::filesystem::path& folder,const Mesh& stone):
         shader(folder/"shaders/overlay.vert",folder/"shaders/overlay.frag"){
+        for(auto& v:stone.vertices){lo=min(lo,v.p);hi=max(hi,v.p);}
         std::ifstream f(folder/"type.txt");
         unsigned c; Glyph glyph{};
         while(f>>c>>glyph.x>>glyph.y>>glyph.advance)glyphs.emplace(c,glyph);
@@ -48,7 +50,7 @@ struct Overlay::Impl {
             glEnableVertexAttribArray(i);
             glVertexAttribPointer(i,i==2?4:2,GL_FLOAT,GL_FALSE,sizeof(Point),reinterpret_cast<void*>(sizeof(vec2)*i));
         }
-        glBindVertexArray(0);shader.use();shader.setInt("font",0);
+        glBindVertexArray(0);shader.use();shader.setInt("font",0);shader.setInt("selection",1);
     }
     ~Impl(){glDeleteVertexArrays(1,&vao);glDeleteBuffers(1,&vbo);glDeleteTextures(1,&atlas);}
     void point(vec2 p,vec2 uv,vec4 color){
@@ -73,8 +75,30 @@ struct Overlay::Impl {
         for(vec2 p:{c+v*17.f,c-v*12.f+n*10.f,c-v*6.f,c+v*17.f,c-v*6.f,c-v*12.f-n*10.f})
             point(p,vec2(-1),pink);
     }
-    unsigned display(const Frame& f,const Work& w,const Wind& wind,const Garden& garden,const Display& ui) {
-        if(ui.clean)return 0;
+    // Only for placing the destination caption clear of the carving.
+    // Hit testing and label visibility both use the resolved object ID.
+    vec2 caption(const Frame& f,const Inst& stone,float width)const {
+        const auto vp=f.camera.matrix(float(f.width)/f.height);
+        vec2 a=screen,b(0);
+        for(int i=0;i<8;i++) {
+            vec3 corner(i&1?hi.x:lo.x,i&2?hi.y:lo.y,i&4?hi.z:lo.z);
+            vec3 world=vec3(stone.posScale)+rotationOf(stone)*(corner*stone.posScale.w);
+            vec4 q=vp*vec4(world,1);
+            if(q.w<=.01f){a=vec2(0);b=screen;break;}
+            vec2 p=screen*(.5f+vec2(q)*vec2(.5f,-.5f)/q.w);
+            a=min(a,p);b=max(b,p);
+        }
+        const float right=b.x+17,left=a.x-17-width;
+        float x=right,y=mix(a.y,b.y,.32f)-25;
+        if(right+width+18>screen.x){
+            if(left>=18)x=left;
+            else{x=screen.x-width-34;y=screen.y*.17f;}
+        }
+        return round(clamp(vec2(x,y),vec2(14),screen-vec2(width+14,66)));
+    }
+    unsigned display(const Frame& f,const Work& w,const Wind& wind,const Garden& garden,Display& ui) {
+        ui.batches=0;
+        if(ui.clean||f.passage.x>=0.f)return 0;
         stream.clear();
         screen=vec2(f.width,f.height)*std::max(900.f/f.height,1280.f/f.width);
         const float x=42, y=screen.y-40;
@@ -96,7 +120,7 @@ struct Overlay::Impl {
             float left=screen.x*.5f-540,top=screen.y*.5f-333;
             rect(left,top,1080,666,vec4(.035f,.098f,.115f,.948f));
             rect(left+38,top+34,44,44,seal);text(left+47,top+66,26,seasons[ui.season]);
-            text(left+101,top+67,33,U"桃花源   ·   一屿四时");
+            text(left+101,top+67,33,U"桃花源   ·   一石通幽");
             text(left+864,top+64,20,U"F1    收起    /    继续",jade);
             rect(left+38,top+104,1004,1,vec4(jade.r,jade.g,jade.b,.42f));
             struct Row{const char32_t* key;Text info;};
@@ -106,8 +130,8 @@ struct Overlay::Impl {
                 for(auto row:lines){text(a,b,19,row.key,pink);text(a+187,b,19,row.info);b+=36;}
             };
             group(left+42,top+145,U"登岛    /    观景",{
-                {U"1    ·    左键拖动",U"全景环绕    Shift 加拖动平移"},
-                {U"G    /    J    /    I",U"步行登岸    阶前    亭内"},
+                {U"1    ·    左键拖动",U"本景全景    Shift 加拖动平移"},
+                {U"G    /    J    /    I",U"步行    桃花屿阶前与亭内"},
                 {U"W A S D    ·    Shift",U"移动    按住加速"},
                 {U"V    ·    E    /    Q",U"自由飞行    上升或下降"},
                 {U"左拖    /    滚轮",U"转向    推近或拉远"},
@@ -122,9 +146,10 @@ struct Overlay::Impl {
             group(left+42,top+415,U"留影    /    导览",{
                 {U"C    /    [    ]",U"中心对焦开关    调整焦平面"},
                 {U"X    /    H",U"留影与机位    显隐界面"},
-                {U"F4    /    F9",U"导览    沿岸散步    移动接管"},
-                {U"F2    /    F3    /    1",U"统计    林场规模    回岛"},
-                {U"K    /    Esc",U"切换画质    退出作品"}});
+                {U"F4    /    F9",U"屿上导览    沿岸散步    可接管"},
+                {U"F2    /    F3    /    1",U"统计    林场规模    返回原景"},
+                {U"K    /    Esc",U"切换画质    退出作品"},
+                {U"悬停题石    ·    单击",U"桃花屿与桃花林之间往返"}});
             group(left+557,top+415,U"近观    /    课程检查",{
                 {U"0    2    7    N",U"近水   桃林   岛背   莲池"},
                 {U"3    8    ,",U"花朵正面    反面    侧面"},
@@ -155,8 +180,10 @@ struct Overlay::Impl {
             }else if(ui.canRest){
                 chip(x,y,ui.mode==Controls::Mode::Rest?U"F   起身    ·    Tab   候四时":U"F   驻亭听风");
             }else if(ui.initialHint&&garden.island&&ui.mode==Controls::Mode::Orbit){
-                chip(x,y,U"B   唤花       右拖   起风       G   登岛       F4   导览       F1   操作");
-            }else if(!garden.island)chip(x,y,U"F3   切换树量       1   返回小岛");
+                chip(x,y,U"单击题石   入桃花林       B   唤花       G   登岛       F4   导览       F1   操作");
+            }else if(f.place==Place::Stress)chip(x,y,U"规模测试      F3   切换树量       1   返回原景");
+            else if(f.place==Place::Grove&&!ui.statistics)
+                chip(x,y,f.bloom<0?U"桃花林    ·    B   唤花     W   入林     单击题石   归屿":U"桃花林    ·    1   林口     F1   操作");
             else if(f.bloom<0&&ui.season==0&&!ui.statistics)inkText(x,y,19,U"B   唤花      F1   操作");
         }
         if(ui.statistics&&!ui.help){
@@ -187,17 +214,48 @@ struct Overlay::Impl {
             text(base+70,y-14,20,U"风   "+number(speed,2)+U"  m/s");
             rect(base+70,y-2,173,3,vec4(.45f,.48f,.46f,1));rect(base+70,y-2,173*speed/9,3,pink);
         }
+        if(ui.pointer.x>=0){
+            vec2 origin=ui.pointer*screen;
+            auto pointer=[&](vec2 offset,float size,vec4 color){
+                const vec2 points[]={{0,0},{0,22},{5,17},{9,27},{13,25},{9,15},{17,15}};
+                for(auto i:{0,1,2, 0,2,5, 0,5,6, 2,3,4, 2,4,5})
+                    point(origin+offset+points[i]*size,vec2(-1),color);
+            };
+            float scale=ui.pressing?.85f:1.f;
+            pointer({-1.8f,-3.4f},scale*1.29f,vec4(.025f,.046f,.058f,.9f));
+            pointer({0,0},scale,ui.pressing?pink:white);
+        }
+        const auto startHint=stream.size();
+        if(ui.selection&&!ui.help){
+            // The vertex shader fades the label without a CPU readback.
+            const Text destination=f.place==Place::Islet?U"入桃花林":U"归桃花屿";
+            const float extent=width(23,destination)+56;
+            const vec2 at=caption(f,garden.layout.stone,extent);
+            rect(at.x,at.y+2,extent,48,vec4(.036f,.099f,.10f,.84f));
+            rect(at.x,at.y+2,2,48,vec4(.966f,.765f,.485f,.98f));
+            vec2 c=at+vec2(21,26);
+            for(vec2 p:{vec2(0,-8),vec2(6,0),vec2(0,8),vec2(0,8),vec2(-6,0),vec2(0,-8)})
+                point(c+p,vec2(-1),vec4(.974f,.787f,.503f,1.f));
+            text(at.x+36,at.y+35,23,destination,vec4(1.f,.942f,.803f,1.f));
+        }
         if(stream.empty())return 0;
         glDisable(GL_DEPTH_TEST);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
         glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,atlas);
         shader.use();glBindVertexArray(vao);glBindBuffer(GL_ARRAY_BUFFER,vbo);
         glBufferData(GL_ARRAY_BUFFER,GLsizeiptr(stream.size()*sizeof(Point)),stream.data(),GL_STREAM_DRAW);
-        glDrawArrays(GL_TRIANGLES,0,GLsizei(stream.size()));
+        glActiveTexture(GL_TEXTURE1);glBindTexture(GL_TEXTURE_2D,ui.selection?ui.selection:atlas);
+        shader.setBool("hint",false);
+        if(startHint){glDrawArrays(GL_TRIANGLES,0,GLsizei(startHint));++ui.batches;}
+        if(stream.size()>startHint){
+            ++ui.batches;shader.setBool("hint",true);
+            glDrawArrays(GL_TRIANGLES,GLint(startHint),GLsizei(stream.size()-startHint));
+        }
+        glBindTexture(GL_TEXTURE_2D,0);glActiveTexture(GL_TEXTURE0);
         glBindVertexArray(0);glDisable(GL_BLEND);glEnable(GL_DEPTH_TEST);
         return unsigned(stream.size()/3);
     }
 };
-Overlay::Overlay(const std::filesystem::path& p):impl(std::make_unique<Impl>(p)){}
+Overlay::Overlay(const std::filesystem::path& p,const Mesh& stone):impl(std::make_unique<Impl>(p,stone)){}
 Overlay::~Overlay()=default;
-unsigned Overlay::draw(const Frame& f,const Work& s,const Wind& w,const Garden& g,const Display& ui){return impl->display(f,s,w,g,ui);}
+unsigned Overlay::draw(const Frame& f,const Work& s,const Wind& w,const Garden& g,Display& ui){return impl->display(f,s,w,g,ui);}
 }

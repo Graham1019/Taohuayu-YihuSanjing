@@ -98,3 +98,24 @@ if (($lake | Measure-Object -Property mirror_draws -Maximum).Maximum -le 0 -or
 if($peak -le 0){throw 'No airborne petals in software test'}
 Write-Output "Peak airborne $peak. Software GL only, no native GPU or human acceptance implied."
 & "$PSScriptRoot/window-check.ps1" -Executable "$folder/CGFinalProject.exe" -WorkingFolder $cwd
+
+# Use the very same extracted binary and event handlers for a bidirectional
+# winter trip. Wait for a new stable presentation rather than guessing the
+# frame rate of the software renderer. Do not use these timings as GPU data.
+Copy-Item "$PSScriptRoot/../tests/portal-input.txt" "$cwd/win-portal.txt"
+Run-Preview 'portal' '--hidden --eco --width 896 --height 504 --no-vsync --season 3 --replay win-portal.txt --show-pointer --seconds 340 --log win-portal.csv --stills portal'
+$visits = Import-Csv "$cwd/win-portal.csv"
+$epochs = ($visits | Select-Object -ExpandProperty epoch -Unique) -join ','
+if ($epochs -ne '1,2,3' -or $visits[-1].world -ne '0' -or [double]$visits[-1].winter -lt 0.999) {throw "Bad round trip $epochs"}
+if (!($visits | Where-Object { $_.world -eq '1' -and $_.trees -eq '24' -and $_.water_faces -eq '0' })) {throw 'Did not render the 24-tree valley'}
+$portal = Get-Content "$cwd/win-portal.csv.events"
+foreach ($phase in @('accepted from','commit_ms','first response swap','first target swap','settled')) {
+    if (@($portal | Where-Object { $_ -match "passage [12] $phase" }).Count -ne 2){throw "Wrong portal count $phase"}
+}
+foreach ($id in 1..3) {
+    if ((Get-Item "$cwd/portal/$id.ppm").Length -lt 1354752) { throw 'Missing portal image' }
+    $place=if ($id -eq 2){'grove'}else{'islet'}
+    if(!($portal -match "still $id world $place amount \S+ hit 1\.0+ mist -1")) {throw "No real stone hit $id"}
+}
+if(@(Select-String -Path "$cwd/win-input.csv.events" -Pattern 'passage \d+ accepted').Count -ne 2) {throw 'Unexpected portal count in native input regression'}
+Write-Output 'Round trip and Chinese labels captured. Windows llvmpipe, synthetic input only.'

@@ -25,6 +25,16 @@ NSEvent* pointer(NSWindow* w,NSEventType kind,double x=250,double y=150) {
         timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:w.windowNumber context:nil
         eventNumber:0 clickCount:1 pressure:.45f];
 }
+// Dispatch an ordered sequence of window-local events. The real desktop
+// cursor stays put. Coordinates are fractions from the top left.
+void stone(NSWindow* w,double u,double v) {
+    auto size=w.contentView.bounds.size;
+    double x=u*size.width,y=(1.-v)*size.height;
+    [w.contentView mouseMoved:pointer(w,NSEventTypeMouseMoved,x-1,y)];
+    [w.contentView mouseMoved:pointer(w,NSEventTypeMouseMoved,x,y)];
+    [w.contentView mouseDown:pointer(w,NSEventTypeLeftMouseDown,x,y)];
+    [w.contentView mouseUp:pointer(w,NSEventTypeLeftMouseUp,x,y)];
+}
 void sweep(NSView* view, int dx) {
     auto cg=CGEventCreateMouseEvent(nullptr,kCGEventRightMouseDragged,CGPointMake(280,180),kCGMouseButtonRight);
     CGEventSetIntegerValueField(cg,kCGMouseEventDeltaX,dx);
@@ -160,6 +170,17 @@ void startWindowTest(bool showcase) {
     later(9.05,^{[w deminiaturize:nil];[w makeKeyAndOrderFront:nil];});
     later(9.56,^{tap(w,kVK_ANSI_K,@"k");});
     later(10.07,^{tap(w,kVK_ANSI_K,@"k");});
-    later(10.67,^{[w performClose:nil];});
+    later(10.39,^{tap(w,kVK_ANSI_1,@"1");tap(w,kVK_Space,@" ");});
+    later(10.86,^{stone(w,.375,.50);stone(w,.375,.50);});
+    later(11.25,^{[w orderOut:nil];});
+    later(12.07,^{[w makeKeyAndOrderFront:nil];});
+    later(12.27,^{[w setContentSize:NSMakeSize(944,531)];});
+    later(14.40,^{stone(w,.281,.522);});
+    later(15.04,^{[w miniaturize:nil];});
+    later(16.18,^{[w deminiaturize:nil];[w makeKeyAndOrderFront:nil];});
+    later(18.56,^{tap(w,kVK_ANSI_X,@"x");});
+    later(19.0,^{stone(w,.375,.50);});
+    later(19.5,^{tap(w,kVK_Escape,@"\033");});
+    later(20.5,^{[w performClose:nil];});
 }
 }

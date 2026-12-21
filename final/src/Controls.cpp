@@ -74,6 +74,104 @@ CameraPose viewFor(int id,const Garden& g,float time,vec3 hand){
     c.confine(g.field);
     return c;
 }
+namespace {
+// The playable meadow ends before the steep ridge and distant conifers.
+// These body proxies apply to walking only. Picking uses the rendered mesh.
+constexpr float walkingEye=1.57f, bodyRadius=.205f;
+float meadowRadius(const Garden& g){return g.field.config().innerRadius-1.6f;}
+vec2 xz(vec3 p){return {p.x,p.z};}
+vec2 trunkAxis(const Garden& g,const Tree& tr){
+    // Botany emits the trunk first. Its cap centre precedes the first
+    // reset of the longitudinal bark coordinate, even on the coarse sweep.
+    const auto& v=g.shapes[tr.model].wood[2].vertices;
+    auto cap=std::adjacent_find(v.begin(),v.end(),[](const Vertex& a,const Vertex& b){return a.uv.x>b.uv.x;});
+    return cap==v.end()?vec2(0):xz(rotationOf(tr.pose)*(cap->p*tr.pose.posScale.w));
+}
+vec2 groveClearance(vec2 p,const Garden& g){
+    float belt=meadowRadius(g);
+    if(dot(p,p)>belt*belt)p*=belt/length(p);
+    auto& stone=g.layout.stone;
+    const vec2 base=xz(stone.posScale);
+    const quat q=rotationOf(stone);
+    const float scale=stone.posScale.w;
+    vec2 d=p-base;
+    if(dot(d,d)<4.f*scale*scale){
+        // Bounds of spring.stone in its own frame, expanded by a round body.
+        vec2 local=xz(conjugate(q)*vec3(d.x,0,d.y));
+        const vec2 low=vec2(-.82f,-.49f)*scale, high=vec2(.83f,.41f)*scale;
+        vec2 nearest=clamp(local,low,high);
+        vec2 gap=local-nearest;
+        float sq=dot(gap,gap);
+        if(sq<bodyRadius*bodyRadius){
+            if(sq>1.e-10f)local=nearest+gap*(bodyRadius/std::sqrt(sq));
+            else{
+                // G may have been pressed while flying inside the rock.
+                vec2 margin=min(high-local,local-low);
+                int k=margin.x<margin.y?0:1;
+                local[k]=high[k]-local[k]<local[k]-low[k]?high[k]+bodyRadius:low[k]-bodyRadius;
+            }
+            p=base+xz(q*vec3(local.x,0,local.y));
+        }
+    }
+    for(const auto& tr:g.layout.trees){
+        const vec2 root=xz(tr.pose.posScale);
+        float s=tr.pose.posScale.w;
+        vec2 offset=p-root;
+        if(dot(offset,offset)>4.f*s*s)continue;
+        // A disk at the roots alone would miss the leaning end.
+        // All six near trunk meshes fit within .50 m of this chord.
+        vec2 axis=trunkAxis(g,tr);
+        vec2 nearest=root+axis*clamp(dot(offset,axis)/std::max(dot(axis,axis),1.e-8f),0.f,1.f);
+        vec2 gap=p-nearest;
+        float sq=dot(gap,gap), radius=.5f*s+bodyRadius;
+        if(sq<radius*radius){
+            vec2 side=dot(axis,axis)>1.e-8f?normalize(vec2(-axis.y,axis.x)):vec2(0,1);
+            vec2 out=sq>1.e-10f?gap/std::sqrt(sq):side;
+            p=nearest+radius*out;
+        }
+    }
+    return p;
+}
+vec2 groveWalk(vec2 p,vec2 delta,const Garden& g){
+    if(dot(delta,delta)==0)return p;
+    // Small steps prevent high wheel deltas tunnelling through trunks.
+    // Projecting only the penetration preserves tangential movement.
+    int n=std::max(1,int(std::ceil(length(delta)/.075f)));
+    vec2 step=delta/float(n);
+    for(int i=0;i<n;++i)p=groveClearance(p+step,g);
+    return p;
+}
+}
+CameraPose groveEntrance(const Garden& g,float aspect){
+    // The stone frames the first bend on the left. Step back in portrait
+    // windows to keep the whole inscription and the beginning of the path.
+    CameraPose c;
+    float portrait=1.f-smoothstep(.50f,1.29f,aspect);
+    float x=mix(.04f,-1.17f,portrait), z=mix(10.15f,11.8f,portrait);
+    c.look({x,g.field.heightAt(x,z).value()+walkingEye,z},
+           {mix(.14f,-.25f,portrait),1.70f,.26f},mix(51.f,67.f,portrait));
+    if(aspect<.55f){
+        // Retain horizontal room on narrow screens. At the FOV limit
+        // bring the inscription closer to the middle instead.
+        c.fov=std::min(92.f,degrees(2.f*std::atan(.36f/std::max(aspect,.01f))));
+        const auto& stone=g.layout.stone;
+        vec3 p=vec3(stone.posScale)+rotationOf(stone)*vec3(0,1.57f,.4f)*stone.posScale.w;
+        c.yaw=std::min(c.yaw,std::atan2(p.x-x,z-p.z)+std::max(0.f,aspect-.155f));
+    }
+    return c;
+}
+void Controls::arriveGrove(const Garden& g){
+    cancelAll();mode=Mode::Walk;closeUp=false;approach=walkingEye;
+    vec2 p=xz(camera.eye);
+    float belt=meadowRadius(g);
+    if(dot(p,p)>belt*belt||camera.eye.y>g.field.heightAt(p.x,p.y).value()+3.8f){
+        camera=groveEntrance(g,float(width)/std::max(height,1));
+        return;
+    }
+    p=groveClearance(p,g);
+    camera.eye={p.x,g.field.heightAt(p.x,p.y).value()+walkingEye,p.y};
+    camera.fov=57.f;
+}
 vec3 keyLight(int id,const Garden& g){
     if(g.island&&id==0)return normalize(vec3(.79f,1.06f,-.58f));
     if(id==1)return normalize(rotationOf(g.layout.stone)*vec3(-.89f,.38f,.42f));
@@ -141,12 +239,12 @@ void Controls::rest(const Scene& scene){
     vec2 q=hall-outward*.44f;
     camera.look({q.x,scene.walkHeight(q)+approach,q.y},{10.f,3.38f,7.83f},65);
 }
-WindInput Controls::step(double dt,const HeightField& field,double gestureSeconds,const Scene* scene){
+WindInput Controls::step(double dt,const HeightField& field,double gestureSeconds,const Scene* scene,const Garden* valley){
     if(!focused){cancelAll();return {};}
     double w=std::max(width,1),h=std::max(height,1);
     bool macro=closeUp&&mode==Mode::Flight;
     bool moving=forward||back||east||west||lift||lower;
-    if(!scene)mode=Mode::Flight;
+    if(!scene&&(!valley||mode!=Mode::Walk))mode=Mode::Flight;
     if(mode==Mode::Rest&&(moving||scroll!=0))stand();
     if(!right&&(dx!=0||dy!=0)) {
         if(shift&&mode!=Mode::Walk&&mode!=Mode::Rest){
@@ -179,11 +277,11 @@ WindInput Controls::step(double dt,const HeightField& field,double gestureSecond
         vec3 wish=direction*front+camera.right()*side;
         if(length(wish)>.1f)wish=normalize(wish);
         vec3 step=wish*float(dt)*(shift?3.46f:1.76f)+direction*sw*.24f;
-        vec2 p=scene->walk({camera.eye.x,camera.eye.z},{step.x,step.z});
+        vec2 p=scene?scene->walk(xz(camera.eye),xz(step)):groveWalk(xz(camera.eye),xz(step),*valley);
         camera.eye.x=p.x;camera.eye.z=p.y;
         if(approach<.5f)approach=1.57f;
         approach=mix(approach,mode==Mode::Rest?1.16f:1.57f,1.f-std::exp(-4.5f*float(dt)));
-        float target=scene->walkHeight(p)+approach;
+        float target=(scene?scene->walkHeight(p):field.heightAt(p.x,p.y).value())+approach;
         camera.eye.y=mix(camera.eye.y,target,1.f-std::exp(-19.f*float(dt)));
         camera.eye.y=clamp(camera.eye.y,target-.115f,target+.12f);
     }else{

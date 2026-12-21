@@ -6,10 +6,10 @@ flat in int kind;
 out vec4 color;
 uniform vec3 eye,sun;
 uniform mat4 sunlight;
-uniform bool pigment, transmission;
+uniform bool pigment, transmission, groveArt;
 uniform sampler2DShadow shadowMap;
 uniform sampler2D meadow, moss, dust, shelter;
-uniform float shadowTexel;
+uniform float shadowTexel,stonePulse;
 #include "stone.glsl"
 #include "day.glsl"
 uniform float seconds;
@@ -85,6 +85,12 @@ vec3 ground(vec2 p,float y,float ny) {
     float grain=(soil.g-.64)*.33+(leafy.g-.48)*.41+(mottling(p*2.7)-.5)*.22;
     float road=(1.-smoothstep(.45*w,1.29*w,abs(p.x-x)+grain))*smoothstep(-31.,-13.,z)*(1.-smoothstep(21.,30.,z));
     float verge=1.-smoothstep(.60,1.20,length((p-vec2(-2.05,4.15))*vec2(1.,1.36))+grain);
+    if(groveArt){
+        field*=vec3(.707,.774,.806);
+        field=mix(field,vec3(.23,.32,.249),.12*(1.-macro));
+        vec3 trail=mix(soil*vec3(.84,.81,.78),earth*vec3(.75,.77,.71),.09+.12*macro);
+        return mix(field,trail*(.76+.18*macro+.23*leafy.r),max(road,.63*verge));
+    }
     return mix(field,soil*vec3(.95,.93,.89)*(.79+.17*macro+.15*leafy.r),max(road,.66*verge));
 }
 // Reflections of the six bright openings in the glaze. Intersect a
@@ -344,6 +350,18 @@ void main(){
         shade=mix(shade,1.48,smoothstep(4.76,9.7,position.y));
         if(kind==7||kind==2)shade=1.;
     }
+    // Passing clouds leave pools of apricot light between the trees.
+    // All modulation is anchored to the ground, independent of the lens.
+    if(groveArt){
+        vec2 q=(position.xz-position.y*sun.xz/max(.32,sun.y))*.22+vec2(.65,.28)-.004*seconds;
+        float sunbreak=.69*noise2d(q)+.31*noise2d(q*2.71+1.6);
+        shade=mix(.28,1.45,smoothstep(.27,.69,sunbreak));
+        if(kind==7)shade=.79;
+        if(kind==2)shade=mix(shade,1.23,.45);
+        if(kind==9||kind==14||kind==6)a*=vec3(.59,.87,1.18);
+        sky*=vec3(.64,.88,1.07);
+        if(kind==0||kind==1)sky*=mix(.66,1.,smoothstep(-.05,1.3,position.y));
+    }
     vec3 diffuse=a*(sky*ao+vis*beam*shade*(direct+vec3(1.,.92,.85)*back));
     vec3 H=normalize(V+sun);
     float gloss=pow(max(0.,dot(N,H)),shininess)*specular*max(nl,0.);
@@ -379,8 +397,17 @@ void main(){
         outLinear=mix(outLinear,air*.58,mist);
     }else{
         float dist=length(eye.xz-position.xz);
-        float mist=1.-exp(-.000044*dist*dist*(1.-.94*smoothstep(11.,52.,eye.y)));
-        outLinear=mix(outLinear,horizon,mist);
+        if(groveArt){
+            float low=exp(-.19*max(0.,position.y));
+            float wisps=noise2d(position.xz*.095+seconds*.005);
+            float fog=1.-exp(-max(0.,dist-6.)*(.008+(.008+.011*wisps)*low));
+            float farPlane=smoothstep(18.,62.,dist);
+            vec3 air=mix(vec3(.127,.252,.319),vec3(.862,.827,.676),.53*low+.12*wisps);
+            outLinear=mix(outLinear,air,mix(fog,.235+.61*fog,farPlane));
+        }else{
+            float mist=1.-exp(-.000044*dist*dist*(1.-.94*smoothstep(11.,52.,eye.y)));
+            outLinear=mix(outLinear,horizon,mist);
+        }
     }
     if(island) {
         float foreground=smoothstep(18.,24.,position.z)*smoothstep(22.,50.,eye.z);
@@ -397,5 +424,12 @@ void main(){
             outLinear*=mix(vec3(1.),vec3(.94,1.,1.37),season.x);
     }
     // Keep unresolved microfacets inside the HDR range feeding the veil.
-    color=vec4(clamp(outLinear,vec3(0.),vec3(9.)),1.);
+    if(kind==7&&pigment&&stonePulse>0.){
+        float recess=smoothstep(.00025,.0075,detail);
+        outLinear+=stonePulse*(.032+.74*recess)*vec3(1.,.46,.155);
+    }
+    // RGB stays linear HDR. Only the inscribed stone has zero alpha.
+    // Opaque geometry, thin sheets and the lake replace it on every winning
+    // sample. Resolving MSAA gives the actual non-stone coverage fraction.
+    color=vec4(clamp(outLinear,vec3(0.),vec3(9.)),kind==7?0.:1.);
 }
