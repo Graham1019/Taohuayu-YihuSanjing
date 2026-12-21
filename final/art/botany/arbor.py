@@ -26,6 +26,14 @@ def setup(templates,materials):
 def xyz(x,depth,height):
     return V((x,-depth,height))
 
+def fork_leader(socket):
+    """Registered crook shared by the grove and the local drawing of the upper whorls."""
+    shaft=[socket,xyz(-.284,.451,6.57),xyz(-.401,.788,7.28),
+           xyz(-.574,1.158,8.83),xyz(-.642,1.477,10.61),
+           xyz(-.563,1.518,12.38),xyz(.103,1.458,13.352),
+           xyz(.277,1.315,15.04),xyz(.429,1.114,16.21),xyz(.392,1.117,17.42)]
+    return shaft,[.103,.095,.089,.075,.068,.052,.048,.039,.022,.0044]
+
 class Tree:
     def __init__(self,name,lod):
         self.name,self.lod=name,lod
@@ -602,11 +610,8 @@ class Tree:
         # lower bole with the windward form. The shallow crook remains visible
         # when the needles fall. Never move the tree's registered root or tip.
         lod=self.lod
-        shaft=[self.at(5.79),xyz(-.284,.451,6.57),xyz(-.401,.788,7.28),
-               xyz(-.574,1.158,8.83),xyz(-.642,1.477,10.61),
-               xyz(-.563,1.518,12.38),xyz(.103,1.458,13.352),
-               xyz(.277,1.315,15.04),xyz(.429,1.114,16.21),xyz(.392,1.117,17.42)]
-        self.wood.strand(shaft,[.103,.095,.089,.075,.068,.052,.048,.039,.022,.0044],
+        shaft,widths=fork_leader(self.at(5.79))
+        self.wood.strand(shaft,widths,
                          (11,8,5,3,2)[lod],self.bark*.887,steps=2 if lod<2 else 1,
                          grain=.41 if lod<2 else 0.)
         # Weaker branches on the crowded side of the fork, larger whorls

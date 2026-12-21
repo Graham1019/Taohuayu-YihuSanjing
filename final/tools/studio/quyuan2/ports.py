@@ -17,7 +17,9 @@ green-spring lee-winter finger-shower quyuan-walk bay step handle plaque
 tile tea-rake lee-night finger-green ground-eye roundel shaft stone-cut
 privet-light fork-turn north-lip screen-dusk arch-view row-over ridge-bank hollow-right
 low-arm inlet quay-crown quay-fan west-low wire-right
-roundel-wet tea-join-wet glide-east-wet lip-tea-wet""".split()
+roundel-wet tea-join-wet glide-east-wet lip-tea-wet
+twin-edge twin-fork curtain-gap curtain-side tip-crown return-quarter tea-w-slant tea-e-join
+title-night title-wet hall-dawn hall-lantern""".split()
 submission = {'draws', 'instances', 'triangles'}
 
 

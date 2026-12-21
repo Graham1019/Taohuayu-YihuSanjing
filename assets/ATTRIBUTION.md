@@ -86,5 +86,5 @@ All three use official 1K diffuse JPGs, 1024×1024, RGB (3 channels). Downloaded
 - Jenelle van Heerden 的 [Natural Walnut Veneer](https://polyhaven.com/a/natural_walnut_veneer) 用于沿构件走向的细纤维。
 - Charlotte Baglioni 的 [Granite Tile 03](https://polyhaven.com/a/granite_tile_03) 用于踏步表层的矿物细节，[Chinese Cedar Bark](https://polyhaven.com/a/chinese_cedar_bark) 用于岸杉局部树皮的微表面。
 - eye-candy.xyz 的 [Mud Forest](https://polyhaven.com/a/mud_forest) 用于两处树基的土壤。
-- 迎薰阁东檐立体题字沿用 [霞鹜文楷 Medium](https://github.com/lxgw/LxgwWenKai) 1.530 字形，SIL Open Font License 1.1，见运行资源 `OFL-WenKai.txt`。保留传统从右至左的顺序。
+- 迎薰阁东檐立体题字采用 [朱雀仿宋 0.212](https://github.com/TrionesType/zhuque/releases/tag/v0.212)。根据铸字厚度调整字重与字内留白，保留从右至左的「迎薰閣」。版权归Zhejiang JadeFoci Techonology Co. LTD 所有，许可见运行资源 `OFL-Zhuque.txt`。其余匾额及钟铭使用 [霞鹜文楷 Medium](https://github.com/lxgw/LxgwWenKai) 1.530，见 `OFL-WenKai.txt`。两者均按 SIL Open Font License 1.1 使用。
 - 参考照片用于本地造型比对，未收入运行包。枝样、建筑网格、构件表面和光照采样由本工程制作。

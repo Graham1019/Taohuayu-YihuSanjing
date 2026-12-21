@@ -10,6 +10,8 @@ layout(location=8) in float lamp;
 layout(location=9) in vec4 grain;
 #ifndef GARDEN
 layout(location=10) in vec4 transfer;
+layout(location=11) in vec4 courtyard;
+centroid out vec4 bounceLightField;
 out vec4 tangentW;
 // A subpixel riser can miss the pixel centre by many triangle widths.
 // Sample the baked visibility inside its covered MSAA footprint.
@@ -348,6 +350,7 @@ void main(){
 #ifndef GARDEN
     tangentW=vec4(instanced?rotateBy(fibre):fibre,grain.w);
     contactLight=transfer;
+    bounceLightField=courtyard*courtyard;
     // Interpolate P/w and 1/w at the same covered location. Mixed
     // centre/centroid perspective interpolation can otherwise put
     // the receiver metres away on a grazing MSAA triangle.

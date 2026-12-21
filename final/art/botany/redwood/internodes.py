@@ -556,7 +556,7 @@ APICAL={
 # One lateral from each end of the tapering waterside branch is exposed
 # obliquely. Reopen the original axes, retaining their tips and season.
 OPENED={
-    'qy-dawn':{371843:.31,383501:-.334,393878:.359,453008:-.43,366389:.31},
+    'qy-dawn':{371843:.31,371924:.382,399559:-.513,371697:-.362,383501:-.334,393878:.359,453008:-.43,366389:.31,164749:-.087},
     'qy-reed':{569908:.687,570188:-.612},
 }
 

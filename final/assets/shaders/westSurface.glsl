@@ -5,6 +5,7 @@ in vec3 world, normalW, pigment;
 in vec4 tangentW;
 noperspective centroid in vec3 coveredDetail;
 centroid in vec4 contactLight;
+centroid in vec4 bounceLightField;
 noperspective centroid in vec4 coveredPosition;
 #ifdef CUT_LAYER
 in float detailField;
@@ -360,6 +361,18 @@ void gardenTurf(inout vec3 c,inout vec3 n,vec2 q,float textureNear){
         }
     }
 }
+#ifndef GARDEN
+// Four reference directions are attached only to the placed courtyard.
+// The two broad lobes above the paving follow the slab elevation in metres.
+// They shape the bounce within each wood and masonry face. They do not
+// supply the occlusion or replace either the moving sun or its shadows.
+float courtLight(vec3 p,vec3 n,vec3 centre,float area){
+    vec3 d=centre-p;
+    float d2=dot(d,d);
+    float inv=inversesqrt(d2+.125*area);
+    return (area/(d2+area))*max(.0,-d.y*inv)*max(.0,dot(n,d)*inv);
+}
+#endif
 void main(){
 #if defined(GARDEN) || defined(CUT_LAYER)
     if(throughWater&&world.y<.002)discard;
@@ -375,7 +388,7 @@ void main(){
     // A tiny chamfer can cover a sample and miss the pixel centre.
     // Extrapolating pigment there can produce a bright single-pixel
     // flash. Recover it on the triangle without moving the UV gradients.
-    if(studio&&id.y>=501.&&id.y<=536.&&coveredPosition.w>1.e-6){
+    if(studio&&id.y>=501.&&id.y<=541.&&coveredPosition.w>1.e-6){
         if(k==9&&id.y==517.)n=normalize(coveredDetail);
         else c=coveredDetail/coveredPosition.w;
     }
@@ -395,6 +408,14 @@ void main(){
     float clearLeaf=0.;
     bool thin=k==24||k==22||(k>=33&&k!=46&&k!=50&&k!=53&&k!=56&&k!=57)||(k==46&&id.y>.32);
     float back=dot(v,n);
+#ifndef GARDEN
+    // On these small, outward-wound clay overlaps the pixel centre can
+    // fall beyond the visible arc of the smoothed cap. Use the actual
+    // side of the covered triangle. The mirror projection reverses winding.
+    if(studio&&k==7&&id.y==542.){
+        if(gl_FrontFacing==throughWater)n=-n;
+    }else
+#endif
     if(back<0.&&!spray)n=-n;
     vec3 nearTea=world-teaCentre;
     bool onTray=dot(nearTea,nearTea)<.156;
@@ -1219,7 +1240,7 @@ void main(){
     vec3 receiver=world;
 #ifndef GARDEN
     // The pass eye is also the local origin in the lake reflection.
-    if(studio&&id.y>=501.&&id.y<=536.&&coveredPosition.w>1.e-6)
+    if(studio&&id.y>=501.&&id.y<=541.&&coveredPosition.w>1.e-6)
         receiver=eye+coveredPosition.xyz/coveredPosition.w;
 #endif
     float exposed=1.,film=0.;
@@ -1539,6 +1560,36 @@ void main(){
         // A low indirect floor fades in crevices. The visibility term is
         // derived from line-of-sight tests to actual luminous surfaces.
         shield=.172*cavity+.828*contactLight.a;
+        if(bounceLightField.w<.985){
+            // Mix irradiance. The four channels carry high sun, low sun,
+            // east and west visibility, without baked colour or exposure.
+            vec4 o=bounceLightField;
+            float sunAngle=smoothstep(.57,.982,dayAxis.y);
+            float radiation=mix(o.y,o.x,sunAngle);
+            float aperture=hours.x*sat(1.244*hours.x)+.55*(hours.y+hours.w);
+            float penetration=smoothstep(.18,.632,dayAxis.y);
+            radiation=mix(mix(o.w,o.z,smoothstep(-.14,.14,dayAxis.x)),radiation,penetration);
+            float cool=.713+.287*smoothstep(.024,.8,window+.25*cavity);
+            vec3 airLight=diffuseSky*vec3(.724,.991,1.268);
+            vec3 room=airLight*(.084+.263*cavity+.839*window)*(.558+.442*opening);
+            room+=reflected*vec3(.58,.648,.711)*cool;
+            vec3 bounceSun=solar*vec3(1.,.896,.746)*radiation;
+            float disk=courtLight(receiver,n,vec3(-1691.1,1.218,-889.693),4.408)+
+                       courtLight(receiver,n,vec3(-1686.51,1.218,-889.647),6.825);
+            float nearFace=smoothstep(.988,1.886,receiver.y)*smoothstep(.059,.775,cavity);
+            float spread=nearFace*(.647+1.378*openFloor)*(.331+.683*smoothstep(.0,.048,radiation));
+            vec3 floorReturn=solar*sat(sun.y)*vec3(.949,.759,.57)*disk*spread;
+            vec3 edge=vec3(.183,.346,.401)*max(0.,dot(n.xz,vec2(-.137,.849)))*
+                      opening*(.286+.714*openFloor);
+            vec3 balance=(room+edge)*(.55+.478*cavity)+bounceSun*4.067+floorReturn*2.165;
+            float porch=smoothstep(-1693.69,-1690.48,receiver.x)*smoothstep(3.285,4.687,receiver.y);
+            balance=mix(balance,room*.588+balance*.327,porch);
+            // Large triangles form the sockets between the raised strokes.
+            // Their interpolated irradiance would show up as facets in the
+            // lacquer. Keep its measured angular reflection instead.
+            if(tablet)aperture*=id.y==528.?.033:.66;
+            skyTerm=mix(skyTerm,balance,.911*aperture*(1.-.67*obscured));
+        }
     }
 #endif
     float shade=cloudShade(world);
@@ -1687,8 +1738,9 @@ void main(){
             coatRough=max(.345,coatRough*(1.-.334*run));
             coatWeight=mix(.46,1.143,run);
             reflection*=1.-.51*run;
-            if(part==508){
-                vec2 facing=receiver.y>5.?vec2(.98914,.14695):vec2(-.0581,.9983);
+            if(part==508||(part>=539&&part<=541)){
+                vec2 facing=part>=540?gableOut(part):part==539?vec2(.14695,-.98914):
+                            receiver.y>5.?vec2(.98914,.14695):vec2(-.0581,.9983);
                 float under=smoothstep(.214,.648,-outside.y);
                 float inward=smoothstep(.04,.481,-dot(outside.xz,facing));
                 float admittance=1.-.903*under*inward;
@@ -1701,6 +1753,24 @@ void main(){
         if(tablet){
             coatWeight=part==534?.938:part==531?1.039:part<530?1.18:.862;
             if(part>=530)result*=mix(vec3(part==532?.548:part==534?.403:.334),vec3(1.),cover);
+        }
+        if(bounceLightField.w<.985&&k!=7){
+            vec3 r=reflect(-v,n);
+            vec3 courtyard=vec3(-1690.52,1.218,-890.67)-receiver;
+            vec3 lightRay=courtyard*inversesqrt(max(.0001,dot(courtyard,courtyard)));
+            float glossBand=dot(lightRay,r);
+            float width=3.37/(dot(courtyard,courtyard)+3.37)+.327*coatRough*coatRough;
+            float shine=exp2(-2.82*max(.0,1.-glossBand)/max(.042,width));
+            float angular=1.-sat(abs(dot(n,v)));
+            float mantle=.14+.86*smoothstep(.083,.884,contactLight.r);
+            float openingA=max(contactLight.g,opening*.644);
+            float south=max(.0,dot(r.xz,vec2(.074,.982)));
+            float rim=smoothstep(-.682,.722,r.y)*pow(south,3.);
+            float column=k==5?(part==501||part==514?1.:.713):k==6?.83:tablet?.075:.35;
+            float spec=column*mantle*(1.-.734*coatRough)*(.762+1.47*angular*angular);
+            vec3 stepReturn=solar*sat(sun.y)*vec3(.891,.788,.621)*shine;
+            vec3 leafReturn=(diffuseSky*vec3(.754,1.169,1.12))*rim*(.23+.77*openingA);
+            local+=(.146*stepReturn+.208*leafReturn)*spec*hours.x*(.216+.784*smoothstep(.0,.046,bounceLightField.x));
         }
         result+=local*coatWeight*(1.-cover);
     }
@@ -1747,6 +1817,7 @@ void main(){
             (.43+.57*lip)*(1.+.393*mantle);
     }
 #endif
+
     result*=footOcclusion;
     if(emissive>0.){
         vec3 tint=k==11&&id.y>2.&&id.y!=214.?vec3(1.816,1.183,.531):vec3(1.568,.662,.195);

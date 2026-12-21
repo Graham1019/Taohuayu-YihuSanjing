@@ -73,7 +73,7 @@ STEM = (
     (.151,.122,15.23,.039),
     (.185,.091,16.41,.028),
     (.162,.048,17.01,.017),
-    (.226,.012,17.66,.004),
+    (.226,.012,17.66,.00192),
 )
 # The second tree has a lighter shoulder and an asymmetric recess where it
 # competes with its neighbour. The short shoots on the lake side get sun.

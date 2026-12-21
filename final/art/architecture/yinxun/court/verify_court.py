@@ -207,6 +207,12 @@ def run(args):
     north=False
     for key,base,path in [('qy',args.pavilion_base,args.pavilion),('quay',args.terrace_base,args.terrace)]:
         objs,after,checks=read(path,key)
+        if key=='qy' and any(n.startswith('北返 · ') or (v[:,:,12]>=537).any() for n,v in objs.items()):
+            from north_return.sections import separate
+            objs,report['north_return']=separate(objs,heights)
+        if key=='quay' and any(n.startswith('山檐 · ') or (v[:,:,12]>=540).any() for n,v in objs.items()):
+            from side_caps.guard import separate as tea_caps
+            objs,report['side_caps']=tea_caps(objs,heights)
         for k in checks:
             audit=json.loads((path/'audit/architecture'/(k+'.json')).read_text())
             for tag in ('coincident_triangles','degenerate_rejected','opposed_normals','uv_flat','uv_repaired'):

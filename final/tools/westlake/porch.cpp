@@ -30,7 +30,12 @@ constexpr vec3 pins[]={{-1695.116f,3.22f,-890.665f},{-1694.433f,3.22f,-895.237f}
                        // East lower slope beneath the second roof, east
                        // tile ends, tea-room south slope and tile ends.
                        {-1694.0413f,6.2200f,-892.8416f},{-1692.8790f,5.5350f,-892.6689f},
-                       {-1685.5837f,5.2700f,-894.0323f},{-1685.6920f,4.2850f,-892.1705f}};
+                       {-1685.5837f,5.2700f,-894.0323f},{-1685.6920f,4.2850f,-892.1705f},
+                       // Turning the hip picks up the nearer flank of the upper roof.
+                       {-1697.1791f,6.1700f,-897.5791f},{-1696.9756f,5.5970f,-898.9491f},
+                       // Tea-house gable ends. Offset 20 cm from the middle
+                       // of each course to clear the overhanging clay.
+                       {-1690.5417f,4.2700f,-896.1595f},{-1680.4128f,4.2700f,-895.5709f}};
 static_assert(sizeof(pins)/sizeof(*pins)==wl::porchCount);
 constexpr int taps=12;
 

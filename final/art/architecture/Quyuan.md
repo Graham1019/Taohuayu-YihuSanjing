@@ -38,19 +38,25 @@
 - [灯位表](light-sources.csv) 由导出三角片按面积加权求得。四条上檐暗灯长 0.427 m，六条下檐暗灯长 0.529 m，门楣和茶舍各一条，均宽 0.04 m。五件梁下罩灯直径约 0.20 m，高约 0.102 m。17 处发光面统一使用 `kind=12, part=-1`，门洞和上层窗保留暗部。
 - [离线验证](validation.json) 将 C++ 局部代理参数与已保存的 Blender 线框逐顶点比对。87 段墙柱、5 片步面和 4 片屋盖代理的最大差异约 0.0000011 m。可见表面另做采样，10 个平地样本误差不超过 1 mm，12 个踏步中心到连续行走坡面的最大距离约 65.6 mm，约半个踏步高度。屋盖是遮雨近似平面。
 - 通过求值网格的 BVH 检查南面台下 27×15 条视线，405 条全部穿过，同时命中四个柱脚中心。1575 正对上下通间各取 39×27 条视线，分别穿过 566 和 563 条。该测试只评估阁楼自身几何，实机中树、桥、茶具等仍可遮挡。
-- 阁台、茶台、匾额三份母文件各有 364、129、14 件带标记的对象。求值后共 507 件，阁台 478,856、茶台 217,054、匾额 16,466 个三角形，共 712,376 个三角形和 954,881 个顶点。九份 WLM 合计 46,744,148 字节，按层记录见[转换审计](../audit/architecture)。这九份的退化、同位置重复面、法线反向、UV 退化与自动修复均为 0。桌伞另计。
+- 阁台、茶台、匾额三份母文件各有 366、133、14 件带标记的对象。求值后共 513 件，阁台 560,470、茶台 252,620、匾额 15,174 个三角形，共 828,264 个三角形和 1,053,513 个顶点。九份 WLM 合计 52,080,084 字节，按层记录见[转换审计](../audit/architecture)。这九份的退化、同位置重复面、法线反向、UV 退化与自动修复均为 0。桌伞另计。
 
 ## 东檐题字
 
-保留原来第 25 号牌的锚点、字形和顺序。面对牌面从右向左读「迎薰閣」。[匾额母版](GardenBoard.blend)的三个集合分别控制挂接与漆地、压边阶线、凸字。局部 X 朝读者右侧，−Y 朝湖，安装中心高 5.029 m。笔画的孔、侧壁、倒角与背板各有几何，构件号 528–534，见[材质回执](../audit/architecture/qy-board.json)。漆层、边线与挂钉依据构造补全，未从照片认定材质或年代。调色和刻字反射见[实机材质](../sources/quyuan/README.md)。
+保留原来第 25 号牌的锚点与字序，改用朱雀仿宋。面对牌面从右向左读「迎薰閣」。[匾额母版](GardenBoard.blend)的三个集合分别控制挂接与漆地、压边阶线、凸字。局部 X 朝读者右侧，−Y 朝湖，安装中心高 5.029 m。笔画的孔、侧壁、倒角与背板各有几何，构件号 528–534，见[材质回执](../audit/architecture/qy-board.json)。漆层、边线与挂钉依据构造补全，未从照片认定材质或年代。调色和刻字反射见[实机材质](../sources/quyuan/README.md)。
 
-重导只需保存的母版。若要从字库重建起稿，使用[原工程字体与许可](../../vendor/README.md)中的霞鹜文楷 Medium 1.530、fontTools 4.60.1、Shapely 2.1.2 和 Pillow 13。设 `FONT` 指向匹配的 TTF，`BL` 指向 Blender。轮廓脚本核对字体散列和旧版图集墨迹。三个字的交并比分别约为 0.949、0.926、0.956。字形资料使用 [SIL OFL 1.1](../../assets/OFL-WenKai.txt)。
+重导只需保存的母版。重建起稿使用[朱雀仿宋 0.212](https://github.com/TrionesType/zhuque/releases/tag/v0.212)、fontTools、Shapely 2.1 和 Pillow。将 `FONT` 指向 [SHA-256 匹配的 TTF](../../vendor/README.md)，`BL` 指向 Blender。[轮廓脚本](gilt/outline.py)以独立字体栅格结果检查加厚前的字形。迎、薰、閣在每 em 1000 像素处的交并比分别为 0.99919、0.99925、0.99897。题字按 [SIL OFL 1.1](../../assets/OFL-Zhuque.txt) 使用。
+
+以 404 mm 字身、1.05 横向比例和 535 mm 中心距起稿，沿轮廓外扩 2.20 mm。给「薰」中部两笔留空，保留斜横和笔锋。字侧先立起 4.6 mm，再用两级斜肩托住 6.68 mm 高的贴金字面。漆面按字口开孔，避免远距离出现双层闪烁。局部厚度和漆金为造型推定。
 
 ```sh
 mkdir -p build-quyuan-type
 python3 final/art/architecture/gilt/outline.py "$FONT" build-quyuan-type/strokes.json
 "$BL" -b --factory-startup -t 1 --python-exit-code 1 -P final/art/architecture/gilt/board.py -- build-quyuan-type/strokes.json build-quyuan-type/new-board
+python3 -B final/tools/studio/cook.py build-quyuan-type/new-board/wlx build-quyuan-type/new-board/studio build-quyuan-type/new-board/audit
+python3 -B final/tools/imprint.py final/assets/plaques.png build-quyuan-type/new-board/studio/architecture/qy-board.wlm build-quyuan-type/plaques.png
 ```
+
+[投影脚本](../../tools/imprint.py)把实际的字面和倒角投到牌匾图集第 25 项，用于贴金表面横向起伏。其余题字、钟铭像素保持原样。随整套母版构建时这一步自动执行。
 
 ## 复现
 

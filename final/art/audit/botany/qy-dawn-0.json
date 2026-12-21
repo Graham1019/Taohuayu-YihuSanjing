@@ -1,6 +1,6 @@
 {
   "axis": "E,U,S",
-  "bytes": 7974764,
+  "bytes": 8053356,
   "coincident_triangles": 0,
   "degenerate_rejected": 0,
   "id": "botany/qy-dawn-0",
@@ -41,10 +41,10 @@
   },
   "max": [
     3.348226308822632,
-    17.67110252380371,
+    17.7694149017334,
     3.081252098083496
   ],
-  "mikk_loops": 407130,
+  "mikk_loops": 410058,
   "min": [
     -3.2715253829956055,
     -0.8029630184173584,
@@ -52,12 +52,12 @@
   ],
   "mirrored_objects": 0,
   "opposed_normals": 0,
-  "sha256": "f610936928f7951dcf2c988239abf0e1913dc77eb388c02f7b1ec157018a3ffb",
+  "sha256": "dd6ce3816e29c92f11b801cb5570cec8d2fece7f267ca74fe1a7e936ece216b3",
   "source": "QuyuanDawn.blend",
-  "source_sha256": "e0c493f2b393d1e07dea0cff9e385a7aed8c23856be17e19a78885f28d3c091e",
-  "triangles": 135710,
+  "source_sha256": "80f4145ea312d26101593e4eb9adb43993c0160f16957519ccbbb65d7d42e419",
+  "triangles": 136686,
   "unit": "m",
   "uv_flat": 0,
   "uv_repaired": 0,
-  "vertex_count": 158655
+  "vertex_count": 160327
 }

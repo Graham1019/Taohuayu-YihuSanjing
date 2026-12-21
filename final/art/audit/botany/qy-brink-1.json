@@ -1,6 +1,6 @@
 {
   "axis": "E,U,S",
-  "bytes": 3607604,
+  "bytes": 3622396,
   "coincident_triangles": 0,
   "degenerate_rejected": 0,
   "id": "botany/qy-brink-1",
@@ -55,7 +55,7 @@
     17.80484390258789,
     2.554276704788208
   ],
-  "mikk_loops": 150570,
+  "mikk_loops": 151068,
   "min": [
     -2.8992204666137695,
     -0.7509999871253967,
@@ -63,12 +63,12 @@
   ],
   "mirrored_objects": 0,
   "opposed_normals": 0,
-  "sha256": "40013f3157eb948f95d7cad834ff7d3b718fd949166d499734ced9b0b7b4933d",
+  "sha256": "e2ae1f9c0d4d3e628d396b945d11b0aa2b441864d574b17e4aef6ac2a8808808",
   "source": "WestStand.blend",
-  "source_sha256": "af6d70ae2bcc2065c2f8fa4e257c17b1899bcd49dee89cba8741891c0b4d8acd",
-  "triangles": 50190,
+  "source_sha256": "20424149d720df6e3bdc690a974abe9ae66296da30f10b1ff98ef742da624572",
+  "triangles": 50356,
   "unit": "m",
   "uv_flat": 0,
   "uv_repaired": 0,
-  "vertex_count": 75132
+  "vertex_count": 75452
 }

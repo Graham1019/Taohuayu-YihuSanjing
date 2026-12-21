@@ -130,7 +130,7 @@ def unfold(tree,seed,slot,root,axis,width,across,normal,shade,colour,part):
             # surviving pairs even where the terminal section tapers.
             radii=[r+.000408*smooth(.36,.857,i/n) for i,r in enumerate(radii)]
         sides=2 if order==0 and tree.lod==0 else 1
-        if shoot:
+        if shoot or seed in tree.taper:
             radii=[r*(.637 if order==0 else .58) for r in radii]
             sides=4 if order==0 else 3
         tree.twig.strand(curve,radii,sides,tree.bark*V((1.125,1.034,.958)))
@@ -151,7 +151,7 @@ def unfold(tree,seed,slot,root,axis,width,across,normal,shade,colour,part):
             roll=.393*sin(seed*1.675+order*4.33+j*.773)+.249*cos(53.*heat)
             drop=.124+.113*cos(order*4.33+j*.321+seed*.356)
             reach=(line[-1]-line[0]).length/s
-            older=seed in (164590,164696,164802,263565,263618,263792,227667,227720)+RIDGE+REAR[3:]+LEE+ASCENT
+            older=seed in (164590,164696,164749,164802,263565,263618,263792,227667,227720)+RIDGE+REAR[3:]+LEE+ASCENT
             span=(1.043 if short else 1.021)*(1.056 if older else 1.)
             if thinned:
                 span=1.085+.054*cos(order*2.078+seed*.039)+.039*t
@@ -171,6 +171,11 @@ def unfold(tree,seed,slot,root,axis,width,across,normal,shade,colour,part):
             up=unit(normal*.58+Z*.67+shade*.29)
             unit_colour=colour*V((1.,.963+.067*heat,.945+.104*heat))
             factor=(.755+.263*value)*(.953+.049*cos(order*2.276))
+            if tree.name=='qy-dawn' and seed==164749:
+                # Keep the lower hanging rank in its original shade. Restore
+                # the exposed upper leaflets' older pigment before lighting.
+                pitch=unit(tip-socket_pos).z
+                factor*=1.+.112*smooth(-.802,-.082,pitch)
             cell=9 if (j+order)%2==0 else 11
             gain=(1.061 if short else 1.024)*(1.174 if older else 1.)
             if thinned:

@@ -350,12 +350,16 @@ void westStand(const World& w){
         const char* label;
         vec2 site;
         float family;
+        bool hasBed=false;
     };
     const Stock stems[]{
-        {"qy.arch",{-1696.761f,-903.77f},38},
-        {"qy.ridge",{-1733.186f,-908.257f},38},
-        {"qy.hollow",{-1728.5f,-907.5f},38},
-        {"qy.brink",{-1726.23f,-909.f},38},
+        {"qy.arch",{-1696.761f,-903.77f},38,true},
+        {"qy.ridge",{-1733.186f,-908.257f},38,true},
+        {"qy.hollow",{-1728.5f,-907.5f},38,true},
+        {"qy.brink",{-1726.23f,-909.f},38,true},
+        {"qy.inner-crook",{-1724.25f,-899.75f},38},
+        {"qy.inner-bent",{-1727.5f,-894.25f},38},
+        {"qy.inlet-willow",{-1644.16174f,-855.81018f},36},
         {"qy.inner-spire",{-1713.38403f,-900.39148f},38},
         {"qy.outer-spire",{-1774.62024f,-910.5863f},38},
         {"qy.inner-shelter",{-1720.24f,-894.75f},33},
@@ -367,6 +371,9 @@ void westStand(const World& w){
         {.601375f,2.916f,1.362f,.930f,.149682f},
         {.99488f,-1.461f,1.197f,.538f,.741096f},
         {1.004735f,-2.881f,1.214f,.519f,.249273f},
+        {.96382159f,-2.823f,1.014f,.323f,.11783528f},
+        {.65921938f,-.432f,1.044f,.394f,.49710017f},
+        {.90174586f,-.245f,1.40074122f,.584f,.50857806f},
     };
     auto single=[&](const std::string& label,size_t levels)->const Group&{
         const Group* result=nullptr;
@@ -401,6 +408,7 @@ void westStand(const World& w){
         check(distance(t.rotation,vec4(yaw.x,yaw.y,yaw.z,yaw.w))<.0001f&&
               std::abs(t.posScale.y-f.height)<.002f&&std::abs(t.posScale.w-f.scale)<.0001f&&
               distance(vec2(t.info),vec2(f.hue,f.phase))<.0001f,"changed west stem attachment");
+        if(!s.hasBed)continue;
         const auto& bed=single(std::string(s.label)+"-soil",3);
         const auto& soil=bed.instances.front();
         check(soil.info.w==59.f&&distance(soil.posScale,vec4(s.site.x,0,s.site.y,1))<.003f&&

@@ -163,8 +163,10 @@ def run(source,dest):
     sc['interface']='East door, local X reader right, -Y towards lake, centre height 5.029 m'
     sc['inscription']='迎薰閣'
     sc['order']='right to left'
-    sc['credit']='LXGW WenKai Medium · 1.530 · SIL OFL 1.1'
+    sc['credit']='Zhuque Fangsong · 0.212 · SIL OFL 1.1'
     sc['reference']=strokes['source']
+    for attr in ('bevel','weight','em','aspect','pitch'):
+        sc['type_'+attr]=strokes[attr]
     def group(name):
         g=bpy.data.collections.new(name)
         sc.collection.children.link(g)
@@ -190,13 +192,13 @@ def run(source,dest):
             tack(rails,x+t*.021,.259,brass)
     for i,letter in enumerate(strokes['shape']):
         name=letter['letter']
-        assert name==strokes['cells'][i] and letter['overlap128']>.86
+        assert name==strokes['cells'][i] and letter['overlap1000']>.97
         mesh=bpy.data.meshes.new(name)
         mesh.from_pydata([(x,-d,z) for x,z,d in letter['points']],[],[r[1:] for r in letter['faces']])
         obj=part(text,mesh,list(colors.values()))
         obj['glyph']=name
         obj['order_from_right']=i+1
-        obj['atlas_iou']=letter['overlap128']
+        obj['outline_iou_1000']=letter['overlap1000']
         for f,row in zip(mesh.polygons,letter['faces']):
             f.material_index=list(colors).index(row[0])
         # Blend around bends and across the two courses of the rolled rim.

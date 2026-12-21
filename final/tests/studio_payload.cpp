@@ -102,7 +102,7 @@ void damaged(const fs::path& root){
         // Guard the surface shader's layer numbers. The lower east roof
         // sees the storey above it. Both tea-room positions see open sky
         // overhead, but only its lip sees the bright ground looking down.
-        static_assert(wl::swatchCount-wl::porchCount==25 && wl::porchCount==9);
+        static_assert(wl::swatchCount-wl::porchCount==25 && wl::porchCount==13);
         auto sector=[&](int slot,int from,int to,int channel){
             constexpr int side=wl::swatchSide;
             double sum=0.;
@@ -115,13 +115,20 @@ void damaged(const fs::path& root){
         check(sector(32,n-8,n,3)>247 && sector(33,n-8,n,3)>247,"tea-room sky");
         check(sector(30,n/2,n,3)>sector(27,n/2,n,3)+25,"east roof vs porch column");
         check(sector(33,0,n/4,0)>sector(32,0,n/4,0)+6,"tea slope vs exposed lip");
+        check(sector(34,n-8,n,3)<8 && sector(35,n-8,n,3)>247,"upper storey and north lip");
+        check(sector(34,n/2,n,3)>sector(30,n/2,n,3)+5,"north and east eave orientation");
+        check(sector(35,0,n/4,0)>sector(34,0,n/4,0)+6,"north slope vs exposed lip");
+        check(sector(36,n-8,n,3)>247 && sector(37,n-8,n,3)>247,"gable zenith");
+        check(sector(37,n/2,n,3)>sector(36,n/2,n,3)+18,"open east vs sheltered west gable");
         write(d.root/"bay.bin",c);
         reject(test,"porch.bin");
-        // A valid old five-probe stack cannot satisfy the new sampler.
-        Bytes old(light.begin(),light.begin()+16+5*layer);
-        put(old,8,uint32_t(5));put(old,12,crc(old,16));
-        write(d.root/"porch.bin",old);
-        reject(test,"porch.bin");
+        // Matching checksums cannot make an old, incomplete stack usable.
+        for(uint32_t layers:{5u,9u,11u}){
+            Bytes old(light.begin(),light.begin()+16+layers*layer);
+            put(old,8,layers);put(old,12,crc(old,16));
+            write(d.root/"porch.bin",old);
+            reject(test,"porch.bin");
+        }
         light.back()^=2;write(d.root/"porch.bin",light);
         reject(test,"porch.bin");
         c.back()^=128;write(d.root/"bay.bin",c);
@@ -162,7 +169,30 @@ void damaged(const fs::path& root){
     t=lamp;put(t,24,uint32_t(0));invalid(t,"lighting span");
     t=lamp;put(t,4,2u);t.insert(t.end(),lamp.begin()+16,lamp.end());invalid(t,"lighting span");
     t=lamp;put(t,8,0u);invalid(t,"lighting header");
-    std::cout<<"Invalid WLM, WLT and WLB samples rejected "<<rejected<<"\n";
+    // Both streams must validate before any cached samples are replaced.
+    auto& batch=m.batches.front();
+    auto& secondary=batch.mesh.studioCourt;
+    batch.courtReceiver=true;
+    write(file,lamp);
+    const auto next=d.root/"court.bin";
+    reject(load,"Missing court");
+    check(stream[0].x==23&&secondary.empty(),"partial installation on missing court stream");
+    auto court=lamp;put(court,0,0x31524c57u);
+    court[32]=45;put(court,28,crc(court,32));
+    write(next,court);load();
+    check(stream[0].x==137&&secondary.size()==nv&&secondary[0].x==45,"court lights not separated");
+    stream[0].x=16;secondary[0].x=32;
+    auto corrupt=[&](const Bytes& bytes,const char* why){
+        write(next,bytes);reject(load,why);
+        check(stream[0].x==16&&secondary[0].x==32,"lighting changed on bad court transfer");
+    };
+    corrupt(lamp,"lighting header");
+    t=court;t.back()^=7;corrupt(t,"lighting block");
+    t=court;t.push_back(1);corrupt(t,"Excess");
+    t=court;put(t,16,key^uint64_t(1));corrupt(t,"disagree");
+    t=court;put(t,4,2u);t.insert(t.end(),court.begin()+16,court.end());corrupt(t,"lighting span");
+    t=court;put(t,24,9000001u);corrupt(t,"lighting span");
+    std::cout<<"Invalid WLM, WLT, WLB and WLR samples rejected "<<rejected<<"\n";
 }
 void inventory(const fs::path& root){
     wl::Model m;m.studioRoot=root;
@@ -207,8 +237,18 @@ int main(int argc,char** argv){
         wl::architecture(m);
         wl::villaArchitecture(m);
         wl::loadDaylight(m,true);
-        for(auto& b:m.batches)if(b.mesh.studioKey&&!b.mesh.studioTangents.empty())
+        unsigned court=0;
+        for(auto& b:m.batches)if(b.mesh.studioKey&&!b.mesh.studioTangents.empty()){
             check(b.mesh.vertices.size()==b.mesh.studioLight.size(),"missing daylight span");
+            const auto& extra=b.mesh.studioCourt;
+            if(!b.courtReceiver){check(extra.empty(),"unexpected court receiver");continue;}
+            check(extra.size()==b.mesh.vertices.size(),"missing court span");
+            std::array<uint64_t,4> sums{};
+            for(auto sample:extra)for(int k=0;k<4;++k)sums[k]+=sample[k];
+            check(sums[0]>sums[2]&&sums[1]>0&&sums[2]>0&&sums[3]>0,"court field directions");
+            ++court;
+        }
+        check(court==4,"unexpected court group count");
         return 0;
     }catch(const std::exception& e){
         std::cerr<<e.what()<<"\n";return 1;

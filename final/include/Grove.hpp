@@ -25,6 +25,8 @@ struct Mesh {
     std::vector<glm::i8vec4> studioTangents{};
     uint64_t studioKey=0;
     std::vector<glm::u8vec4> studioLight{};
+    // Optional diffuse return at four reference solar positions.
+    std::vector<glm::u8vec4> studioCourt{};
 };
 struct Site {
     glm::vec3 p{};             // flower centre at receptacle or leaf base

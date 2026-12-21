@@ -1,4 +1,4 @@
-"""Trace the *existing* three type outlines into a shallow gilded relief.
+"""Trace three Zhuque Fangsong outlines into a shallow gilded relief.
 
 Author-only recipe. Dependencies are fontTools, Shapely 2.1 and Pillow.
 Normal Blender exports need no font, extension or network connection.
@@ -10,15 +10,15 @@ import math
 from collections import Counter
 from pathlib import Path
 
-from PIL import Image
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
 from fontTools.pens.basePen import BasePen
 from fontTools.ttLib import TTFont
 import shapely as sh
 from shapely.affinity import affine_transform
 from shapely.ops import polygonize,unary_union
 
-font_sha='f4b8a34d1f838fe411540cb7c97b1c384ac9738a876c4104500bc42508b2312a'
-atlas=Path(__file__).resolve().parents[3]/'assets'/'plaques.png'
+font_sha='558c62730844fe54ba220146ed62f859d4e2880188d92d985f8921c6e3743bc4'
 W,H=1.787,.456
 words='迎薰閣'
 
@@ -41,10 +41,9 @@ class Trace(BasePen):
     def _closePath(self):
         self.lines.append(self.contour+[self.contour[0]])
 
-def char_shape(face,c,idx,ink):
+def char_shape(face,c,idx,reference,weight,em,aspect,pitch):
     pen=Trace(face.getGlyphSet())
     face.getGlyphSet()[face.getBestCmap()[ord(c)]].draw(pen)
-    strokes=[sh.LineString(loop) for loop in pen.lines]
     # Resolve overlapping brush strokes under the non-zero winding rule.
     def filled(sample):
         x,y=sample.x,sample.y
@@ -54,28 +53,41 @@ def char_shape(face,c,idx,ink):
                 if (b>y)!=(q>y) and a+(p-a)*(y-b)/(q-b)>x:
                     level+=1 if q>b else -1
         return level!=0
-    glyph=unary_union([poly for poly in polygonize(unary_union(strokes)) if filled(poly.representative_point())])
-    # Match the area occupied by this glyph, not the advance of its cell.
-    base=512+idx*128
-    cell=ink.crop((base,1536,base+128,1664))
-    lo,top,hi,bot=cell.point(lambda v:255 if v>100 else 0).getbbox()
-    x0,x1=((1-idx)*W/3+(t-64)*W/384 for t in (lo,hi))
-    z0,z1=((64-t)*H/128 for t in (bot,top))
-    l,b,r,t=glyph.bounds
-    sx,sz=(x1-x0)/(r-l),(z1-z0)/(t-b)
-    glyph=affine_transform(glyph,[sx,0,0,sz,x0-l*sx,z0-b*sz])
-    glyph=sh.set_precision(glyph.simplify(.000128),.00002)
-    assert glyph.is_valid and all(isinstance(p,sh.Polygon) for p in sh.get_parts(glyph))
-    # Check correspondence to project raster at pixel centres, including
-    # counters, relative order and handedness. The two are subpixel shifted.
-    hits=combined=0
-    for x in range(128):
-        for z in range(128):
-            a=cell.getpixel((x,z))>=128
-            b=sh.contains_xy(glyph,(1-idx)*W/3+(x-63.5)*W/384,(63.5-z)*H/128)
-            hits+=int(a and b)
-            combined+=int(a or b)
-    return glyph,hits/combined
+    def resolve():
+        curves=unary_union([sh.LineString(line) for line in pen.lines])
+        return unary_union([p for p in polygonize(curves) if filled(p.representative_point())])
+    glyph=resolve()
+    # Compare the non-zero contours with an independent rendering before
+    # giving the carved letters a slightly wider bearing at their foot.
+    glyph=sh.orient_polygons(glyph)
+    mask=Image.new('L',(1000,1000))
+    ImageDraw.Draw(mask).text((0,840),c,font=reference,anchor='ls',fill=255)
+    pixels=np.arange(1000)+.5
+    ink=np.asarray(mask)>127
+    probe=sh.contains_xy(glyph,pixels[None,:],840-pixels[:,None])
+    score=np.sum(probe & ink)/np.sum(probe | ink)
+    if c=='薰':
+        # Allow for the extra bole under the gilding. Keep the white
+        # counters above the crossbar open after the 2.2 mm expansion.
+        # These two contours belong to the exact face pinned by hash.
+        left,right=pen.lines[4],pen.lines[6]
+        assert (len(left),len(right))==(28,47)
+        pen.lines[4]=[(x+4,315+.762*(y-315)) for x,y in left]
+        for i in range(2,30):
+            x,y=right[i]
+            a=max(0, min(1, (383-y)/110))
+            right[i]=(x+(625-x)*a*.225,y+18*a)
+        glyph=resolve()
+    # A shared baseline and em keep the distinct widths of 閣 and 迎.
+    sx,sz=em*aspect/1000.,em/1000.
+    cx=(1-idx)*pitch
+    glyph=affine_transform(glyph,[sx,0,0,sz,cx-500.*sx,-342.*sz])
+    # Widen the cast slightly to allow a rolled face on the narrow stems.
+    if weight:glyph=glyph.buffer(weight,quad_segs=4,join_style='round')
+    glyph=sh.set_precision(glyph.simplify(.000119),.00002)
+    assert glyph.is_valid and sh.box(-.865,-.202,.865,.202).covers(glyph)
+    assert all(isinstance(p,sh.Polygon) for p in sh.get_parts(glyph))
+    return glyph,score
 
 def shell(glyph,bevel):
     # Positions are (reader right, up, out). Convert axes in Blender.
@@ -134,21 +146,21 @@ def panel(shapes):
         triangles.append(points if poly.exterior.is_ccw else points[::-1])
     return triangles
 
-def run(font,dst,bevel):
+def run(font,dst,bevel,weight,em,aspect,pitch):
     assert hashlib.sha256(font.read_bytes()).hexdigest()==font_sha
     face=TTFont(font)
-    ink=Image.open(atlas).convert('L')
+    reference=ImageFont.truetype(str(font),1000)
     pieces=[]
     shapes=[]
     for i,c in enumerate(words):
-        region,score=char_shape(face,c,i,ink)
-        assert score>.86,(c,score)
+        region,score=char_shape(face,c,i,reference,weight,em,aspect,pitch)
+        assert score>.97,(c,score)
         s=shell(region,bevel)
         shapes.append(region)
-        print(c,region.bounds,len(s['points']),len(s['faces']),round(score,4))
-        pieces.append(dict(letter=c,overlap128=round(score,6),box=region.bounds,**s))
+        print(c,len(sh.get_parts(region)),sum(len(p.interiors) for p in sh.get_parts(region)),region.bounds,len(s['points']),len(s['faces']),round(score,4))
+        pieces.append(dict(letter=c,overlap1000=round(score,6),box=region.bounds,**s))
     with dst.open('x',encoding='utf8') as out:
-        json.dump(dict(source=font_sha,cells=words,shape=pieces,field=panel(shapes)),
+        json.dump(dict(source=font_sha,cells=words,bevel=bevel,weight=weight,em=em,aspect=aspect,pitch=pitch,shape=pieces,field=panel(shapes)),
                   out,ensure_ascii=False)
 
 if __name__=='__main__':
@@ -156,4 +168,8 @@ if __name__=='__main__':
     parser.add_argument('font',type=Path)
     parser.add_argument('dst',type=Path)
     parser.add_argument('--bevel',type=float,default=.00226)
+    parser.add_argument('--weight',type=float,default=.0022)
+    parser.add_argument('--em',type=float,default=.404)
+    parser.add_argument('--aspect',type=float,default=1.05)
+    parser.add_argument('--pitch',type=float,default=.535)
     run(**vars(parser.parse_args()))

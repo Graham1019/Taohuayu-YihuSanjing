@@ -576,5 +576,13 @@ void northLanding(Model& model){
     // A shorter stem directly in front of the split top. Keep its
     // original height and orientation in the understorey.
     model.groups.push_back(landingCrown(model,{-1728.14661f,-904.93268f},"hollow","qy.inner-low"));
+    // The forked skyline above the hall and its lower, shaded neighbour
+    // retain the two surveyed Grove stems and separate wind phases.
+    model.groups.push_back(landingCrown(model,{-1724.25f,-899.75f},"fork","qy.inner-crook"));
+    model.groups.push_back(landingCrown(model,{-1727.5f,-894.25f},"bent","qy.inner-bent"));
+    // The arch frames a single willow. Keep its original root, yaw and
+    // season/wind instance data, and exchange all five levels together.
+    constexpr float fan[]{10.82f,23.6f,54.35f,136.f,1106.f};
+    splitWalkCrown(model,{-1644.16174f,-855.81018f},36.f,"qy.inlet-willow",.119f,fan,"botany/qy-drape-");
     inletCrowns(model);
 }

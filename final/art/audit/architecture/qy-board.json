@@ -1,6 +1,6 @@
 {
   "axis": "E,U,S",
-  "bytes": 998316,
+  "bytes": 933292,
   "coincident_triangles": 0,
   "degenerate_rejected": 0,
   "id": "architecture/qy-board",
@@ -99,7 +99,7 @@
     0.4449999928474426,
     0.08641999959945679
   ],
-  "mikk_loops": 41670,
+  "mikk_loops": 37794,
   "min": [
     -0.9430000185966492,
     -0.2775000035762787,
@@ -107,12 +107,12 @@
   ],
   "mirrored_objects": 0,
   "opposed_normals": 0,
-  "sha256": "5c801afc014d192d2cc1a604952c5b8b6f8cbfeb0191c0f476950d0c4ebf739d",
+  "sha256": "a27f057eefac2270b36acdc414ad301e865d54e8b91c19c5651e92767d55a020",
   "source": "GardenBoard.blend",
-  "source_sha256": "c8d795269139b77d38ce8250ca564399a8676e2ff66e1fba3c23b5ebdcd17196",
-  "triangles": 16466,
+  "source_sha256": "2d5437d2799c9e5d28e7163267b37bd0f6d02d1cd176225474d07c965fc3a71c",
+  "triangles": 15174,
   "unit": "m",
   "uv_flat": 0,
   "uv_repaired": 0,
-  "vertex_count": 20017
+  "vertex_count": 18779
 }

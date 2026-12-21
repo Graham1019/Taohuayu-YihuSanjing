@@ -1,6 +1,6 @@
 {
   "axis": "E,U,S",
-  "bytes": 8415428,
+  "bytes": 8811060,
   "coincident_triangles": 0,
   "degenerate_rejected": 0,
   "id": "architecture/qy-m",
@@ -719,6 +719,50 @@
         0.3843137254901961,
         0.25882352941176473
       ]
+    },
+    "北 · 539 勾头 0": {
+      "kind": 7,
+      "name": "北 · 539 勾头 0",
+      "part": 539.0,
+      "rough_preview": 0.5899999737739563,
+      "srgb": [
+        0.33725490196078434,
+        0.35294117647058826,
+        0.34901960784313724
+      ]
+    },
+    "北 · 539 勾头 1": {
+      "kind": 7,
+      "name": "北 · 539 勾头 1",
+      "part": 539.0,
+      "rough_preview": 0.5899999737739563,
+      "srgb": [
+        0.36470588235294116,
+        0.3803921568627451,
+        0.37254901960784315
+      ]
+    },
+    "北 · 539 勾头 2": {
+      "kind": 7,
+      "name": "北 · 539 勾头 2",
+      "part": 539.0,
+      "rough_preview": 0.5899999737739563,
+      "srgb": [
+        0.34901960784313724,
+        0.36470588235294116,
+        0.34509803921568627
+      ]
+    },
+    "北 · 539 勾头 3": {
+      "kind": 7,
+      "name": "北 · 539 勾头 3",
+      "part": 539.0,
+      "rough_preview": 0.5899999737739563,
+      "srgb": [
+        0.3803921568627451,
+        0.39215686274509803,
+        0.36470588235294116
+      ]
     }
   },
   "max": [
@@ -734,12 +778,12 @@
   ],
   "mirrored_objects": 0,
   "opposed_normals": 0,
-  "sha256": "82413018b8f22d460b9e461e02614799316ac7e02295ca323bc1789c4432bcfb",
+  "sha256": "9c74e816b2be6e7c274ddb8c45be1723ff7918e3df1ab236c16844a39f3df8d8",
   "source": "QuyuanPavilion.blend",
-  "source_sha256": "a4af79e56ef673e487d73ffaec26face3a460a3c1ea75e0be6ab0a969b9af98e",
-  "triangles": 120262,
+  "source_sha256": "b735435923dfa17ddb9115bde05a11a16fbc6573cf1d29192c885b600f203c9d",
+  "triangles": 125008,
   "unit": "m",
   "uv_flat": 0,
   "uv_repaired": 0,
-  "vertex_count": 174306
+  "vertex_count": 182773
 }

@@ -1,6 +1,11 @@
-"""Bake 128 px glyphs. Source: github.com/lxgw/LxgwWenKai, LXGWWenKai-Medium.ttf (OFL)."""
+"""Bake the WenKai inscriptions and project the separately authored Fangsong tablet.
+
+Supply LXGWWenKai-Medium.ttf (OFL). The three gilt cells come from the cooked
+east board. See art/architecture/Quyuan.md for credits and regeneration.
+"""
 import argparse
 from pathlib import Path
+from imprint import imprint
 from PIL import Image, ImageDraw, ImageFont
 parser = argparse.ArgumentParser()
 parser.add_argument("font", type=Path)
@@ -37,4 +42,6 @@ for i, title in enumerate(topics):
         x, y = 26+(27-i)*36, 2322+36*k
         a,b,d,e = small.getbbox(c)
         draw.text((x-(a+d)//2,y-(b+e)//2), c, 255, font=small)
-atlas.save(Path(__file__).resolve().parent.parent / "assets"/"plaques.png", optimize=True)
+assets = Path(__file__).resolve().parents[1] / "assets"
+imprint(atlas, assets/"studio/architecture/qy-board.wlm")
+atlas.save(assets/"plaques.png", optimize=True)

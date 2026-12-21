@@ -124,7 +124,10 @@ void lotusBuildings(Model& model){
     auto eastDoor=Frame(p.p,-p.v).move(0,2.994f+.356f);
     gardenBoard(h,eastDoor,stage+3.585f-.561f);
     teaLanding(h,a,y);
+    const auto first=model.batches.size();
     h.finish(2050,433,215,47,"qy.terrace");
+    for(auto i=first;i<model.batches.size();++i)
+        model.batches[i].courtReceiver=true;
 }
 
 #include "LotusBridge.inl"

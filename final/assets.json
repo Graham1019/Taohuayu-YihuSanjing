@@ -1,7 +1,7 @@
 {
   "ATTRIBUTION.md": {
-    "sha256": "1d8ccec8b9f6769c66e0767df1e014a7df9f279079779826d05da32c25124ffa",
-    "size": 6073
+    "sha256": "851202637de347747fc24f5f5682af17b14137ea85c3e32f9217bed15e1dcce8",
+    "size": 6332
   },
   "OFL-NotoSansSC.txt": {
     "sha256": "babcfe66c8a098b2fa279bc724a3a342f8124f77ce18941fbcc1bbb39823cded",
@@ -11,8 +11,12 @@
     "sha256": "1a25e35da1031c6c3436fde545bb9cb5aca954e9873afe510c834b8b79bd21a0",
     "size": 5171
   },
+  "OFL-Zhuque.txt": {
+    "sha256": "66cc01ad4df62fca6936431a426104cb32a52ce8da49de9a7d643e02d7659043",
+    "size": 4389
+  },
   "Skylight.bin": {
-    "sha256": "7f7bba164c072963fa8af6a47c44fb98593df9dc80f8fbf57166251b1911eb92",
+    "sha256": "a08c4900b311d3d31572d98334362188f8b6fe41954ed39733c454afe4acd41a",
     "size": 63587180
   },
   "WestLake-credits.md": {
@@ -32,8 +36,8 @@
     "size": 457942
   },
   "plaques.png": {
-    "sha256": "be5324013249d4e7a45dc38ec3de2a28e0b0dc2357f8db9975be9ccb038e34ce",
-    "size": 317619
+    "sha256": "637927d6169322782413813f52f4a9e43c9abcdb53be64c09db5e426d454881f",
+    "size": 317355
   },
   "shaders/atmosphere.glsl": {
     "sha256": "03dc6a33914e8239082c15ab9fed0161f8104dc5b248bb89d898320a9ed912dd",
@@ -136,8 +140,8 @@
     "size": 5356
   },
   "shaders/relief.glsl": {
-    "sha256": "d2c764a51926b4d317896ec3624b31a01a77d4c4df65287054f5b03f782ba65a",
-    "size": 37876
+    "sha256": "a0ea60bea79a86fed59d4661384ef319969ca702486568a6ae0ed3ea5c69ef09",
+    "size": 42204
   },
   "shaders/screen.vert": {
     "sha256": "59beef5dde9b90a1c59e32299c4ff127aefcab3f128addd0aabf55221eae7d3e",
@@ -224,8 +228,8 @@
     "size": 3132
   },
   "shaders/westShape.glsl": {
-    "sha256": "e45b79a0f44530f0b27c9f066b8bef90bf1013e8e825f176dd88551a2797e7db",
-    "size": 16547
+    "sha256": "1d66bd3cc86eafa5d7c49443e96c685d63f6ad4fc45b8d50038e7d1e930fd119",
+    "size": 16664
   },
   "shaders/westSky.frag": {
     "sha256": "6fdfe298c09a58e7ea4c04c0cf7f7bad50a76a563e084dd2e863d8d56c80477f",
@@ -236,8 +240,8 @@
     "size": 211
   },
   "shaders/westSurface.glsl": {
-    "sha256": "76e141356e701dea8ef89abd543d3e4714d62d6cf19069c0c67a28dbffba82e4",
-    "size": 97908
+    "sha256": "32db1fc99cd1899678678c9bc0b589fd2ee6fb543dbce079066efd68073897ff",
+    "size": 102189
   },
   "shaders/westTea.glsl": {
     "sha256": "e4a481c5b43af29800214de0d5611ccdc5b2c135ee8d759c57e52e9406270bd4",
@@ -464,36 +468,36 @@
     "size": 110540
   },
   "studio/architecture/quay-d.wlm": {
-    "sha256": "c8b5184dc76990afcfa1f79a3738971cd63856a14db303e86bfb65d1098de2e8",
-    "size": 8136116
+    "sha256": "65a396441779ea1579f19b2810a0b39d4b0b0f0b605f7beb867322c777b43e81",
+    "size": 9054788
   },
   "studio/architecture/quay-f.wlm": {
-    "sha256": "cbff4eff4b8bffa19879552aadbe487b05da3adade8bb0111bb274ffd1b9a544",
-    "size": 1026636
+    "sha256": "a936a053020aa9785a68b10763b192b6eb91fe3a82dedf81f18bc26f52820718",
+    "size": 1209052
   },
   "studio/architecture/quay-m.wlm": {
-    "sha256": "c064ab614aaeeaa0c8ff651becb21e3f40d02a03ac1613f74258d1a2e0ea9d21",
-    "size": 4841292
+    "sha256": "86e5dc3fbb40f1d07a5061f04f2c7398e1755f92e7cbaebe00d584cd08528ab3",
+    "size": 5604956
   },
   "studio/architecture/quay-s.wlm": {
-    "sha256": "4fbc63cda51889173cd526b9e65956f9f456853d4a02004b4d9276a4bea9e0fc",
+    "sha256": "67139d951c07dfae9fb325f277ef37943f3897b5c816610e49199a637be83843",
     "size": 769980
   },
   "studio/architecture/qy-board.wlm": {
-    "sha256": "5c801afc014d192d2cc1a604952c5b8b6f8cbfeb0191c0f476950d0c4ebf739d",
-    "size": 998316
+    "sha256": "a27f057eefac2270b36acdc414ad301e865d54e8b91c19c5651e92767d55a020",
+    "size": 933292
   },
   "studio/architecture/qy-d.wlm": {
-    "sha256": "f1ea1bc46d7f126c30c50df02ec87369f0e99355a9f7264005833011c934681c",
-    "size": 12839404
+    "sha256": "a8d3cfa71722f75890e20e5ed474fcf0eb35975eea8469df4bd177253a0edfa5",
+    "size": 15265564
   },
   "studio/architecture/qy-f.wlm": {
-    "sha256": "4504793ef5762a231d2ff1c1a8c49e22867d5318f8e393cdfa898f19d50aa2f9",
-    "size": 8071252
+    "sha256": "cdc048c0f6e473cab030be97d9e0ed86934a5336b2ed74cad2fcbded892826fc",
+    "size": 8785668
   },
   "studio/architecture/qy-m.wlm": {
-    "sha256": "82413018b8f22d460b9e461e02614799316ac7e02295ca323bc1789c4432bcfb",
-    "size": 8415428
+    "sha256": "9c74e816b2be6e7c274ddb8c45be1723ff7918e3df1ab236c16844a39f3df8d8",
+    "size": 8811060
   },
   "studio/architecture/qy-s.wlm": {
     "sha256": "b06f38b198debb1d56b1fb17f2846efbad363c9b0545a2284c55a863c270ae4d",
@@ -1227,13 +1231,33 @@
     "sha256": "4e4fc2077380e270651c6bd62ac29d884df7afc5406a13ea07b24f9c1d34106f",
     "size": 82996
   },
+  "studio/botany/qy-bent-0.wlm": {
+    "sha256": "f213fa7c74cb56efc6ec7daea379eac6118ebe7478ac38fdee30a11733ef2dd5",
+    "size": 5329280
+  },
+  "studio/botany/qy-bent-1.wlm": {
+    "sha256": "c06a4c621ff7e79d4b96c7f67dea1a01841c2ab8eb6ed237eaaaa95c21f5ae72",
+    "size": 3125232
+  },
+  "studio/botany/qy-bent-2.wlm": {
+    "sha256": "85992f040aeec42387552ea0fec14a7250edb7dce8fb3d4946cda3e5e2717527",
+    "size": 1803656
+  },
+  "studio/botany/qy-bent-3.wlm": {
+    "sha256": "71f84c67ed85df87cf2c2c4b31e704016af476c9b732f99897a874b6bab7caa1",
+    "size": 1066764
+  },
+  "studio/botany/qy-bent-4.wlm": {
+    "sha256": "b707849565f9b0efd1fd549ea51976d4d6d66cc7f444c1250807c9af4a658261",
+    "size": 161948
+  },
   "studio/botany/qy-brink-0.wlm": {
-    "sha256": "52e0c88858dbeacbea07f0075ab08da1cac56b8a84d4cb852912efc7fb7990d7",
-    "size": 6480368
+    "sha256": "e2aa0b845a2de4464716a11af87590d7765a2e41f1a5f56d5563ca2782189114",
+    "size": 6496136
   },
   "studio/botany/qy-brink-1.wlm": {
-    "sha256": "40013f3157eb948f95d7cad834ff7d3b718fd949166d499734ced9b0b7b4933d",
-    "size": 3607604
+    "sha256": "e2ae1f9c0d4d3e628d396b945d11b0aa2b441864d574b17e4aef6ac2a8808808",
+    "size": 3622396
   },
   "studio/botany/qy-brink-2.wlm": {
     "sha256": "0ccdd3a6c04f65250d7b6bd44dca8c4eca972f2028fba7bd3e25ef0c612f58ba",
@@ -1260,28 +1284,28 @@
     "size": 46460
   },
   "studio/botany/qy-dawn-0.wlm": {
-    "sha256": "f610936928f7951dcf2c988239abf0e1913dc77eb388c02f7b1ec157018a3ffb",
-    "size": 7974764
+    "sha256": "dd6ce3816e29c92f11b801cb5570cec8d2fece7f267ca74fe1a7e936ece216b3",
+    "size": 8053356
   },
   "studio/botany/qy-dawn-1.wlm": {
-    "sha256": "7bee566b5817984fbda03f6a9543b782e536a6a82906accf3ca884cf9dd3efdf",
-    "size": 4906740
+    "sha256": "03722b7a7a48ee33754b90c2efb627e90a9e46e93e4329363405182d9caab706",
+    "size": 4978708
   },
   "studio/botany/qy-dawn-2.wlm": {
-    "sha256": "ae5e35d161db1a3219ccd52f6d0f2f9109dac71e8518c8f30125124bfce208f4",
-    "size": 2454828
+    "sha256": "d484114de1faa9886c8ec74f10e48790de716cfb511abf624994c1af02577b1d",
+    "size": 2455820
   },
   "studio/botany/qy-dawn-3.wlm": {
-    "sha256": "1bdc96e17b4648094e098ac7c2c63a48f2d40a6ae328245fc70ac8ee64510c9e",
+    "sha256": "3e03e81090abe6cf9508eb8511fb2b725d1df427031e93566b37900cb4d4425d",
     "size": 1083868
   },
   "studio/botany/qy-dawn-4.wlm": {
-    "sha256": "c71e4aafed47bc8401df88de4aa4e9c37377884837ce978b7b417d4350d9c5c1",
+    "sha256": "5bbaf2697999421acc3e0ce443ae35066fbc0b1c8be5e8c758922d73489f7d1b",
     "size": 162512
   },
   "studio/botany/qy-dawn-tips-0.wlm": {
-    "sha256": "91f18c0bf785c03d15f6ae8fac04d78f4a04e7f0de2f428eada00923abc360e6",
-    "size": 10340348
+    "sha256": "d93eac0e34b7616cde4c5c4fcb85b74ed7a7a7d938cfbb39e96777740b1af003",
+    "size": 10783972
   },
   "studio/botany/qy-dawn-tips-1.wlm": {
     "sha256": "386b435b19c14c6730d88b059412bffc35eb3c9af8ed4407c63e5f866ee204ac",
@@ -1294,6 +1318,26 @@
   "studio/botany/qy-dawn-tips-3.wlm": {
     "sha256": "b5a4f3c384c65293350e657d4521588d7b315c5ea22eb673c458b95387385e9d",
     "size": 181688
+  },
+  "studio/botany/qy-drape-0.wlm": {
+    "sha256": "b7e31c9078c2a3ab79e171e4a63188f2a750dc67a77120047b23335a28967c3c",
+    "size": 2974876
+  },
+  "studio/botany/qy-drape-1.wlm": {
+    "sha256": "5680ce010a0f4876667e631f1abac9cb2a614b7a014a74c1bd56beb369c8731f",
+    "size": 986208
+  },
+  "studio/botany/qy-drape-2.wlm": {
+    "sha256": "4add174ebbe294f1f58972cbd738d11ca0db35f436a5462f7e4dbf63d94b44e0",
+    "size": 471968
+  },
+  "studio/botany/qy-drape-3.wlm": {
+    "sha256": "9a7a158c23ecb35644a2f74fcd831a3e1517d7548fac59d131ea75e127ea31e0",
+    "size": 221948
+  },
+  "studio/botany/qy-drape-4.wlm": {
+    "sha256": "35af3cad002e5a6a6e9b73c44e1ae0a400c7387b1fc299a52c5e721f0f877e22",
+    "size": 64640
   },
   "studio/botany/qy-flare-0.wlm": {
     "sha256": "63675c35fab3bd84455554101c1be698dc09f83ba12f73d3eece30cd4c7b815b",
@@ -1327,13 +1371,33 @@
     "sha256": "085d097dc8b7ac202d2b49970242e5ca982ed543da789130ca666e077887285c",
     "size": 33964
   },
+  "studio/botany/qy-fork-0.wlm": {
+    "sha256": "e7c96d31c4a8e9aceba95ccf69af23f733c9785849d4c423dbc405c12cb2f6e2",
+    "size": 7028920
+  },
+  "studio/botany/qy-fork-1.wlm": {
+    "sha256": "83b7815dd52dd58459fa32545050794b8753383b1832bc5b5cd3738e64202ecc",
+    "size": 4075260
+  },
+  "studio/botany/qy-fork-2.wlm": {
+    "sha256": "1055f3e0a8aa89e9649db56a5491ca04f7d9eaa3ee6db8e0297b2c33600fccce",
+    "size": 2681024
+  },
+  "studio/botany/qy-fork-3.wlm": {
+    "sha256": "964809b9e28a1d2c3c0c188dcd37430a9abc8d08002cd28bacdc1db53031b89a",
+    "size": 1603724
+  },
+  "studio/botany/qy-fork-4.wlm": {
+    "sha256": "6f7956a646ac282f82d78859f68dc9971263e538f841e41874d33596b9a115bb",
+    "size": 244300
+  },
   "studio/botany/qy-hollow-0.wlm": {
-    "sha256": "ae3afc7abc82fbc995478c6723620b80af9dbf21c1e36d30b7cfb784d31243d9",
-    "size": 5915820
+    "sha256": "b22af02f8f53c69af4d76e4a31cd135f3047db3887721417845cdb9f75a6a363",
+    "size": 6067092
   },
   "studio/botany/qy-hollow-1.wlm": {
-    "sha256": "3ac2f1383095a707835414bdc0ffc5cc3fb777f60908ed6580d49b8c85b02275",
-    "size": 3182732
+    "sha256": "d942372ed39f6c9d23a781f838e47388f17388dba126541a952a72acdb9028be",
+    "size": 3324268
   },
   "studio/botany/qy-hollow-2.wlm": {
     "sha256": "3c620688efab9bedcdd8fea862a6a103d38ada81a57d5d74bfa40fb36acda513",
@@ -2499,13 +2563,17 @@
     "sha256": "9c6cf65491705b46cf029a9eb23fec592d0c7ef023c8552d2bb8158b06ccc470",
     "size": 8388624
   },
+  "studio/court.bin": {
+    "sha256": "de5cc9f7a78d7f14610c16e6be1d61aa79f829c7b488c5dab3190027c83ed949",
+    "size": 4317284
+  },
   "studio/dawn.bin": {
     "sha256": "860c7b9f931f370f34832e38e071cba5b6a896ae46c79a2addea61a64fee72c9",
     "size": 43335708
   },
   "studio/daylight.bin": {
-    "sha256": "c1999465a2f209941929e9541838508085f2101403dc514f11d153277b4c76f2",
-    "size": 28350080
+    "sha256": "c6af0e328ce6b2dcd2a3c2142cde7b83d2b43fe0732c6cd6dd4df56e56ef976a",
+    "size": 28744608
   },
   "studio/lakeside/awning-d.wlm": {
     "sha256": "c8772053be7ebbf612fa9e3ecd9e86200ca489818e6da653f61f6eba78d018e1",
@@ -2880,8 +2948,8 @@
     "size": 164284
   },
   "studio/porch.bin": {
-    "sha256": "6a7a537e420a337bcfef30f1e23123b134e347145f843dbfe0a1d616dfb53c69",
-    "size": 9437200
+    "sha256": "3a35ffecfc27f4a34a90b108205d48bba00dbac642f9e962af073dea73ca17a6",
+    "size": 13631504
   },
   "studio/scales.bin": {
     "sha256": "88adc6a37dd0bea7d87b50b8a1108a25caf1cfca89eb37ff0755f4d56875e931",

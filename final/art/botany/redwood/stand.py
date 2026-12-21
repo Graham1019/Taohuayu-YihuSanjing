@@ -1,4 +1,4 @@
-"""Dawn redwoods behind the pavilion: four fixed plantings in local E/N/Z metres.
+"""Dawn redwoods behind the pavilion: four profiles in local E/N/Z metres.
 
 Rebuild only into a fresh destination. To retain later manual edits, export
 WestStand.blend directly. The original fluted bases are local, editable
@@ -9,6 +9,7 @@ from math import sin,cos,atan2,pi
 from random import Random
 from pathlib import Path
 import bpy
+from mathutils import Quaternion
 import numpy as np
 
 sys.dont_write_bytecode=True
@@ -22,7 +23,7 @@ from materials import folio, cortex
 from grow import camera
 
 # Local coordinates are separate from the runtime transform. This table
-# identifies the four trees, their old root meshes, the open side and seed.
+# identifies their four reference trees, their old root meshes, the open side and seed.
 TREES={
     'qy-arch':('拱桥外 · 偏锋','bronze',4367191,1.341, .243,(-1696.76099,1.02502024,-903.77002),-18.),
     'qy-ridge':('檐后 · 高梢','spire',5127727,1.362,-2.916,(-1733.18604,.60137540,-908.25702),179.),
@@ -63,8 +64,8 @@ CONTROLS={
         (17.1,.42,.37,.82,.80),(17.4,.19,.15,.84,.77)),
 }
 
-def profile(name,z):
-    rows=CONTROLS[name]
+def profile(name,z,controls=CONTROLS):
+    rows=controls[name]
     if z<rows[0][0]:return rows[0][1:]
     for a,b in zip(rows,rows[1:]):
         if z<=b[0]:
@@ -72,9 +73,9 @@ def profile(name,z):
             return tuple(x+s*(y-x) for x,y in zip(a[1:],b[1:]))
     return rows[-1][1:]
 
-def whorls(name):
+def whorls(name,trees=TREES,controls=CONTROLS):
     """Recover first-order sockets and angular order from arbor.Tree.copper."""
-    label,stock,salt,_,_,_,_=TREES[name]
+    label,stock,salt,_,_,_,_=trees[name]
     bent=stock=='bronze'
     base=83710 if bent else 4931
     count=81 if bent else 97
@@ -84,7 +85,7 @@ def whorls(name):
         if i<8 and bent and i%2:continue
         z=3.42+13.98*t
         a=gold*i+rng.uniform(-.49,.46)
-        length,inc,fill,size=profile(name,z)
+        length,inc,fill,size=profile(name,z,controls)
         length*=rng.uniform(.796,1.136)
         if bent:length*=1.+.112*cos(a*3-.371)
         a-=atan2(rng.uniform(-.173,.18),1.)
@@ -149,9 +150,15 @@ PEAKS={
 # Oblique sprays on a few exposed branches. Retain the source slot, socket
 # and age, releasing only the short secondary axes in the two nearest levels.
 OPEN={
+    # The two oblique sprays below the crown and the neighbouring pair
+    # inside the older whorl. Unfold one drooping side shoot beside them.
+    'qy-hollow':{6938899:.413,6938980:-.483,6944299:.124,
+                 7079289:-.128,7079342:.256,
+                 # Two adjacent sprays and their older crossing pair.
+                 7316707:-.386,7316760:.082,7316508:.289,7349341:-.193},
     'qy-arch':{5127849:.618,5127955:-.522,5160175:.781,5214140:.418,5214286:-.781},
     'qy-ridge':{5942297:-.69,5975130:.573,5942443:.481},
-    'qy-brink':{20313190:-.567},
+    'qy-brink':{20313190:-.567,8207494:-.144},
 }
 # The oblique arms cross in projection but sit at different depths.
 # Alter the direction between their existing nodes without moving a fork.
@@ -185,12 +192,105 @@ class Rachis(Sheet):
             self.cross=False
         super().strand(path,radii,sides,dye,**options)
 
+# Reach of a secondary fork, then reach and breadth of its paired short
+# shoots. The inside pair shares a narrow gap. Keep the older pair sparser
+# towards its tip, with the complete central rachis and all its sockets.
+SHELTER={
+    6938899:(.924,.801,.794),6938980:(.978,.919,.881),
+    6944299:(.856,.762,.817),7079289:(.719,.628,.767),
+    7079342:(.783,.722,.808),
+    7316707:(.791,.718,.828),7316760:(.864,.771,.832),
+    7316508:(.803,.722,.781),7349341:(.859,.773,.811),
+    8207494:(.815,.784,.863),
+}
+
+# Successive short shoots along two laterals. Use a milder twist near
+# the bud, roll the free end more and carry its own weight in local Z.
+# Indices refer to the ordered pairs in the original sprig drawing.
+# Angles are radians. The second value is the downward pull per metre.
+TURN={
+    # The exposed pairs on the lowest branch turn clear of their neighbours.
+    # The distal shoots curl down and out of one another's shade.
+    8207494:{2:(.264,.036),4:(-.248,.052),8:(.288,.067),
+             16:(-.241,.091),17:(.464,.092),18:(-.309,.152),19:(-.25,.119),
+             25:(.251,.117),26:(-.441,.145),27:(-.185,.153),31:(.408,.185),
+             39:(.186,.105),40:(-.284,.152),41:(.314,.196),
+             43:(-.303,.136),47:(-.295,.129),48:(-.375,.077),
+             49:(.339,.069),51:(.315,.098),53:(-.467,.124),
+             58:(-.341,.119),59:(.242,.127),60:(-.214,.161),
+             61:(.409,.162),62:(-.467,.153),63:(.277,.077),64:(.387,.102),
+             68:(.246,.096),69:(-.269,.134),70:(.326,.163),71:(-.281,.152),
+             72:(-.344,.189),75:(-.488,.127),80:(-.249,.069),
+             84:(.227,.113),85:(-.357,.177),86:(.314,.158)},
+    7316508:{24:(.286,.076),25:(-.282,.112),26:(.313,.127),
+             60:(-.262,.139),61:(.233,.147),62:(-.221,.158)},
+    7316760:{26:(-.301,.123),27:(.332,.172),28:(-.268,.193)},
+    7349341:{57:(.218,.074),58:(-.258,.113),59:(.265,.126)},
+    7079289:{35:(-.124,.053),36:(-.203,.084),37:(-.368,.128),
+             38:(.118,.08),39:(.423,.096),40:(-.434,.142),
+             41:(-.22,.092),42:(.323,.16),43:(-.162,.113),44:(-.416,.065)},
+    6938899:{6:(-.215,.131),27:(-.264,.073),29:(-.208,.091),
+             52:(-.113,.123),53:(.413,.093),54:(.143,.168),57:(-.419,.146),
+             66:(.37,.108),74:(.285,.151),75:(-.332,.064)},
+}
+
+# Old opposite shoots shed in small contiguous groups, opening a few
+# gaps above the wood. Keep the central axes and all terminal pairs.
+# The ordered shoot numbers refer to the same sprig drawing at L0 and L1.
+SHED={
+    8207494:(9,10,11,22,23,36,37,38,54,55,56,66,67,81,82),
+    7316707:(11,12,13,23,24,40,41,42,58,59,70,71,72),
+    7316760:(6,7,18,19,20,43,44,45,57,58,59,74,75),
+    7316508:(8,9,10,17,18,37,38,39,54,55,67,68,81,82),
+    7349341:(8,9,10,19,20,37,38,39,51,52,53,68,69),
+}
+
+def shed(sheet,start,missing):
+    # Each unfolded shoot has four independent vertices and one face.
+    count=(len(sheet.p)-start)//4
+    for index in reversed(missing):
+        i=start+4*index
+        for channel in (sheet.p,sheet.colors,sheet.normals,sheet.part,sheet.uv):
+            del channel[i:i+4]
+    del sheet.faces[-count:]
+    for i in range(start,len(sheet.p),4):
+        sheet.face(i,i+1,i+3,i+2)
+
+def shelter(sheet,start,seed):
+    _,length,breadth=SHELTER[seed]
+    # Each short shoot is laid out base left/right then tip left/right.
+    # Leave its midpoint on the bearing wood. Work in local stem space.
+    for idx in range(start,len(sheet.p),4):
+        a,b,c,d=(V(v) for v in sheet.p[idx:idx+4])
+        bud=(a+b)*.5
+        end=(c+d)*.5
+        tip=bud+(end-bud)*length
+        u=(b-a)*(.5*breadth)
+        v=(d-c)*(.5*breadth)
+        turn=TURN.get(seed,{}).get((idx-start)//4)
+        if turn:
+            angle,load=turn
+            ray=tip-bud
+            axis=unit(ray-Z*(load*ray.length))
+            pitch=ray.rotation_difference(axis)
+            tip=bud+axis*ray.length
+            root_turn=Quaternion(axis,.57*angle)@pitch
+            tip_turn=Quaternion(axis,angle)@pitch
+            u=root_turn@u
+            v=tip_turn@v
+            for i,q in enumerate((root_turn,root_turn,tip_turn,tip_turn),idx):
+                sheet.normals[i]=tuple(q@V(sheet.normals[i]))
+        sheet.p[idx:idx+4]=[tuple(p) for p in (bud-u,bud+u,tip-v,tip+v)]
+
 class West(Crown):
+    unfolded=OPEN
+
     def __init__(self,name,lod,profiles):
         super().__init__(name,lod,profiles)
         self.twig=Rachis(32)
         self.height=17.675
-        self.bark=V((.332,.268,.216) if name=='qy-arch' else (.361,.276,.219))
+        self.bent=name in ('qy-arch','qy-fork','qy-bent')
+        self.bark=V((.332,.268,.216) if self.bent else (.361,.276,.219))
         self.bare=0
         self.protected=None
         self.bearing=None
@@ -360,10 +460,10 @@ class West(Crown):
                 width*=1.913 if strong else 1.679
             quality=2
         if self.lod==4:
-            width*={'qy-arch':1.031,'qy-ridge':1.064,'qy-hollow':1.236,'qy-brink':1.084}[self.name]
+            width*={'qy-arch':1.031,'qy-fork':1.031,'qy-bent':1.066,'qy-ridge':1.064,'qy-hollow':1.236,'qy-brink':1.084}[self.name]
             colour*=.984
         weight=smooth(8.1,14.2,root.z)
-        tint=V((1.062,1.053,1.012)) if self.name=='qy-arch' else V((.982,.991,.962))
+        tint=V((1.062,1.053,1.012)) if self.bent else V((.982,.991,.962))
         if self.name=='qy-ridge':tint=V((1.008,1.089,.954))
         if self.name=='qy-brink':tint=V((.99,.975,.943))
         tint*=1.+.187*weight
@@ -372,9 +472,21 @@ class West(Crown):
             self.petiole=seed==4977148
             if seed in (4977201,4977254):self.follow=V(LIFT[2][1])
             if seed in (4977307,4977360):self.follow=V(LIFT[0][1])
+        local=self.lod<2 and self.name in ('qy-hollow','qy-brink')
+        if local:
+            # A pair of flattened, more distant neighbours used to line
+            # up in profile. Keep the source template on these two.
+            if seed==6944246:roll+=.147
+            if seed==6941786:roll-=.293
+            if seed in SHELTER:width*=SHELTER[seed][0]
         old=len(self.leaves.p)
         super().spray(seed,root,axis*size,width*size,roll,bulge,colour*tint,
                       part,quality,shade,cell,leader)
+        if local and seed in SHELTER:
+            shelter(self.leaves,old,seed)
+            if seed in SHED:
+                shed(self.leaves,old,SHED[seed])
+                self.panels-=len(SHED[seed])
         if self.petiole:
             # Coarse feathers omit the basal petiole. Extend it just to
             # the first needles while the axis itself is still present.
@@ -450,12 +562,13 @@ def skin(stem,book,lod,scale,phase):
             loops[loop].uv=(u,v)
     mesh.update()
 
-def build(folder,dest,levels):
+def build(folder,dest,levels,*,trees=TREES,crown_type=West,filename='WestStand.blend',
+          title='曲院 · 檐后杉林'):
     if dest.exists():raise FileExistsError(dest)
     dest.mkdir(parents=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene=bpy.context.scene
-    scene.name='曲院 · 檐后杉林'
+    scene.name=title
     scene.unit_settings.system='METRIC'
     scene['axis']='局部米制。东、北、上。实例在 LotusGrove 中单独缩放与转向。'
     scene['survey']='K1A1566、K1A1575。干线与根颈取自原材，梢长、侧枝留空与色变按实拍推定。'
@@ -469,10 +582,9 @@ def build(folder,dest,levels):
     sun.energy=3.7;sun.angle=.091
     light=bpy.data.objects.new('斜照',sun);rig.objects.link(light)
     light.rotation_euler=(.68,-.759,-.49)
-    internodes.OPENED.update(OPEN)
     stems=shafts(folder.parent/'Grove.blend')
     textures=folio(folder)
-    for j,(name,(label,stock,salt,scale,angle,pivot,opening)) in enumerate(TREES.items()):
+    for j,(name,(label,stock,salt,scale,angle,pivot,opening)) in enumerate(trees.items()):
         HABITS[name]=(label,salt,scale,angle,pivot)
         STEMS[name]=spine(stems['主干 · '+stock+'-0'])
         OUTWARD[name]=opening
@@ -491,7 +603,7 @@ def build(folder,dest,levels):
             sub.objects.link(stem)
             stem.hide_set(False)
             stem.hide_render=False;stem.hide_viewport=False
-            crown=West(name,lod,textures.profiles)
+            crown=crown_type(name,lod,textures.profiles)
             crown.grow()
             crown.finish(sub,key,textures)
             inactive=lod!=levels[0] or j>0
@@ -527,7 +639,7 @@ def build(folder,dest,levels):
             ref.filepath='//../Grove.blend'
     clear_browser_history()
     bpy.context.view_layer.update()
-    bpy.ops.wm.save_as_mainfile(filepath=str(dest/'WestStand.blend'),compress=True,relative_remap=False)
+    bpy.ops.wm.save_as_mainfile(filepath=str(dest/filename),compress=True,relative_remap=False)
 
 if __name__=='__main__':
     cli=argparse.ArgumentParser(description=__doc__)

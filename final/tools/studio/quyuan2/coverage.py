@@ -14,6 +14,8 @@ roots={
     'flare':(-1657.643,-907.021), 'lee':(-1661.23,-911.77),
     'arch':(-1696.761,-903.77), 'ridge':(-1733.186,-908.257),
     'hollow':(-1728.5,-907.5), 'brink':(-1726.23,-909.0),
+    'willow':(-1644.16174,-855.81018),
+    'fork':(-1724.25,-899.75), 'bent':(-1727.5,-894.25),
 }
 templates=('final/src','final/include','final/westlake','final/app','final/vendor','final/tests','final/tools',
            'third_party','include','assets','src','cmake')
@@ -162,7 +164,8 @@ def main():
         slate=out/'poses.txt'
         keys=('flight shoulder bough up side back back2 root root-back peak frond blade-top '
               'lee-row lee-shape lee-rear lee-peak lee-path lee-shore lee-bough '
-              'arch-view arch-rain row-over row-turn row-rear row-branch').split()
+              'arch-view arch-rain row-over row-turn row-rear row-branch '
+              'twin-edge twin-fork twin-gate curtain-gap curtain-air curtain-side').split()
         poses=(here/'stations.txt').read_text().splitlines()
         if set(keys)-{p.split()[0] for p in poses if p}:raise ValueError('Missing coverage pose')
         slate.write_text(''.join(p+'\n' for p in poses if p and p.split()[0] in keys))

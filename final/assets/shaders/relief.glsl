@@ -31,12 +31,15 @@ vec2 metres(int layer){
     if(layer==6)return vec2(.76);
     return vec2(.91);
 }
+vec2 gableOut(int part){
+    return (part==540?-1.:1.)*vec2(.9983155,.05801834);
+}
 int bayLayer(int part){
     if(part>=520&&part<=527)return 17+part-520; // isolated transfer board
     if(part==501||part==502||part==503||part==514)return 18;
     if(part==504)return 19;
     if(part==505||part==506)return 20;
-    if(part==507||part==508||part==518||part==519||part==535||part==536)return 21;
+    if(part==507||part==508||part==518||part==519||(part>=535&&part<=541))return 21;
     if(part>=509&&part<=513)return 22;
     return -1;
 }
@@ -240,9 +243,10 @@ vec4 bayFinish(int layer,int part,vec2 metric,inout vec3 tint,inout vec3 n,
         float water=stream*smoothstep(.37,.91,n.y);
         height*=1.-.076*water;
         tint*=mix(vec3(.974,.992,1.034),vec3(.941,.992,.967),water);
-        rough+=part==508?.045:.092*water-.043;
+        bool endTile=part==508||(part>=539&&part<=541);
+        rough+=endTile?.045:.092*water-.043;
         relief*=.864;
-        if(part==508){
+        if(endTile){
             // Pressed end tiles do not have the long roof-slope runnels.
             // Use the fired sample at two scales, keep small isolated pits
             // and vary the cloudy kiln tone across each stamped face.
@@ -267,17 +271,63 @@ vec4 bayFinish(int layer,int part,vec2 metric,inout vec3 tint,inout vec3 n,
                    transpose(turn)*(fine.rg-.5)*1.316;
             tint*=vec3(.995+.149*hue,.993+.041*hue,1.013-.087*hue);
             // Local exposure of the ends is unrelated to row UV phase.
-            // Use a continuous chart on the outer face of the three
-            // fitted runs so the clay tint passes over rims and relief.
-            float east=dot(bay,eastAxis);
-            float along=dot(bay,eaveAxis);
-            vec2 faceUV=vec2(along+.308*(east-4.717),world.y-5.538);
+            // Carry the pavilion tint over rims and relief with a
+            // continuous chart. The tea house uses its own plain clay.
+            if(part==540||part==541){
+                // Pressing closes the directional streaks on a cut end.
+                // Preserve isolated pores and the larger fired clouds.
+                height-=.329*fleck;
+                rough-=(fine.b-.546)*.22+(clay.b-.546)*.135;
+                relief*=.792;
+                // Unmarked gable faces. The bedding and the narrow drip
+                // share a wash field, but each plate fired independently.
+                vec2 endNormal=gableOut(part);
+                vec2 rail=vec2(endNormal.y,-endNormal.x);
+                vec2 a=world.xz-(part==540?vec2(-1690.34201,-896.14793):vec2(-1680.61242,-895.58248));
+                float across=dot(a,rail);
+                float leading=dot(a,endNormal);
+                float gauge=3.3415/14.;
+                vec2 chart=vec2(across+.38*leading,world.y-4.267+.27*leading);
+                vec2 chartX=dFdx(chart),chartY=dFdy(chart);
+                float lane=across/gauge;
+                float index=floor(lane+.5);
+                float groove=abs(lane-index);
+                float channel=smoothstep(.237,.438,groove);
+                float lift=max(0.,(abs(lane)/14.-.37)/.63);
+                float drop=chart.y-.417*lift*lift*(.28+.72*lift);
+                // Slip on neighbouring roundels has no common direction.
+                // Fade each stamp into the intervening water channel.
+                float pattern=2.519*index+(part==540?.549:2.684);
+                float c=cos(pattern),s=sin(pattern);
+                mat2 press=mat2(c,s,-s,c);
+                vec4 kiln=textureGrad(studioSurface,vec3(press*chart/.258,21.),
+                                      press*chartX/.258,press*chartY/.258);
+                vec4 bed=textureLod(studioSurface,vec3(spin*chart/.514,21.),4.17);
+                float dust=clamp(.418*(fine.b-.53)+3.743*(bed.a-.5)+.899*(clay.a-.524),-.319,.247);
+                float dry=smoothstep(-.065,.035,drop-.033*dust);
+                float run=channel*(.663-.501*dry)+.14*(1.-dry);
+                float seat=1.-smoothstep(-.052,-.022,leading);
+                float rim=smoothstep(.011,.020,leading);
+                float reduction=sin(pattern*1.783)*(1.-channel);
+                float bloom=smoothstep(.027,.231,dust)*(.737*rim+.296*dry);
+                float edge=resolved*(1.41*(bed.a-.508)+.342*(clay.a-.515)+
+                                     .453*(kiln.a-.502)*(1.-channel));
+                tint*=mix(vec3(1.061,1.017,.964),vec3(.916,.972,.918),clamp(run+.39*seat,0.,1.));
+                tint*=1.+reduction*vec3(.049,.038,.024)+dust*vec3(.178,.146,.094);
+                height*=1.+.75*edge+.136*bloom-.083*run-.091*seat;
+                rough+=.643*edge+.075*bloom-.084*run;
+            }
+            bool north=part==539;
+            float span=dot(bay,north?-eaveAxis:eastAxis);
+            float along=dot(bay,north?eastAxis:eaveAxis);
+            float depth=north?5.333:4.717;
+            vec2 faceUV=vec2(along+.308*(span-depth)+(north?.847:0.),world.y-5.538);
             vec2 vx=dFdx(faceUV),vy=dFdy(faceUV);
-            if(abs(east-4.67)<.219&&abs(world.y-5.71)<.71){
-                float row=along*(23./5.242);
+            if(part<540&&abs(span-(north?5.295:4.67))<.219&&abs(world.y-5.71)<.71){
+                float row=along*(north?1./.2315:23./5.242);
                 float a=abs(fract(row+.5)-.5);
                 float channel=smoothstep(.246,.446,a);
-                float rise=max(0.,(abs(along)/5.242-.37)/.63);
+                float rise=max(0.,(abs(along)/(north?4.63:5.242)-.37)/.63);
                 float stamp=faceUV.y-.682*rise*rise*(.28+.72*rise);
                 vec4 flash=textureGrad(studioSurface,vec3(spin*faceUV/.314,21.),
                                       spin*vx/.314,spin*vy/.314);
@@ -285,7 +335,7 @@ vec4 bayFinish(int layer,int part,vec2 metric,inout vec3 tint,inout vec3 n,
                 float wash=clamp(4.4*(blush.a-.499)+.621*(flash.b-.556),-.377,.36);
                 float wick=1.-smoothstep(-.072,-.017,stamp+.026*wash);
                 float drip=channel*(.343+.657*wick)+.372*wick;
-                float phase=1.936*floor(row+.5)+2.36;
+                float phase=1.936*floor(row+.5)+(north?.416:2.36);
                 float fired=sin(phase)*(.155-.155*channel)+wash;
                 float ash=clamp(.21+3.84*(blush.a-.51)+2.46*(flash.a-.534),0.,.6);
                 float settling=(1.-channel)*smoothstep(-.012,.065,stamp-.018*wash)*ash;
@@ -297,20 +347,20 @@ vec4 bayFinish(int layer,int part,vec2 metric,inout vec3 tint,inout vec3 n,
                 height*=1.+.573*glaze;
             }
         }
-        if(part==518||part==519||part==535||part==536){
-            // The tea room and the pavilion have different row gauges
-            // and run perpendicular to each other, in their own frames.
+        if(part==518||part==519||(part>=535&&part<=538)){
+            // Each roof has its own row pitch and outward direction.
             // U runs uphill along the true laps, V marches along the eave.
-            bool tea=part>=535;
-            bool cap=part==518||part==535;
-            vec2 outwards=tea?normalize(vec2(-.058,.998)):vec2(.98915,.14695);
-            float gauge=tea?.2403:5.242/23.;
+            bool tea=part==535||part==536;
+            bool north=part==537||part==538;
+            bool cap=part==518||part==535||part==537;
+            vec2 outwards=tea?normalize(vec2(-.058,.998)):north?-eaveAxis:eastAxis;
+            float gauge=tea?.2403:north?.2315:5.242/23.;
             vec2 centre=world.xz-vec2(-1697.8,-893.4);
             vec2 along=vec2(-outwards.y,outwards.x);
             float row=(tea?-dot(centre,along)-12.159:dot(centre,along))/gauge;
             float lane=floor(row+(cap?.5:0.))+(cap?0.:.5);
             float across=(row-lane)*gauge;
-            float firing=fract((lane+13.3)*(.71774+.1313*lane));
+            float firing=fract((lane+(north?8.7:13.3))*(.71774+.1313*lane));
             float u=metric.x;
             float v=metric.y;
             float face=dot(n.xz,outwards);
@@ -460,10 +510,11 @@ vec4 bayFinish(int layer,int part,vec2 metric,inout vec3 tint,inout vec3 n,
 }
 
 
-// Valid for the two surveyed eaves only. The separate white wall
-// has the same part numbers on its cap but faces the covered court.
+// The white wall shares material 508 with the south and east faces.
+// Newer rows at the pavilion's north and both tea-house gables have
+// separate IDs, so the reflection can follow the local orientation.
 bool eaveTile(int part,vec3 hit){
-    return part==518||part==519||part==535||part==536||
+    return part==518||part==519||(part>=535&&part<=541)||
            (part==508&&(hit.y>5.||hit.z> -893.5));
 }
 
@@ -497,14 +548,20 @@ vec3 porchReflection(vec3 n,vec3 v,vec3 ambient,float opening,float rough,int pa
     float panel=world.z< -893.4?26.:25.;
     float layer=tablet?29.:brass?panel:stair?28.:27.;
     float rim=0.;
-    if(eaves){
+    if(part==540||part==541){
+        // The west pin looks back at the hall, the east pin over the terrace.
+        layer=part==540?36.:37.;
+    }else if(eaves){
         // Interpolate down each slope, independently of UV islands.
         // End tiles face outward even on the lifted shoulders.
-        bool tea=part>=535||(part==508&&hit.y<5.);
-        layer=tea?32.:30.;
-        float span=dot(hit.xz-vec2(-1697.8,-893.4),vec2(.9891441,.1469491));
+        bool tea=part==535||part==536||(part==508&&hit.y<5.);
+        bool north=part>=537;
+        layer=north?34.:tea?32.:30.;
+        vec2 outwards=north?vec2(.1469491,-.9891441):vec2(.9891441,.1469491);
+        float span=dot(hit.xz-vec2(-1697.8,-893.4),outwards);
         float pitch=dot(hit.xz-vec2(-1685.5837,-894.0323),vec2(-.0581,.9983));
-        rim=part==508?1.:tea?smoothstep(.16,1.44,pitch):.80*smoothstep(3.42,4.76,span);
+        rim=(part==508||part==539)?1.:tea?smoothstep(.16,1.44,pitch):
+            .80*smoothstep(north?3.82:3.42,north?5.34:4.76,span);
     }
     vec4 transfer=textureLod(studioSurface,vec3(uv,layer),mip);
     if(rim>0.)transfer=mix(transfer,textureLod(studioSurface,vec3(uv,layer+1.),mip),rim);
@@ -566,7 +623,20 @@ vec3 porchReflection(vec3 n,vec3 v,vec3 ambient,float opening,float rough,int pa
         vec4 broad=textureLod(studioSurface,vec3(broadUV,layer),5.78);
         vec3 spill=broad.rgb*indirect+broad.a*sky;
         surround=mix(surround,spill*(.31+.69*cavity),.184);
-        surround+=ambient*(part==532?.018:part==531?.104:.079);
+        surround+=ambient*(part==532?.018:part==531?.104:.061);
+        if(part==534||part==531){
+            // A gold surface sees the lit apron when looking down and
+            // the dark beam as it turns back up towards the rafters.
+            float rolled=smoothstep(-.23-lobe,.19+lobe,-r.y);
+            float nearSide=dot(r.xz,vec2(.137,-.986));
+            float line=1.-smoothstep(.016,.164+1.11*lobe,abs(-r.y+.18*nearSide-.206));
+            vec3 returnLight=solar*sat(sun.y)*(1.-obscured);
+            surround*=1.-hours.x*(1.-obscured)*.486*(1.-rolled);
+            surround+=returnLight*vec3(.25,.246,.17)*(.026+.268*rolled+.45*line)*cavity;
+            float ends=smoothstep(.082,1.221,abs(tex.x)+.118*nearSide);
+            float facing=clamp(.529+.492*r.y,.157,1.);
+            surround+=vec3(.143,.105,.059)*(night+.211*hours.w+.16*hours.y)*(.336+ends)*facing*cavity;
+        }
         f0*=vec3(1.,.932,.847);
     }
     if(part==501||part==514){
@@ -581,7 +651,7 @@ vec3 porchReflection(vec3 n,vec3 v,vec3 ambient,float opening,float rough,int pa
         f0*=vec3(1.17,1.097,1.024);
     }
     vec3 f=f0+(max(f0,vec3(1.-rough))-f0)*fresnel;
-    if(part==535||part==518){
+    if(part==535||part==518||part==537){
         // Mask the far side of a rough roll at grazing incidence.
         float g=lobe*lobe;
         f*=2.*nv/max(.001,nv+sqrt(g+(1.-g)*nv*nv));
@@ -609,20 +679,20 @@ vec4 tabletFinish(int part,inout vec3 tint,inout vec3 n,inout float gloss,inout 
             float g=clamp((.5-tex.x/1.787)*3.,.001,2.999);
             vec2 centre=vec2((5.+floor(g)-fract(g))*128.,1600.-tex.y*(128./.456));
             vec2 px=1./vec2(textureSize(epigraphy,0));
-            vec2 distanceUV=vec2(1.34,1.75);
+            vec2 distanceUV=vec2(1.03,1.312);
             vec2 ex=vec2(distanceUV.x,0.);
             vec2 ey=vec2(0.,distanceUV.y);
-            vec2 curve=vec2(textureLod(epigraphy,px*(centre-ex),1.44).r-
-                            textureLod(epigraphy,px*(centre+ex),1.44).r,
-                            textureLod(epigraphy,px*(centre+ey),1.57).r-
-                            textureLod(epigraphy,px*(centre-ey),1.57).r);
+            vec2 curve=vec2(textureLod(epigraphy,px*(centre-ex),.91).r-
+                            textureLod(epigraphy,px*(centre+ex),.91).r,
+                            textureLod(epigraphy,px*(centre+ey),.98).r-
+                            textureLod(epigraphy,px*(centre-ey),.98).r);
             float size=max(length(dFdx(tex)),length(dFdy(tex)));
             float resolved=1.-smoothstep(.0028,.011,size);
             vec4 ply=texture(studioSurface,vec3(tex/vec2(.319,.416),20.));
             vec4 flake=texture(studioSurface,vec3(tex/vec2(.173,.139),21.));
             vec2 tilt=.63*(ply.rg-.5)+.426*(flake.rg-.5);
-            slope+=resolved*(curve*.072+tilt);
-            rough+=resolved*(.297*(flake.b-.56)-.644*(ply.a-.5)-.035);
+            slope+=resolved*(curve*.148+tilt*1.141);
+            rough+=resolved*(.314*(flake.b-.56)-.67*(ply.a-.5)-.069);
         }else if(edge){
             vec4 burnish=texture(studioSurface,vec3(tex/vec2(.218,.154),21.));
             rough+=.791*(burnish.b-.55);

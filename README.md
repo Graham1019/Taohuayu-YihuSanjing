@@ -1,6 +1,8 @@
-# 桃花源 · 壶中西湖
+# 桃花屿-一壶三境
 
-亭中一壶茶，容得湖山十景。
+亭中一壶茶，容得湖山十景。这里是桃花屿、桃花林与壶中西湖的完整工程，含运行资源、Blender 源文件和复拍工具。可执行程序沿用「桃花源 · 壶中西湖」的名称。
+
+[回到项目首页 · 实机图集与离线游览](https://github.com/Graham1019/Taohuayu-YihuSanjing#readme)　·　[模型与导出](final/tools/studio/README.md)　·　[素材来源](assets/ATTRIBUTION.md)
 
 **[曲院风荷 · 岸杉与迎薰阁近观](final/tools/studio/quyuan2/README.md)**　到西湖后按 **P**，点「曲院近观」。上半区是 10 个杉岸机位，下半区是 8 个阁楼机位和阁后杉林、树池两处，选好后再按 P 收起。按半角分号 `;` 回到上一处，按单引号 `'` 到下一处。F7 看秋杉，F6 看夏日檐下。
 
@@ -8,7 +10,7 @@
 
 古树下“桃花源”题石仍通往桃花林。轻点石面入林，在林口按 **B** 唤花，按 **W** 沿小路走。点林中题石回到岛上。岛、林、湖三处在本次运行中分别保留状态。独立压力场由 **F3** 进入，按 **1** 回到发起处。
 
-本作从已验收的 [题石过渡版本](https://github.com/Graham1019/CG-Homework1/pull/13) `codex/stone-scene-portal` 的 `d7dc433d2e88d29e635520eba9e1dbe9962d93b2` 分出。本轮从首轮 Blender 精修 `2ded3045a407dcd022896003b9f5ed727c3ce3d7` 继续，工作分支为 `codex/westlake-realism`。发行版的提交号见版本记录与程序日志。
+本作从 [题石过渡版本](https://github.com/Graham1019/Taohuayu-YihuSanjing/pull/13) `codex/stone-scene-portal` 的 `d7dc433d2e88d29e635520eba9e1dbe9962d93b2` 分出。本轮从首轮 Blender 精修 `2ded3045a407dcd022896003b9f5ed727c3ce3d7` 继续，工作分支为 `codex/westlake-realism`。发行版的提交号见版本记录与程序日志。
 
 Mac Apple Silicon 解压后打开应用，保留包内资源。使用本地临时签名，未经公证。Windows x64 解压到新目录后打开 **CGFinalProject.exe**，保留同目录的 assets 和 Licenses。需要支持 OpenGL 3.3 Core 的硬件驱动。
 

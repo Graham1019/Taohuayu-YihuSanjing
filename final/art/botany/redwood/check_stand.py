@@ -1,4 +1,4 @@
-"""Compare Grove stems, signed tangents and the four five-level stand exports.
+"""Compare Grove stems, signed tangents and the six five-level stand exports.
 
 Use the regular redwood silhouette estimator for optional fixed-camera masks.
 Run from the project root. The default invocation reads the installed assets.
@@ -20,6 +20,8 @@ PLANTS = {
     'qy-ridge': ((-1733.18604, .60137540, -908.25702), -2.916, 1.362, .93, .14968210459),
     'qy-hollow': ((-1728.5, .99488014, -907.5), 1.461, 1.197, .538, .74109572172),
     'qy-brink': ((-1726.22998, 1.00473523, -909.), 2.881, 1.214, .519, .24927347898),
+    'qy-fork': ((-1724.25, .96382159, -899.75), 2.823, 1.014, .323, .1178352833),
+    'qy-bent': ((-1727.5, .65921938, -894.25), .432, 1.044, .394, .4971001744),
 }
 
 
@@ -63,15 +65,17 @@ def main():
     cli.add_argument('--audit', type=Path, default=Path('final/art/audit'))
     cli.add_argument('--grove', type=Path, default=Path('final/assets/studio/botany'))
     cli.add_argument('--source', type=Path, default=Path(__file__).with_name('WestStand.blend'))
+    cli.add_argument('--fork', type=Path, default=Path(__file__).with_name('WestFork.blend'))
     cli.add_argument('--stations', type=Path, nargs='+', help='1566 and 1575 station tables')
     args = cli.parse_args()
     args.output.mkdir(parents=True)
-    source_hash = sha(args.source)
+    main_hash, fork_hash = sha(args.source), sha(args.fork)
     measure.LOCATIONS.update(PLANTS)
     alpha = np.asarray(Image.open(measure.HERE / 'feather.png'))[::-1, :, 3].copy()
     rows = []
     for key, (_, _, scale, _, _) in PLANTS.items():
-        cohort = 'bronze' if key == 'qy-arch' else 'spire'
+        source_hash = fork_hash if key in ('qy-fork', 'qy-bent') else main_hash
+        cohort = {'qy-arch': 'bronze', 'qy-bent': 'bronze', 'qy-fork': 'twin-spire'}.get(key, 'spire')
         trees = []
         for level, ref_level in enumerate((0, 0, 0, 2, 3)):
             tag = f'{key}-{level}'

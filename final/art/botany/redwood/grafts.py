@@ -182,7 +182,7 @@ class Graft(Crown):
         self.finger=seed
         super().pendants(seed,start,axis,radial,thickness,vigor,shade,energy,strong,tier)
 
-    def sweep(self,sheet,path,radii,sides,colour,identity,steps=1):
+    def sweep(self,sheet,path,radii,sides,colour,identity,steps=1,opening=None):
         """Bark ridges on a continuous tube, including the terminal elbow."""
         from math import tau
         from atelier import resample
@@ -204,6 +204,9 @@ class Graft(Crown):
                 u=unit(tangent.cross(Y if abs(tangent.z)>.89 else Z))
             else:
                 u=unit(u-u.dot(tangent)*tangent,tangent.orthogonal())
+            if opening and opening[0]<k<opening[1]:
+                old=None
+                continue
             v=tangent.cross(u)
             slope=(radii[max(k-1,0)]-radii[min(k+1,len(points)-1)])/max(.001,(after-before).length)
             row=[]
@@ -221,6 +224,7 @@ class Graft(Crown):
                 row.append(sheet.v(p+radial*radius,tint,(arc,j*tau*radii[0]/sides),identity,n))
                 if j and old is not None:
                     sheet.face(old[j-1],old[j],row[j],row[j-1])
+            if opening and k in opening:self.cuffs.append(row)
             old=row
         # Small woody bud at the branch end. The end disc has its own UV.
         p=points[-1]
@@ -255,7 +259,10 @@ class Graft(Crown):
                 self.twig.strand(stem,[r0,r0*.87,r0*.59,.00163],2,pigment)
             self.twig.strand(points,radii,1,tint)
             return
+        # Open only the shoulder of the close fork, leaving all leaf sockets intact.
+        collar=self.detail==0 and self.finger==128546 and i<=2
         if i==0:
+            if collar:self.cuffs=[]
             r0,pigment=self.stalk
             # Irregular paired nodes carry the two laterals. The stem swells
             # before a fork and narrows again where the side shoot departs.
@@ -313,7 +320,8 @@ class Graft(Crown):
                 radii[0]=max(r0*.417,radii[0]*1.112)
             widths.extend(radii)
             self.sweep(self.twig,path,widths,(9,6,4)[self.detail],pigment,r0*.792,
-                       3 if self.detail==0 else 2 if self.detail==1 else 1)
+                       3 if self.detail==0 else 2 if self.detail==1 else 1,
+                       opening=(16,26) if collar else None)
         else:
             r=radii[0]
             if self.detail<2:
@@ -330,7 +338,10 @@ class Graft(Crown):
                 path=points
                 widths=radii
             self.sweep(self.twig,path,widths,(6,4,3)[self.detail],tint,r*.721,
-                       2 if self.detail==0 else 1)
+                       2 if self.detail==0 else 1,opening=(-1,6) if collar else None)
+            if collar and i==2:
+                from shoulder import shoulder
+                shoulder(self.twig,self.cuffs)
 
     def spray(self,seed,root,axis,width,roll,bulge,colour,part,quality,shade,cell,leader=False):
         i=(seed-self.finger)//53
@@ -500,7 +511,14 @@ class Graft(Crown):
             or seed==128546 and (node==3 or sign>0 and 1<=node<=6)
             or seed==128599 and sign>0 and node<=5
             or seed==128705 and sign<0 and node==4
-            or seed==128758 and sign>0 and node==1)
+            or seed==128758 and sign>0 and 1<=node<=5)
+        # The lit half of the overhanging spur. Follow the final bend of each
+        # paired rank without changing its socket, colour phase or leaf loss.
+        in_reach=exposed_fork and (
+            seed==128546 and 1<=node<=3
+            or seed==128599 and 1<=node<=4
+            or seed==128652 and 1<=node<=8
+            or seed==128705 and sign<0 and node==4)
         shape=NEAR_PAIRS.get((seed,node,sign)) if exposed_fork else None
         if self.detail==0 and (exposed_fork or seed in (128773,131047)):
             self.close_rachis(spine,colour*V((.914,.766,.612)),phase)
@@ -567,14 +585,43 @@ class Graft(Crown):
                     bend+=.45*inner+.294*outer
                     tone*=V((.961,.945,.936)).lerp(V((.723,.558,.531)),scorch)
                 pose=needle_pose(shape,t,side,weather) if shape else None
-                self.needle(socket,leaf,neck,shade,side,length,width,bend,tone,phase,weather,agephase,scorch,pose)
+                crease=None
+                if in_reach:
+                    # Paired leaves share the broad curve of their whorl, while
+                    # the free apex rolls asymmetrically as the blade dries.
+                    drift=sin(agephase+7.51*t)+.37*sin(phi+17.2*t)
+                    slope=sin(phi+3.72*t+side*.52+2.17*weather)
+                    tip=.48+.33*cos(bend*15.9+agephase+side*.717)
+                    tip+=.19*cos(5.3*i+agephase+side*.784)
+                    # A run of short leaves on the outside of a bend. Keep
+                    # both points of insertion and let the older margins curl.
+                    arc=.55*sin(18.*t+phi)+.45*cos(7.4*t+agephase)
+                    flank=side*(.5+.5*sin(i*.732+agephase))
+                    wear=smooth(.33,1.12,weather+.22*arc+.127*flank)
+                    crease=(drift,slope,tip)
+                    length*=1.+.046*arc+.032*flank-.068*wear
+                    bend+=.119*arc*side+.157*wear
+                    tone*=V((1.-.053*wear+.047*arc,1.-.117*wear+.023*arc,1.-.067*wear-.022*arc))
+                    w0,q0,r0,b0=pose or (1.,0.,0.,0.)
+                    pose=(w0*(.923+.024*drift-.027*wear),q0+.037*slope+.031*flank,
+                          r0+.185*slope+side*.124*drift,b0+.024*drift+.024*arc)
+                self.needle(socket,leaf,neck,shade,side,length,width,bend,tone,phase,weather,agephase,scorch,pose,crease)
 
-    def needle(self,root,direction,across,up,sign,length,width,bend,colour,phase,weather,palette,scorch,pose=None):
+    def needle(self,root,direction,across,up,sign,length,width,bend,colour,phase,weather,palette,scorch,pose,crease):
         self.count+=1
         target=self.ribbons
         # A flat two-ranked needle, slightly arched and waisted, with a
         # narrow basal neck, a real central rib, and a soft, blunt apex.
-        if self.full_rib:
+        if crease:
+            # Keep the rib through the shoulder, then let it merge into
+            # the flat, blunt apex. U stays attached during flexion.
+            drift,slope,tip=crease
+            shape=(.469+.031*drift,.399+.043*slope,.181+.124*tip,.088+.068*tip)
+            ring=((0.,-.195),(0.,.195),(.118,-.318),(.118,.318))
+            for t,w in [(.34,.506),(.614,shape[0]),(.835,shape[1]),(.963,shape[2])]:
+                ring+=((t,-w),(t,0.),(t,w))
+            ring+=((.992,-shape[3]),(.992,shape[3]),(1.,0.))
+        elif self.full_rib:
             if pose:
                 half=((0.,-.195),(.118,-.312),(.34,-.518),(.614,-.506),
                       (.835,-.49),(.963,-.292),(.992,-.157))
@@ -602,18 +649,27 @@ class Graft(Crown):
                             pose) if pose else None
         for j,(t,u) in enumerate(ring):
             if sample and t>0.:
-                pos,n=sample(t,u,j==0)
+                ridge=(u==0. and t<.99) if crease else j==0
+                pos,n=sample(t,u,ridge)
+                if crease and t>.835:
+                    # Curl only the unsupported margin, over the last millimetre.
+                    lift=(.043*slope+.031*drift+.095*(tip-.5))*smooth(.835,1.,t)
+                    pos+=n*(width*lift)
+                    n=unit(n-direction*lift)
                 point=root+pos
             else:
                 z=length*((.061+.043*cos(6.19*bend))*4.*t*(1.-t)-bend*.413*t*t)
                 z+=u*width*roll*t
-                rib=width*(.099 if self.full_rib and j==0 else -.117*abs(u))
+                rib=width*(.099 if self.full_rib and not crease and j==0 else -.117*abs(u))
                 curl=.071+sign*.082*sin(5.117*bend)+weather*.076
                 point=root+direction*(length*t)+across*(width*u+curl*length*t*t)+up*(z+rib)
                 n=unit(up+across*(u*.487-roll*t)+direction*(.534*(2*t-1.)+t*bend*.543))
             value=.758+.284*t+.058*u
             if t>.79:value+=.064
-            if self.full_rib and j==0:value*=1.119
+            if crease:
+                if u==0. and t<.99:value*=1.023
+                value*=1.-.114*smooth(.595,1.,t)*(.86+.14*drift)
+            elif self.full_rib and j==0:value*=1.119
             age=weather*(.193+.807*smooth(.146,1.,t))
             pigment=colour*V((1.,1.,1.)).lerp(cool,age)
             if scorch:
@@ -621,12 +677,25 @@ class Graft(Crown):
             vertices.append(target.v(point,pigment*value,(t,.5+.89*u),phase,n))
         order=vertices if sign>0 else vertices[::-1]
         if self.full_rib:
+            def surface(*indices):
+                if sign<0:indices=indices[::-1]
+                target.face(*(vertices[i] for i in indices))
+            if crease:
+                surface(0,2,3,1)
+                surface(2,4,5)
+                surface(2,5,3)
+                surface(3,5,6)
+                for j in (4,7,10):
+                    surface(j,j+3,j+4,j+1)
+                    surface(j+1,j+4,j+5,j+2)
+                surface(13,16,14)
+                surface(14,16,17)
+                surface(14,17,15)
+                surface(16,18,17)
+                return
             if pose:
                 # Keep the centre vein slightly raised. Tie the blade across
                 # its width at the stem and the apex to follow the roll.
-                def surface(*indices):
-                    if sign<0:indices=indices[::-1]
-                    target.face(*(vertices[i] for i in indices))
                 for j in (1,2,5,6):
                     surface(j,j+1,15-j,16-j)
                 surface(7,8,9)

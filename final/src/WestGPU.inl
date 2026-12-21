@@ -9,7 +9,7 @@ struct WestUnit {
     float exchange=0;
     wl::Visibility detail{false,0,0,0};
     bool casts=false,plants=false,kinetic=false,used=false,reuse=false,shoots=false;
-    size_t cursor=0,uploadedTangentBytes=0;
+    size_t cursor=0,uploadedTangentBytes=0,courtOffset=0;
     std::vector<wl::Instance> visible,previous[passCount];
     WestUnit()=default;
     WestUnit(const WestUnit&)=delete;
@@ -18,6 +18,17 @@ struct WestUnit {
         for(GLuint name:views)if(name)--meshArrays;
         glDeleteVertexArrays(1,&vao);glDeleteVertexArrays(passCount,views);
         glDeleteBuffers(1,&vbo);glDeleteBuffers(1,&ebo);glDeleteBuffers(1,&lights);glDeleteBuffers(1,&tangents);glDeleteBuffers(1,&transferField);glDeleteBuffers(passCount,streams);
+    }
+    void describeLighting()const{
+        glBindBuffer(GL_ARRAY_BUFFER,transferField);
+        glEnableVertexAttribArray(10);
+        glVertexAttribPointer(10,4,GL_UNSIGNED_BYTE,GL_TRUE,4,nullptr);
+        // Attribute 11 shares the transfer VBO. Elsewhere reuse its RGB
+        // prefix as a vec3, so GL supplies a defined w=1 (no court field)
+        // even immediately after drawing the four-channel courtyard.
+        glEnableVertexAttribArray(11);
+        glVertexAttribPointer(11,courtOffset?4:3,GL_UNSIGNED_BYTE,GL_TRUE,4,
+                              reinterpret_cast<const void*>(courtOffset));
     }
     void describe(GLuint name,GLuint stream){
         glBindVertexArray(name);
@@ -33,10 +44,7 @@ struct WestUnit {
             glBindBuffer(GL_ARRAY_BUFFER,tangents);
             glEnableVertexAttribArray(9);glVertexAttribPointer(9,4,GL_BYTE,GL_TRUE,4,nullptr);
         }
-        if(transferField){
-            glBindBuffer(GL_ARRAY_BUFFER,transferField);
-            glEnableVertexAttribArray(10);glVertexAttribPointer(10,4,GL_UNSIGNED_BYTE,GL_TRUE,4,nullptr);
-        }
+        if(transferField)describeLighting();
         if(stream){
             glBindBuffer(GL_ARRAY_BUFFER,stream);
             static_assert(sizeof(wl::Instance)==3*sizeof(vec4));
@@ -93,10 +101,18 @@ struct WestUnit {
         if(!m.studioLight.empty()){
             glGenBuffers(1,&transferField);glBindBuffer(GL_ARRAY_BUFFER,transferField);
             const auto bytes=m.studioLight.size()*sizeof(glm::u8vec4);
-            glBufferData(GL_ARRAY_BUFFER,GLsizeiptr(bytes),m.studioLight.data(),GL_STATIC_DRAW);
-            glEnableVertexAttribArray(10);glVertexAttribPointer(10,4,GL_UNSIGNED_BYTE,GL_TRUE,4,nullptr);
-            uploadedTangentBytes+=bytes;
+            if(!m.studioCourt.empty()){
+                if(m.studioCourt.size()!=m.studioLight.size())
+                    throw std::runtime_error("Court lighting does not match vertex count");
+                courtOffset=bytes;
+                glBufferData(GL_ARRAY_BUFFER,GLsizeiptr(2*bytes),nullptr,GL_STATIC_DRAW);
+                glBufferSubData(GL_ARRAY_BUFFER,0,GLsizeiptr(bytes),m.studioLight.data());
+                glBufferSubData(GL_ARRAY_BUFFER,GLintptr(bytes),GLsizeiptr(bytes),m.studioCourt.data());
+            }else glBufferData(GL_ARRAY_BUFFER,GLsizeiptr(bytes),m.studioLight.data(),GL_STATIC_DRAW);
+            describeLighting();
+            uploadedTangentBytes+=bytes+courtOffset;
             std::vector<glm::u8vec4>().swap(m.studioLight);
+            std::vector<glm::u8vec4>().swap(m.studioCourt);
         }
         if(!b.lamplight.empty()){
             glGenBuffers(1,&lights);glBindBuffer(GL_ARRAY_BUFFER,lights);

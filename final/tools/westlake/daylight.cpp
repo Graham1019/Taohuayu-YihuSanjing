@@ -1,6 +1,9 @@
-// Occlusion transfer on placed architecture. Carries no baked sky colour,
-// directional sun, weather or lamp state. A changed mesh is rebaked as a unit.
+// Geometry transfer on placed architecture. WLB1 stores local visibility,
+// WLR1 stores a diffuse first bounce at four sun directions. Both keep
+// weather, lamp state, intensity and sky colour under runtime control.
 #include "geo/Geo.hpp"
+#include "West.hpp"
+#include <string_view>
 #include <algorithm>
 #include <atomic>
 #include <array>
@@ -37,8 +40,8 @@ struct Work {
     std::vector<vec4> bulbs;
     unsigned offset,count;
 };
-void prepare(wl::Model& model,size_t first,Tree& tree,std::vector<Work>& work){
-    wl::lamplight(model);
+void prepare(wl::Model& model,size_t first,Tree& tree,std::vector<Work>& work,bool court){
+    if(!court)wl::lamplight(model);
     std::unordered_map<uint64_t,bool> done;
     for(size_t j=first;j<model.batches.size();++j){
         auto& b=model.batches[j];auto& m=b.mesh;
@@ -54,15 +57,24 @@ void prepare(wl::Model& model,size_t first,Tree& tree,std::vector<Work>& work){
             auto& r=m.vertices[m.indices[i+2]];
             auto e=q.p-a.p,f=r.p-a.p;
             if(glm::length(glm::cross(e,f))<.00000085f)continue;
+            if(court){
+                // A local occluder tree for both legs of the court rays.
+                constexpr vec3 focus(-1694.f,3.f,-893.f);
+                auto lo=glm::min(glm::min(a.p,q.p),r.p);
+                auto hi=glm::max(glm::max(a.p,q.p),r.p);
+                const vec3 dist=glm::max(glm::max(lo-focus,focus-hi),vec3(0));
+                if(glm::dot(dist,dist)>38.f*38.f)continue;
+            }
             float luma=glm::dot(a.color+q.color+r.color,vec3(.2126,.7152,.0722))/3;
             tree.faces.push_back({a.p,e,f,std::pow(std::max(.01f,luma),2.18f)});
             box.fit(tree.faces.back());
         }
+        if(court&&!b.courtReceiver)continue;
         if(!m.studioKey||m.studioTangents.empty())continue;
         if(done[m.studioKey])throw std::runtime_error("Ambiguous lighting group");
         done[m.studioKey]=true;
         std::vector<vec4> bulbs;
-        for(auto p:model.lampCentres){
+        if(!court)for(auto p:model.lampCentres){
             if(glm::length(glm::max(glm::max(box.lo-vec3(p),vec3(p)-box.hi),vec3(0)))<8)
                 bulbs.push_back(p);
         }
@@ -119,13 +131,55 @@ u8vec4 shade(const Tree& tree,const std::vector<vec3>& disk,const Work& w,const 
     return {uint8_t(std::max(1,int(byte(local*inv)))),byte(sky*inv),byte(2.2f*reflection*inv),
             sum<=.0001f?uint8_t(255):byte(clear/sum)};
 }
-void write(const std::filesystem::path& path,wl::Model& model,unsigned samples){
+std::array<vec3,4> courtyardKeys(){
+    wl::Weather w;
+    const vec4 summer(0,1,0,0),lateAutumn(0,0,1,0);
+    std::array<vec3,4> dir;
+    dir[0]=w.sun(summer);
+    dir[1]=w.sun(lateAutumn);
+    w.light={0,0,0,1};dir[2]=w.sun(summer);
+    w.light={0,1,0,0};dir[3]=w.sun(summer);
+    return dir;
+}
+const auto keys=courtyardKeys();
+u8vec4 sunReturn(const Tree& tree,const std::vector<vec3>& disk,const Work&,const wl::Vertex& v){
+    // Energy arriving from a diffuse first hit. Cosine-weighted emission
+    // from the receiver, shadowed at the *source*, in the assembled world.
+    vec3 p=v.p+v.n*.00187f;
+    vec3 u=glm::normalize(glm::cross(std::abs(v.n.x)>.921f?vec3(0,0,1):vec3(1,0,0),v.n));
+    vec3 t=glm::cross(v.n,u);
+    vec4 sunlit(0);
+    for(auto sample:disk){
+        vec3 r=u*sample.x+t*sample.y+v.n*sample.z;
+        Ray ray{r,reciprocal(r),16.f,.00104f};
+        unsigned face=~0u;
+        tree.closest(0,p,ray,face);
+        if(face==~0u)continue;
+        auto& hit=tree.faces[face];
+        vec3 n=glm::normalize(glm::cross(hit.ab,hit.ac));
+        if(glm::dot(n,r)>0)n=-n;
+        float weight=hit.albedo*glm::smoothstep(.0038f,.028f,ray.reach);
+        if(weight<=.012f)continue;
+        vec3 q=p+r*ray.reach+n*.00231f;
+        if(q.y<0.f)continue;
+        for(unsigned j=0;j<4;++j){
+            auto d=keys[j];
+            float incidence=glm::dot(n,d);
+            if(incidence<=.001f)continue;
+            Ray test{d,reciprocal(d),23.f,.0011f};
+            if(!tree.anyHit(0,q,test))sunlit[j]+=weight*incidence;
+        }
+    }
+    auto y=glm::sqrt(glm::clamp(sunlit/float(disk.size()),vec4(0),vec4(1)));
+    return u8vec4(glm::round(y*255.f));
+}
+void write(const std::filesystem::path& path,wl::Model& model,unsigned samples,bool court){
     std::ofstream out(path,std::ios::binary);
     out.exceptions(std::ios::badbit|std::ios::failbit);
     uint32_t count=0;
     for(auto& b:model.batches)if(!b.mesh.studioLight.empty())++count;
     if(!count)throw std::runtime_error("No static studio batches");
-    uint32_t header[]={0x31424c57,count,samples,4};
+    uint32_t header[]={court?0x31524c57u:0x31424c57u,count,samples,4};
     out.write(reinterpret_cast<const char*>(header),sizeof header);
     for(auto& b:model.batches){
         auto& m=b.mesh;if(m.studioLight.empty())continue;
@@ -134,6 +188,10 @@ void write(const std::filesystem::path& path,wl::Model& model,unsigned samples){
         out.write(reinterpret_cast<const char*>(&n),4);
         out.write(reinterpret_cast<const char*>(&crc),4);
         out.write(reinterpret_cast<const char*>(m.studioLight.data()),n*4);
+        if(court){
+            std::cout<<"court key "<<m.studioKey<<" vertices "<<n<<" crc "<<crc<<'\n';
+            continue;
+        }
         double r=0,g=0,y=0,a=0;unsigned used=0;
         for(auto v:m.studioLight)if(v.x){++used;r+=v.x;g+=v.y;y+=v.z;a+=v.w;}
         double k=1./(255.*std::max(1u,used));
@@ -146,7 +204,9 @@ void write(const std::filesystem::path& path,wl::Model& model,unsigned samples){
 }
 int main(int argc,char** argv){
     try{
-        if(argc<3||argc>5)throw std::invalid_argument("west_daylight <assets> <output> [rays 64] [threads 8]");
+        bool court=argc>1&&std::string_view(argv[1])=="--court";
+        if(court){--argc;++argv;}
+        if(argc<3||argc>5)throw std::invalid_argument("west_daylight [--court] <assets> <output> [rays 64] [threads 8]");
         int n=argc>3?std::stoi(argv[3]):64;
         int threads=argc>4?std::stoi(argv[4]):8;
         if(n<4||n>2048||threads<1||threads>64)throw std::invalid_argument("Sample range");
@@ -157,7 +217,8 @@ int main(int argc,char** argv){
         wl::architecture(scene);wl::villaArchitecture(scene);
         Tree tree;
         std::vector<Work> work;
-        prepare(scene,first,tree,work);
+        prepare(scene,first,tree,work,court);
+        auto integrate=court?sunReturn:shade;
         std::vector<vec3> disk;
         for(int i=0;i<n;++i){
             float a=(i+.439f)*2.39996323f,r=std::sqrt((i+.5f)/n);
@@ -175,12 +236,12 @@ int main(int argc,char** argv){
                 auto& m=w.batch->mesh;
                 for(size_t k=w.offset;k<w.offset+w.count;++k){
                     if(k>=m.studioTangents.size()||!m.studioTangents[k].w)continue;
-                    m.studioLight[k]=shade(tree,disk,w,m.vertices[k]);
+                    m.studioLight[k]=integrate(tree,disk,w,m.vertices[k]);
                 }
             }
         });
         for(auto& thread:pool)thread.join();
-        write(argv[2],scene,unsigned(n));
+        write(argv[2],scene,unsigned(n),court);
         std::cout<<"total_s "<<elapsed()<<std::endl;
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }

@@ -488,6 +488,9 @@ def main():
     if bool(args.base)!=bool(args.slots):
         parser.error('Specify both --base and --slots to run preservation checks')
     objects,stats=collect(args)
+    if any(n.startswith('北返 · ') or (v[:,:,12]>=537).any() for n,v in objects.items()):
+        from court.north_return.sections import separate
+        objects,stats['north_return']=separate(objects)
     stats['uv']=inspect_uv(np.concatenate(list(objects.values())))
     stats['sections']=probes(objects,args.cove or args.cuts,args.cuts)
     report=json.dumps(stats,indent=2)+'\n'

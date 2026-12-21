@@ -10,6 +10,7 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
+import tempfile
 import sys
 
 import numpy as np
@@ -361,11 +362,77 @@ def showcase(fps):
             yield shot,season,clock[season]+j/fps,move(w),look(w),fov
         clock[season]+=count/fps
 
-def make(a):
+def double_top(fps):
+    """Around the two leaders beside the hall and behind the touching boughs."""
+    yield from traverse(fps,2,[
+        ('shoulders',5,4.12,(-1721.58,16.09,-894.73),(-1726.71,16.8,-892.19),
+         (-1728.55,15.44,-905.41),(-1728.95,16.26,-905.41),42.),
+        ('fork',3,9.12,(-1726.81,16.66,-892.62),(-1722.97,16.24,-893.97),
+         (-1724.91,14.52,-900.1),(-1724.55,14.26,-899.42),42.),
+        ('inner',4,5.37,(-1727.37,14.46,-904.97),(-1727.8,14.63,-905.1),
+         (-1727.36,14.76,-908.92),(-1727.92,14.87,-908.67),60.),
+        ('back',4,4.37,(-1724.6,12.35,-906.68),(-1724.52,12.61,-906.34),
+         (-1728.24,12.27,-904.97),(-1728.052,12.43,-904.89),57.)])
+
+def north_return(fps):
+    """View the hip along both slopes, then look into the throats of the rolls."""
+    yield from traverse(fps,1,[
+        ('hip',4,5.,(-1691.13402,6.815,-898.358267),(-1691.868,6.268,-899.130),
+         (-1692.85825,6.125,-897.4224824),(-1693.047,5.959,-898.04),36.),
+        ('gutter',4,9.,(-1692.2463,6.81,-898.3365),(-1694.82178,6.627,-899.42172),
+         (-1694.0766,5.803,-897.653),(-1694.38847,6.082,-896.88754),34.),
+        ('neck',4,13.,(-1692.97997,6.117,-899.186),(-1694.19572,5.838,-898.937),
+         (-1693.04626,5.849,-898.03481),(-1693.99329,5.683,-898.16241),33.),
+        ('pan',4,17.,(-1695.14748,5.926,-900.08074),(-1697.714,5.91,-900.456),
+         (-1695.54796,5.561,-898.43978),(-1698.247,5.571,-898.901),30.)])
+
+def curtain(fps):
+    """Two sides of a willow among the dawn redwoods at the waterline."""
+    yield from traverse(fps,2,[
+        ('walk',4,6.37,(-1634.9,2.99,-853.24),(-1634.932,3.21,-855.32),
+         (-1641.211182,6.4,-846.688416),(-1644.173,6.41,-855.091),55.),
+        ('backlit',4,10.37,(-1635.14,4.24,-853.488),(-1635.03,5.8,-854.24),
+         (-1644.49,6.28,-855.14),(-1644.72,6.15,-855.53),42.),
+        ('close',4,14.37,(-1640.29,2.93,-852.34),(-1639.33,2.79,-853.66),
+         (-1644.71,5.8,-855.21),(-1644.78,5.9,-855.8),49.)])
+
+def gable(fps):
+    """From the tea house to the returning eaves. Include both wall heads."""
+    yield from traverse(fps,1,[
+        ('quarter',3,5.,(-1684.,11.7,-903.),(-1686.8,10.24,-902.1),
+         (-1694.55442,5.776,-898.01618),(-1689.,5.36,-896.6),36.),
+        ('west-bedding',3,8.,(-1688.756,7.46,-898.92),(-1688.27,6.81,-897.94),
+         (-1688.24,5.35,-897.27),(-1688.21,5.37,-896.84),41.),
+        ('east-bedding',3,11.,(-1682.51,6.92,-897.72),(-1681.95,7.56,-898.68),
+         (-1682.65,5.32,-896.98),(-1682.61,5.35,-896.59),41.),
+        ('support',3,14.,(-1691.02,4.125,-896.98),(-1690.89,3.92,-895.68),
+         (-1689.85,4.297,-896.11),(-1689.85,4.275,-896.118),37.)])
+
+def treetop(fps):
+    """From the shoulder to the last upright sprays, across the light."""
+    yield from traverse(fps,2,[
+        ('top',4,6.37,(-1642.42,21.85,-883.96),(-1646.277,22.732,-889.72),
+         (-1655.48,24.32,-892.718),(-1655.484,26.83,-892.73),40.),
+        ('rank',4,10.37,(-1650.84,26.29,-890.57),(-1650.628,26.96,-895.31),
+         (-1655.364,27.931,-892.31),(-1655.54,27.85,-893.21),48.),
+        ('light',4,14.37,(-1657.851,27.13,-896.61),(-1659.22,27.438,-892.8),
+         (-1655.27,27.93,-893.28),(-1655.31,28.12,-892.57),48.)])
+
+def inscription(fps):
+    """Read the gilded characters from the court, then from either side."""
+    yield from traverse(fps,1,[
+        ('walk-up',4,5.,(-1684.77136,2.79,-890.75964),(-1690.91,2.67,-893.02),
+         (-1694.53,4.87,-892.73),(-1694.53,4.79,-892.96),48.),
+        ('raking',4,9.,(-1692.36,4.327,-890.916),(-1692.29,4.83,-894.014),
+         (-1694.44,5.024,-892.78),(-1694.48,5.004,-892.992),38.),
+        ('letters',4,13.,(-1693.53,4.858,-893.717),(-1693.72,5.085,-892.082),
+         (-1694.27,5.024,-893.368),(-1694.439,5.022,-892.438),35.)])
+
+def make(a,temporary=None):
     height=a.width*67//160 if a.showcase else a.width*9//16
     out=a.out.resolve()
     out.mkdir(exist_ok=False,parents=True)
-    tmp=out/'frames'
+    tmp=(temporary or out)/'frames'
     tmp.mkdir()
     route=closeups if a.macro else passage if a.passage else needles if a.needles else coast if a.coast else path
     if a.bank_light:route=bank_light
@@ -380,14 +447,21 @@ def make(a):
     if a.footing:route=footing
     if a.understory:route=understory
     if a.inlet:route=inlet
+    if a.double_top:route=double_top
+    if a.north_return:route=north_return
+    if a.curtain:route=curtain
+    if a.gable:route=gable
+    if a.treetop:route=treetop
+    if a.inscription:route=inscription
     if a.showcase:route=showcase
+    rain=int(a.runoff or a.north_return)
     entries=list(sweep(a.fps,a.eco) if a.sweep else route(a.fps))
     slate=out/'route.txt'
     def command(j,scene,season,seconds,eye,target,fov):
         values=' '.join('%.8f'%v for v in (*eye,*target,fov))
         lens=a.showcase and scene in ('threshold','brass')
         focus=f' focus {math.dist(eye,target):.7f}' if lens else ''
-        return f'm{j:04d} @ {season} {int(a.runoff)} 0 0 {seconds:.8f} {values} empty{focus}\n'
+        return f'm{j:04d} @ {season} {rain} 0 0 {seconds:.8f} {values} empty{focus}\n'
     lines=[command(i,*entry) for i,entry in enumerate(entries)]
     slate.write_text(''.join(lines),encoding='utf8')
     exe=a.exe.resolve()
@@ -398,7 +472,7 @@ def make(a):
         args+=['--eco']
     with (out/'gl.log').open('wb') as f:
         env=retake.viewer_env()
-        if a.sweep or a.bank_light or a.under or a.overhang or a.spires or a.footing or a.understory or a.inlet:
+        if a.sweep or a.bank_light or a.under or a.overhang or a.spires or a.footing or a.understory or a.inlet or a.double_top or a.curtain or a.treetop or a.inscription:
             env['WL_TRACE_DETAILS']='1'
         subprocess.run(args,check=True,cwd=out,env=env,stdout=f,stderr=subprocess.STDOUT,timeout=1200)
     log=(out/'gl.log').read_text(encoding='utf8')
@@ -413,7 +487,7 @@ def make(a):
     for j,(row,line,entry) in enumerate(zip(rows,lines,entries)):
         frame=f'm{j:04d}'
         assert row['frame']==frame and row['bridge_visitors']=='0'
-        assert int(row['weather'])==int(a.runoff)
+        assert int(row['weather'])==rain
         assert abs(float(row['sim_s'])-entry[2])<1.e-4
         p=tmp/(frame+'.ppm')
         with Image.open(p) as rgb:
@@ -477,8 +551,21 @@ if __name__=='__main__':
     route.add_argument('--verge',action='store_true',help='12 s hedge and roots along the path')
     route.add_argument('--casting',action='store_true',help='12 s shaft, stair nosing and pressed clay')
     route.add_argument('--showcase',action='store_true',help='20 s, 24 fps, 3840 x 1608 by default')
+    route.add_argument('--double-top',action='store_true',help='16 s above and between the secondary leaders')
+    route.add_argument('--north-return',action='store_true',help='16 s around the northeast hip in summer rain')
+    route.add_argument('--treetop',action='store_true',help='12 s from the shoulder to the top of the lakeside tree')
+    route.add_argument('--gable',action='store_true',help='12 s over the tea house to the gables and their supports')
+    route.add_argument('--curtain',action='store_true',help='12 s beside the old waterside willow')
+    route.add_argument('--inscription',action='store_true',help='12 s from the east court to the gilded characters')
+    p.add_argument('--compact',action='store_true',
+                   help='Use disposable PPMs and keep the verified movie, sample PNGs and camera logs')
     args=p.parse_args()
     if args.fps is None:args.fps=24 if args.showcase else 30
     if args.width is None:args.width=3840 if args.showcase else 1920
     if args.showcase and args.fps!=24:p.error('--showcase requires 24 fps')
-    make(args)
+    if args.compact:
+        if not args.ffmpeg:p.error('--compact needs --ffmpeg')
+        with tempfile.TemporaryDirectory(prefix='west-movie-') as temp:
+            make(args,Path(temp))
+    else:
+        make(args)

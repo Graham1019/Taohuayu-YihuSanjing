@@ -4,6 +4,7 @@ from random import Random
 from atelier import V, Z, X, Y, unit, smooth, orient, Sheet, ip
 import sprouts
 import internodes
+import leader as apical
 from habit import stem_at, branches, HABITS, STEMS, OUTWARD
 
 def twig_axes(axis,roll,normal):
@@ -21,6 +22,11 @@ TRIM=((.315,.022),(.685,.022),(.976,.352),(.737,.973),(.265,.973),(.024,.352))
 PLAIN=((.029,.022),(.971,.022),(.884,.973),(.116,.973))
 
 class Crown:
+    unfolded=internodes.OPENED
+    taper=()
+    elbows={}
+    tips={}
+
     def __init__(self,name,lod,profiles):
         self.name=name
         self.lod=lod
@@ -113,8 +119,8 @@ class Crown:
                 actual=.731*extent+.269*dy*.952/self.metre
                 axis=tangent*actual
                 extent=actual
-            if self.lod<2 and seed in internodes.OPENED.get(self.name,()):
-                angle=internodes.OPENED[self.name][seed]
+            if self.lod<2 and seed in self.unfolded.get(self.name,()):
+                angle=self.unfolded[self.name][seed]
                 side=across*cos(angle)+normal*sin(angle)
                 up=normal*cos(angle)-across*sin(angle)
                 self.panels-=1
@@ -156,7 +162,9 @@ class Crown:
             span=.773 if vulnerable or root.z>8.11 else .654
             thickness=.00302 if vulnerable else .00253
             sides=2 if self.lod==0 or self.foreground(root) or (root.z>14. and self.lod==1) or seed in (237467,254394,269593) else 1
-            if self.name=='qy-dawn' and seed==151716 and self.lod<2:
+            if self.name=='qy-dawn' and seed in apical.OUTER and self.lod<2:
+                apical.bare(self,seed,root,collar)
+            elif self.name=='qy-dawn' and seed==151716 and self.lod<2:
                 internodes.old_petiole(self,root,root.lerp(collar,span))
             else:
                 self.span(self.twig,[root,root.lerp(collar,span)],[thickness,.00157],sides,self.bark*.918)
@@ -197,7 +205,9 @@ class Crown:
             self.sprigs+=1
             sides=2 if lod==0 else 1 if lod<=1 else 0
             if self.foreground(tip):sides=3 if strong else 2
-            if not self.legacy and seed in internodes.ENDS and (
+            if lod<2 and seed in self.tips:
+                bearing=self.spline(self.twig,start,tip,seed,self.tips[seed])
+            elif not self.legacy and seed in internodes.ENDS and (
                     self.name=='qy-dawn' or self.name=='qy-lee' and lod<2):
                 bearing=internodes.backed_tip(self,seed,start,axis)
             elif self.name=='qy-dawn' and not self.legacy and seed in sprouts.BUDS:
@@ -321,6 +331,8 @@ class Crown:
 
     def lateral(self,seed,start,direction,span,radial,thick,fill,tier,weathering,formal):
         """A second-order limb bears upward and downward growth on the same elbow."""
+        if self.name=='qy-dawn' and not self.legacy and self.lod<4 and seed in apical.EXTENSIONS:
+            direction,span=apical.extend(seed,direction,span)
         self.secondary+=1
         lod=self.lod
         rng=Random(seed)
@@ -342,7 +354,10 @@ class Crown:
         if lod==1 and tier>.486 and thick<.014:n=1
         supporting=None
         local=self.name=='qy-dawn' and not self.legacy
-        if seed in internodes.GROWTH and (local and lod<3 or
+        if lod<2 and seed in self.elbows:
+            supporting=self.spline(self.forks,start,tip,seed,self.elbows[seed])
+            mid=ip(supporting,.51)
+        elif seed in internodes.GROWTH and (local and lod<3 or
                 self.name=='qy-lee' and not self.legacy and lod<2):
             supporting=internodes.backed_arc(self,seed,start,tip,thick)
             mid=ip(supporting,.51)
@@ -541,6 +556,8 @@ class Crown:
         for args in branches(self.name):
             if one and args[1:3]!=(1,0):continue
             self.scaffold(*args)
+        if self.name=='qy-dawn' and not one and not self.legacy and self.lod<3:
+            apical.tip(self)
         print('Organs',self.name,self.lod, self.scaffolds,self.secondary,self.sprigs,
               self.panels,round(self.sheet_area,1),flush=True)
 

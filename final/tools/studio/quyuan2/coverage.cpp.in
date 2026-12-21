@@ -19,7 +19,7 @@
                         WestUnit& u=*units[j];
                         if(!u.plants||!u.count||j==panes||!u.active(pass))continue;
                         for(const auto& x:u.previous[pass]){
-                            if(x.info.w!=38.f)continue;
+                            if(x.info.w!=38.f&&x.info.w!=36.f)continue;
                             for(size_t i=0;i<sizeof(roots)/sizeof(*roots);++i){
                                 if(distance(vec2(x.posScale.x,x.posScale.z),roots[i])>=.02f)continue;
                                 GLuint vao,instance,indices,query[6]{};

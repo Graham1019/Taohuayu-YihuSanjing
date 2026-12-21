@@ -1,6 +1,6 @@
 {
   "axis": "E,U,S",
-  "bytes": 5915820,
+  "bytes": 6067092,
   "coincident_triangles": 0,
   "degenerate_rejected": 0,
   "id": "botany/qy-hollow-0",
@@ -55,7 +55,7 @@
     17.727558135986328,
     2.4570748805999756
   ],
-  "mikk_loops": 312744,
+  "mikk_loops": 318012,
   "min": [
     -2.5698211193084717,
     -0.7509999871253967,
@@ -63,12 +63,12 @@
   ],
   "mirrored_objects": 0,
   "opposed_normals": 0,
-  "sha256": "ae3afc7abc82fbc995478c6723620b80af9dbf21c1e36d30b7cfb784d31243d9",
+  "sha256": "b22af02f8f53c69af4d76e4a31cd135f3047db3887721417845cdb9f75a6a363",
   "source": "WestStand.blend",
-  "source_sha256": "af6d70ae2bcc2065c2f8fa4e257c17b1899bcd49dee89cba8741891c0b4d8acd",
-  "triangles": 104248,
+  "source_sha256": "20424149d720df6e3bdc690a974abe9ae66296da30f10b1ff98ef742da624572",
+  "triangles": 106004,
   "unit": "m",
   "uv_flat": 0,
   "uv_repaired": 0,
-  "vertex_count": 116620
+  "vertex_count": 119875
 }

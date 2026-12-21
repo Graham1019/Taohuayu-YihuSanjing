@@ -23,6 +23,7 @@ struct Batch {
     std::vector<unsigned char> lamplight{};
     float feature=0; // metres, screen-space promotion for additive details only
     const char* label=nullptr; // static diagnostic label, never an asset identifier
+    bool courtReceiver=false; // first-bounce transfer for the Quyuan court
 };
 struct Instance {
     vec4 posScale{0,0,0,1};
@@ -96,7 +97,7 @@ struct Model {
     }
 };
 constexpr int swatchSide=512,finishCount=8,fishPatterns=9,bayCount=8;
-constexpr int porchCount=9;
+constexpr int porchCount=13;
 constexpr int swatchCount=finishCount+fishPatterns+bayCount+porchCount;
 std::vector<unsigned char> loadSwatches(const std::filesystem::path& root);
 constexpr int spraySide=512,sprayLayers=16,sprayMips=6,cortexSide=1024,cortexLayers=5;

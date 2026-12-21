@@ -1,12 +1,12 @@
 {
-  "edition": "桃花源 · 壶中西湖",
+  "edition": "桃花屿-一壶三境",
   "manifest": "final/assets.json",
   "root": "source paths relative to repository, runtime paths relative to assets/",
   "runtime": [
     {
       "role": "西湖 · 梁架、栏桥、水岸、园林与小景",
       "files": ["studio/*/*.wlm"],
-      "origin": "本项目建模。迎薰阁匾字沿用霞鹜文楷 Medium 字形，SIL OFL 1.1。Blender 母文件与逐件审计在 final/art，照片仅供观察。",
+      "origin": "本项目建模。迎薰阁匾字采用朱雀仿宋 0.212 字形，SIL OFL 1.1。Blender 母文件与逐件审计在 final/art，照片仅供观察。",
       "sources": [
         "final/tools/studio/export.py", "final/tools/studio/cook.py", "final/tools/studio/build.py",
         "final/westlake/Studio.cpp", "final/art/panel/LotusCrest.blend",
@@ -24,7 +24,10 @@
         "final/art/botany/Quay.blend", "final/art/botany/landing/quay/README.md",
         "final/art/architecture/GardenBoard.blend", "final/art/architecture/QuyuanPavilion.blend",
         "final/art/architecture/yinxun/README.md", "final/art/architecture/gilt/outline.py",
-        "final/art/architecture/gilt/board.py", "final/assets/OFL-WenKai.txt"
+        "final/art/architecture/gilt/board.py", "final/assets/OFL-Zhuque.txt",
+        "final/art/botany/redwood/WestFork.blend", "final/art/botany/redwood/fork.py",
+        "final/art/botany/Drape.blend", "final/art/botany/landing/drape/README.md",
+        "final/art/architecture/yinxun/court/side_caps/README.md"
       ]
     },
     {
@@ -63,7 +66,7 @@
     {
       "role": "西湖 · 迎薰阁与茶舍檐口反射采样",
       "files": ["studio/porch.bin"],
-      "origin": "按本项目实景网格计算九组方向可见度与邻近表面回光。五组位于门环、柱、阶、匾额，四组位于两处瓦坡及瓦当。日照与天空颜色在运行时计算。",
+      "origin": "按本项目实景网格计算十三组方向可见度与邻近表面回光。五组位于门环、柱、阶和匾额，八组位于阁楼与茶舍的瓦坡、瓦当和两头山檐。日照与天空颜色在运行时计算。",
       "sources": [
         "final/tools/westlake/porch.cpp", "final/tools/westlake/Occlusion.inl",
         "final/assets/shaders/relief.glsl"
@@ -71,8 +74,8 @@
     },
     {
       "role": "西湖 · 构件局部遮蔽、间接光与透光率",
-      "files": ["studio/daylight.bin"],
-      "origin": "本场静态建筑和岸边构件的定点光照采样，使用烘焙时的网格和位置匹配。",
+      "files": ["studio/daylight.bin", "studio/court.bin"],
+      "origin": "本场静态建筑和岸边构件的定点光照采样，使用烘焙时的网格和位置匹配。庭院在四个太阳方向测量一次漫反射，天空颜色、天气和强度由实时程序决定。",
       "sources": ["final/tools/westlake/daylight.cpp", "final/assets/shaders/westSurface.glsl"]
     },
     {
@@ -128,11 +131,12 @@
       "role": "西湖亭额与题碑字形",
       "files": [
         "plaques.png",
-        "OFL-WenKai.txt"
+        "OFL-WenKai.txt",
+        "OFL-Zhuque.txt"
       ],
-      "origin": "霞鹜文楷 Medium，SIL OFL 1.1，题字以数字字体近似",
+      "origin": "迎薰阁采用朱雀仿宋 0.212，其余匾额与钟铭用霞鹜文楷 Medium。均按 SIL OFL 1.1 使用。",
       "sources": [
-        "final/tools/plaques.py"
+        "final/tools/plaques.py", "final/tools/imprint.py"
       ]
     },
     {

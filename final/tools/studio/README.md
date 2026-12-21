@@ -60,7 +60,7 @@ python3 final/tools/studio/build.py build-studio/round1 --threads 10 --compare
 | 3 铺装 | 6 青板 | 0.76 × 0.76 |
 | 2、15 山石及苔面 | 7 岸石 | 0.91 × 0.91 |
 
-17 号鱼使用独立的鳞片绘制和 [koi.glsl](../../assets/shaders/koi.glsl)。21 号题字、22 号落叶与 32 以上植物有专门的纹理或轮廓逻辑。植物材质查看 [plantFragment.glsl](../../westlake/flora/plantFragment.glsl)。场景光照需要同时更新 Skylight.bin 与 studio/daylight.bin。局部光照按模型身份和顶点绑定，几何变化后不能沿用旧映射。
+17 号鱼使用独立的鳞片绘制和 [koi.glsl](../../assets/shaders/koi.glsl)。21 号题字、22 号落叶与 32 以上植物有专门的纹理或轮廓逻辑。植物材质查看 [plantFragment.glsl](../../westlake/flora/plantFragment.glsl)。场景光照需要同时更新 `Skylight.bin`、`studio/daylight.bin` 和 `studio/court.bin`。庭院在 `west_daylight --court` 下单独采样。局部光照按模型身份和顶点绑定，几何变化后不能沿用旧映射。
 
 ## 校核
 

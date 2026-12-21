@@ -186,47 +186,66 @@ void appendStudio(const Model& model,Mesh& mesh,const std::string& id,vec3 origi
     }
     append.keep=true;
 }
-void loadDaylight(Model& m,bool complete){
-    // Unbaked work-in-progress meshes can be reviewed with sky probes alone.
-    // A partial or corrupt stream must never be applied to different topology.
-    std::unordered_map<uint64_t,Mesh*> meshes;
-    for(auto& b:m.batches)
-        if(b.mesh.studioKey&&!b.mesh.studioTangents.empty())
-            meshes.emplace(b.mesh.studioKey,&b.mesh);
-    std::ifstream f(m.studioRoot/"daylight.bin",std::ios::binary);
+namespace {
+using Receivers=std::unordered_map<uint64_t,Mesh*>;
+using Lighting=std::vector<glm::u8vec4>;
+using Changes=std::vector<std::pair<Lighting*,Lighting>>;
+
+void readLighting(const std::filesystem::path& path,const Receivers& receivers,
+                  Changes& changed,bool court,bool complete){
+    std::ifstream f(path,std::ios::binary);
     if(!f){
-        if(complete)throw std::runtime_error("Missing indirect lighting stream");
-        std::cout<<"West Lake daylight pending "<<meshes.size()<<std::endl;
+        if(complete)throw std::runtime_error(court?"Missing court lighting stream":"Missing indirect lighting stream");
+        std::cout<<"West Lake lighting pending "<<path.filename().string()<<' '<<receivers.size()<<std::endl;
         return;
     }
+    const uint32_t magic=court?0x31524c57u:0x31424c57u; // WLR1 / WLB1
     uint32_t info[4];
-    if(!f.read(reinterpret_cast<char*>(info),sizeof info)||info[0]!=0x31424c57||
+    if(!f.read(reinterpret_cast<char*>(info),sizeof info)||info[0]!=magic||
        !info[1]||info[1]>2048||!info[2]||info[2]>2048||info[3]!=4)
-        throw std::runtime_error("Invalid indirect lighting header");
+        throw std::runtime_error("Invalid lighting header in "+path.filename().string());
     std::unordered_set<uint64_t> seen;
-    using Pending=std::pair<Mesh*,std::vector<glm::u8vec4>>;
-    std::vector<Pending> pending;
-    pending.reserve(info[1]);
+    const auto start=changed.size();
     for(unsigned j=0;j<info[1];++j){
         uint64_t key;
         uint32_t count,crc;
         if(!f.read(reinterpret_cast<char*>(&key),8)||!f.read(reinterpret_cast<char*>(&count),4)||
            !f.read(reinterpret_cast<char*>(&crc),4)||!count||count>8000000||!key||!seen.insert(key).second)
-            throw std::runtime_error("Invalid indirect lighting span");
-        auto iter=meshes.find(key);
-        std::vector<glm::u8vec4> bytes(count);
+            throw std::runtime_error("Invalid lighting span in "+path.filename().string());
+        Lighting bytes(count);
         if(!f.read(reinterpret_cast<char*>(bytes.data()),count*4)||
            digest(reinterpret_cast<unsigned char*>(bytes.data()),count*4)!=crc)
-            throw std::runtime_error("Invalid indirect lighting block");
-        if(iter!=meshes.end()&&iter->second->vertices.size()==count)
-            pending.emplace_back(iter->second,std::move(bytes));
+            throw std::runtime_error("Invalid lighting block in "+path.filename().string());
+        auto iter=receivers.find(key);
+        if(iter!=receivers.end()&&iter->second->vertices.size()==count){
+            auto& target=court?iter->second->studioCourt:iter->second->studioLight;
+            changed.emplace_back(&target,std::move(bytes));
+        }
     }
-    if(f.peek()!=EOF)throw std::runtime_error("Excess indirect lighting data");
-    if(complete&&(pending.size()!=info[1]||pending.size()!=meshes.size()))
-        throw std::runtime_error("Indirect lighting stream and scene disagree");
-    for(auto& job:pending)job.first->studioLight.swap(job.second);
-    std::cout<<"West Lake daylight blocks "<<pending.size()<<"/"<<meshes.size()
+    if(f.peek()!=EOF)throw std::runtime_error("Excess lighting data in "+path.filename().string());
+    auto matched=changed.size()-start;
+    if(complete&&(matched!=info[1]||matched!=receivers.size()))
+        throw std::runtime_error("Lighting stream and scene disagree in "+path.filename().string());
+    std::cout<<"West Lake "<<(court?"court":"daylight")<<" blocks "<<matched<<"/"<<receivers.size()
              <<" file "<<info[1]<<" samples "<<info[2]<<std::endl;
+}
+}
+void loadDaylight(Model& m,bool complete){
+    // Unbaked edits can run on the existing sky probes. A corrupt second
+    // stream must not leave even the first stream partially installed.
+    Receivers scene,court;
+    for(auto& b:m.batches){
+        auto& mesh=b.mesh;
+        if(!mesh.studioKey||mesh.studioTangents.empty())continue;
+        if(!scene.emplace(mesh.studioKey,&mesh).second)
+            throw std::runtime_error("Ambiguous lighting group");
+        if(b.courtReceiver)court.emplace(mesh.studioKey,&mesh);
+    }
+    Changes pending;
+    pending.reserve(scene.size()+court.size());
+    readLighting(m.studioRoot/"daylight.bin",scene,pending,false,complete);
+    if(!court.empty())readLighting(m.studioRoot/"court.bin",court,pending,true,complete);
+    for(auto& job:pending)job.first->swap(job.second);
 }
 Mesh loadStudioMesh(const Model& model,const std::string& id){
     Mesh result;

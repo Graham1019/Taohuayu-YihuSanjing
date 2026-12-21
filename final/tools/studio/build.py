@@ -74,6 +74,8 @@ def process(opt):
     sources=sorted(f.relative_to(art).as_posix() for f in art.rglob('*.blend'))
     run('01-masters',*cli,'-P',here/'unpack_masters.py','--',art,out,*sources)
     run('02-geometry',*python,here/'cook.py',out/'interchange',runtime,audit)
+    run('02-lettering',*python,here.parent/'imprint.py',installed/'plaques.png',
+        runtime/'architecture/qy-board.wlm',staged/'plaques.png')
     notes=[json.loads(f.read_text(encoding='utf8')) for f in sorted((out/'masters').rglob('*.json'))]
     expected={name for m in notes for name in m['assets']}
     reports=[json.loads(f.read_text(encoding='utf8')) for f in sorted(audit.rglob('*.json'))]
@@ -107,14 +109,16 @@ def process(opt):
         args=[str(opt.cache.resolve())] if opt.cache else []
         if opt.cache:opt.cache.mkdir(exist_ok=True,parents=True)
         run('12-sky',ctool(build,'west_skylight'),staged,staged/'Skylight.bin',1024,opt.threads,*args)
+        run('13-court',ctool(build,'west_daylight'),'--court',staged,runtime/'court.bin',448,opt.threads)
         run('13-transfer',ctool(build,'west_daylight'),staged,runtime/'daylight.bin',256,opt.threads)
     run('14-payload',ctool(build,'studio_payload_check'),staged,*(['--meshes-only'] if opt.quick else []))
 
     def outputs(path):
         items={f.relative_to(path).as_posix():digest(f) for f in (path/'studio').rglob('*')
-               if f.is_file() and not f.name.startswith('.') and f.name!='daylight.bin'}
+               if f.is_file() and not f.name.startswith('.') and f.name not in ('daylight.bin','court.bin')}
+        items['plaques.png']=digest(path/'plaques.png')
         if not opt.quick:
-            for name in ['studio/daylight.bin','Skylight.bin']:
+            for name in ['studio/daylight.bin','studio/court.bin','Skylight.bin']:
                 if (path/name).is_file():items[name]=digest(path/name)
         return items
     before=outputs(installed);after=outputs(staged)
@@ -157,7 +161,7 @@ if __name__=='__main__':
     ap.add_argument('--build',type=Path,help='reuse a native CMake build tree')
     ap.add_argument('--threads',type=int,default=min(10,os.cpu_count() or 1))
     ap.add_argument('--cache',type=Path,help='optional spatial cache for sky pages')
-    ap.add_argument('--quick',action='store_true',help='skip the two spatial illumination volumes')
+    ap.add_argument('--quick',action='store_true',help='skip the sky, daylight and courtyard bakes')
     how=ap.add_mutually_exclusive_group()
     how.add_argument('--install',action='store_true',help='replace changed payloads after checks and rebuild CGFinalProject')
     how.add_argument('--compare',action='store_true',help='fail for any byte difference from installed resources')

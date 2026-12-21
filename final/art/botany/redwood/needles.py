@@ -1,6 +1,6 @@
 """Measure physical F0 leaf widths and chords from the shipped WLM mesh.
 
-The topology check targets the four leaf profiles used by Graft.needle().
+The topology check targets the leaf profiles used by Graft.needle().
 The smaller geometry-only survey uses the endpoints of the outer short shoot
 in the original tree frame. Move the endpoints after moving that shoot.
 """
@@ -8,6 +8,12 @@ import argparse
 from pathlib import Path
 import numpy as np
 from measure import mesh, LOCATIONS
+
+# U increases towards the tip. At each station sort by V, so the two
+# margins bracket the rib on the four three-point sections of a close leaf.
+# Values are the number of samples at successive stations.
+SECTIONS = {8:(2,2,2,2),10:(2,2,1,2,2,1),12:(2,2,1,2,2,2,1),
+            16:(2,2,2,1,2,2,2,2,1),19:(2,2,3,3,3,3,2,1)}
 
 
 def islands(faces):
@@ -24,7 +30,7 @@ def islands(faces):
             break
     order=np.argsort(group)
     _,sizes=np.unique(group[order],return_counts=True)
-    if not np.isin(sizes,[8,10,12,16]).all():
+    if not np.isin(sizes,list(SECTIONS)).all():
         raise ValueError('The F0 leaf topology has changed. Check blade profiles.')
     return faces.reshape(-1)[first[order]],sizes
 
@@ -36,20 +42,24 @@ def blades(path):
     vertices,sizes=islands(triangles[mask])
     stops=sizes.cumsum()
     rows=[]
-    for count in (8,10,12,16):
+    for count,layout in SECTIONS.items():
         ends=stops[sizes==count]
+        if not ends.size:continue
         group=vertices[ends[:,None]-np.arange(count,0,-1)]
-        # U increases along the leaf. Every leaf has two base corners.
-        # Ribbed profiles have an extra midrib vertex and a single apex.
-        order=np.argsort(group['uv'][:,:,0],axis=1)
+        uv=group['uv']
+        order=np.lexsort((uv[:,:,1],uv[:,:,0]),axis=1)
+        u=np.take_along_axis(uv[:,:,0],order,axis=1)
+        start=np.cumsum((0,)+layout[:-1])
+        if not np.all(u==np.repeat(u[:,start],layout,axis=1)):
+            raise ValueError(f'Unexpected {count}-point leaf cross-sections')
         xyz=np.take_along_axis(group['p'].astype(float),order[:,:,None],axis=1)
         base=xyz[:,:2].mean(axis=1)
         apex=xyz[:,-(2 if count==8 else 1):].mean(axis=1)
-        # Match opposite edges by shared U. Most leaves are widest at
-        # U=.34. A curved 16-point blade may widen farther along its edge.
-        pairs={8:[2,4],10:[2,5,7],12:[2,5,7,9],16:[2,4,7,9,11,13]}
-        i=np.array(pairs[count])
-        width=np.linalg.norm(xyz[:,i]-xyz[:,i+1],axis=2).max(axis=1)
+        # Compare the outermost ends of each full section. Omit the
+        # narrow neck, the single vein and the blunt tip.
+        other=start+np.array(layout)-1
+        valid=(other>start)&(start>0)&(other<count-1)
+        width=np.linalg.norm(xyz[:,start[valid]]-xyz[:,other[valid]],axis=2).max(axis=1)
         chord=np.linalg.norm(apex-base,axis=1)
         rows.append(np.column_stack((base,chord,width,group['part'][:,0])))
     return np.concatenate(rows)
