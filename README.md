@@ -3,9 +3,9 @@
 <p align="center">一石通幽，入桃花林。亭中点茶，见西湖十景。</p>
 
 <p align="center">
-  <a href="https://github.com/Graham1019/Taohuayu-YihuSanjing/raw/refs/heads/main/index.html"><strong>下载离线游览页</strong></a>　·　
-  <a href="https://github.com/Graham1019/Taohuayu-YihuSanjing/tree/codex/westlake-realism"><strong>完整工程与运行说明</strong></a>　·　
-  <a href="https://github.com/Graham1019/Taohuayu-YihuSanjing/tree/codex/westlake-realism/final/art">Blender 源文件</a>
+  <a href="https://github.com/Graham1019/Taohuayu-YihuSanjing/raw/refs/heads/main/index.html"><strong>下载离线游览页</strong></a>　·
+  <a href="GUIDE.md"><strong>操作与构建</strong></a>　·
+  <a href="final/art">Blender 源文件</a>
 </p>
 
 ![雷峰夕照，塔下的湖面与秋林](gallery/sunset.webp)
@@ -53,6 +53,10 @@
 
 ---
 
-完整工程在 [`codex/westlake-realism`](https://github.com/Graham1019/Taohuayu-YihuSanjing/tree/codex/westlake-realism)，包含源码、运行资源、可编辑模型和[复拍工具](https://github.com/Graham1019/Taohuayu-YihuSanjing/tree/codex/westlake-realism/final/tools/studio)。主分支保留[作业二 · 程序化桃花林](README_HW2.md)和[作业一](README_HW1.md)的入口。
+## 走进工程
 
-[素材与许可](https://github.com/Graham1019/Taohuayu-YihuSanjing/blob/codex/westlake-realism/assets/ATTRIBUTION.md)　·　[地形与地图来源](https://github.com/Graham1019/Taohuayu-YihuSanjing/blob/codex/westlake-realism/final/westlake/geo/atlas/NOTICE.md)
+主分支包含完整源码、运行资源和可编辑的 Blender 场景。用 CMake 从根目录构建，依赖随工程提供。下载源码后，先读[操作与构建](GUIDE.md#从源代码离线构建)。
+
+[三境交互](final/src)　·　[壶中西湖](final/westlake)　·　[美术源文件](final/art)　·　[曲院复拍](final/tools/studio/quyuan2/README.md)
+
+[创作历程](final/docs/baseline.md)　·　[素材与许可](assets/ATTRIBUTION.md)　·　[地形与地图来源](final/westlake/geo/atlas/NOTICE.md)

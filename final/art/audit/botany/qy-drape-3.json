@@ -1,0 +1,52 @@
+{
+  "axis": "E,U,S",
+  "bytes": 221948,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/qy-drape-3",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "36 · 柳": {
+      "kind": 36,
+      "name": "36 · 柳",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    6.235498905181885,
+    6.2191162109375,
+    2.5990755558013916
+  ],
+  "mikk_loops": 9006,
+  "min": [
+    -3.9234628677368164,
+    -0.7310000061988831,
+    -1.8474969863891602
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "9a7a158c23ecb35644a2f74fcd831a3e1517d7548fac59d131ea75e127ea31e0",
+  "source": "Drape.blend",
+  "source_sha256": "9fb05cefc63e9ce29b3066362050d87fcca27013c40211891038e0a832ae90f8",
+  "triangles": 3002,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 4647
+}

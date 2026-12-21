@@ -1,0 +1,74 @@
+{
+  "axis": "E,U,S",
+  "bytes": 460164,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/qy-reed-soil-1",
+  "materials": {
+    "冲积 • 碎砾": {
+      "kind": 57,
+      "name": "冲积 • 碎砾",
+      "part": 0.0,
+      "rough_preview": 0.8140000104904175,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "林下 • 壤": {
+      "kind": 56,
+      "name": "林下 • 壤",
+      "part": 0.0,
+      "rough_preview": 0.7670000195503235,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "落羽 • 去岁": {
+      "kind": 58,
+      "name": "落羽 • 去岁",
+      "part": 0.0,
+      "rough_preview": 0.7360000014305115,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "麦冬 • 细叶": {
+      "kind": 59,
+      "name": "麦冬 • 细叶",
+      "part": 0.0,
+      "rough_preview": 0.49000000953674316,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    1.1200000047683716,
+    1.0759551525115967,
+    1.1200000047683716
+  ],
+  "mikk_loops": 24330,
+  "min": [
+    -1.0,
+    0.27000001072883606,
+    -1.159999966621399
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "1790408a3537559016e638ff49cc11c69724a490bf3bf6ba03b1d2c1fd039a8a",
+  "source": "QuyuanVerge.blend",
+  "source_sha256": "8a9eb5f240c7c27b30ea91eaa4a5fed660988424638a3aee02c24cef99d728d9",
+  "triangles": 8110,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 9070
+}

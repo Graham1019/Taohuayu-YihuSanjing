@@ -1,0 +1,2982 @@
+{
+  "ATTRIBUTION.md": {
+    "sha256": "234352eb5d974c058a711d94eea649aa1e36cdea1608310bd201787f8deb677e",
+    "size": 4847
+  },
+  "OFL-NotoSansSC.txt": {
+    "sha256": "babcfe66c8a098b2fa279bc724a3a342f8124f77ce18941fbcc1bbb39823cded",
+    "size": 4387
+  },
+  "OFL-WenKai.txt": {
+    "sha256": "1a25e35da1031c6c3436fde545bb9cb5aca954e9873afe510c834b8b79bd21a0",
+    "size": 5171
+  },
+  "OFL-Zhuque.txt": {
+    "sha256": "66cc01ad4df62fca6936431a426104cb32a52ce8da49de9a7d643e02d7659043",
+    "size": 4389
+  },
+  "Skylight.bin": {
+    "sha256": "a08c4900b311d3d31572d98334362188f8b6fe41954ed39733c454afe4acd41a",
+    "size": 63587180
+  },
+  "WestLake-credits.md": {
+    "sha256": "e603767d2f426530b15cbdf1821709f80a718d94035e44c51285e7733effdbfc",
+    "size": 3608
+  },
+  "WestLake.bin": {
+    "sha256": "58613437cc51ea357576bd1caa8ab028dde2ed46510e55948c777eea3605ad0a",
+    "size": 10723044
+  },
+  "WindWaves.bin": {
+    "sha256": "ac9b5a911e2800dec70b4c7a6e836d1ac44923a2fe491457ee41da034f02e4d7",
+    "size": 11796500
+  },
+  "lroc_color_2k.jpg": {
+    "sha256": "f7130a1822681fa7512d7dcfd40db8c10b9ba4f06777910348698260ed7a2170",
+    "size": 457942
+  },
+  "plaques.png": {
+    "sha256": "637927d6169322782413813f52f4a9e43c9abcdb53be64c09db5e426d454881f",
+    "size": 317355
+  },
+  "shaders/atmosphere.glsl": {
+    "sha256": "03dc6a33914e8239082c15ab9fed0161f8104dc5b248bb89d898320a9ed912dd",
+    "size": 13444
+  },
+  "shaders/day.glsl": {
+    "sha256": "0cacbf9764a4e7c0dac4f67b20ed4bb5e55119b615e4efee79ad986e4530db80",
+    "size": 889
+  },
+  "shaders/depth.frag": {
+    "sha256": "43e4fd8568bad40cb5ed5682b1fde24baaa288e07b5740c2bddbc6b3ebb7f0a7",
+    "size": 32
+  },
+  "shaders/duskBell.glsl": {
+    "sha256": "7e626a49ccf251dde2cd2b3aaa27a0d44e13a5d3f7bae7034795bb9cc280cf2a",
+    "size": 5258
+  },
+  "shaders/finish.frag": {
+    "sha256": "56eb418770078a2bd9b5856d1a9bc3b3bc7905bd4771814886dfaecbca881898",
+    "size": 13789
+  },
+  "shaders/garden.frag": {
+    "sha256": "e8cc377ea991d21a3c7edf01d7499828e82b34c516b6a0e545df29b010d6feca",
+    "size": 21852
+  },
+  "shaders/garden.vert": {
+    "sha256": "4b152fb0a62b6d5de73e2cf302272eb3bccfadf3d978e5c4ae9953641a7aaa0f",
+    "size": 6584
+  },
+  "shaders/koi.glsl": {
+    "sha256": "df56df6d1b29bb74010a3293c75b6f00414a31ad989df78ea274c9a65a1e87b3",
+    "size": 1901
+  },
+  "shaders/lake.frag": {
+    "sha256": "3fc9db90e8d3de2676b88691b95330e75f2f31a05283d657fb5e29e47a30922f",
+    "size": 3685
+  },
+  "shaders/lake.glsl": {
+    "sha256": "18eff93420ab969aa7650d2776acf180f42d0606bcc6fc22e6b420e17c48cf0b",
+    "size": 1899
+  },
+  "shaders/lake.vert": {
+    "sha256": "237f933c022b592e144bdd95bc7a9aed7588c04ceb94a3defdde69eb973ca847",
+    "size": 287
+  },
+  "shaders/lamp.frag": {
+    "sha256": "75474df0eb424fac240126ae920243385adf693166f90b6787b8dd09c96dee2b",
+    "size": 251
+  },
+  "shaders/lamp.vert": {
+    "sha256": "dc3707519d098c984094fe40e48a4f48b25dde76c6dce47e04287ff3206f6393",
+    "size": 1232
+  },
+  "shaders/overlay.frag": {
+    "sha256": "5d4bee8ab661b695d6cea67a9d1f7a3f12616887dee2a60d0497593c07dca43f",
+    "size": 177
+  },
+  "shaders/overlay.vert": {
+    "sha256": "42093dc686dc32218eea6c6fe9315323a6eac2e9f3df1f44332a7689c4dac680",
+    "size": 416
+  },
+  "shaders/plant.frag": {
+    "sha256": "7785e15297a2dea027df455a0d3cc688ce44d0e2cb866d1609cdc3d46889cc3d",
+    "size": 61
+  },
+  "shaders/plant.vert": {
+    "sha256": "e317f841309ed39e6dd80cdf0c5c725acdf0cbb3624bba6a520d5eb44bf73d86",
+    "size": 59
+  },
+  "shaders/plantDepth.frag": {
+    "sha256": "41c8e3c075fd02ff551c5a299748a2d24e161aa674f9149f1f747b38ab7ff733",
+    "size": 468
+  },
+  "shaders/plantFragment.glsl": {
+    "sha256": "aae7ecf7fe00805027bac15f9592d0bb8b5f10d00daec9a8a5b5ea530a0c8fd0",
+    "size": 17690
+  },
+  "shaders/plantSpray.frag": {
+    "sha256": "aefef043448875d3971ced3944d4841b83d1e56f6f1aeb0c1349560f9a54202b",
+    "size": 158
+  },
+  "shaders/plantVertex.glsl": {
+    "sha256": "8f8e9ba8f70b0cd3f0e5bcaf0f7a068b3e7ea627618ada5e1bcbe09239af608c",
+    "size": 17815
+  },
+  "shaders/pondFlux.frag": {
+    "sha256": "5020c4b8e23597a7733085f0179a93fc2be416d7df9c5e9d605247ac20154cdc",
+    "size": 418
+  },
+  "shaders/pondFlux.vert": {
+    "sha256": "340aa6863898d948f689a28325b0580c13195f9db7a43383d6db10633abc50ea",
+    "size": 2485
+  },
+  "shaders/rain.frag": {
+    "sha256": "f8a4f1e43bb1916055cf8813bf78c2ad5184f640666d453b8c610a7875beab95",
+    "size": 184
+  },
+  "shaders/rain.vert": {
+    "sha256": "5a80c58577c7c170cf4242e1f6731f163cfdae981944faa10f56960a440c08fc",
+    "size": 5356
+  },
+  "shaders/relief.glsl": {
+    "sha256": "a0ea60bea79a86fed59d4661384ef319969ca702486568a6ae0ed3ea5c69ef09",
+    "size": 42204
+  },
+  "shaders/screen.vert": {
+    "sha256": "59beef5dde9b90a1c59e32299c4ff127aefcab3f128addd0aabf55221eae7d3e",
+    "size": 140
+  },
+  "shaders/selection.frag": {
+    "sha256": "92f0092e5af29046fbc9387b5ab116baa46459060e32f5228f33012da065f316",
+    "size": 664
+  },
+  "shaders/sky.frag": {
+    "sha256": "9c6c32742434b37d120f7aebe686b9f8399bee3581ee3c4f9fd1908c450a42d8",
+    "size": 2300
+  },
+  "shaders/sky.vert": {
+    "sha256": "5e34878ce95f17e86251009e9510485e26434442970cb3676fb6105d05b34645",
+    "size": 245
+  },
+  "shaders/stone.glsl": {
+    "sha256": "c6fbab503b8320b308b20e1ae0892159471d0cf33991754ff2921471229aa74c",
+    "size": 4162
+  },
+  "shaders/stoneFlame.glsl": {
+    "sha256": "d0da5400b513bd2531459183cb4bdc00c6335d5ddf758d25b93404dae82dba4b",
+    "size": 1770
+  },
+  "shaders/sunprint.glsl": {
+    "sha256": "703ed54a4e7d90f77ae6e3debbc941f359f7b36840c897e00bd13e29e7aaf1f7",
+    "size": 4103
+  },
+  "shaders/understory.frag": {
+    "sha256": "8e68ab14651878375da20d8861fe0750f54ba1718497506cd3617b171caf61b2",
+    "size": 1287
+  },
+  "shaders/understory.vert": {
+    "sha256": "67e7820eef6dd3bc6e196a35e06959e923cb228a4bec94510d53c643e76b3184",
+    "size": 960
+  },
+  "shaders/veil.frag": {
+    "sha256": "012ce5d9431f1191c137ced5a4338b907fd14feba745a3c197bebd312b206a27",
+    "size": 451
+  },
+  "shaders/waterline.glsl": {
+    "sha256": "db30359c408391fc6c93318b837e8afb81b6be8396882d327514c9f08b504c69",
+    "size": 2218
+  },
+  "shaders/west.frag": {
+    "sha256": "d88f214abca97eef8dc6873adcba8f25af12018846985dd272c8ccfbf941c172",
+    "size": 46
+  },
+  "shaders/west.vert": {
+    "sha256": "cc03eb538a4d0fa113f7ca652f430eb355e6f0dfb8c28bc43c7ceba317ffdf1a",
+    "size": 44
+  },
+  "shaders/westAir.frag": {
+    "sha256": "78731feca7386daf45f68fa86c9c905a336ba995ba3eb7891cd9f673e2dacad0",
+    "size": 1999
+  },
+  "shaders/westBridge.glsl": {
+    "sha256": "fe728e6d70a5d5aa73da74b1490686199ef638f75650971e818105a9e6e18fda",
+    "size": 1819
+  },
+  "shaders/westCut.frag": {
+    "sha256": "e2ab38d2ed086ebe6803d4ee2a2f65f12a39441f2bf2c073039edff7a356b436",
+    "size": 64
+  },
+  "shaders/westDepth.frag": {
+    "sha256": "a8420857c15cf1ab615f3483518902f87f019cfe26a16807083388ecd38a8919",
+    "size": 80
+  },
+  "shaders/westGlow.frag": {
+    "sha256": "284f9670b8c61dc0c25e971a9a1f2ebba96d17eb881d80cf687da8b2c1ed0b93",
+    "size": 1503
+  },
+  "shaders/westLake.frag": {
+    "sha256": "5385cb423f1247d577eed295b6c36fc32637c56cb0a93ac936f4d9acf8b52ef3",
+    "size": 24667
+  },
+  "shaders/westLake.vert": {
+    "sha256": "b8fde27f6d15c6c0e1c469804b2e073c824f84cab5125faa8d982478450ba7d2",
+    "size": 899
+  },
+  "shaders/westPuddles.frag": {
+    "sha256": "7bfa611c8a376d68e5a958fc68627f0cdc07c5bd013f8b9d98becb1dd09a03fb",
+    "size": 3132
+  },
+  "shaders/westShape.glsl": {
+    "sha256": "1d66bd3cc86eafa5d7c49443e96c685d63f6ad4fc45b8d50038e7d1e930fd119",
+    "size": 16664
+  },
+  "shaders/westSky.frag": {
+    "sha256": "6fdfe298c09a58e7ea4c04c0cf7f7bad50a76a563e084dd2e863d8d56c80477f",
+    "size": 13145
+  },
+  "shaders/westSky.vert": {
+    "sha256": "3bf8b297314ef29a8a8ff4332a36b0301827e2a21e15c90f7b0b3c17421bfb82",
+    "size": 211
+  },
+  "shaders/westSurface.glsl": {
+    "sha256": "32db1fc99cd1899678678c9bc0b589fd2ee6fb543dbce079066efd68073897ff",
+    "size": 102189
+  },
+  "shaders/westTea.glsl": {
+    "sha256": "e4a481c5b43af29800214de0d5611ccdc5b2c135ee8d759c57e52e9406270bd4",
+    "size": 9121
+  },
+  "shaders/westWave.glsl": {
+    "sha256": "3dca965fc006558f0ffc530f22bf69282b4ba52f5b387a58766514ab71c343dd",
+    "size": 490
+  },
+  "shaders/wind.glsl": {
+    "sha256": "7f5e0d6a2ab7e7d584d12d007e308a0784b3b30d2de990476351582d81d74f3b",
+    "size": 1576
+  },
+  "stone/spring.stone": {
+    "sha256": "fdea78edb69473f27dc4b9d694d4462b262c72d1e23c9ce65859011cc0548e74",
+    "size": 1491972
+  },
+  "studio/architecture/fuxing-d.wlm": {
+    "sha256": "f17e28e1e8243bafb5cee35b722699a200ec1ca198758f04b78deef187364d09",
+    "size": 6159436
+  },
+  "studio/architecture/fuxing-f.wlm": {
+    "sha256": "83e5d65bef10bfe20c3a16f5dd7d709966f90a912b95edc387013222e33c8076",
+    "size": 2657940
+  },
+  "studio/architecture/fuxing-m.wlm": {
+    "sha256": "532385e6b33491e3d93f425add9cdbea68cc05b647c2f7d8e20e4c38c256f5bc",
+    "size": 5262948
+  },
+  "studio/architecture/fuxing-s.wlm": {
+    "sha256": "d5a0412c00ee290a7af33b28fff322ce0f830c0e2405a8453bcdc394b99845a5",
+    "size": 235860
+  },
+  "studio/architecture/jiuyao-d.wlm": {
+    "sha256": "37f93be71e31bad195ad111dbc3d6ece94d622426e4c988674d29f318729607d",
+    "size": 2139996
+  },
+  "studio/architecture/jiuyao-f.wlm": {
+    "sha256": "9d36e3e0932c6148b2c3b353d4a677d671f0442b196121871d6b1ef0699bb624",
+    "size": 2201948
+  },
+  "studio/architecture/jiuyao-m.wlm": {
+    "sha256": "95c2ebf3f202280de28682d2e4621082b2524a15bda7188ead103bca59a1c2ed",
+    "size": 710540
+  },
+  "studio/architecture/jiuyao-s.wlm": {
+    "sha256": "8c2cefbe683d4d9ed81265a4490ebb98be3a6d94bafb25030e2c639ae18f1e7a",
+    "size": 140260
+  },
+  "studio/architecture/lf-stone-d.wlm": {
+    "sha256": "4e681c3cb26fcb2beefa8dd61a135e1a31cfb8b7c2703e493c86059984c00c35",
+    "size": 601004
+  },
+  "studio/architecture/lf-stone-f.wlm": {
+    "sha256": "a88cc19255ad2c1edcef0c4521932277682ad9778f294bcf276ae945588c56a8",
+    "size": 191596
+  },
+  "studio/architecture/lf-stone-m.wlm": {
+    "sha256": "7e65e19a1d9cebf1d1e0fcd15e6da6be391541f0c58706efd89ff42103659cff",
+    "size": 365468
+  },
+  "studio/architecture/lf-stone-s.wlm": {
+    "sha256": "12a40d07d3ff872a805e550070a28380f097da3e8076ab437053da1e6c60e9cf",
+    "size": 26540
+  },
+  "studio/architecture/lf1-d.wlm": {
+    "sha256": "687562d5d33d2f01a423a7075194aa93e13bb9416772d18b62935e96f33d7c8a",
+    "size": 1063200
+  },
+  "studio/architecture/lf1-f.wlm": {
+    "sha256": "4b28017219d05cb9bbb3eab98f84fc30966b42bd0f4b62ebe683167ff8008143",
+    "size": 426820
+  },
+  "studio/architecture/lf1-m.wlm": {
+    "sha256": "9b600a487a61ff74a285605069e7b91dc9270b767fc0516d55ab22b687d55efe",
+    "size": 368532
+  },
+  "studio/architecture/lf1-s.wlm": {
+    "sha256": "6e60320c60c69e6a35f2213fc99969f70959db432deba2d6d7df1f709b251bfd",
+    "size": 71804
+  },
+  "studio/architecture/lf2-d.wlm": {
+    "sha256": "9c228f3c00efb8c743d255cf590bb16997f41bc6d94bafe22e6e4ff7506f16ef",
+    "size": 891728
+  },
+  "studio/architecture/lf2-f.wlm": {
+    "sha256": "8a7c49ef72cdbb4aa8c118c4462223765c993a02497d5bba772caedf36c4b24b",
+    "size": 397668
+  },
+  "studio/architecture/lf2-m.wlm": {
+    "sha256": "8b1fb9c441ee5956cb98924872abef3573c149249d9830623e1f9dd953b7677b",
+    "size": 355812
+  },
+  "studio/architecture/lf2-s.wlm": {
+    "sha256": "70a54b535a3991a8243205bdb2391af124f6f3e93eaafcccdf6fe33b2ab29b6f",
+    "size": 74844
+  },
+  "studio/architecture/lf3-d.wlm": {
+    "sha256": "eac04c6444abcbfc4b2b947a9bac2f0d548304dc359d660a66318da82f902fc6",
+    "size": 871576
+  },
+  "studio/architecture/lf3-f.wlm": {
+    "sha256": "f2c7c428bf0c5c0d9be0a78b96354ac52b097f78885b8cbfd6df0d7835558779",
+    "size": 389860
+  },
+  "studio/architecture/lf3-m.wlm": {
+    "sha256": "6e76989f07f84e0583e09158935b39d32b2c13bfc899ef941af717997e43be3c",
+    "size": 354212
+  },
+  "studio/architecture/lf3-s.wlm": {
+    "sha256": "0902767937184e4112d632e71fe3f0d292b77865c7eb2b212456aa7cd6a194bf",
+    "size": 74444
+  },
+  "studio/architecture/lf4-d.wlm": {
+    "sha256": "047f9b4de05c51bb3edc39c08364584f881f560fe5e8a40e01d812b4e571a444",
+    "size": 851288
+  },
+  "studio/architecture/lf4-f.wlm": {
+    "sha256": "586acc650a215235b41b7a082fd0f827cba12a4c9cb547307bd176068d8440ba",
+    "size": 385852
+  },
+  "studio/architecture/lf4-m.wlm": {
+    "sha256": "40be7cd62e58a71fcf52254c5da44129598e85e744df96db8006cafdbd63f621",
+    "size": 352132
+  },
+  "studio/architecture/lf4-s.wlm": {
+    "sha256": "d2cb444d3aa697cdc23b67666db6158b613b5edbacbfe9a3c5ac6bed1474709b",
+    "size": 74444
+  },
+  "studio/architecture/lf5-d.wlm": {
+    "sha256": "d3e8c8394b378c5126029cf1aee3e872986889f53f405d2a953db22300bea948",
+    "size": 931608
+  },
+  "studio/architecture/lf5-f.wlm": {
+    "sha256": "6f07e8d0cd71b1488b6eff634112968f34a19098ffd4556fd35e6df8b1d11372",
+    "size": 372348
+  },
+  "studio/architecture/lf5-m.wlm": {
+    "sha256": "c6aeaec73473c01db36ea9b2270aa1c46c2eb6701074d127c8d4a60c57bbbea0",
+    "size": 332132
+  },
+  "studio/architecture/lf5-s.wlm": {
+    "sha256": "62dc65d1220506a2a90834a310be603d951f04cf75a974dc2aaef775fcbb5a2a",
+    "size": 81796
+  },
+  "studio/architecture/liulang-d.wlm": {
+    "sha256": "2deea01c35a21d13dacb8b556d078db26067acc10c39487121a2f0a161e04322",
+    "size": 3808348
+  },
+  "studio/architecture/liulang-f.wlm": {
+    "sha256": "b97b694c2ba47627d13b83f7e4fda3ce0b9c73dfb31d3f65ce7d64ca709e4f25",
+    "size": 1614796
+  },
+  "studio/architecture/liulang-m.wlm": {
+    "sha256": "b676d03e47df94794d0df007802ceca1d89124c50753931e83dbe12c8c541a79",
+    "size": 3380396
+  },
+  "studio/architecture/liulang-s.wlm": {
+    "sha256": "95b68cecdf125c1697a773a5e3d7c4c116bf3a69f3e6346f0956fa7d0b8d53c9",
+    "size": 699900
+  },
+  "studio/architecture/np-gate-d.wlm": {
+    "sha256": "c9038c7d7eb054b55c09e749ea273d4406db538b5332d8d3b1d1ef1ffa7ba896",
+    "size": 5537284
+  },
+  "studio/architecture/np-gate-f.wlm": {
+    "sha256": "cad6ce1902ac0f78808eabff9f2dcd49420c4d1d7e1bc725000e20ac58eff13e",
+    "size": 2318796
+  },
+  "studio/architecture/np-gate-m.wlm": {
+    "sha256": "8f8dc95a8a921317f7add78942ab3a1eab12c2c43a60ae4cf1e4de92d4861811",
+    "size": 4243172
+  },
+  "studio/architecture/np-gate-s.wlm": {
+    "sha256": "1390865f770e9b785e7ec5d8ea027fd79a188032a4d1eba2f6c20cf566c26563",
+    "size": 410220
+  },
+  "studio/architecture/np-west-d.wlm": {
+    "sha256": "d508a8758a2402e1e92adb17e68a1eb642a2d9bf0eba0b48e97ac9818af62f01",
+    "size": 1236132
+  },
+  "studio/architecture/np-west-f.wlm": {
+    "sha256": "6b9809f9f6680e0a71df16d00260f353471c413012ef67b456f5043fba11b776",
+    "size": 499628
+  },
+  "studio/architecture/np-west-m.wlm": {
+    "sha256": "787f0918155084a067930ffb05a64967f6f42480b900d14d71a7ec9e40de9af0",
+    "size": 1323844
+  },
+  "studio/architecture/np-west-s.wlm": {
+    "sha256": "420eda17471e665b381829e6d2542f6e153d0dd67ba47e1d8973b1dacb1be384",
+    "size": 233908
+  },
+  "studio/architecture/ph-hall-d.wlm": {
+    "sha256": "9848af9a2b03bfe05dd7450c07ed3e1f39e89fdde7a3f2d97f7b575b23e9cab0",
+    "size": 8761252
+  },
+  "studio/architecture/ph-hall-f.wlm": {
+    "sha256": "d646fe3bf54b92ac947b46e14355b3a82e106300c4f4bad3527aeff8c8615166",
+    "size": 2234876
+  },
+  "studio/architecture/ph-hall-m.wlm": {
+    "sha256": "d39aefd4fb468d21cc90723a4d5963a3510f64f6992351076f3f1df07bb231c6",
+    "size": 5552988
+  },
+  "studio/architecture/ph-hall-s.wlm": {
+    "sha256": "5583a002e851785a5eb0a3fd38a9d1807cd2ed4fad67794f3d1befdaabf4142e",
+    "size": 485900
+  },
+  "studio/architecture/ph-quay-d.wlm": {
+    "sha256": "01b1720457a0daee77a090ad75a6b338bbcd1908aa4c247b0e7292babc2f1090",
+    "size": 2349972
+  },
+  "studio/architecture/ph-quay-f.wlm": {
+    "sha256": "23c5536ffd62f3f06cb17df08a0bc4372b11e2b74b29d590b64522cb16bf133c",
+    "size": 462044
+  },
+  "studio/architecture/ph-quay-m.wlm": {
+    "sha256": "ec0ba16fc00e01cb5cc86cf00dec6abacef850282779430f92f23806e86e36b9",
+    "size": 710684
+  },
+  "studio/architecture/ph-quay-s.wlm": {
+    "sha256": "342fb810ce9c73e4bfe23fb4d75a59747c0ce4d2a98bfe30f162a6fdd4704e86",
+    "size": 110540
+  },
+  "studio/architecture/quay-d.wlm": {
+    "sha256": "65a396441779ea1579f19b2810a0b39d4b0b0f0b605f7beb867322c777b43e81",
+    "size": 9054788
+  },
+  "studio/architecture/quay-f.wlm": {
+    "sha256": "a936a053020aa9785a68b10763b192b6eb91fe3a82dedf81f18bc26f52820718",
+    "size": 1209052
+  },
+  "studio/architecture/quay-m.wlm": {
+    "sha256": "86e5dc3fbb40f1d07a5061f04f2c7398e1755f92e7cbaebe00d584cd08528ab3",
+    "size": 5604956
+  },
+  "studio/architecture/quay-s.wlm": {
+    "sha256": "67139d951c07dfae9fb325f277ef37943f3897b5c816610e49199a637be83843",
+    "size": 769980
+  },
+  "studio/architecture/qy-board.wlm": {
+    "sha256": "a27f057eefac2270b36acdc414ad301e865d54e8b91c19c5651e92767d55a020",
+    "size": 933292
+  },
+  "studio/architecture/qy-d.wlm": {
+    "sha256": "a8d3cfa71722f75890e20e5ed474fcf0eb35975eea8469df4bd177253a0edfa5",
+    "size": 15265564
+  },
+  "studio/architecture/qy-f.wlm": {
+    "sha256": "cdc048c0f6e473cab030be97d9e0ed86934a5336b2ed74cad2fcbded892826fc",
+    "size": 8785668
+  },
+  "studio/architecture/qy-m.wlm": {
+    "sha256": "9c74e816b2be6e7c274ddb8c45be1723ff7918e3df1ab236c16844a39f3df8d8",
+    "size": 8811060
+  },
+  "studio/architecture/qy-s.wlm": {
+    "sha256": "b06f38b198debb1d56b1fb17f2846efbad363c9b0545a2284c55a863c270ae4d",
+    "size": 1645724
+  },
+  "studio/bay.bin": {
+    "sha256": "6cd1d10cf3977c1cac34f4b609cc4c717e4e3d21fe3d7c893f6b1b4d4ff8d58b",
+    "size": 8388624
+  },
+  "studio/botany/arch-0.wlm": {
+    "sha256": "1ef19e382e7e5ab279f63a81716bfa4fdf0fe3ded1b56fe583e5e8e1b9e2ce1e",
+    "size": 176688
+  },
+  "studio/botany/arch-1.wlm": {
+    "sha256": "ff30fb4c536e1620fb90a1a7866d0908df8fa85b85546b24a3bce3d6ad3ef1f1",
+    "size": 42960
+  },
+  "studio/botany/arch-2.wlm": {
+    "sha256": "cfc0c5a921cb02bcd2b47cd626075385b6bc11308dd4c541ccaf5d452e960459",
+    "size": 10196
+  },
+  "studio/botany/arch-3.wlm": {
+    "sha256": "561dfbbe9e0d6da3317669c49dac2cc4b036246636817abf6e2840b9b1dd9db4",
+    "size": 3916
+  },
+  "studio/botany/arch-4.wlm": {
+    "sha256": "8f4b977c5b07e778ef28bf9f8b142549a6d4400d887937528b56a462c1ed8c84",
+    "size": 1036
+  },
+  "studio/botany/blush-0.wlm": {
+    "sha256": "3b378d135beabe06f3fc098fd9472b261af32b34a618402974ce19990d68d603",
+    "size": 172356
+  },
+  "studio/botany/blush-1.wlm": {
+    "sha256": "553534ef310f2e980d4f2f770a14a77375e9b6fccda12b14de88e73b5fc46ae3",
+    "size": 41332
+  },
+  "studio/botany/blush-2.wlm": {
+    "sha256": "46718ca3c5127586dc1f2e7a83145e46976b484887489d8181183cedb4761f7e",
+    "size": 10196
+  },
+  "studio/botany/blush-3.wlm": {
+    "sha256": "633043769cb9d2095974dd0a6fb4cc87f3f73e07523bf70a2833e8fa4ba7a663",
+    "size": 3916
+  },
+  "studio/botany/blush-4.wlm": {
+    "sha256": "ebcdae1c484e80090cac06a58d5776f92286b831ba94e2df9dd678e281a25fd6",
+    "size": 1036
+  },
+  "studio/botany/bowl-0.wlm": {
+    "sha256": "9aa90170859194c56791bd297c46d3f0bd4542174da85e4dcc2a70e2517503b1",
+    "size": 49000
+  },
+  "studio/botany/bowl-1.wlm": {
+    "sha256": "829dba75f39ad52fe3e87230173b6e71a950ce94abc68b1164fd92aad7b62e2c",
+    "size": 10380
+  },
+  "studio/botany/bowl-2.wlm": {
+    "sha256": "9fee1a60a1ef96bee192a2f80682397c6bbeaca12d89ea6872e6e7e2fa370569",
+    "size": 3220
+  },
+  "studio/botany/bowl-3.wlm": {
+    "sha256": "a37b3b14a722a1123bf28bf132a7c0faa262edcde084fbf4b380637581d74ceb",
+    "size": 1680
+  },
+  "studio/botany/bowl-4.wlm": {
+    "sha256": "fe5fb1f3a4a3458357d0346530aaf23afd005b0608e73fb34c286d49b9b7e556",
+    "size": 1152
+  },
+  "studio/botany/bronze-0.wlm": {
+    "sha256": "c5a748fc359777d40a8ac4fd3167d0a0d7c5b5162af0a887d9dc6d24e58ff5fc",
+    "size": 1798644
+  },
+  "studio/botany/bronze-1.wlm": {
+    "sha256": "2eecdcb946463e0521b452d17216b790c0e5d1f2a8b28ac216943f4b1a430126",
+    "size": 965504
+  },
+  "studio/botany/bronze-2.wlm": {
+    "sha256": "df38b8f7fe2ce768afbf75cbff2594b76b491aa6ea6cb7415d7c9965bc717ad3",
+    "size": 703752
+  },
+  "studio/botany/bronze-3.wlm": {
+    "sha256": "6001a8fad96bf7b4aef2a0334c81e09b8ee52ec17e560335e2b60553eb681694",
+    "size": 470140
+  },
+  "studio/botany/bronze-4.wlm": {
+    "sha256": "54e030da948379d28cabbcd66a859bb7925f5a55b49a4b9b5424c14f229861c1",
+    "size": 89060
+  },
+  "studio/botany/bud-0.wlm": {
+    "sha256": "36a9e8238895913a8796e783a7ee8e205421ce573fff7cf370188ef409dc9b5d",
+    "size": 17688
+  },
+  "studio/botany/bud-1.wlm": {
+    "sha256": "c6a964b38140a58b9e4d2fb905efe491e4c7f82480c3043099960dd6ee707d17",
+    "size": 6820
+  },
+  "studio/botany/bud-2.wlm": {
+    "sha256": "070c7f71917bf2ceee5312b4c10637065bf2ae1b02bb6549119cd4752f84be7b",
+    "size": 2308
+  },
+  "studio/botany/bud-3.wlm": {
+    "sha256": "224ab5a4c21196a37f104cb79de09fb1b02d18de8407325e062170bcb86625db",
+    "size": 1316
+  },
+  "studio/botany/bud-4.wlm": {
+    "sha256": "4432599a192168576d0fd9df3026472610263608fff139a8b9da8c7b19d2735e",
+    "size": 852
+  },
+  "studio/botany/carmin-0.wlm": {
+    "sha256": "f65e0ed19eb8cfdb53d4f66702956dd1de46cc3e9fd1bc0ef58e2de3bb539d06",
+    "size": 2676708
+  },
+  "studio/botany/carmin-1.wlm": {
+    "sha256": "86612fc8b00f1e81647beebb8223d13e4a4b98f292438c4b9f1d76d9a63314ea",
+    "size": 828652
+  },
+  "studio/botany/carmin-2.wlm": {
+    "sha256": "632a3637f1d44da9df5600d2388200879ad12415c3c6f6307f81673d4d6a807e",
+    "size": 248244
+  },
+  "studio/botany/carmin-3.wlm": {
+    "sha256": "862ad018b66cc2a4d6f1b94de65d2598404337e46ba4119337a7d5c7b8168291",
+    "size": 71388
+  },
+  "studio/botany/carmin-4.wlm": {
+    "sha256": "21e4bc9d7ca1d6c455d37ea35ee1a2d5bff0c49bbd242990e20fdf1b84c4b090",
+    "size": 59844
+  },
+  "studio/botany/cleave-0.wlm": {
+    "sha256": "222d4e4729050328d3f754ecd4afc6fabbb142a7394542ec8e1f276f50800220",
+    "size": 41524
+  },
+  "studio/botany/cleave-1.wlm": {
+    "sha256": "e8b59b9e4c0c7a9c665e2869bd0db1abc9accd67df441d070c9f79d3ad8df7a2",
+    "size": 18924
+  },
+  "studio/botany/cleave-2.wlm": {
+    "sha256": "2482cd14b3f47ad6e1234268f50c8079989af778d8c04414a622af71ed4ad298",
+    "size": 8204
+  },
+  "studio/botany/cleave-3.wlm": {
+    "sha256": "54876429790409c187408c3ccf5c2ba8f5b689243640a492ac716c0cf45ae0d3",
+    "size": 5484
+  },
+  "studio/botany/cleave-4.wlm": {
+    "sha256": "cb60802f7fb4fea0d6cf5e66a203d1d1c1e3d4720e787a8d262677838465b8bc",
+    "size": 2164
+  },
+  "studio/botany/crag-0.wlm": {
+    "sha256": "c24f329b748c969c0263cc996727cf3537e68b5f16d0b8105e4fffbc1c04a3b8",
+    "size": 58636
+  },
+  "studio/botany/crag-1.wlm": {
+    "sha256": "daf3924f1fafa576baa88ef59e39ee9133f771ec1c60391a377e71424ead5623",
+    "size": 25748
+  },
+  "studio/botany/crag-2.wlm": {
+    "sha256": "76244fd7d15ac1e6d65c3ae5bf8f4a25463b19e1738b979c5390b8b0b4fd2e16",
+    "size": 8756
+  },
+  "studio/botany/crag-3.wlm": {
+    "sha256": "755759847507f382a13e6fd10153a96ccc615e469c284779df7f5c53f13a313c",
+    "size": 3132
+  },
+  "studio/botany/crag-4.wlm": {
+    "sha256": "53ea53c93b0c23a017c6664544a32b8f2793d185b52c859246efca7a3093d323",
+    "size": 2132
+  },
+  "studio/botany/crook-0.wlm": {
+    "sha256": "370bac37ccdf2c79e6214b0f39f197f872a4687eac0a010f2ee2596d46c8e312",
+    "size": 11012
+  },
+  "studio/botany/crook-1.wlm": {
+    "sha256": "ffe99d19eec421af0edf17d1b1e2fbfc16d04152efd72f495b4a5e5ba86ae642",
+    "size": 3580
+  },
+  "studio/botany/crook-2.wlm": {
+    "sha256": "0e4e749cc49a49d8ae4fa5435127afb62567f9af74468bf4cbf035ece56751b5",
+    "size": 1276
+  },
+  "studio/botany/crook-3.wlm": {
+    "sha256": "13c880436b296a3e9183ab215f22f665be5dfda22371a2aa965a538eb44b6d5c",
+    "size": 884
+  },
+  "studio/botany/crook-4.wlm": {
+    "sha256": "13c880436b296a3e9183ab215f22f665be5dfda22371a2aa965a538eb44b6d5c",
+    "size": 884
+  },
+  "studio/botany/cupped-0.wlm": {
+    "sha256": "34df971861e7ebd84ca15caf96a0ac8f605a1fcee0fce6771636851487530bba",
+    "size": 10340
+  },
+  "studio/botany/cupped-1.wlm": {
+    "sha256": "bd1379eae44ca33bb94f0fed0e8fe44ed099592a49bb1664b0642388ba64da5a",
+    "size": 3796
+  },
+  "studio/botany/cupped-2.wlm": {
+    "sha256": "9a10a9f9347f8ebea98c65b1f36fb140844f410f14c7fcb9934deb4363bedfe7",
+    "size": 1172
+  },
+  "studio/botany/cupped-3.wlm": {
+    "sha256": "f92bf332576d8417ac2a5fb91fbdc202d1ad1d78d608734fb29f5411ea205e1b",
+    "size": 836
+  },
+  "studio/botany/cupped-4.wlm": {
+    "sha256": "3df1f0a0a080e10a3ee7f2c97a5bf65be521c2c9770854c83d5f661ad2428ebc",
+    "size": 500
+  },
+  "studio/botany/elder-0.wlm": {
+    "sha256": "030f551129a318d523aa63f66411de50a5ce2d9690a5f82cb825784cf49f6cbc",
+    "size": 5314476
+  },
+  "studio/botany/elder-1.wlm": {
+    "sha256": "39304330d4c39cb66fde5b1addd5bc472dc5433b99799f93e49b52aa4ede9c98",
+    "size": 2602468
+  },
+  "studio/botany/elder-2.wlm": {
+    "sha256": "c16e9dcb2827b572af2b35fe0091a3d68817c16274e517ec34ad0983296e0612",
+    "size": 1765864
+  },
+  "studio/botany/elder-3.wlm": {
+    "sha256": "055e3485d765ee534ae1e3e04b63d5d843bf4465348ca711dbd1c6b02150de09",
+    "size": 982500
+  },
+  "studio/botany/elder-4.wlm": {
+    "sha256": "ff489f010b20b718d14cd1c7ede270a75a7b7027392daa4b5ced2427e54b940e",
+    "size": 112356
+  },
+  "studio/botany/flax-0.wlm": {
+    "sha256": "3bcc21e1f9f8d2cf691840d1ada20d1190bc9a14ea13ca3ccefbdd6e2e633765",
+    "size": 72348
+  },
+  "studio/botany/flax-1.wlm": {
+    "sha256": "d441abaa5eec6127152b02c3c617c524a6241d224368812c96395038c28c95eb",
+    "size": 23548
+  },
+  "studio/botany/flax-2.wlm": {
+    "sha256": "743f2ce2b85aff7da0911f05301659c1a12c9287947ad5f1913ace0be5a7ba4b",
+    "size": 4564
+  },
+  "studio/botany/flax-3.wlm": {
+    "sha256": "d01505f27a6c51a01f832533f214337f78833399f860dedefcee9904b5d8ef7a",
+    "size": 2692
+  },
+  "studio/botany/flax-4.wlm": {
+    "sha256": "f5b40a5815293b9bd156052661c3666fc5aa601ab14c2cd79aca5b6644022ff6",
+    "size": 964
+  },
+  "studio/botany/float-0.wlm": {
+    "sha256": "e376a9cef6b2dd58f0925e2720f3a4905abeaef38e31f0f8d5dd65589654051f",
+    "size": 35900
+  },
+  "studio/botany/float-1.wlm": {
+    "sha256": "19f6ad4506698b1ee12793844ebe0f2a76839886aa8ab47ced3aafa110d6cc9c",
+    "size": 7860
+  },
+  "studio/botany/float-2.wlm": {
+    "sha256": "1eef38bef59a1f374dd2923f1bdbdf978173b94253e3ffbff4fa3a05f5ad4c2a",
+    "size": 1628
+  },
+  "studio/botany/float-3.wlm": {
+    "sha256": "65377397df4dd764d1804f2f30209f6578128f3f123ab2c910ca6719b9d396ce",
+    "size": 1364
+  },
+  "studio/botany/float-4.wlm": {
+    "sha256": "56d0ffe8e1c8a7d29551bacee282020a662528370a6fe64893750b683ad1b1f4",
+    "size": 968
+  },
+  "studio/botany/fork-0.wlm": {
+    "sha256": "f1ede7ad8985f723e75865ae03e4c2af83bd1fc6f6a625ff378e108599b149e4",
+    "size": 187136
+  },
+  "studio/botany/fork-1.wlm": {
+    "sha256": "d8b8112bf29ce952e3268219889106460a3a6dd3d18cfe2ac1efb4a61c1cfed2",
+    "size": 46656
+  },
+  "studio/botany/fork-2.wlm": {
+    "sha256": "e24747b555a2cbbcf1be51806a586c0edbb139fcdab72b5f3631f5db8b898bff",
+    "size": 10684
+  },
+  "studio/botany/fork-3.wlm": {
+    "sha256": "a4f708663493c06cda914c000d97cae96c2cd1c7e719525267447ab89cd8763b",
+    "size": 4124
+  },
+  "studio/botany/fork-4.wlm": {
+    "sha256": "10f478412c33d0f136a2c120328f085e2b1b2fe2107d997a93c69eedc0ac6a41",
+    "size": 1036
+  },
+  "studio/botany/garland-0.wlm": {
+    "sha256": "0c65dde5059b1f25fb59947cb48a8b68fd7dbe2a50a9514535dcba28ac3b0d5f",
+    "size": 4376124
+  },
+  "studio/botany/garland-1.wlm": {
+    "sha256": "da182a80482928378e3e99babe16c910a48ee7280ab186e9c98a7e84bc426d8a",
+    "size": 1382228
+  },
+  "studio/botany/garland-2.wlm": {
+    "sha256": "241f756c3e53f6834f59ca03d62e14ac1ba268a9a8ad5019748dda56b83401e0",
+    "size": 420044
+  },
+  "studio/botany/garland-3.wlm": {
+    "sha256": "944d3e6777c70a098fde68157b84aca9036ae8bcaf516ddb59639509a3f1a126",
+    "size": 123068
+  },
+  "studio/botany/garland-4.wlm": {
+    "sha256": "8d2717b969dfd7304536a9e446064e6ca401ba35eec3bbfb0760c7a4a823204d",
+    "size": 102980
+  },
+  "studio/botany/gnarl-0.wlm": {
+    "sha256": "0037f54db1d84f90a27ea6812b294f452478e6b999a91513c5af89288b440ae5",
+    "size": 78916
+  },
+  "studio/botany/gnarl-1.wlm": {
+    "sha256": "06bb0278d37344e5a6e3637ed93497181024381bcb235b0a8b644bf1f9c4b573",
+    "size": 25644
+  },
+  "studio/botany/gnarl-2.wlm": {
+    "sha256": "d8442b4eb12ece4cc63d851d833dd7ace503ebf5b9a2b42c7784a1879937e91f",
+    "size": 6548
+  },
+  "studio/botany/gnarl-3.wlm": {
+    "sha256": "455352607ad54b6ae8d91a0359187961ae238f9273776a12f03d137a669e2f7b",
+    "size": 2980
+  },
+  "studio/botany/gnarl-4.wlm": {
+    "sha256": "ff68dee30b04dbecc67bf6e691618f05dca18b89ca7d1a3f70845a81d56f52a4",
+    "size": 1148
+  },
+  "studio/botany/goldrush-0.wlm": {
+    "sha256": "5b7423508abff50b3fa376cad63cce1b97ab75a18ce2064e0f7b5ad0c2eea37d",
+    "size": 287996
+  },
+  "studio/botany/goldrush-1.wlm": {
+    "sha256": "38ab4d66c7a8f4669e6f881e380bf1b7475c37b53629cdbd32f39e3ec3fb4ec1",
+    "size": 89132
+  },
+  "studio/botany/goldrush-2.wlm": {
+    "sha256": "be1f55a12520f27ac8bed43df70259b08aec6bc363e92f90b5739e0f4930b9dd",
+    "size": 35780
+  },
+  "studio/botany/goldrush-3.wlm": {
+    "sha256": "c299fd3069420bcc16a3810f8726d2177c0fce6a0470dfec9e18951a8c819497",
+    "size": 12716
+  },
+  "studio/botany/goldrush-4.wlm": {
+    "sha256": "ad79618f985dba5a57d6c7d319285cc6b7ce6cf203b6b7190e9802f50080c8bf",
+    "size": 3956
+  },
+  "studio/botany/green-0.wlm": {
+    "sha256": "c1426d0792a419ec41dc0ae5c1c8f1add6c34d8bd2f8967d0312758952ec29eb",
+    "size": 177816
+  },
+  "studio/botany/green-1.wlm": {
+    "sha256": "9ab2b7867140145db56d442fff61860ae23e22dd538c8af72198d3e3bc1a17ab",
+    "size": 43080
+  },
+  "studio/botany/green-2.wlm": {
+    "sha256": "f9e32e9ec0ea5c9ad9851aa085f953c9b63a022da53cbc2fcbf3289e496b6f8e",
+    "size": 10196
+  },
+  "studio/botany/green-3.wlm": {
+    "sha256": "3652501f11a8c8b803a8e34684f4360dd0402d3a1757402adda156566351fcd8",
+    "size": 3916
+  },
+  "studio/botany/green-4.wlm": {
+    "sha256": "12006a7f3b09d82c1bc49dd3f5e67dce28ba82e7ef114cb7c5bdf8ff91a34d8e",
+    "size": 1036
+  },
+  "studio/botany/hedge-round-0.wlm": {
+    "sha256": "59773282f0da20a7a661bf69f179ae9e085320d06457607768582f3a9cdb6588",
+    "size": 375164
+  },
+  "studio/botany/hedge-round-1.wlm": {
+    "sha256": "6256a416096491224a6bfee902f32d44891b81e761f0744c91ac1fb219afdea4",
+    "size": 66212
+  },
+  "studio/botany/hedge-round-2.wlm": {
+    "sha256": "bd91263f4c7f803fd6a76e26f9dc39b319cacc789ec5f67b083b3d21d82afbb3",
+    "size": 14372
+  },
+  "studio/botany/hedge-round-3.wlm": {
+    "sha256": "44a50bc8dd642c6df56ccd9577e4633a046d571855bdface69e2842a9036408a",
+    "size": 2348
+  },
+  "studio/botany/hedge-round-4.wlm": {
+    "sha256": "a762db3b52941f0e51945d1e2dc9fa5dba8aa6777b0d1fb935125f5d2644b5e2",
+    "size": 964
+  },
+  "studio/botany/hedge-wide-0.wlm": {
+    "sha256": "0e27b24f9cc8c97c94615ba474d9743a747705c305eb08fa6b24fb7f613b1a84",
+    "size": 333484
+  },
+  "studio/botany/hedge-wide-1.wlm": {
+    "sha256": "99f555f5349baafcafc39f3fc7a5d66efca54b1af90e2096405f07fba8f9ef48",
+    "size": 58860
+  },
+  "studio/botany/hedge-wide-2.wlm": {
+    "sha256": "0efac93af9d4b535d770b66071cab433e670f1142cdd45cb8723f98123750272",
+    "size": 12780
+  },
+  "studio/botany/hedge-wide-3.wlm": {
+    "sha256": "a285e4259da14483a5cbf8a2fd61475d413856da06f69e3b50a002fffeef6f16",
+    "size": 2348
+  },
+  "studio/botany/hedge-wide-4.wlm": {
+    "sha256": "c1bce68dbf2653d304004a617be94b4873a20e530a60969de58815a3b0fc79f2",
+    "size": 964
+  },
+  "studio/botany/heel-0.wlm": {
+    "sha256": "c35719d0033201c29879d2196e760da912bc5d097f5486c82f60d503ae020819",
+    "size": 36148
+  },
+  "studio/botany/heel-1.wlm": {
+    "sha256": "8d0d9f519121444663ef5ac8a14a6675d9ab7dd0858c1f8d8c4dd2989132385f",
+    "size": 15732
+  },
+  "studio/botany/heel-2.wlm": {
+    "sha256": "309a197ee1fa0150454244acfb4e3edb7b7f8ff94898d5b5a9e022f3c99770ee",
+    "size": 6060
+  },
+  "studio/botany/heel-3.wlm": {
+    "sha256": "9ab8d2de9ae217e51ebaeaf55970c3d488ca111768974a5b77e96f8fcd728f13",
+    "size": 4108
+  },
+  "studio/botany/heel-4.wlm": {
+    "sha256": "544b31040c0b72aedc3f1f93482e4d945e3fbcdb2a67aa0a95460ff4785c993e",
+    "size": 2204
+  },
+  "studio/botany/honey-0.wlm": {
+    "sha256": "088f5d3147a8bdf208aa70042cada0934ad69111c99f4b079036c637b950f63a",
+    "size": 2235468
+  },
+  "studio/botany/honey-1.wlm": {
+    "sha256": "3c13486e2ad54cd77a979da9ebd174c7c2d223bcc1f169286d8f5d8b8ea3e684",
+    "size": 998024
+  },
+  "studio/botany/honey-2.wlm": {
+    "sha256": "9cdd6138cc85c134c666010c94d79b48f1cb341f2c46cbe0744ff9ded8b9ece7",
+    "size": 648712
+  },
+  "studio/botany/honey-3.wlm": {
+    "sha256": "3fd263cff9b16b1ac7e2e593f34a993bc0c8490080b172bf01fc7d5043819f9b",
+    "size": 351200
+  },
+  "studio/botany/honey-4.wlm": {
+    "sha256": "94097a530f6b6d469389f135e074527a5d9aa84cbff130a05c6bbe568115c015",
+    "size": 52064
+  },
+  "studio/botany/husk-0.wlm": {
+    "sha256": "64b4753841e17dd201823aa9adc757174c81925a23851b7f3ec5f8832181002a",
+    "size": 63260
+  },
+  "studio/botany/husk-1.wlm": {
+    "sha256": "0602d3ee5178fd9b4f29bf0de328918703c0d40fc15ce992a54e547ab07c6eba",
+    "size": 19036
+  },
+  "studio/botany/husk-2.wlm": {
+    "sha256": "eef9eed622cc3cc97109b44167a9f958156e1a7d6186c51e00df4aa59bdc6d69",
+    "size": 5972
+  },
+  "studio/botany/husk-3.wlm": {
+    "sha256": "da5779cad2d7edddeff6919e8fc4b3df389f81dc0deb5cfa522a4912241c8be3",
+    "size": 3172
+  },
+  "studio/botany/husk-4.wlm": {
+    "sha256": "7554281e01573d6f90f182e77a2a47497c3881a32ad0154052693d7e2a416a25",
+    "size": 1284
+  },
+  "studio/botany/ivory-0.wlm": {
+    "sha256": "867f789d2477293440fecc0e389d2c30836f2333aabc25d815c1c1f6aaa8c91f",
+    "size": 1732428
+  },
+  "studio/botany/ivory-1.wlm": {
+    "sha256": "f3e4e071702da894e6eefa84e0c7960071574049c7bb036adbcef5751353ed62",
+    "size": 577060
+  },
+  "studio/botany/ivory-2.wlm": {
+    "sha256": "9cdce4dcc6a671520b4b8d7d3ae964953f8f413d75c7bfb823058a297d45aaa3",
+    "size": 172068
+  },
+  "studio/botany/ivory-3.wlm": {
+    "sha256": "5454f69b487dc986a931f52a752d9b3e6c62328ac316d529c3cdd9241c110bf0",
+    "size": 49324
+  },
+  "studio/botany/ivory-4.wlm": {
+    "sha256": "d8f72ea7e761a19a8792c1609ab39cfd639828259263b8bd36bdd0ca6c02b5bd",
+    "size": 41660
+  },
+  "studio/botany/lance-0.wlm": {
+    "sha256": "809bb6c7e33b03a48139ae83440515cc6f91c0ea545965de6e0ff304c729679e",
+    "size": 10340
+  },
+  "studio/botany/lance-1.wlm": {
+    "sha256": "56129692792f6052fe9a6b3d4ba47bc95a0389456e299fba1e016c91d9d60f41",
+    "size": 3796
+  },
+  "studio/botany/lance-2.wlm": {
+    "sha256": "b7a05cd3e5ffb774cc172939f6d30c7573853a70cbcf750009c52d5b77063aec",
+    "size": 1172
+  },
+  "studio/botany/lance-3.wlm": {
+    "sha256": "c255f4fd9ba9a3ad4e64facd9818f6a656d1bff29293fcec4be5cbaf1c09e99f",
+    "size": 836
+  },
+  "studio/botany/lance-4.wlm": {
+    "sha256": "e1b3d685b70555ede75ace8ef5cea469b75e05f296767f4f697e51daf6d04f79",
+    "size": 500
+  },
+  "studio/botany/laurel-0.wlm": {
+    "sha256": "ee69e6fb76939e4e81ca38321369edab9fe2f1f68272bac2a2c2789793c31a93",
+    "size": 4379816
+  },
+  "studio/botany/laurel-1.wlm": {
+    "sha256": "8a3e0a34b4e139bff901ad86b7c111d719b12b8902ac9cbaced565740a49875d",
+    "size": 2130540
+  },
+  "studio/botany/laurel-2.wlm": {
+    "sha256": "813973ca81c984a392331e0b4eb61d8b40da6017461f70ac04a31df9e6e43c6a",
+    "size": 1334368
+  },
+  "studio/botany/laurel-3.wlm": {
+    "sha256": "340cc48732cea13920ff9cc43be1a358c2d891e7a1aad2309f07a78e36070806",
+    "size": 800168
+  },
+  "studio/botany/laurel-4.wlm": {
+    "sha256": "74ef4e8d63275bd71b35c68102fc4d8d8fe0c3ab3e3df53b00391791cf682379",
+    "size": 94432
+  },
+  "studio/botany/lean-0.wlm": {
+    "sha256": "2fbc2d4d389adff8b79d7dc602919bfa90e8f6351390af2f9b3ee7043e47828e",
+    "size": 48920
+  },
+  "studio/botany/lean-1.wlm": {
+    "sha256": "80f4d0d7951c8b55a331197087966baf7cff839a35358b3e00d8f079d4d1e6f0",
+    "size": 10380
+  },
+  "studio/botany/lean-2.wlm": {
+    "sha256": "ce9ed7bc7dece312e34a3f0b3279b755ea64d202b506580bbff892d606f721ba",
+    "size": 3220
+  },
+  "studio/botany/lean-3.wlm": {
+    "sha256": "1ca1016545f9a81aeb4982c50f571299c78dded2928a55a53d80977a2d377ac3",
+    "size": 1680
+  },
+  "studio/botany/lean-4.wlm": {
+    "sha256": "9d755a8a02a3f0920aea90c9232d1cd678908ee1d65c85cf23e7413768a2010f",
+    "size": 1152
+  },
+  "studio/botany/maturecap-0.wlm": {
+    "sha256": "f8de8edab66e15b77102fd7b7dac264ff839fceebf0052dc788b95181abd0e50",
+    "size": 191308
+  },
+  "studio/botany/maturecap-1.wlm": {
+    "sha256": "a2ab52045ece23c5870e59ecf985250efa48b866c11cb675f42497fef3827650",
+    "size": 69192
+  },
+  "studio/botany/maturecap-2.wlm": {
+    "sha256": "590b8e35bf21b63292936f2bb46763e4c6c547a39d01db9f879d2c0877f0ede5",
+    "size": 31276
+  },
+  "studio/botany/maturecap-3.wlm": {
+    "sha256": "2e9e0eb6b3d7f8d1fc85a5a7eac9be830598576589828fca8c4c9334f0cc8cb5",
+    "size": 2472
+  },
+  "studio/botany/maturecap-4.wlm": {
+    "sha256": "264ab3c90b2847fe33563eb82439c6cb7369f966580b760cce20fae8d8ea8e04",
+    "size": 1388
+  },
+  "studio/botany/parasol-0.wlm": {
+    "sha256": "a33683ea53146bec969c2421c38828f27c031d47b025d54df819714841e8c961",
+    "size": 65896
+  },
+  "studio/botany/parasol-1.wlm": {
+    "sha256": "19073ca51760d837f12e78905f4c1c1dbf4f37ef3253eb1c2ded0cb7bbe3d8f3",
+    "size": 19924
+  },
+  "studio/botany/parasol-2.wlm": {
+    "sha256": "6575a9fd3706d6355122afa6a1c8168af59446d02d3faac19cc80264b37ade8d",
+    "size": 5228
+  },
+  "studio/botany/parasol-3.wlm": {
+    "sha256": "8dbfb6ee28398e6b68df823ae73603d356f47dba32fb5a207d80fe4bbf69aa95",
+    "size": 2396
+  },
+  "studio/botany/parasol-4.wlm": {
+    "sha256": "d2c5a801ad69edbbd98dad30138b0cb96af06ab9d27a02fa9520e03cfb1f6183",
+    "size": 1284
+  },
+  "studio/botany/pebbles-0.wlm": {
+    "sha256": "9f2f1363be183428a54f595ad52d1f4749af362e6f412e0ec61b29f28a301948",
+    "size": 37996
+  },
+  "studio/botany/pebbles-1.wlm": {
+    "sha256": "13abee426a5c8b3c3b846a16b772f792106b3bc4db9408727666be277e21b109",
+    "size": 16816
+  },
+  "studio/botany/pebbles-2.wlm": {
+    "sha256": "087add0db87d6b26c677e2de3ca35fa5473e4d8e77574d67b78a3d6d81b4fe21",
+    "size": 8564
+  },
+  "studio/botany/pebbles-3.wlm": {
+    "sha256": "6cea97c1f8d83e888868c95bf00629505b0dd76a53c5212c6c861e8bc67af3ba",
+    "size": 4284
+  },
+  "studio/botany/pebbles-4.wlm": {
+    "sha256": "db7038a929b3b9dfc2d1257743cacecc5588a47dc5b66eabfc614f04c8150872",
+    "size": 1796
+  },
+  "studio/botany/pink-0.wlm": {
+    "sha256": "dd977496eb6b60bec10671f4301cb58f559c0cb2f26c05061764c9c0fa5db683",
+    "size": 277512
+  },
+  "studio/botany/pink-1.wlm": {
+    "sha256": "6a27cddb64240984e2088ecf5482c4d4cc9b3b7bb9a07b9501cfa96084ff09cf",
+    "size": 69600
+  },
+  "studio/botany/pink-2.wlm": {
+    "sha256": "5a429daddff19979458f849fe3cfb136c664c1372c6956bc12239083bfb26230",
+    "size": 13872
+  },
+  "studio/botany/pink-3.wlm": {
+    "sha256": "0ac3949d7e5cba3a77008c6925c1ef333577a7e4201c6eeea389e34b919986c5",
+    "size": 5244
+  },
+  "studio/botany/pink-4.wlm": {
+    "sha256": "8e748b448b96e692f930498b5d2c09cc143e8dc887d222d41c18378af20a2646",
+    "size": 1668
+  },
+  "studio/botany/pinna-0.wlm": {
+    "sha256": "23885322e2f1032c3517f0196592d674d032da0ac97eef675d3888ddfce29b4c",
+    "size": 216236
+  },
+  "studio/botany/pinna-1.wlm": {
+    "sha256": "71ccc35d57dbca597747f7a4d0e214e56bbdb4bf8870952063bcc6f297434960",
+    "size": 69092
+  },
+  "studio/botany/pinna-2.wlm": {
+    "sha256": "1c78df5e7f263a06140d5b7aca6c2baf7a2c879d5d9203665f569a82d2dd5505",
+    "size": 13868
+  },
+  "studio/botany/pinna-3.wlm": {
+    "sha256": "44dd7388f36ab2d70034ef9bc5ae86defcec3ecbd5628cd3beb7290d3c7f3df7",
+    "size": 4604
+  },
+  "studio/botany/pinna-4.wlm": {
+    "sha256": "96600b034b2efd21850227bb0e7807515e2f2f0e96cc700349f8552db0761426",
+    "size": 2028
+  },
+  "studio/botany/plantain-0.wlm": {
+    "sha256": "3b0b8347ed101f4efd9e94e517a5d6a648ce3832c36da5e0cf841b7e24dc7255",
+    "size": 53292
+  },
+  "studio/botany/plantain-1.wlm": {
+    "sha256": "22a962a3e5f20970df373ccbe4af0dc75166f871503b4720c818d5175512c2f5",
+    "size": 19804
+  },
+  "studio/botany/plantain-2.wlm": {
+    "sha256": "2908f1add80c97ae013b27a0ba30baf2bf2c7a3101ce161932133bbc423d2827",
+    "size": 5588
+  },
+  "studio/botany/plantain-3.wlm": {
+    "sha256": "b7eea57bacfa90b710b4a76235435a048cb5a87fdb22fc83d3fb017acebbd8d0",
+    "size": 2324
+  },
+  "studio/botany/plantain-4.wlm": {
+    "sha256": "ac3dc275225465d7b3b4ff28049d864a78c0eea0ac775dc9b0413440beef1414",
+    "size": 1196
+  },
+  "studio/botany/prostrate-0.wlm": {
+    "sha256": "8ec8fbf1c5b83601b4ec266b2e34b08fcd5ca452a26e5909f61ff9a25b0bf3a3",
+    "size": 3097984
+  },
+  "studio/botany/prostrate-1.wlm": {
+    "sha256": "c996e596a4775f27a9c5b5a5562874889cf17e8a89c08bfb798e17fbb0b55709",
+    "size": 1369856
+  },
+  "studio/botany/prostrate-2.wlm": {
+    "sha256": "e5154ebdc31bf1bf7f59e6bc1abb6761bc5147b5583f3c77f8b1a817996b2391",
+    "size": 702096
+  },
+  "studio/botany/prostrate-3.wlm": {
+    "sha256": "a45b4e7648b233eca88d85223956a9351c2764a606cccb210c4eee9478028b14",
+    "size": 366748
+  },
+  "studio/botany/prostrate-4.wlm": {
+    "sha256": "defbcf10e2b8a3ef398c40db98dd8ac3a13eea5160e44c8a54dc438e9140a757",
+    "size": 90352
+  },
+  "studio/botany/qy-arch-0.wlm": {
+    "sha256": "06777211549a9748a1556b45b02c5c41c7eb11be5f1e92a4835c112b5d944e9d",
+    "size": 4994308
+  },
+  "studio/botany/qy-arch-1.wlm": {
+    "sha256": "f3dad7a3c6bfa2edec699611c3aea35ba94bd965d5d146581a2f2c0ebc8adef1",
+    "size": 2972956
+  },
+  "studio/botany/qy-arch-2.wlm": {
+    "sha256": "eb69c7cc8542a0403964d4dca61c20ddb022e088dbddf50bc43d74763bafe71e",
+    "size": 1880896
+  },
+  "studio/botany/qy-arch-3.wlm": {
+    "sha256": "36569d6ddf3b657693687640913ff69c183ca4beca8a52c9a7be9140c4ecf78c",
+    "size": 1113276
+  },
+  "studio/botany/qy-arch-4.wlm": {
+    "sha256": "07803ec96798f3164856b98fe38074b629eab983df8518effa031144e84bf068",
+    "size": 165840
+  },
+  "studio/botany/qy-arch-soil-0.wlm": {
+    "sha256": "e67242d6bf00481a9dad481df5769c7e03b21bc5952470682dfca859232254f7",
+    "size": 2966432
+  },
+  "studio/botany/qy-arch-soil-1.wlm": {
+    "sha256": "9c621b9fc5eac0669e261a8df8ffc6ea7335f181271025a727d865383d4a60ab",
+    "size": 335852
+  },
+  "studio/botany/qy-arch-soil-2.wlm": {
+    "sha256": "baccf97c1e9ccf55db1fb0abf1614401fb09d6a68ac66181e661bed80850d6ae",
+    "size": 53132
+  },
+  "studio/botany/qy-bed-0.wlm": {
+    "sha256": "9fe40f7bfc96b80e603fb49b1cba5ed65f4d47b44dd8f72b12e288f4786f32e3",
+    "size": 4142548
+  },
+  "studio/botany/qy-bed-1.wlm": {
+    "sha256": "3646122c5bd5ce89607f49913cc2d3e5a27dde675d1fea9ce25e10180d7e915e",
+    "size": 580136
+  },
+  "studio/botany/qy-bed-2.wlm": {
+    "sha256": "4e4fc2077380e270651c6bd62ac29d884df7afc5406a13ea07b24f9c1d34106f",
+    "size": 82996
+  },
+  "studio/botany/qy-bent-0.wlm": {
+    "sha256": "f213fa7c74cb56efc6ec7daea379eac6118ebe7478ac38fdee30a11733ef2dd5",
+    "size": 5329280
+  },
+  "studio/botany/qy-bent-1.wlm": {
+    "sha256": "c06a4c621ff7e79d4b96c7f67dea1a01841c2ab8eb6ed237eaaaa95c21f5ae72",
+    "size": 3125232
+  },
+  "studio/botany/qy-bent-2.wlm": {
+    "sha256": "85992f040aeec42387552ea0fec14a7250edb7dce8fb3d4946cda3e5e2717527",
+    "size": 1803656
+  },
+  "studio/botany/qy-bent-3.wlm": {
+    "sha256": "71f84c67ed85df87cf2c2c4b31e704016af476c9b732f99897a874b6bab7caa1",
+    "size": 1066764
+  },
+  "studio/botany/qy-bent-4.wlm": {
+    "sha256": "b707849565f9b0efd1fd549ea51976d4d6d66cc7f444c1250807c9af4a658261",
+    "size": 161948
+  },
+  "studio/botany/qy-brink-0.wlm": {
+    "sha256": "e2aa0b845a2de4464716a11af87590d7765a2e41f1a5f56d5563ca2782189114",
+    "size": 6496136
+  },
+  "studio/botany/qy-brink-1.wlm": {
+    "sha256": "e2ae1f9c0d4d3e628d396b945d11b0aa2b441864d574b17e4aef6ac2a8808808",
+    "size": 3622396
+  },
+  "studio/botany/qy-brink-2.wlm": {
+    "sha256": "0ccdd3a6c04f65250d7b6bd44dca8c4eca972f2028fba7bd3e25ef0c612f58ba",
+    "size": 2383080
+  },
+  "studio/botany/qy-brink-3.wlm": {
+    "sha256": "d6edd67f2b92008defefa03daffe3ec26a87f5224238e0c3dc396bce3bcbdced",
+    "size": 1449548
+  },
+  "studio/botany/qy-brink-4.wlm": {
+    "sha256": "236a139842ed748dcd201f626adbe402a029fd872aebe5e6411a42964a428573",
+    "size": 219076
+  },
+  "studio/botany/qy-brink-soil-0.wlm": {
+    "sha256": "b1b86edd210b7507cba4ddc0db7ad7c87007a19dcd336135175655f6107e186a",
+    "size": 2772156
+  },
+  "studio/botany/qy-brink-soil-1.wlm": {
+    "sha256": "9627682e0e2d0a0568b0f0b3fa8301536f23b3184ebf40c30d101409237ef515",
+    "size": 301780
+  },
+  "studio/botany/qy-brink-soil-2.wlm": {
+    "sha256": "b86ae1f069aa1a3b4b8372eb320a0f4053b23bfce4c3bae6d85e464d3c06cdc9",
+    "size": 46460
+  },
+  "studio/botany/qy-dawn-0.wlm": {
+    "sha256": "dd6ce3816e29c92f11b801cb5570cec8d2fece7f267ca74fe1a7e936ece216b3",
+    "size": 8053356
+  },
+  "studio/botany/qy-dawn-1.wlm": {
+    "sha256": "03722b7a7a48ee33754b90c2efb627e90a9e46e93e4329363405182d9caab706",
+    "size": 4978708
+  },
+  "studio/botany/qy-dawn-2.wlm": {
+    "sha256": "d484114de1faa9886c8ec74f10e48790de716cfb511abf624994c1af02577b1d",
+    "size": 2455820
+  },
+  "studio/botany/qy-dawn-3.wlm": {
+    "sha256": "3e03e81090abe6cf9508eb8511fb2b725d1df427031e93566b37900cb4d4425d",
+    "size": 1083868
+  },
+  "studio/botany/qy-dawn-4.wlm": {
+    "sha256": "5bbaf2697999421acc3e0ce443ae35066fbc0b1c8be5e8c758922d73489f7d1b",
+    "size": 162512
+  },
+  "studio/botany/qy-dawn-tips-0.wlm": {
+    "sha256": "d93eac0e34b7616cde4c5c4fcb85b74ed7a7a7d938cfbb39e96777740b1af003",
+    "size": 10783972
+  },
+  "studio/botany/qy-dawn-tips-1.wlm": {
+    "sha256": "386b435b19c14c6730d88b059412bffc35eb3c9af8ed4407c63e5f866ee204ac",
+    "size": 6542664
+  },
+  "studio/botany/qy-dawn-tips-2.wlm": {
+    "sha256": "79349d96ce079d4f52b2ea6566f632bf51e06ed6f7540a5ba7d70559d15bede9",
+    "size": 404560
+  },
+  "studio/botany/qy-dawn-tips-3.wlm": {
+    "sha256": "b5a4f3c384c65293350e657d4521588d7b315c5ea22eb673c458b95387385e9d",
+    "size": 181688
+  },
+  "studio/botany/qy-drape-0.wlm": {
+    "sha256": "b7e31c9078c2a3ab79e171e4a63188f2a750dc67a77120047b23335a28967c3c",
+    "size": 2974876
+  },
+  "studio/botany/qy-drape-1.wlm": {
+    "sha256": "5680ce010a0f4876667e631f1abac9cb2a614b7a014a74c1bd56beb369c8731f",
+    "size": 986208
+  },
+  "studio/botany/qy-drape-2.wlm": {
+    "sha256": "4add174ebbe294f1f58972cbd738d11ca0db35f436a5462f7e4dbf63d94b44e0",
+    "size": 471968
+  },
+  "studio/botany/qy-drape-3.wlm": {
+    "sha256": "9a7a158c23ecb35644a2f74fcd831a3e1517d7548fac59d131ea75e127ea31e0",
+    "size": 221948
+  },
+  "studio/botany/qy-drape-4.wlm": {
+    "sha256": "35af3cad002e5a6a6e9b73c44e1ae0a400c7387b1fc299a52c5e721f0f877e22",
+    "size": 64640
+  },
+  "studio/botany/qy-flare-0.wlm": {
+    "sha256": "63675c35fab3bd84455554101c1be698dc09f83ba12f73d3eece30cd4c7b815b",
+    "size": 5939368
+  },
+  "studio/botany/qy-flare-1.wlm": {
+    "sha256": "7886717be1b286b08055611aec4c22bbae5cc1ce7338ba12928e84d8c7d9f03c",
+    "size": 3525708
+  },
+  "studio/botany/qy-flare-2.wlm": {
+    "sha256": "5be2ee24b4027120bfb23d8d89c13c291aae7305ca5b32f4f19d9a6d4bb2cfdf",
+    "size": 2167484
+  },
+  "studio/botany/qy-flare-3.wlm": {
+    "sha256": "32447589e923944c537da57da8c34831f4e07f19429d0f8f7c654d43eb051745",
+    "size": 957900
+  },
+  "studio/botany/qy-flare-4.wlm": {
+    "sha256": "786783d100379bd1ca14727ce32dc499327b62bb9737793401ab91d1508d487f",
+    "size": 148192
+  },
+  "studio/botany/qy-flare-soil-0.wlm": {
+    "sha256": "b6f5e19cc7fbe66c2da2e2603950583bf31ae6b2185af92556eb2b14d0a960d0",
+    "size": 1501800
+  },
+  "studio/botany/qy-flare-soil-1.wlm": {
+    "sha256": "1e58826982d52d243ebf89eeb94a384f6722c3aea38a9b80f3ebf74b1e78e082",
+    "size": 230824
+  },
+  "studio/botany/qy-flare-soil-2.wlm": {
+    "sha256": "085d097dc8b7ac202d2b49970242e5ca982ed543da789130ca666e077887285c",
+    "size": 33964
+  },
+  "studio/botany/qy-fork-0.wlm": {
+    "sha256": "e7c96d31c4a8e9aceba95ccf69af23f733c9785849d4c423dbc405c12cb2f6e2",
+    "size": 7028920
+  },
+  "studio/botany/qy-fork-1.wlm": {
+    "sha256": "83b7815dd52dd58459fa32545050794b8753383b1832bc5b5cd3738e64202ecc",
+    "size": 4075260
+  },
+  "studio/botany/qy-fork-2.wlm": {
+    "sha256": "1055f3e0a8aa89e9649db56a5491ca04f7d9eaa3ee6db8e0297b2c33600fccce",
+    "size": 2681024
+  },
+  "studio/botany/qy-fork-3.wlm": {
+    "sha256": "964809b9e28a1d2c3c0c188dcd37430a9abc8d08002cd28bacdc1db53031b89a",
+    "size": 1603724
+  },
+  "studio/botany/qy-fork-4.wlm": {
+    "sha256": "6f7956a646ac282f82d78859f68dc9971263e538f841e41874d33596b9a115bb",
+    "size": 244300
+  },
+  "studio/botany/qy-hollow-0.wlm": {
+    "sha256": "b22af02f8f53c69af4d76e4a31cd135f3047db3887721417845cdb9f75a6a363",
+    "size": 6067092
+  },
+  "studio/botany/qy-hollow-1.wlm": {
+    "sha256": "d942372ed39f6c9d23a781f838e47388f17388dba126541a952a72acdb9028be",
+    "size": 3324268
+  },
+  "studio/botany/qy-hollow-2.wlm": {
+    "sha256": "3c620688efab9bedcdd8fea862a6a103d38ada81a57d5d74bfa40fb36acda513",
+    "size": 2169676
+  },
+  "studio/botany/qy-hollow-3.wlm": {
+    "sha256": "7c671fd475eff734c244707e7327edf3b676d569807e328ee344d932d099ce7a",
+    "size": 1299996
+  },
+  "studio/botany/qy-hollow-4.wlm": {
+    "sha256": "a8b332ebf17505ac23ed45971b7839d0e54d19e546efd33fc42beaa2746b80df",
+    "size": 202932
+  },
+  "studio/botany/qy-hollow-soil-0.wlm": {
+    "sha256": "56f43fbdd0804ccd8a092b406ad0988484a7745a10978f9054854db41e75c9cf",
+    "size": 2745448
+  },
+  "studio/botany/qy-hollow-soil-1.wlm": {
+    "sha256": "2bbc4777e657a999422e7399d287a80c7fbfc0abe2744a196ea07b0b4cfb2fa5",
+    "size": 318692
+  },
+  "studio/botany/qy-hollow-soil-2.wlm": {
+    "sha256": "774bfddfa07d2328584c0c6f4cf7da7a2cf11f6e687f0e01a1ad22c4098e38af",
+    "size": 51692
+  },
+  "studio/botany/qy-honey-1.wlm": {
+    "sha256": "13999d97a142fb5391e80f3afa7c79263a543527ccb84293d1e6b8ff7dcebad8",
+    "size": 1753300
+  },
+  "studio/botany/qy-honey-2.wlm": {
+    "sha256": "2d877681bad1dbdf1bcb616d42edf18a4c4ac379664771ced89b61e115d186c1",
+    "size": 1242320
+  },
+  "studio/botany/qy-honey-3.wlm": {
+    "sha256": "41d800c7cc0455cf9fae666dd06d8425d39dba81fd69f3d8a9d04d4734a4274e",
+    "size": 742408
+  },
+  "studio/botany/qy-honey-tip-3.wlm": {
+    "sha256": "66f31a273ac8c6719da839a94d2128492ee640ab55e8fdffcb37351727ceae9a",
+    "size": 725552
+  },
+  "studio/botany/qy-honey.wlm": {
+    "sha256": "030aa3d507ba4a67b92221c3db0cbb52bf64618564135b934013d45d34a82d69",
+    "size": 4741184
+  },
+  "studio/botany/qy-inlet-0.wlm": {
+    "sha256": "98cc876ffa651fae4bc0e40d640fcfefe7e665c3236162d9f1f3af003ca42fac",
+    "size": 1390900
+  },
+  "studio/botany/qy-inlet-1.wlm": {
+    "sha256": "d3023569bc6c133a12001fcd2c681527ad48abe046c6c342118bb1755959ec66",
+    "size": 516996
+  },
+  "studio/botany/qy-inlet-2.wlm": {
+    "sha256": "a8bac2d31578202f640e6a9e43517203bcdabe2fc9035ea4315d4f2d5c086bce",
+    "size": 275964
+  },
+  "studio/botany/qy-inlet-3.wlm": {
+    "sha256": "03b952d66f57a0a72856d7f19b86d20a9277ea09f205486484bc9bad3acd030c",
+    "size": 169480
+  },
+  "studio/botany/qy-inlet-4.wlm": {
+    "sha256": "b91c12c97b4e85573f96c9bc19ddf6b98fec3e24ef892ee468086518d5673b8d",
+    "size": 123848
+  },
+  "studio/botany/qy-laurel-1.wlm": {
+    "sha256": "89133562aa4b9ec4572cb42d72b9dc1fc3230634e4272d106482995b0bf89a55",
+    "size": 3819384
+  },
+  "studio/botany/qy-laurel-2.wlm": {
+    "sha256": "d9799921cbea7cbf8000ca35c1d1552dd9b425732e625cdbcfb8c9fdfe72ce75",
+    "size": 2641228
+  },
+  "studio/botany/qy-laurel-tip-3.wlm": {
+    "sha256": "f96a40ededf427318877097668426ccb6111a8823d39bbb2606ea6cfefa12ddb",
+    "size": 1574696
+  },
+  "studio/botany/qy-laurel.wlm": {
+    "sha256": "5b66ffdec1443de6e806829052925beb51ad06d6213b20fc046657be1e246384",
+    "size": 11099888
+  },
+  "studio/botany/qy-lee-0.wlm": {
+    "sha256": "51c99694e2929ac9e8cc83cd5edc10be10edc7a3d370c465580c1fefc4950553",
+    "size": 6227604
+  },
+  "studio/botany/qy-lee-1.wlm": {
+    "sha256": "8193c703d53dd5d997bdc17dca4d3af81172593dccda8699f4e0846738a03c42",
+    "size": 3689760
+  },
+  "studio/botany/qy-lee-2.wlm": {
+    "sha256": "414adad0f2392ed68983e2bbc05bc5ee809c551935105359558d8a5bf4011e0a",
+    "size": 2232452
+  },
+  "studio/botany/qy-lee-3.wlm": {
+    "sha256": "57eea442e61018340e66cdaad58d0ad3816b55fc21678746bcd1a7428a49f56c",
+    "size": 985068
+  },
+  "studio/botany/qy-lee-4.wlm": {
+    "sha256": "033ebfba0b9d92acf8577ad6a85179147491ebaa06d4ddc3a99a8a951ff03181",
+    "size": 157848
+  },
+  "studio/botany/qy-lip-0.wlm": {
+    "sha256": "997dc1c44f04231838d887e3a56ce2259d634d3e5e4a3346d90ad27ef1a7bfc2",
+    "size": 1392036
+  },
+  "studio/botany/qy-lip-1.wlm": {
+    "sha256": "7276e3d0620bdba170e81e08a2ea220cf8c31f606b0952570724b0f42db478f5",
+    "size": 201620
+  },
+  "studio/botany/qy-lip-2.wlm": {
+    "sha256": "b8e30d35883088185043f9bae7e388b835b7ecf581e0d48e4cd597effc9a66ac",
+    "size": 27708
+  },
+  "studio/botany/qy-privet-0.wlm": {
+    "sha256": "792524b498fa22824f086b5ba60987879a30418f298de7537656c2faa80385d5",
+    "size": 4043252
+  },
+  "studio/botany/qy-privet-1.wlm": {
+    "sha256": "a0f08feea9f58760b1281c59a2924cc5cea0ff715b5e676d49f035a5b9328286",
+    "size": 1584608
+  },
+  "studio/botany/qy-privet-2.wlm": {
+    "sha256": "8f7c9b3a7182b5d477f0f9dd4baaa986f6160bda079e2795df581f1427a608a7",
+    "size": 920828
+  },
+  "studio/botany/qy-privet-3.wlm": {
+    "sha256": "aeba52f71076bc510041422ce52eaf9ce9be0bde19e4ef54b126fcb23d6f3947",
+    "size": 221700
+  },
+  "studio/botany/qy-privet-4.wlm": {
+    "sha256": "ea92f8a700def81cc6f3f86ea137b7f4d71761388c83aa9b8dea6cb725bcfdd1",
+    "size": 59652
+  },
+  "studio/botany/qy-privet-bank-0.wlm": {
+    "sha256": "c3d4e368bba9f566d48588a76b41c95a31ec4d556b5a5072674c7092b68efb0c",
+    "size": 3322752
+  },
+  "studio/botany/qy-privet-bank-1.wlm": {
+    "sha256": "680c88d7e3f366048ff1cdab7adb6c54a97469b1674f5e5bf01e17a2a6f4e7f1",
+    "size": 1304280
+  },
+  "studio/botany/qy-privet-bank-2.wlm": {
+    "sha256": "97323390dd4de5acaa75782f321a493ee250ac8f3403e8a5b8871ab4502263e1",
+    "size": 756768
+  },
+  "studio/botany/qy-privet-bank-3.wlm": {
+    "sha256": "7819b74b7a11127770932c5d3a950532c66e3f806958799a6c7adad500c13e2e",
+    "size": 184396
+  },
+  "studio/botany/qy-privet-bank-4.wlm": {
+    "sha256": "eb01c06d275b49eca8f29fe9339cb870346f4e7168e7e33c0c1ba8ffb0778c4a",
+    "size": 49508
+  },
+  "studio/botany/qy-privet-low-0.wlm": {
+    "sha256": "2d79c0f5ca96bd4bb2144fa9a3b052aa8982b5faebff0eb83ee6bab9bbecd3f4",
+    "size": 2736468
+  },
+  "studio/botany/qy-privet-low-1.wlm": {
+    "sha256": "c800e63e8559cbb0937cdba1b5dd62b1041fbabaf761aa1ecce0418e6aa4329f",
+    "size": 1074180
+  },
+  "studio/botany/qy-privet-low-2.wlm": {
+    "sha256": "5d49e01f3cfe607bd43c545be99b0b97da333aae9ba0097cca9c8c646ebdd1ef",
+    "size": 622904
+  },
+  "studio/botany/qy-privet-low-3.wlm": {
+    "sha256": "f42a505ecbafd89b18afb5de4e2514c7dc21be7d5ea00da4ba3e21e7cb4c3bb8",
+    "size": 155060
+  },
+  "studio/botany/qy-privet-low-4.wlm": {
+    "sha256": "8b3e661f2d00911528880f9a00e3e15b3a2e061d2d07d4463415c03228fc63d5",
+    "size": 41644
+  },
+  "studio/botany/qy-privet-pier-0.wlm": {
+    "sha256": "88f097ac57b53567529459efc0e3d26fd425b1a63ee07f3cdcf3abe6d2fd24da",
+    "size": 3448120
+  },
+  "studio/botany/qy-privet-pier-1.wlm": {
+    "sha256": "4c22bcb701fafbfdafb9dfec86a525681b7b0704cb4c71db0eb3c4a27f0e12ee",
+    "size": 1352804
+  },
+  "studio/botany/qy-privet-pier-2.wlm": {
+    "sha256": "64d247d37e3de3636ecca42faba6c7d2fa160f7772a2f69d1a31d5696be25d13",
+    "size": 785412
+  },
+  "studio/botany/qy-privet-pier-3.wlm": {
+    "sha256": "71f4ec64d5f06b7593e8aa81b43c5ce02a4b0e6354402093c6d81f09bd29213d",
+    "size": 192364
+  },
+  "studio/botany/qy-privet-pier-4.wlm": {
+    "sha256": "9853ba4089cccd3ab1fa187713d89ead72173c2b56209b20a092bde85458386b",
+    "size": 51788
+  },
+  "studio/botany/qy-privet-side-0.wlm": {
+    "sha256": "7be67769a292684ea16b461c35cac4c8323ed3e8315395f2c23b041d21d5a403",
+    "size": 2992356
+  },
+  "studio/botany/qy-privet-side-1.wlm": {
+    "sha256": "495fcafc70cebe52edc868b201310facd59dd2a152d5ef58d75f2692ecf7a3bd",
+    "size": 1174820
+  },
+  "studio/botany/qy-privet-side-2.wlm": {
+    "sha256": "4cf9cc61ed8354d5b3753a8575430a796d50033e3a2798fd9f1c4173396b5237",
+    "size": 681876
+  },
+  "studio/botany/qy-privet-side-3.wlm": {
+    "sha256": "1bc0558c536ab09ca774e64c66812498b235c333c232643d5ae5742bf5bf4604",
+    "size": 165100
+  },
+  "studio/botany/qy-privet-side-4.wlm": {
+    "sha256": "56a6886847a559fe56d8449f6350db0893ab58cbd00f76388871e484be999cf5",
+    "size": 44396
+  },
+  "studio/botany/qy-quay-0.wlm": {
+    "sha256": "ba391b0787c4e416af392f91060bbcf7378dd8cb503726506d103b09fb8c5d01",
+    "size": 1436820
+  },
+  "studio/botany/qy-quay-1.wlm": {
+    "sha256": "d85257c108ad051b6996dfbfb8599bf51ba8a6257bb122914d229304b39c4e50",
+    "size": 551788
+  },
+  "studio/botany/qy-quay-2.wlm": {
+    "sha256": "f1fb19187a4cfef4376188678d9288a2731c60ad02e4f405270eaa01230f8727",
+    "size": 301932
+  },
+  "studio/botany/qy-quay-3.wlm": {
+    "sha256": "e1232521cca503095e00ce63bcb6ee5b53a9c799b9ffb65626877956e623f4e8",
+    "size": 215640
+  },
+  "studio/botany/qy-quay-4.wlm": {
+    "sha256": "4cbd252f9ba9cde4588c1ccb3aa38fff7edb8ab74dbc13bae28c07ef0491a20c",
+    "size": 152464
+  },
+  "studio/botany/qy-reed-0.wlm": {
+    "sha256": "3e719ed7f7a2aec8f09309d6acb468279cc5a1f358b778fcc08684b49d452b2e",
+    "size": 6046372
+  },
+  "studio/botany/qy-reed-1.wlm": {
+    "sha256": "7891b005cbb64de48636e5c47d031699b5979108f3d7e2cd45edbd9968bb12fb",
+    "size": 3482816
+  },
+  "studio/botany/qy-reed-2.wlm": {
+    "sha256": "a344289d09c106a8782b756a4784e1385770b1e1e64d83af3f19d40d9b4c7b2c",
+    "size": 2178320
+  },
+  "studio/botany/qy-reed-3.wlm": {
+    "sha256": "1108f562c9add3c0ee85a649f27c2aa7ad2d9f45be0765569d9a5b60b2c64c93",
+    "size": 981140
+  },
+  "studio/botany/qy-reed-4.wlm": {
+    "sha256": "6aa23f713a8ebf22dbb59ee9bffd5a7a9112dd41adf0b5d2bf93079f4c0c93bb",
+    "size": 147592
+  },
+  "studio/botany/qy-reed-soil-0.wlm": {
+    "sha256": "09de55f08504cec1c871bd3809452b54319f7c5d7506dbb9b6225e121a6f3b98",
+    "size": 3145428
+  },
+  "studio/botany/qy-reed-soil-1.wlm": {
+    "sha256": "1790408a3537559016e638ff49cc11c69724a490bf3bf6ba03b1d2c1fd039a8a",
+    "size": 460164
+  },
+  "studio/botany/qy-reed-soil-2.wlm": {
+    "sha256": "3d03251ad397b2f6be53e60afbf82f814ee6e414eb6bb1304643ae21d6fd9562",
+    "size": 35628
+  },
+  "studio/botany/qy-ridge-0.wlm": {
+    "sha256": "43861b815f173c372892cec9cafc4f91f05919ae7eff59d822f60d61d07409ed",
+    "size": 6808172
+  },
+  "studio/botany/qy-ridge-1.wlm": {
+    "sha256": "d2ac854eb3de3c1d4f1e9a29cb7f5f7ecc766ab4274633162e07afacd50809e1",
+    "size": 3812404
+  },
+  "studio/botany/qy-ridge-2.wlm": {
+    "sha256": "8c819f2dbd8ca034dc8a5a4e8aba9cf9168cc1070ce31f52818c734f40176fd9",
+    "size": 2472684
+  },
+  "studio/botany/qy-ridge-3.wlm": {
+    "sha256": "e3c76114ffcc41af97b7c90cea9ba18f1848baf6c42a96c3d838ce3190a1b37f",
+    "size": 1497780
+  },
+  "studio/botany/qy-ridge-4.wlm": {
+    "sha256": "eed1ded7d39b2da77beea08051f19fc9e7320206a1ef9edb244e96a39306e9fb",
+    "size": 225108
+  },
+  "studio/botany/qy-ridge-soil-0.wlm": {
+    "sha256": "af7a1852139232b6f078a27bfd3141b69cb2d95f831e1dfc6feabdb8a9634976",
+    "size": 2442864
+  },
+  "studio/botany/qy-ridge-soil-1.wlm": {
+    "sha256": "0d725ad305ca657252f2973c35841b8ecd23fbb41df47be932c460245d131a3d",
+    "size": 353148
+  },
+  "studio/botany/qy-ridge-soil-2.wlm": {
+    "sha256": "5f5cca8375b9f62a44f204387639d4a7c6ccf8274e9fa894979862bed44a0254",
+    "size": 43732
+  },
+  "studio/botany/rags-0.wlm": {
+    "sha256": "0be0d4e271b8fb196199180f14a57e91fa7e6b8b2634b6e7f98f8e310aa85f86",
+    "size": 61292
+  },
+  "studio/botany/rags-1.wlm": {
+    "sha256": "626b38dd0f2bc6120ecd7c6ba82ed7eb9826a40fc268a0f73ac9e4191ec78343",
+    "size": 18236
+  },
+  "studio/botany/rags-2.wlm": {
+    "sha256": "080c2195fd090c27839467efb071d559fe2287581c18e662e8fc225aa5ba703c",
+    "size": 5236
+  },
+  "studio/botany/rags-3.wlm": {
+    "sha256": "61e1cecdad3524361b147443ed7856e5a09f3b8a0231ccc447051e2f0760e721",
+    "size": 2804
+  },
+  "studio/botany/rags-4.wlm": {
+    "sha256": "90f32ca3939e3420b7204a2c3d89007536b0ef508b1702df4e18cc68993f9148",
+    "size": 1284
+  },
+  "studio/botany/reedbed-0.wlm": {
+    "sha256": "6e37c79166fb6b6e00bfbc44afe073719fac1c8450fadfed6c11de2a3ba22bf7",
+    "size": 70708
+  },
+  "studio/botany/reedbed-1.wlm": {
+    "sha256": "1990829fbc3fdd28b3284cfe23100668cf4b3ae280e97433f4c0f8c9c6018116",
+    "size": 22628
+  },
+  "studio/botany/reedbed-2.wlm": {
+    "sha256": "88255a3e9ebd53cb8da495365d3f63e3fdbbc147983c24a2ecd08815a7b16d0b",
+    "size": 4508
+  },
+  "studio/botany/reedbed-3.wlm": {
+    "sha256": "cd347de14f2e09c5f7ed567e1ab1144cdf19921e6420134d7b6f6410050ae9f0",
+    "size": 2796
+  },
+  "studio/botany/reedbed-4.wlm": {
+    "sha256": "83a62d4eea00070c53acbf7d37d642139e4fc25fd9635351c21f1d7c6c31046b",
+    "size": 1148
+  },
+  "studio/botany/rime-0.wlm": {
+    "sha256": "40b25c68e41d02ffbe4c732c57fa2b8f6450fd95f55127acc5b26cf63c6303fe",
+    "size": 880844
+  },
+  "studio/botany/rime-1.wlm": {
+    "sha256": "1b4e589792eb0365942e363afef63fa438e2613c86d8b83fd5aed726f04358ab",
+    "size": 345164
+  },
+  "studio/botany/rime-2.wlm": {
+    "sha256": "ed2791087b15299e5d44d7d03205b7293a6a16354e9ebba8d6ec671f6658410d",
+    "size": 109420
+  },
+  "studio/botany/rime-3.wlm": {
+    "sha256": "25b15d85261dd4931a6210fbcf9fb787d1552e6905da983693e09c9b0283402b",
+    "size": 27148
+  },
+  "studio/botany/rime-4.wlm": {
+    "sha256": "5b796f7aa15d942c83999fffdd5460fd86025a793eb9bd08e2fdabf9981112b3",
+    "size": 11020
+  },
+  "studio/botany/rootwash-0.wlm": {
+    "sha256": "f5ba21232ef0ee8c1cb49ff24110d06c584bf614f995a3ed6d17d429cf736745",
+    "size": 325916
+  },
+  "studio/botany/rootwash-1.wlm": {
+    "sha256": "459f7eec389f3d5bb82fe07e40295611edb7f78f57fbf988bf73fc2e555182c2",
+    "size": 155708
+  },
+  "studio/botany/rootwash-2.wlm": {
+    "sha256": "b704018ba63d0b2e74754049a68394924219bf36292c8f3c66f27fe39a3c2baa",
+    "size": 54044
+  },
+  "studio/botany/rootwash-3.wlm": {
+    "sha256": "9c1a5d54d64ff652106f044317b233e289ec4e21b56c90d8ab0dcfbb0f95d94b",
+    "size": 18140
+  },
+  "studio/botany/rootwash-4.wlm": {
+    "sha256": "a916196052a296448c4bfd7c2e6054cb9bcb37a9ad244576a7cf55151d79b22c",
+    "size": 7100
+  },
+  "studio/botany/rush-0.wlm": {
+    "sha256": "6ea65f7a74adfa21d9ead2f379c176e713fc08522e4a72bdc35d7d51b33e916e",
+    "size": 105852
+  },
+  "studio/botany/rush-1.wlm": {
+    "sha256": "6c4b2c76ed89d7fcbf139ed708b855ced6f983f83eaae621a05126810e275340",
+    "size": 31428
+  },
+  "studio/botany/rush-2.wlm": {
+    "sha256": "39f101e552cee8b908f7d0b528c4b0822700f7b557845188457e0247acef67ae",
+    "size": 9612
+  },
+  "studio/botany/rush-3.wlm": {
+    "sha256": "aa14f68c089945b120e4bfaab06f41fbea5c5f62b8cf3a7036ace9af406ceeea",
+    "size": 3788
+  },
+  "studio/botany/rush-4.wlm": {
+    "sha256": "7158d821a9e0b7eea75dc54531db94892537211a26a315d5bca605f27e44bbb9",
+    "size": 1724
+  },
+  "studio/botany/salix-0.wlm": {
+    "sha256": "e93202a460492a99e0ecfa006e326f7c6448e5631db0b7bd7e24a1dab5d3ea39",
+    "size": 2630064
+  },
+  "studio/botany/salix-1.wlm": {
+    "sha256": "155b456918edb0ec3e329cb039a3a1aca4b01894c087442b539c64ebcf0ac7f5",
+    "size": 897760
+  },
+  "studio/botany/salix-2.wlm": {
+    "sha256": "7ea32b57614c568ae19d467758928c8f58dcc45e83391dfb88c8536b32cfaceb",
+    "size": 458600
+  },
+  "studio/botany/salix-3.wlm": {
+    "sha256": "38aca6f3a6cf630bca48cbf469b833108b3d1980251f0c4f2fb5e128eaa19b27",
+    "size": 197860
+  },
+  "studio/botany/salix-4.wlm": {
+    "sha256": "9f0869afa1e98854c6e5ae6263d3eebf3ddd304035dc9e3d6b5c8681b3b79fc8",
+    "size": 53792
+  },
+  "studio/botany/schist-0.wlm": {
+    "sha256": "0800d3135449f3bc7d24122e85c0edd1ce624af7e0f453f2260f923ce5bca832",
+    "size": 58236
+  },
+  "studio/botany/schist-1.wlm": {
+    "sha256": "b8c83c21ea25ed7412a127ef95a592ff2797c59a28498d5fd0af72ec5f6784a7",
+    "size": 25228
+  },
+  "studio/botany/schist-2.wlm": {
+    "sha256": "36b88b04e1d9ddc96ac0c95bcd3e5f2637377fc10f3464e15ac621778b00ef86",
+    "size": 9876
+  },
+  "studio/botany/schist-3.wlm": {
+    "sha256": "99874c67613f195b792b09f09284db9d2fb42ce0767005fd5d66c6c0dca6802d",
+    "size": 3132
+  },
+  "studio/botany/schist-4.wlm": {
+    "sha256": "fbc51095c831ec1ec78cc865d6abe3476634069c084084fb71826396483fb226",
+    "size": 1852
+  },
+  "studio/botany/sedge-0.wlm": {
+    "sha256": "989f61cd157685a1527b2a92b60d6c73f3499e9181c7782b2f239533fcb01029",
+    "size": 96668
+  },
+  "studio/botany/sedge-1.wlm": {
+    "sha256": "33eb87e9c1e76f87e10c5feaa4fe2bdd8bfe8a8b751a9242ba2b531ba358d408",
+    "size": 19244
+  },
+  "studio/botany/sedge-2.wlm": {
+    "sha256": "485d67cbab4fab4cc4163a0cb38e9b7f656957afeb8b247775e60813b300fb03",
+    "size": 7492
+  },
+  "studio/botany/sedge-3.wlm": {
+    "sha256": "bb904509c78c0c20fe48a006bc9cc3e3a3ce9481896c9a5aac9a0033ac815b78",
+    "size": 3212
+  },
+  "studio/botany/sedge-4.wlm": {
+    "sha256": "cfea9602f753d55b3af2525891fc958fd65bd920472a545308f03d27c60ca2db",
+    "size": 1332
+  },
+  "studio/botany/shawl-0.wlm": {
+    "sha256": "08b19f0bccee5c49aac7e57a59e9474803bff16646bbf6a58bb029040b147b8b",
+    "size": 172964
+  },
+  "studio/botany/shawl-1.wlm": {
+    "sha256": "fe35c3813081e1276e01468e80fa5918e9aaf06dd898433dd1c66b90428d157b",
+    "size": 42292
+  },
+  "studio/botany/shawl-2.wlm": {
+    "sha256": "eaf1607a5e0c35bb9703454d00379e141dddd4f81fd783409f18ad719aabd3c9",
+    "size": 10196
+  },
+  "studio/botany/shawl-3.wlm": {
+    "sha256": "4d335545061b10fea7cc1ebc334dfa5ad3391d1d8c770b8559715be1e807ebe1",
+    "size": 3916
+  },
+  "studio/botany/shawl-4.wlm": {
+    "sha256": "ce2f904ef1d03bb60de6f38a13d521204e66499999ad8852909cac17e2395c17",
+    "size": 1036
+  },
+  "studio/botany/shelter-0.wlm": {
+    "sha256": "0a3e36f711b153da10e412fe3763a96346a5d10497303ac49601f5002b5c27c5",
+    "size": 4717236
+  },
+  "studio/botany/shelter-1.wlm": {
+    "sha256": "3822dea61b710c5ebdcf9abfbddb7e47aa129602b6eda86a9b3507eb123e0313",
+    "size": 2248864
+  },
+  "studio/botany/shelter-2.wlm": {
+    "sha256": "f1b3d488f59db717293c14a894bc6ceacce78fbef968fa7d12842f6eaa0125ff",
+    "size": 1376056
+  },
+  "studio/botany/shelter-3.wlm": {
+    "sha256": "e2f60914d5435c1a6032505c63e6abdc4b38ef7dcf9a271b409b276595c290da",
+    "size": 816544
+  },
+  "studio/botany/shelter-4.wlm": {
+    "sha256": "31278cfd6b5fb00a46a16a3f3d486e7920cb9e6598b2c598b3ab143b6658425c",
+    "size": 98112
+  },
+  "studio/botany/shield-0.wlm": {
+    "sha256": "bbaf4960e6d04ce4185cc00e768792e2caff5b45c603d366eceecd720509c572",
+    "size": 48712
+  },
+  "studio/botany/shield-1.wlm": {
+    "sha256": "e0a94e7e053a10ff04654f61e40daee1eb8bb6481f569c0abef49768da1da50d",
+    "size": 10356
+  },
+  "studio/botany/shield-2.wlm": {
+    "sha256": "2b53e8a2fba6978ac46315321d766ad71f8ebb0dbb1cb79f3883b4f0dcc8f728",
+    "size": 3220
+  },
+  "studio/botany/shield-3.wlm": {
+    "sha256": "ae35eaebfaad2f80ac5a21d87cff757a0ab2f9b47eef66e682b223ae867b4742",
+    "size": 1680
+  },
+  "studio/botany/shield-4.wlm": {
+    "sha256": "9949c8cbc1ac9cf6d46553396a30ba8187e5889775128cce2152928811dedfd6",
+    "size": 1152
+  },
+  "studio/botany/snap-0.wlm": {
+    "sha256": "133821d11077224b81ff8d6269d754c020d281135a48d62ccaae7ec8ba2d5054",
+    "size": 7148
+  },
+  "studio/botany/snap-1.wlm": {
+    "sha256": "07e6aeecdd87b92619969ee29ab85fc11d0ce368e0406e48472d9c4fee059c15",
+    "size": 2148
+  },
+  "studio/botany/snap-2.wlm": {
+    "sha256": "0bf08c93fdb6d8b7f4ea6b7aeb21ef8a9576b0a7e84f2ee053ae0893de9bbdd0",
+    "size": 620
+  },
+  "studio/botany/snap-3.wlm": {
+    "sha256": "b09b537e9885900a78e4e79998ec60cb7181b0c0e5bffb139f0f08afb59042b5",
+    "size": 332
+  },
+  "studio/botany/snap-4.wlm": {
+    "sha256": "b09b537e9885900a78e4e79998ec60cb7181b0c0e5bffb139f0f08afb59042b5",
+    "size": 332
+  },
+  "studio/botany/snow-0.wlm": {
+    "sha256": "593c57c2f6e0ae17651ccaa4fe354470913afead6519bb5aa3fe9cdfe7e1df37",
+    "size": 175220
+  },
+  "studio/botany/snow-1.wlm": {
+    "sha256": "5aeb6494f003349a198e49230c9aa8d679b8dc641654912b36e051f4b92a226a",
+    "size": 42252
+  },
+  "studio/botany/snow-2.wlm": {
+    "sha256": "4cb2823f7c950ca8fab32cc7dd5e383133b0a5f6540af5552d45f4d91695bfbf",
+    "size": 10196
+  },
+  "studio/botany/snow-3.wlm": {
+    "sha256": "2a6ac7922be7c286c65663278405029f42d0204d15d244723858e247f43701f3",
+    "size": 3916
+  },
+  "studio/botany/snow-4.wlm": {
+    "sha256": "7bcd1f500a6e108557f12a546d0813976aa7dfbcb683f924777d2993792a3685",
+    "size": 1036
+  },
+  "studio/botany/spentcap-0.wlm": {
+    "sha256": "5300935cb007df6bd2cdfe63b9ce18dc8585c4d728e58ce3946650785b0d85b7",
+    "size": 146364
+  },
+  "studio/botany/spentcap-1.wlm": {
+    "sha256": "165108cbd168fda7e94d64228c9713a7205a5847c0a12760e291742a14748091",
+    "size": 52824
+  },
+  "studio/botany/spentcap-2.wlm": {
+    "sha256": "5f85e34a516adc2238d3699d5244f2bc48eba56c9cd95f5eaab393ed38ba816a",
+    "size": 23940
+  },
+  "studio/botany/spentcap-3.wlm": {
+    "sha256": "30f8cdff391b04ba126f5a4867dfc1203896b0ff1b985e5abbca244aca0ef637",
+    "size": 2472
+  },
+  "studio/botany/spentcap-4.wlm": {
+    "sha256": "af017da86a94a28f609602846a3d463ea7743304156e432c4b0a8bd1d510bd8d",
+    "size": 1388
+  },
+  "studio/botany/spire-0.wlm": {
+    "sha256": "437b515e0335c19f7597bc404ffa5c27dbc7b7312ae95e03f3d88d2e6b40cd04",
+    "size": 2229348
+  },
+  "studio/botany/spire-1.wlm": {
+    "sha256": "991f8117eeee502a5173ac6468cd9a6f00be8112c46c0f3fb9301abf40cbb179",
+    "size": 1196112
+  },
+  "studio/botany/spire-2.wlm": {
+    "sha256": "a23827f06e45ea526b6e396d6d741183de56c26cd428dda2a93de48864e4f8f4",
+    "size": 880208
+  },
+  "studio/botany/spire-3.wlm": {
+    "sha256": "300963c06f61c32be56fd846e0d969d451b58b2341e47c0197f18642dc217312",
+    "size": 585312
+  },
+  "studio/botany/spire-4.wlm": {
+    "sha256": "d1f319478c5c7b1282576964996bcca32495790d45d76ef08e04b25b74a8be89",
+    "size": 111044
+  },
+  "studio/botany/sword-0.wlm": {
+    "sha256": "a8787505737a6a90f3ddcd1f9b0474ccd34083dfe17b62e981f8d2020967c06a",
+    "size": 139148
+  },
+  "studio/botany/sword-1.wlm": {
+    "sha256": "2acb80d18c20c1257dfec1b98d9cb29f6caa65bdd3c56d2ff563dcd8c56eb2ca",
+    "size": 45444
+  },
+  "studio/botany/sword-2.wlm": {
+    "sha256": "c2509a19acca9151bae9654cefc47255aac5a052d2c870466079e812944e150f",
+    "size": 11564
+  },
+  "studio/botany/sword-3.wlm": {
+    "sha256": "ffedc6c6d89c4e7c0109195a13e63fd7c8168d208ca5bf2faaea8348d51f2080",
+    "size": 3692
+  },
+  "studio/botany/sword-4.wlm": {
+    "sha256": "b906c4bf60b61f315836c5e393690247092ddba24f0eb9d9ac7ef9588a7fe886",
+    "size": 1532
+  },
+  "studio/botany/tea-0.wlm": {
+    "sha256": "b292d7a49e73b5258eb195825e6fa1cbc63e9c9bf93d77f5bf06730b47688bda",
+    "size": 1616276
+  },
+  "studio/botany/tea-1.wlm": {
+    "sha256": "26da63abee2c1c48bda518a8bbc10d982863f59ff345d9238b38dd6698612da1",
+    "size": 545156
+  },
+  "studio/botany/tea-2.wlm": {
+    "sha256": "2d5beb730c26bb9d316d7818756d4d6eed2a738ab0dcbf7820d307bdf021d732",
+    "size": 165692
+  },
+  "studio/botany/tea-3.wlm": {
+    "sha256": "acd99a35f674b714ebbace16f0f55b1cdc8b9f6aa17aba1f08657dc26cedc564",
+    "size": 49660
+  },
+  "studio/botany/tea-4.wlm": {
+    "sha256": "516b4e65fcc8c76a8d49b177940203905ad44e339313e4c0b56f60aa3babcaca",
+    "size": 41556
+  },
+  "studio/botany/tilt-0.wlm": {
+    "sha256": "c2e69ed7323539e1821d509e4d44c163bd6f5432ac10b6ef522a5458109216e4",
+    "size": 58676
+  },
+  "studio/botany/tilt-1.wlm": {
+    "sha256": "a49f09acc87eb5039a13c7b51d2ac0a2654f4eefd7ff65761e5a053b00aeb110",
+    "size": 26668
+  },
+  "studio/botany/tilt-2.wlm": {
+    "sha256": "f0107897972f3a5318b709af53d08b0273d189ed287a6b53cea9e1cd67b48b27",
+    "size": 8196
+  },
+  "studio/botany/tilt-3.wlm": {
+    "sha256": "bae6b0d25aadfec2212d36a8a7c8297fda5a9fc39b9f94bf2cc0896bbc9113ab",
+    "size": 3052
+  },
+  "studio/botany/tilt-4.wlm": {
+    "sha256": "d76e2fdcecfd814c55489a302fecf98e46d53d2acc0ed173a729154fd2021a6c",
+    "size": 2172
+  },
+  "studio/botany/toe-0.wlm": {
+    "sha256": "ed94d5464ca4b8966882dc07c15ad29cd773bc4cd2a9b617275b4e552af6051f",
+    "size": 45116
+  },
+  "studio/botany/toe-1.wlm": {
+    "sha256": "65edae71499104b14156cd1ce151df7aa82219bf6c4b8f7ff752e1308960bb49",
+    "size": 18748
+  },
+  "studio/botany/toe-2.wlm": {
+    "sha256": "7e2d16206802962573351d7b70ac89e6d821df486434d810df5f66b65641a170",
+    "size": 6996
+  },
+  "studio/botany/toe-3.wlm": {
+    "sha256": "4728cf8d46714281258b15cae6379ccfd22920071ccfbdc1a83ab106ff8ff6ae",
+    "size": 3092
+  },
+  "studio/botany/toe-4.wlm": {
+    "sha256": "912a13a121cdcc3209cf72f3bdad39e7045e7ebe0175520f2259ec11ab21f7c2",
+    "size": 1692
+  },
+  "studio/botany/tread-0.wlm": {
+    "sha256": "c9283649ec049ec0cd20ac40bf1aa2be8c8405c901be5cc93fdbe844da334b1d",
+    "size": 49076
+  },
+  "studio/botany/tread-1.wlm": {
+    "sha256": "7820a7104d4bdf1f8456d82a683a9f3a645ffa576b73a086c5be31e8da9d1c79",
+    "size": 21188
+  },
+  "studio/botany/tread-2.wlm": {
+    "sha256": "55a13bf435f395766fd9bf0902cb8c3fd6b26c3317d58758985b0f3d299d45dd",
+    "size": 8092
+  },
+  "studio/botany/tread-3.wlm": {
+    "sha256": "e5510f4623e5b58af54cb4fb1dbb2edfcb78fd72b76050f14f006e74035b43f5",
+    "size": 5396
+  },
+  "studio/botany/tread-4.wlm": {
+    "sha256": "1ddca5fcc00e705c9422684b0a3da4a50693b6a7c29372f7b657756a6ea94028",
+    "size": 2356
+  },
+  "studio/botany/tuft-0.wlm": {
+    "sha256": "8d25c2a361c70aa27fb6eb4aabc7160548cf616ad40378b22d3dbef9a72a3164",
+    "size": 74492
+  },
+  "studio/botany/tuft-1.wlm": {
+    "sha256": "f495306674bcfd72324e18af24b285256f1d44adc0f0a0f6793e7e65f2da0e34",
+    "size": 15916
+  },
+  "studio/botany/tuft-2.wlm": {
+    "sha256": "61f06abd3433aaac90e3f37516cb942fa9193e6fc931336933efe0824f94851b",
+    "size": 7492
+  },
+  "studio/botany/tuft-3.wlm": {
+    "sha256": "2753a9f566d534ea82ee1916b1d499114bcb06fa075d42a82784310f1bf9bf9e",
+    "size": 3212
+  },
+  "studio/botany/tuft-4.wlm": {
+    "sha256": "cc5a734fcd3b9375353042d1b7eba7513dbc714523a62d972a19b63cc9320a1d",
+    "size": 1332
+  },
+  "studio/botany/twin-spire-0.wlm": {
+    "sha256": "1d8ced6bb59fad11e619c35041f86f722a4d15a9551a3cdc9efac48993a7f8de",
+    "size": 2208612
+  },
+  "studio/botany/twin-spire-1.wlm": {
+    "sha256": "be6c8c6872c1658885bc96e14f2769d464a3b8f887701614f924885a18ac9054",
+    "size": 1244120
+  },
+  "studio/botany/twin-spire-2.wlm": {
+    "sha256": "c09046f31661af7d6dfb4a432696bb6b3e285abbbb027ecdd402427b4011cf02",
+    "size": 864000
+  },
+  "studio/botany/twin-spire-3.wlm": {
+    "sha256": "8da89c831e92ac7477e60353f406f930b2e35309e9e4bdbc7a34872fff12ea60",
+    "size": 592172
+  },
+  "studio/botany/twin-spire-4.wlm": {
+    "sha256": "01312686083dd5103096cba34e23015b021b132e07b2a365ffb9f840f0e56b8c",
+    "size": 118692
+  },
+  "studio/botany/twist-0.wlm": {
+    "sha256": "5c8345236822c6b4e43f424862480e578754e77ebf29ff480d4131f9e65b66a7",
+    "size": 42240
+  },
+  "studio/botany/twist-1.wlm": {
+    "sha256": "33d6eef9a42f4150b8abeeef4e91698097f8e70c8284ab44ad6ee14853141ade",
+    "size": 9244
+  },
+  "studio/botany/twist-2.wlm": {
+    "sha256": "138603e625afcb569b995f8dc925efab8a112b2fdf1f6e1023c5d8a9c59a8593",
+    "size": 2284
+  },
+  "studio/botany/twist-3.wlm": {
+    "sha256": "496f2454ff6ada1ba2b92131e8313ba3962bd4f251d602830a6ac218d00187cd",
+    "size": 1548
+  },
+  "studio/botany/twist-4.wlm": {
+    "sha256": "d84526d43bde3e4262ce8719edbd0b1f00b7fdfcf54074ec60122096ee88ed84",
+    "size": 1152
+  },
+  "studio/botany/wave-0.wlm": {
+    "sha256": "b37f6daffa1b92e5c130a3bfdbe0bfdaae61374bfe54d53c1ac44796ff7cb75a",
+    "size": 42168
+  },
+  "studio/botany/wave-1.wlm": {
+    "sha256": "20f11f9e4d3048dd19794de337457d78c392cf07a2bad6701ee2e92f7e420186",
+    "size": 9244
+  },
+  "studio/botany/wave-2.wlm": {
+    "sha256": "f3eb7f14266d58a63887cd16efc3e71c9d4c8b5d78cdb2e61d6907141089d680",
+    "size": 2284
+  },
+  "studio/botany/wave-3.wlm": {
+    "sha256": "63d19cd2c7b5b1f50ecedff0b43d549aaa243199b2457810b97f153532b0446b",
+    "size": 1548
+  },
+  "studio/botany/wave-4.wlm": {
+    "sha256": "00859380faef47dc4c540348592c66be4a55ddb87dc7dbeed6766bd6f7ab58c2",
+    "size": 1152
+  },
+  "studio/botany/willow-crook-0.wlm": {
+    "sha256": "1515caadd7ba0f4d1d97353e82b211b9ff1ababe60368694b220a1647bacb45b",
+    "size": 169908
+  },
+  "studio/botany/willow-crook-1.wlm": {
+    "sha256": "a6f4c993c4539a65c2dd6a9a5ee4e511b94c5e7f0d8c4a6091e48b4b6f88455b",
+    "size": 41788
+  },
+  "studio/botany/willow-crook-2.wlm": {
+    "sha256": "af4174beea376645e3748e0150f2e1263f0ce72bab1111688c778883dfcccfbe",
+    "size": 9596
+  },
+  "studio/botany/willow-crook-3.wlm": {
+    "sha256": "54f4020da3cd573569b0a1b734d3163b5840176adb4007ec1750b92840c0bc6a",
+    "size": 3548
+  },
+  "studio/botany/willow-crook-4.wlm": {
+    "sha256": "668a04dca8138d3df796eb4dc7cec1ba013be7614356b9e47de1890209a6da51",
+    "size": 1036
+  },
+  "studio/botany/willow-spire-0.wlm": {
+    "sha256": "2133eeb2d39a36070a1ad6cd86e473cf6dda9e42fd3efa5a1ad689464d79210a",
+    "size": 162972
+  },
+  "studio/botany/willow-spire-1.wlm": {
+    "sha256": "032c8d9eaa1acc8b3042429b38196b90ca337c3d864956bbdc3a9e89af5c6a62",
+    "size": 39868
+  },
+  "studio/botany/willow-spire-2.wlm": {
+    "sha256": "cede52048db81a6044954a71c028616d24e61460a5d59343a3872ea7b36b95eb",
+    "size": 9596
+  },
+  "studio/botany/willow-spire-3.wlm": {
+    "sha256": "b157baa7517cb0bcab7434692fc93909689e9c13a354a2c6b2f046de7e4a0147",
+    "size": 3548
+  },
+  "studio/botany/willow-spire-4.wlm": {
+    "sha256": "a1461a93497f0f8ad832099f232b3e2d53da4f7a710c33014843ea1f02019a7c",
+    "size": 1036
+  },
+  "studio/botany/wireleaf-0.wlm": {
+    "sha256": "eb99cdc06b291a692cf78b400457c5e95ccdcc7c4c7ddcf0f5712e60644c4523",
+    "size": 59660
+  },
+  "studio/botany/wireleaf-1.wlm": {
+    "sha256": "029d5f43985e7f97f9e9d190780892a85c50d587f9c51c51f3ef0e039177bba5",
+    "size": 25964
+  },
+  "studio/botany/wireleaf-2.wlm": {
+    "sha256": "2aabc6692fc3103d0b03065bfb0366c753bd4c50a07e0783b58e5d0bd7ac653c",
+    "size": 7484
+  },
+  "studio/botany/wireleaf-3.wlm": {
+    "sha256": "b830fd8b5e489d6021c94e126bc5345be503b7d517368803371329335202d5fa",
+    "size": 3572
+  },
+  "studio/botany/wireleaf-4.wlm": {
+    "sha256": "d4bb02c1f4b5ec4a3762698105699559b0f98dc77813c0eb667d673bcf86e858",
+    "size": 1772
+  },
+  "studio/botany/wisp-0.wlm": {
+    "sha256": "f5171e6d8b79e4de11993b08c17f33b5c73ae32ff0aa0650ed231f68fff181e4",
+    "size": 71532
+  },
+  "studio/botany/wisp-1.wlm": {
+    "sha256": "d94e5e65f3bed29122c5ffa78ebabb88995f954d0a0499cf6609176cf611d02c",
+    "size": 22900
+  },
+  "studio/botany/wisp-2.wlm": {
+    "sha256": "0da65e339ba5ace595b2bba9f8ff536041f0487857090c2530f46680406585ba",
+    "size": 4484
+  },
+  "studio/botany/wisp-3.wlm": {
+    "sha256": "d7f3a85b27df01954afe46b8f0b39a9ad3bf05a233d6741999e13a009dbd58c4",
+    "size": 2612
+  },
+  "studio/botany/wisp-4.wlm": {
+    "sha256": "f6fe81e40aa7e8202644efe001ccd530d554f83ad0d99650ffb620dee14d54b8",
+    "size": 964
+  },
+  "studio/bridges/changqiao-d.wlm": {
+    "sha256": "a0220947db7ffa7ca4ca9ee0d236ab93e0c3429a310bba8f24918f91fa66a5e3",
+    "size": 1202972
+  },
+  "studio/bridges/changqiao-f.wlm": {
+    "sha256": "e9ddc87c8743fafa9ee54aaf71eecbaa2ffed22bd6a9d158421d67cb0b432cbe",
+    "size": 1634876
+  },
+  "studio/bridges/changqiao-m.wlm": {
+    "sha256": "dd3ca6dfd187193962d702fb6d0ada0061934eef2495c429cf19e18cb8b18a23",
+    "size": 1594884
+  },
+  "studio/bridges/changqiao-s.wlm": {
+    "sha256": "8d55581b4fcb27ae8aa2dcc61d04a96cfbb88f1d0bf48bf27d41f0e76a7135a0",
+    "size": 1482156
+  },
+  "studio/bridges/dongpu-cd.wlm": {
+    "sha256": "a254fb6fa0de4443e34676b9b2772ec7d16b85b1944e77116cd92451713e7128",
+    "size": 167468
+  },
+  "studio/bridges/dongpu-cf.wlm": {
+    "sha256": "8a68b0738db43f2357fc24269ab87ef298c65bf9a28fce27cf52df90db6f0aec",
+    "size": 87212
+  },
+  "studio/bridges/dongpu-cm.wlm": {
+    "sha256": "2e42dd7f8869719ce21eae4284b80092bb4b235601d0c2e4a60283d2897e4e3a",
+    "size": 14076
+  },
+  "studio/bridges/dongpu-d.wlm": {
+    "sha256": "7ac274ba5afd3ce2fb448619dbcc0b2336258a00b98eca4b39fa2a0b32988172",
+    "size": 1294812
+  },
+  "studio/bridges/dongpu-f.wlm": {
+    "sha256": "b12ddf12ce44ecfcd562925e09783af8b8e0a7be34d63a2193c9a8b75272b7d5",
+    "size": 3084764
+  },
+  "studio/bridges/dongpu-m.wlm": {
+    "sha256": "f53ff89813aac1c9eb22f719d624296f08a6bcdbd588a59883fa0d005014018b",
+    "size": 1500140
+  },
+  "studio/bridges/dongpu-rim.wlm": {
+    "sha256": "128fe66db1b40a05a966b08095783113545ef4aeb307913611619ddbfb677ea1",
+    "size": 43724
+  },
+  "studio/bridges/dongpu-s.wlm": {
+    "sha256": "85d322be36f5d1dc91edd5b9f220607c9bbb012532fb1c1605d81dea687825c5",
+    "size": 503708
+  },
+  "studio/bridges/dongpu-script.wlm": {
+    "sha256": "41928446eea4a4f886e8fd0c497e797fa420558832769e4b756c709bd8f48e14",
+    "size": 170268
+  },
+  "studio/bridges/duan-d.wlm": {
+    "sha256": "a1211a8c5d94fc072815a8d8f58b76f07a92b5695820cb5ec79e34807679de88",
+    "size": 1851340
+  },
+  "studio/bridges/duan-f.wlm": {
+    "sha256": "7d21a99b182ea03b392d38a124c1ba68f4692e8ec8d9cca8a0ece537e78855a1",
+    "size": 1081724
+  },
+  "studio/bridges/duan-m.wlm": {
+    "sha256": "bad12d853331099a33c6e944d012f6ebbfacfc6f4ece9a15ce3c46aa385ccd0b",
+    "size": 5707212
+  },
+  "studio/bridges/duan-rim.wlm": {
+    "sha256": "431165f93a44218e0561533e5a06c17326907e21784a7c2549d65a1ef1f8ee98",
+    "size": 43724
+  },
+  "studio/bridges/duan-s.wlm": {
+    "sha256": "a183f75acb22d562bdf703c9d90363300a76625921a0e2e82eec4833e910b47b",
+    "size": 997292
+  },
+  "studio/bridges/duan-script.wlm": {
+    "sha256": "55ea683a3ef6cae4bbaa7be97238e45885ab2eacbe8cb3dc74a4d34861505f01",
+    "size": 190812
+  },
+  "studio/bridges/east-d.wlm": {
+    "sha256": "bc32661b149f97b4233d2553c97519359f652cd0a2f41ca1b52e688a7a3fbd66",
+    "size": 630540
+  },
+  "studio/bridges/east-f.wlm": {
+    "sha256": "9b99404e7a24569dfee6783cb45b62cf6550a90ae2bc96eb7f6bb39cdeb3003a",
+    "size": 200460
+  },
+  "studio/bridges/east-m.wlm": {
+    "sha256": "929567e8848acfb8b2ecadceddafb8c184290c18d5ce5cdb1f43e9e28a87e0c3",
+    "size": 1703708
+  },
+  "studio/bridges/east-s.wlm": {
+    "sha256": "2a3e3822ad37f789e788fef98694a702acaea68ec833ea9934c241f14eb90760",
+    "size": 1616004
+  },
+  "studio/bridges/kuahong-cd.wlm": {
+    "sha256": "c9b85cb2727f6d90e133a7c2cb85a81f0b3e9d7babcc2e20207c892ddfddaf2a",
+    "size": 199372
+  },
+  "studio/bridges/kuahong-cf.wlm": {
+    "sha256": "c0ebad2f8eb0497f90d95c264706610931076318fdba046fefd7f3cf5320f007",
+    "size": 403084
+  },
+  "studio/bridges/kuahong-cm.wlm": {
+    "sha256": "a60dd67a5c15706a67df7e6ece371c070ab1a65f6e634c6794ad4669df87f8d6",
+    "size": 24380
+  },
+  "studio/bridges/kuahong-d.wlm": {
+    "sha256": "8751d828f55327dee3f23955b68232d80b2a6598f22d3c0d92fa49c542dd23b6",
+    "size": 1348244
+  },
+  "studio/bridges/kuahong-f.wlm": {
+    "sha256": "ff6aa7bf5daa4b40210229786f0603217f8c6804640ddfc087a2570a026e38e1",
+    "size": 1385996
+  },
+  "studio/bridges/kuahong-m.wlm": {
+    "sha256": "601a5b72624c1b94f607a3014b818dd50fc4d622ccfaf596647404d6ec94bdec",
+    "size": 2124964
+  },
+  "studio/bridges/kuahong-rim.wlm": {
+    "sha256": "241ec0713b6c40f018ab241c2e4f954044a11b8475390ba7bb1aa8eb0b927fc9",
+    "size": 43724
+  },
+  "studio/bridges/kuahong-s.wlm": {
+    "sha256": "67c58240e3b285fab2760873da377e95b740b753e08cfe9ffeb97250f6c1e329",
+    "size": 547900
+  },
+  "studio/bridges/kuahong-script.wlm": {
+    "sha256": "15f43ef252ebfaa74f47b1c8260af7d030fefcb8675202af6aa3558ffd8e83da",
+    "size": 183692
+  },
+  "studio/bridges/suolan-cd.wlm": {
+    "sha256": "de27b91edbe0acca9066f2496df83aea2431846c985c2f5b338a149c55be9010",
+    "size": 220732
+  },
+  "studio/bridges/suolan-cf.wlm": {
+    "sha256": "a6e6dbad926a32ee83db972e005cc8a43c56abded6933f2c79b542fc4823aa21",
+    "size": 231108
+  },
+  "studio/bridges/suolan-cm.wlm": {
+    "sha256": "b5f8290993f612c5d146a8a2c32747ff0d743279c0f7e175395124422f2fe5cd",
+    "size": 48716
+  },
+  "studio/bridges/suolan-d.wlm": {
+    "sha256": "ea46fc4abb9913eda9f2603600bb2b8ede7def028a8f6920e1b4b2d6203d9ee0",
+    "size": 1534356
+  },
+  "studio/bridges/suolan-f.wlm": {
+    "sha256": "ac1026970eadcb5a568b1ff17d085b21e8779251848188fb6662c0aca020216b",
+    "size": 6080684
+  },
+  "studio/bridges/suolan-m.wlm": {
+    "sha256": "26f1926e2495203988db1b08b04fa5b81bbdcd1fe9b45b0dc3a6da9a6fcce3ac",
+    "size": 1474492
+  },
+  "studio/bridges/suolan-rim.wlm": {
+    "sha256": "60963a323b4381d7d513bd43e7732630d8f7a7587ddd604315a527c3ded5fe45",
+    "size": 43724
+  },
+  "studio/bridges/suolan-s.wlm": {
+    "sha256": "9e9442216666a376ba146070871582c89b75cf06dee363eab08b649be693f53b",
+    "size": 498428
+  },
+  "studio/bridges/suolan-script.wlm": {
+    "sha256": "c30bd6266823f3b1fd7a95ed1dcf9870c74fcce04d056f061dcdccfde1e26022",
+    "size": 244116
+  },
+  "studio/bridges/wangshan-cd.wlm": {
+    "sha256": "f8d9d0666dec3a1ef271a9bc9d8a009c6fd40354003b62d6b5e4a85807bfd880",
+    "size": 135476
+  },
+  "studio/bridges/wangshan-cf.wlm": {
+    "sha256": "36e7e29a2b9914f6534d115255e27abef3450295bd350503e696074d94a33db6",
+    "size": 196564
+  },
+  "studio/bridges/wangshan-cm.wlm": {
+    "sha256": "7c58532cd848d6a06d806a692825894bbfe57903248178586ef79189223e827a",
+    "size": 38604
+  },
+  "studio/bridges/wangshan-d.wlm": {
+    "sha256": "c5f6fea0c2b65f3affe23167b7773c6ac2b243ae5a583918fa52efee6fcb4134",
+    "size": 1569164
+  },
+  "studio/bridges/wangshan-f.wlm": {
+    "sha256": "018b24536a6da26009ad13bbd0d060a03b0bdb2085b13d6884f8520a9549a0ae",
+    "size": 1659756
+  },
+  "studio/bridges/wangshan-m.wlm": {
+    "sha256": "016f1d7bf1579ad27ea535991b318f977882ead40d66d878358936bb20588c9b",
+    "size": 1529388
+  },
+  "studio/bridges/wangshan-rim.wlm": {
+    "sha256": "8e01de4e536d2daefebd8445b31b2fa30e39cffc179498e1bc706b309636af93",
+    "size": 43724
+  },
+  "studio/bridges/wangshan-s.wlm": {
+    "sha256": "5af7e5e28dbd49c9bebd42572d53f5fdd770de7c0b045e151d7f8af3fb979166",
+    "size": 492908
+  },
+  "studio/bridges/wangshan-script.wlm": {
+    "sha256": "894de9e4b892855ffb22519447c7a5eb0423eae465f2c0513207689bb129341f",
+    "size": 149788
+  },
+  "studio/bridges/west-d.wlm": {
+    "sha256": "a7c8edc97a7752d09707d74e55c76a9dbb45ae358a12b85043bc91f7e5777689",
+    "size": 411724
+  },
+  "studio/bridges/west-f.wlm": {
+    "sha256": "1999502cbc5f06a3dd584ab5ce472168d4dba8b08e5b81304d84ec6a2c78b74d",
+    "size": 126476
+  },
+  "studio/bridges/west-m.wlm": {
+    "sha256": "11825bd8c165002b55f864861c60fb14d0e3c1be8335f9fe5af865ecd18070e9",
+    "size": 1323604
+  },
+  "studio/bridges/west-s.wlm": {
+    "sha256": "ee6b2faf923c9115041483af135841ac28f10e78acdbb1bb3a27c09521ffc05e",
+    "size": 1044068
+  },
+  "studio/bridges/yadi-cd.wlm": {
+    "sha256": "0c3492155ba6de1be6447a2c34a09eba237544829f1f67ebbc7c96c34c24442f",
+    "size": 127596
+  },
+  "studio/bridges/yadi-cf.wlm": {
+    "sha256": "228916c33ca37d29488f1b76bcc1cb7c53117dbb35017084e3aec622cae31264",
+    "size": 66692
+  },
+  "studio/bridges/yadi-cm.wlm": {
+    "sha256": "42d7ee86a6486585f04a8c157c62b56d9bcdba95b34a788e68964fa04bd0d1db",
+    "size": 41020
+  },
+  "studio/bridges/yadi-d.wlm": {
+    "sha256": "fdcea2ff0968f9280137bc3b6479a98b0d602f34f7040f7d4f286a939127c689",
+    "size": 1236812
+  },
+  "studio/bridges/yadi-f.wlm": {
+    "sha256": "e53e31d37111c8cd6dee4411b5388de6d1c04d38e1649372a755c0cb619ca077",
+    "size": 1124380
+  },
+  "studio/bridges/yadi-m.wlm": {
+    "sha256": "7a76941b752e214dd7a724d1e459dd5961cef3d49c03a5d1923c49878096140d",
+    "size": 1862100
+  },
+  "studio/bridges/yadi-rim.wlm": {
+    "sha256": "7d23e5a0c6d52ac216955e82cf74f78b40ef8b6b89995b11121c85c38853c252",
+    "size": 43724
+  },
+  "studio/bridges/yadi-s.wlm": {
+    "sha256": "10e344b27f2eb96b6583611042b3d201cf6a3a9c6ec20d84f1ffb61db0a97a95",
+    "size": 497084
+  },
+  "studio/bridges/yadi-script.wlm": {
+    "sha256": "124eb36dcd6c21ba2aaefc34edd7345a1cb41bd40951080659b8e36a05e595d9",
+    "size": 205724
+  },
+  "studio/bridges/yingbo-cd.wlm": {
+    "sha256": "6e939654f8e49a637d277d4d04fa8b6a0f8e22465621a3da3b547026a74a70a5",
+    "size": 198924
+  },
+  "studio/bridges/yingbo-cf.wlm": {
+    "sha256": "5d35dce70097cdbfeaf2f4abdfb9c6c19a66e8381210d55f23da25cf4cbdda36",
+    "size": 159868
+  },
+  "studio/bridges/yingbo-cm.wlm": {
+    "sha256": "7951819c9e4f3dd625bfbc7d3fef6326a5a75b5e7df8a5f4564c79bb81fcbf80",
+    "size": 138940
+  },
+  "studio/bridges/yingbo-d.wlm": {
+    "sha256": "7053bc6f477ac9e7d459d914e2dcf2bdcf7b2afaa7fb34284129ba26dfb4c865",
+    "size": 1632052
+  },
+  "studio/bridges/yingbo-f.wlm": {
+    "sha256": "0b39a31e5ad72a9e0db5ee7f66fcca3d6fa0ac8590deec90d89ea9d0594a8e8b",
+    "size": 1124780
+  },
+  "studio/bridges/yingbo-m.wlm": {
+    "sha256": "2f93624dd1f39f6204c3269f827fba888aebd9ee6014b66d70d381f79a30cbc0",
+    "size": 1760988
+  },
+  "studio/bridges/yingbo-rim.wlm": {
+    "sha256": "96cfd328b566c3323dbb094a634645925289f8acbace6ddf34da95cd3cf21788",
+    "size": 43724
+  },
+  "studio/bridges/yingbo-s.wlm": {
+    "sha256": "0fd8bd3d2ee80848622df343f9efeac660ad0d01bba26da557a85234253ef4e9",
+    "size": 499724
+  },
+  "studio/bridges/yingbo-script.wlm": {
+    "sha256": "2dd892e377ed3fe893a61712878eb7cd7941ba0f61dcf818e6d775a2aca32ced",
+    "size": 165852
+  },
+  "studio/bridges/yudai-d.wlm": {
+    "sha256": "cfd18ebff95304cadd034e466b67b6bbc8bad1d2d07280f32552c3e5235acf8f",
+    "size": 4762636
+  },
+  "studio/bridges/yudai-f.wlm": {
+    "sha256": "ffe566007c2ca0ccd8a1e7b0245dbab94e95a78bc8584490f9fe8b8193a84f8c",
+    "size": 1625068
+  },
+  "studio/bridges/yudai-m.wlm": {
+    "sha256": "56cd4583dfa5f463a14bcb9724184e639ef9b0fe16d31b46b247afe96c9af874",
+    "size": 8735004
+  },
+  "studio/bridges/yudai-s.wlm": {
+    "sha256": "6cba88a6a1356540996e03c7c1a2290e9709e97e690156e94a1cdd4a3999163d",
+    "size": 1080428
+  },
+  "studio/coats.bin": {
+    "sha256": "9c6cf65491705b46cf029a9eb23fec592d0c7ef023c8552d2bb8158b06ccc470",
+    "size": 8388624
+  },
+  "studio/court.bin": {
+    "sha256": "de5cc9f7a78d7f14610c16e6be1d61aa79f829c7b488c5dab3190027c83ed949",
+    "size": 4317284
+  },
+  "studio/dawn.bin": {
+    "sha256": "860c7b9f931f370f34832e38e071cba5b6a896ae46c79a2addea61a64fee72c9",
+    "size": 43335708
+  },
+  "studio/daylight.bin": {
+    "sha256": "c6af0e328ce6b2dcd2a3c2142cde7b83d2b43fe0732c6cd6dd4df56e56ef976a",
+    "size": 28744608
+  },
+  "studio/lakeside/awning-d.wlm": {
+    "sha256": "c8772053be7ebbf612fa9e3ecd9e86200ca489818e6da653f61f6eba78d018e1",
+    "size": 1627156
+  },
+  "studio/lakeside/awning-f.wlm": {
+    "sha256": "5e48bf03cd9285b5887ebc79da8a259ed85e7d517765abdd4135ee725f6faa1e",
+    "size": 2039676
+  },
+  "studio/lakeside/awning-m.wlm": {
+    "sha256": "9e5c0a2d1ffadcbef28cefa57dfd460d1b6e18b244461cf113290f201b034fa6",
+    "size": 188012
+  },
+  "studio/lakeside/awning-s.wlm": {
+    "sha256": "aacc51cc4855026656eab43432669ba9c88272b254444b6f1feaf4b9501643eb",
+    "size": 15164
+  },
+  "studio/lakeside/beam-d.wlm": {
+    "sha256": "37fdfa88fc2eaa7ec530214ba66e61c5b28f7a1676d300a8ae7ea4d545d4b6c8",
+    "size": 373092
+  },
+  "studio/lakeside/beam-m.wlm": {
+    "sha256": "797f2c8cdb87a9c29197af295444a4182a2283314a9aa4ee3ef566becfdf5525",
+    "size": 451820
+  },
+  "studio/lakeside/beishan-d.wlm": {
+    "sha256": "eb2565f59124f2a4fbe86b7eaf8f6faf72a9d821d9ce1c41a4f509587d125158",
+    "size": 1222036
+  },
+  "studio/lakeside/beishan-drift.wlm": {
+    "sha256": "fd98444993b6a42cfe29d50b8adc11f9a0ab9da6b95fe5f98a49f00c8a68549c",
+    "size": 1478372
+  },
+  "studio/lakeside/beishan-m.wlm": {
+    "sha256": "53cbed14d71e1961971636650f9c0d4b50da500cb99d8e2f09989afb739a4712",
+    "size": 378284
+  },
+  "studio/lakeside/beishan-quay.wlm": {
+    "sha256": "91a673c821547c386803eb150baf25b9d66990fc8b2cc556ebb5a43e1dde8b21",
+    "size": 2337260
+  },
+  "studio/lakeside/bell-d.wlm": {
+    "sha256": "58c7c66e35ff0d96d742710b36c94d73a5576ec90fd9f4f741c7b6415ba675bb",
+    "size": 3371644
+  },
+  "studio/lakeside/bell-f.wlm": {
+    "sha256": "96eea59326d3e8bbabe2d074e94c33a448d308c07c00be78cc3396133a82419c",
+    "size": 1920044
+  },
+  "studio/lakeside/bell-m.wlm": {
+    "sha256": "8b7f15d8bf4f04343b69b951909c60b2d6c0e70ea3bfd32d8a2a0ec61567e089",
+    "size": 1331428
+  },
+  "studio/lakeside/carp-0.wlm": {
+    "sha256": "90285319e4b21b65e5f54127fdeac2c86bd258546196ac04314636323633c3e0",
+    "size": 754044
+  },
+  "studio/lakeside/carp-1.wlm": {
+    "sha256": "57e52b3450fa6d61c890010f4e0c27fab356c2041b59fe21f17bfc5f47d2656f",
+    "size": 191660
+  },
+  "studio/lakeside/carp-2.wlm": {
+    "sha256": "7423484257863728326ed56b05afe75c2ae40f045a04bb21b2d096f03c2f0d8c",
+    "size": 45340
+  },
+  "studio/lakeside/fixture-0-0.wlm": {
+    "sha256": "7dda9fdbf093e4a837733e8af1f60ccd71825a6d63441e8969b28a9abc983299",
+    "size": 399508
+  },
+  "studio/lakeside/fixture-0-1.wlm": {
+    "sha256": "b449eb369f316b2ef2f18ac092601a366fc44c61a9834127a37f1517a13b8b66",
+    "size": 133468
+  },
+  "studio/lakeside/fixture-0-2.wlm": {
+    "sha256": "7f4c61cb469a6db5889460fe54cbe565bcf2ca0ba82c267e311cd345f187f187",
+    "size": 16716
+  },
+  "studio/lakeside/fixture-0-3.wlm": {
+    "sha256": "00c79fc276933d11d3520f3aa1c6db640630007159b22bc23c604bcf80e67220",
+    "size": 12220
+  },
+  "studio/lakeside/fixture-1-0.wlm": {
+    "sha256": "fa8daa530da263379576b1bf9266399f94c686ff15aae5a0d2114f3ee855ed24",
+    "size": 396668
+  },
+  "studio/lakeside/fixture-1-1.wlm": {
+    "sha256": "d60c0d4d6d78469244df6581ad2f84c2758a9eeee28c5eb7b5f9dfdce3954cd2",
+    "size": 133788
+  },
+  "studio/lakeside/fixture-1-2.wlm": {
+    "sha256": "74ee9dd6096fc23b5e4099a71ba83f31bdb55d69a58abda903f2e336915cbf43",
+    "size": 16716
+  },
+  "studio/lakeside/fixture-1-3.wlm": {
+    "sha256": "e86a6ff1cb77d425427378973981c4c853563836532826953781965c79f65d7c",
+    "size": 12340
+  },
+  "studio/lakeside/fixture-2-0.wlm": {
+    "sha256": "a53e1fd16e5bae8b88afcae36bcecb03247de75b86ab219f207b24f3aaad2f6e",
+    "size": 397748
+  },
+  "studio/lakeside/fixture-2-1.wlm": {
+    "sha256": "30f4b4df59ebb31ec7445214f3d8490558d692a2d1cc0d9cc0be4c4ef9e39330",
+    "size": 133468
+  },
+  "studio/lakeside/fixture-2-2.wlm": {
+    "sha256": "9bd3a85b5cb759343c3137ad0f78a43e9673ec10f755fdc64f751e88e2aee43d",
+    "size": 16716
+  },
+  "studio/lakeside/fixture-2-3.wlm": {
+    "sha256": "62d406677f84940f83558b1acd638a899394d274f64ae94685e3240fc44e951c",
+    "size": 12180
+  },
+  "studio/lakeside/gable-d.wlm": {
+    "sha256": "0bdba03f1826013222988fe2aabb7792a64b8270868340f79ac0117f7664179e",
+    "size": 5015212
+  },
+  "studio/lakeside/gable-f.wlm": {
+    "sha256": "bc88b066e5294b1cb8f480e4c65f74c0aa4b5ce1e8c7077b11229e8f2f7f324c",
+    "size": 418188
+  },
+  "studio/lakeside/gable-m.wlm": {
+    "sha256": "877222cf1a281fe471b0e10e586597f98eb0e07a27a524ed7cddd05ac29143a0",
+    "size": 518580
+  },
+  "studio/lakeside/gable-s.wlm": {
+    "sha256": "5e244de6f8491edeb970db1772e1877b0c27a8abc78be4de9bd026771933aac0",
+    "size": 108996
+  },
+  "studio/lakeside/grade-0-d.wlm": {
+    "sha256": "fdc69ec6b192e2e2ef1874bab898c1b8cfb0e733c0c6be0bba5b30ca1a59c8e4",
+    "size": 166036
+  },
+  "studio/lakeside/grade-0-m.wlm": {
+    "sha256": "6670f880eb224f59d64eb177e635868d53d67ad47be8dbda328d4e82f96ae749",
+    "size": 144028
+  },
+  "studio/lakeside/grade-0-s.wlm": {
+    "sha256": "055b24542b9592bedb17e699db8674f6846b70243634b761d11110a42e5f0f4e",
+    "size": 54124
+  },
+  "studio/lakeside/grade-1-d.wlm": {
+    "sha256": "a547d45690a7a4b7405958a53cef2b202c93755c111f168b40b8d885ce570759",
+    "size": 216212
+  },
+  "studio/lakeside/grade-1-m.wlm": {
+    "sha256": "cee10e623d6b2ea65580358b77408a4873d1770b5de1d1864be65f30fb916d6a",
+    "size": 218444
+  },
+  "studio/lakeside/grade-1-s.wlm": {
+    "sha256": "ebe8cd87900554e698b9b8b1f50eb2dedf5766980d0f8400db163c839bb24fcd",
+    "size": 81404
+  },
+  "studio/lakeside/grade-2-d.wlm": {
+    "sha256": "798b97f71a05003d296bc32e96b5dffa0e8e38bc2b55ff781e45a5099ea3e5f6",
+    "size": 192980
+  },
+  "studio/lakeside/grade-2-m.wlm": {
+    "sha256": "32226ee6b8722fcfa11d66284faf35b195228926f818ba415d5da8b1560cca00",
+    "size": 187548
+  },
+  "studio/lakeside/grade-2-s.wlm": {
+    "sha256": "d63c12bc37510a6caf062adeb2e2333d0ad7637519dff5dcb968fcab13bfc851",
+    "size": 70396
+  },
+  "studio/lakeside/grade-3-d.wlm": {
+    "sha256": "b67a8bce85466c4f97b0ddd26dd12764e8bee8fbe9ccdaa0512f0e310809b9eb",
+    "size": 493292
+  },
+  "studio/lakeside/grade-3-m.wlm": {
+    "sha256": "4d12858196def996acfccd49a4b828485553e551994d4f3a2f62bbb0d8158bcd",
+    "size": 436044
+  },
+  "studio/lakeside/grade-3-s.wlm": {
+    "sha256": "b6f55264ae142fc4b7b4bf790d6497df50674e7a0b6c2346158ea82b18cee244",
+    "size": 154844
+  },
+  "studio/lakeside/grade-4-d.wlm": {
+    "sha256": "c1d628ad032add103e2f00888bbc437c8949ce62bc7e389850c0f4a4fb09195e",
+    "size": 230948
+  },
+  "studio/lakeside/grade-4-m.wlm": {
+    "sha256": "29ded0a4296c6f913d22c3cc3ada6a0284bf10671a47c2b58513e681fcb6c426",
+    "size": 218364
+  },
+  "studio/lakeside/grade-4-s.wlm": {
+    "sha256": "d66d98936c94cf552839df2b45b76091bd675e6de27fae15502779a8e94340bf",
+    "size": 77964
+  },
+  "studio/lakeside/grade-5-d.wlm": {
+    "sha256": "2b50c64734adfb5b796c8a33688911b161d703b4fbd297ff3f4c8c2d4348fa97",
+    "size": 667508
+  },
+  "studio/lakeside/grade-5-m.wlm": {
+    "sha256": "877ed19478061ad71d37521a36b36f4e272a66e6c0ce853553209c5c50475a72",
+    "size": 248940
+  },
+  "studio/lakeside/grade-5-s.wlm": {
+    "sha256": "e71fc0c52129e6e82c94abfdf1b12599cc636f20a77ea1501faa775ae5705fc3",
+    "size": 88812
+  },
+  "studio/lakeside/imprint-d.wlm": {
+    "sha256": "98e8f2929ac0cf24ac8e4b63cae267d79c5c485049da2d57cba9ace8fa96cb90",
+    "size": 2170188
+  },
+  "studio/lakeside/imprint-m.wlm": {
+    "sha256": "e5b2a240b4d09ffa9145723dc51203484d4549fc0b2acc78ccdee893d091a26c",
+    "size": 871228
+  },
+  "studio/lakeside/imprint-s.wlm": {
+    "sha256": "d445210f17b3e13b6c6b3ae801ce98c89056787bc4f3b1438c8002e2e476c8f2",
+    "size": 396908
+  },
+  "studio/lakeside/moon-d.wlm": {
+    "sha256": "20943c2b810140418f602629fce668fe7232fd7463403699f840addc45c3a06a",
+    "size": 497996
+  },
+  "studio/lakeside/moon-m.wlm": {
+    "sha256": "8bbfe3032068530781c67914ba09bcefa92fdc9112b2eb1c7ad8c83f682260e1",
+    "size": 61948
+  },
+  "studio/lakeside/moon-s.wlm": {
+    "sha256": "96d3e1a26ec8c5ed955f0bb17e8f569c3f4865c676d0a793f5c68d656c3af943",
+    "size": 1214924
+  },
+  "studio/lakeside/pilgrim-d.wlm": {
+    "sha256": "f0a585bc776ac4fccedf87e388a2294f6f2da3a96c1f9b43aa2f4bd7eeee1015",
+    "size": 1967772
+  },
+  "studio/lakeside/pilgrim-f.wlm": {
+    "sha256": "87db403a74c66c221a5c40b3501363d00e23573bb957725d14df70581d43228d",
+    "size": 90284
+  },
+  "studio/lakeside/pilgrim-m.wlm": {
+    "sha256": "a4fb0c82007a2d9a8d41663b068ff13a19e56d226f33beb5eba93fccb64660e6",
+    "size": 862164
+  },
+  "studio/lakeside/pilgrim-s.wlm": {
+    "sha256": "11b8464f0de284d1b9d1ed916e7aa27ffa43bc9176821ab7fd0f94e24f0ffc15",
+    "size": 343052
+  },
+  "studio/lakeside/planter0-0.wlm": {
+    "sha256": "3a21777b1af8d09d580ae34c19b0518ffa4589e63a9f1074f5fa997015326f72",
+    "size": 577236
+  },
+  "studio/lakeside/planter0-1.wlm": {
+    "sha256": "3cd826af342e67e56b8cc1992f837baf2a5b074f233566bddb52fcaf7f392f92",
+    "size": 74012
+  },
+  "studio/lakeside/planter0-2.wlm": {
+    "sha256": "74c5682f9fca9193214b5db60d94a331bdedffe9edd14104d94e4eb6734227d7",
+    "size": 21196
+  },
+  "studio/lakeside/planter1-0.wlm": {
+    "sha256": "1cefcb74b9bd96d4ecd910b9e233a027cbe8309c3d653b3df2117d0c6d606761",
+    "size": 571836
+  },
+  "studio/lakeside/planter1-1.wlm": {
+    "sha256": "70e706b26fb7b14a4e2437ef4eab5ab39e028b1ee1687eac94811bdea2020fe4",
+    "size": 74332
+  },
+  "studio/lakeside/planter1-2.wlm": {
+    "sha256": "3c6a22d2fef220dd26e2c3c8d5b888a718738fb7eb8be7fd3245a62ece56a06b",
+    "size": 23436
+  },
+  "studio/lakeside/planter2-0.wlm": {
+    "sha256": "2b8694d4388ebf51dc1785415c37d110ca72413dae8538eeefa056fce888b056",
+    "size": 574076
+  },
+  "studio/lakeside/planter2-1.wlm": {
+    "sha256": "1a00940c814500cb83c558b4ff09aa096b841dd3cb4cfce90a7252be19cfb15c",
+    "size": 74012
+  },
+  "studio/lakeside/planter2-2.wlm": {
+    "sha256": "0778f93eb60276ac5d919d8a99fea37ad0dfaaffc6dcb14cb90579f9022a1625",
+    "size": 20636
+  },
+  "studio/lakeside/planter3-0.wlm": {
+    "sha256": "8cff1d3527b6c72940838217e7228ead7e0aff23bb4fda3eee3693950109e0b3",
+    "size": 573916
+  },
+  "studio/lakeside/planter3-1.wlm": {
+    "sha256": "4bef5c2c2b1451ef43a1c47b93052398d16f079b1413339b62d533e684152507",
+    "size": 73372
+  },
+  "studio/lakeside/planter3-2.wlm": {
+    "sha256": "0f74394d6764bea5a938bbe3ad5f84e2ba7f1842725373178c69d70256892c19",
+    "size": 21956
+  },
+  "studio/lakeside/pool-d.wlm": {
+    "sha256": "7646a5c7876cf09002dc02766282d419ec9bee8f61891cf3c937e3968f5d9419",
+    "size": 2571228
+  },
+  "studio/lakeside/pool-m.wlm": {
+    "sha256": "b21c0bdb5e0a2d096621f65796628d6fe8549b4b25fa9b78ce1bff27f21d9995",
+    "size": 4342404
+  },
+  "studio/lakeside/pool-s.wlm": {
+    "sha256": "8bb437225951fa45dbca386b66efae0b3fc12b31bd7e805abb1289b704188d11",
+    "size": 703084
+  },
+  "studio/lakeside/punt-0.wlm": {
+    "sha256": "81f068bf24a5048033c06ab7908316fdb01ef72b31005593cd77174747a7ecf6",
+    "size": 2374452
+  },
+  "studio/lakeside/punt-1.wlm": {
+    "sha256": "2be712a6cf6e6716c2967bc58cb6d6c9e0b7d3e18ab41387104e706f931c0bb0",
+    "size": 587876
+  },
+  "studio/lakeside/punt-2.wlm": {
+    "sha256": "60ab42fc45f367aa159c8198f494ed70e94b5f5ada6220e4683888c4aa4e9fcf",
+    "size": 101524
+  },
+  "studio/lakeside/rack-0-0.wlm": {
+    "sha256": "5ce046c45306a17f1f5f71645d1955ebf8de52e2933cf626e881ba0faa9b3c93",
+    "size": 340028
+  },
+  "studio/lakeside/rack-0-1.wlm": {
+    "sha256": "8b7aafa9d86c4a0ab2a41515222d41dab815071d6a3840fc194fba283c26917c",
+    "size": 93716
+  },
+  "studio/lakeside/rack-0-2.wlm": {
+    "sha256": "b518d2813c2d4cd16b446e5470ff43722bcbd39c50a227bdedf83d1f4a0e8e45",
+    "size": 17708
+  },
+  "studio/lakeside/rack-1-0.wlm": {
+    "sha256": "4586d32afe8cec3d51e079ba05250dcf27a351febc30a2a7d4e0d22d4c1997cc",
+    "size": 339988
+  },
+  "studio/lakeside/rack-1-1.wlm": {
+    "sha256": "11aaf439352255320b649678d9d1526474ba391a73c8daf2eebaf33b96b02b1e",
+    "size": 93756
+  },
+  "studio/lakeside/rack-1-2.wlm": {
+    "sha256": "bfa9964d08ad057f4de74b2dbeb3da6e11b1b00a6e7d058b43a7ec9ba83be7f2",
+    "size": 17708
+  },
+  "studio/lakeside/spin-0-0.wlm": {
+    "sha256": "7436d0b13774e47b69b4a26515b69f26b78b985431cd228b8ffb3fe90fba38a0",
+    "size": 10420
+  },
+  "studio/lakeside/spin-0-1.wlm": {
+    "sha256": "6119aa8b02f90c1be1b6ca8231194860a481a1cd908a2539041ad08f6d17dddb",
+    "size": 1508
+  },
+  "studio/lakeside/spin-1-0.wlm": {
+    "sha256": "c647c04ee93277fa74432c3b64143e0be5e62e2a754a8cbddcdef92b32894477",
+    "size": 31560
+  },
+  "studio/lakeside/spin-1-1.wlm": {
+    "sha256": "deaf292abb7e37d8ded328d6f8482eda9f59d7699562afbaa7ca85063038aebc",
+    "size": 3408
+  },
+  "studio/lakeside/spin-2-0.wlm": {
+    "sha256": "d97fa0467dd38fef6cf8cb4b9ad82163c800daf0c046b52090c1cab06066c823",
+    "size": 21372
+  },
+  "studio/lakeside/spin-2-1.wlm": {
+    "sha256": "c56333fe2def631aab934deb3956fccc328f9a7ca2b6c6f692300e50a4daff20",
+    "size": 2876
+  },
+  "studio/lakeside/sweep-0.wlm": {
+    "sha256": "9aff08cd727d67348cedaae9b2418bdcd7c32e4262e11d5d66e1994dad717b3a",
+    "size": 381868
+  },
+  "studio/lakeside/sweep-1.wlm": {
+    "sha256": "dbf2e7824b5f3bb576ac4460e14e57ab4d9c54a8d42ee06c473efb298efa8fc5",
+    "size": 70180
+  },
+  "studio/panel/lotus-crest.wlm": {
+    "sha256": "9039c2520362dc07b682c962d7e447c735aaea8be2c0ebb17a8269f145a7590a",
+    "size": 164284
+  },
+  "studio/porch.bin": {
+    "sha256": "3a35ffecfc27f4a34a90b108205d48bba00dbac642f9e962af073dea73ca17a6",
+    "size": 13631504
+  },
+  "studio/scales.bin": {
+    "sha256": "88adc6a37dd0bea7d87b50b8a1108a25caf1cfca89eb37ff0755f4d56875e931",
+    "size": 9437200
+  },
+  "textures/grass/grass_01.jpg": {
+    "sha256": "cfa40bc9d9417d1852db8753a8d5917f110c40101179f63543c382e39bc05e4a",
+    "size": 1195394
+  },
+  "textures/grass/grass_02.jpg": {
+    "sha256": "ae94f2b34597b9108eefd88217f55eccaec6d6b382e858a478ee92df90e66617",
+    "size": 955945
+  },
+  "textures/grass/grass_03.jpg": {
+    "sha256": "8bebfb639ef74f651bc445526c46c845beee52a86d831848b82eb2bbbf2d98ee",
+    "size": 1138384
+  },
+  "textures/sky/sky_panorama.jpg": {
+    "sha256": "a09c8bb8f362ec5bb584b49c2b6332f9b3cffc1edf26801e7eb0c96178256b7b",
+    "size": 15899272
+  },
+  "type.png": {
+    "sha256": "4e31b78a36a6d793326e5a9e3bef269298da17e0dd23d1d41636dbc6f936ab7b",
+    "size": 321373
+  },
+  "type.txt": {
+    "sha256": "6f2bb9d3f50caf38fa3c1eb3eccb06d566e1e7a658189b29ea4bdffa7f8d8d5d",
+    "size": 11681
+  }
+}

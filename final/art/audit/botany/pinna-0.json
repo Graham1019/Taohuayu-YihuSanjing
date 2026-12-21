@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 216236,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/pinna-0",
+  "materials": {
+    "47 · 莎草": {
+      "kind": 47,
+      "name": "47 · 莎草",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.27000704407691956,
+    0.3971775770187378,
+    0.23516923189163208
+  ],
+  "mikk_loops": 13728,
+  "min": [
+    -0.26872313022613525,
+    -0.03835390880703926,
+    -0.22957022488117218
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "23885322e2f1032c3517f0196592d674d032da0ac97eef675d3888ddfce29b4c",
+  "source": "Bracken.blend",
+  "source_sha256": "818a90cda0d672d5f3ba70d4f9e6e3e625fecf3d3e918b2e6556ccad81cd3453",
+  "triangles": 4576,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 4032
+}

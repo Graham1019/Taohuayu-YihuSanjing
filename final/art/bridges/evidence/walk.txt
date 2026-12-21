@@ -1,0 +1,54 @@
+West Lake daylight blocks 141/141 file 141 samples 84
+crossing east tracks 6/6 rail 242/242
+crossing west tracks 6/6 rail 242/242
+crossing jade tracks 6/6 rail 242/242
+crossing sunset tracks 6/6 rail 242/242
+crossing yingbo tracks 6/6 rail 242/242
+crossing suolan tracks 6/6 rail 242/242
+crossing wangshan tracks 6/6 rail 242/242
+crossing yadi tracks 6/6 rail 242/242
+crossing dongpu tracks 6/6 rail 242/242
+crossing kuahong tracks 6/6 rail 242/242
+crossing duan tracks 6/6 rail 242/242
+reach east half-width 0.700 radius 2.170 bed -1.31088 clear 1.23505 sheltered 25/25
+reach west half-width 0.700 radius 2.170 bed -0.95027 clear 1.14639 sheltered 25/25
+reach sunset half-width 1.420 radius 2.349 bed -1.59682 clear 1.29879 sheltered 25/25
+reach jade-left half-width 1.420 radius 5.700 bed -1.27220 clear 2.87905 sheltered 25/25
+reach jade half-width 1.420 radius 5.700 bed -1.30011 clear 3.58800 sheltered 25/25
+reach jade-right half-width 1.420 radius 5.700 bed -1.18334 clear 2.85073 sheltered 25/25
+summary visitors 0 walks 74/74 samples 63418 metres 2977.797 detours 0 rails 2670/2670 lanes 6/6 shelter 6/6
+crossing east tracks 6/6 rail 242/242
+crossing west tracks 6/6 rail 242/242
+crossing jade tracks 6/6 rail 242/242
+crossing sunset tracks 6/6 rail 242/242
+crossing yingbo tracks 6/6 rail 242/242
+crossing suolan tracks 6/6 rail 242/242
+crossing wangshan tracks 6/6 rail 242/242
+crossing yadi tracks 6/6 rail 242/242
+crossing dongpu tracks 6/6 rail 242/242
+crossing kuahong tracks 6/6 rail 242/242
+crossing duan tracks 6/6 rail 242/242
+reach east half-width 0.700 radius 2.170 bed -1.31088 clear 1.23505 sheltered 25/25
+reach west half-width 0.700 radius 2.170 bed -0.95027 clear 1.14639 sheltered 25/25
+reach sunset half-width 1.420 radius 2.349 bed -1.59682 clear 1.29879 sheltered 25/25
+reach jade-left half-width 1.420 radius 5.700 bed -1.27220 clear 2.87905 sheltered 25/25
+reach jade half-width 1.420 radius 5.700 bed -1.30011 clear 3.58800 sheltered 25/25
+reach jade-right half-width 1.420 radius 5.700 bed -1.18334 clear 2.85073 sheltered 25/25
+summary visitors 1 walks 74/74 samples 63546 metres 2982.544 detours 10 rails 2670/2670 lanes 6/6 shelter 6/6
+1/8 Test #12: west .............................   Passed    2.06 sec
+2/8 Test #16: westwalk .........................   Passed    2.01 sec
+3/8 Test #17: westwalk_approaches ..............   Passed    1.56 sec
+4/8 Test #18: westwalk_lotus ...................   Passed    1.55 sec
+5/8 Test #19: westwalk_yue .....................   Passed    1.54 sec
+6/8 Test #20: westwalk_peaks ...................   Passed    1.54 sec
+21: channel Yingbo clipped=39835 bed_m=-0.853256 soffit_m=3.125357 low_id=89 high_id=332
+21: channel Suolan clipped=45228 bed_m=-0.711334 soffit_m=3.123970 low_id=77 high_id=336
+21: channel Wangshan clipped=37874 bed_m=-0.337048 soffit_m=2.095048 low_id=64 high_id=-36
+21: channel Yadi clipped=30775 bed_m=-0.893759 soffit_m=2.661279 low_id=52 high_id=-32
+21: channel Dongpu clipped=43722 bed_m=-0.736553 soffit_m=2.325026 low_id=40 high_id=-36
+21: channel Kuahong clipped=35908 bed_m=-0.945525 soffit_m=3.701625 low_id=40 high_id=352
+21: channel Jindai clipped=1383 bed_m=-0.933154 soffit_m=3.046037 low_id=30 high_id=356
+21: channel Duanqiao clipped=15387 bed_m=-0.933765 soffit_m=3.139801 low_id=19 high_id=360
+7/8 Test #21: westwalk_channels ................   Passed    1.69 sec
+8/8 Test #23: studio_mesh ......................   Passed    0.37 sec
+100% tests passed out of 8

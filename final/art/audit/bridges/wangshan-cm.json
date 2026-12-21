@@ -1,0 +1,52 @@
+{
+  "axis": "E,U,S",
+  "bytes": 38604,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "bridges/wangshan-cm",
+  "materials": {
+    "望柱 · 温白": {
+      "kind": 4,
+      "name": "望柱 · 温白",
+      "part": -71.0,
+      "rough_preview": 0.7099999785423279,
+      "srgb": [
+        0.7098039215686275,
+        0.7098039215686275,
+        0.6627450980392157
+      ]
+    },
+    "浅錾 · 归边": {
+      "kind": 4,
+      "name": "浅錾 · 归边",
+      "part": -71.0,
+      "rough_preview": 0.7400000095367432,
+      "srgb": [
+        0.6705882352941176,
+        0.6588235294117647,
+        0.6235294117647059
+      ]
+    }
+  },
+  "max": [
+    0.12549999356269836,
+    0.34700000286102295,
+    0.12549999356269836
+  ],
+  "mikk_loops": 0,
+  "min": [
+    -0.12549999356269836,
+    -0.004999999888241291,
+    -0.12549999356269836
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "7c58532cd848d6a06d806a692825894bbfe57903248178586ef79189223e827a",
+  "source": "wangshan.blend",
+  "source_sha256": "2a5e6adb5ef8b5b6e0dd374fab9841a76121574ee61a04eeff1fd2ba19c472bb",
+  "triangles": 600,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 784
+}

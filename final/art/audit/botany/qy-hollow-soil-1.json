@@ -1,0 +1,85 @@
+{
+  "axis": "E,U,S",
+  "bytes": 318692,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/qy-hollow-soil-1",
+  "materials": {
+    "冲积 • 碎砾": {
+      "kind": 57,
+      "name": "冲积 • 碎砾",
+      "part": 0.0,
+      "rough_preview": 0.8140000104904175,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "林下 • 壤": {
+      "kind": 56,
+      "name": "林下 • 壤",
+      "part": 0.0,
+      "rough_preview": 0.7670000195503235,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "根际 • 木质": {
+      "kind": 32,
+      "name": "根际 • 木质",
+      "part": 0.0,
+      "rough_preview": 0.7940000295639038,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "落羽 • 去岁": {
+      "kind": 58,
+      "name": "落羽 • 去岁",
+      "part": 0.0,
+      "rough_preview": 0.7360000014305115,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "麦冬 • 细叶": {
+      "kind": 59,
+      "name": "麦冬 • 细叶",
+      "part": 0.0,
+      "rough_preview": 0.49000000953674316,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    1.0800000429153442,
+    1.2251572608947754,
+    1.2400000095367432
+  ],
+  "mikk_loops": 19812,
+  "min": [
+    -1.1200000047683716,
+    0.9467364549636841,
+    -1.0399999618530273
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "2bbc4777e657a999422e7399d287a80c7fbfc0abe2744a196ea07b0b4cfb2fa5",
+  "source": "WestVerge.blend",
+  "source_sha256": "289280eec390281259d9c987cbb138353914b93b56c28a01fc71c910ec4d69f5",
+  "triangles": 6604,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 5985
+}

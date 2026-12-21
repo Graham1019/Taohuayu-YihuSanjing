@@ -1,0 +1,52 @@
+{
+  "axis": "E,U,S",
+  "bytes": 301932,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/qy-quay-2",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "33 · 樟叶": {
+      "kind": 33,
+      "name": "33 · 樟叶",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    6.597333908081055,
+    12.473769187927246,
+    5.872498512268066
+  ],
+  "mikk_loops": 10572,
+  "min": [
+    -5.010204792022705,
+    -0.4380665123462677,
+    -6.845433235168457
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "f1fb19187a4cfef4376188678d9288a2731c60ad02e4f405270eaa01230f8727",
+  "source": "Quay.blend",
+  "source_sha256": "5d5036f4a4d4572ca12d5057a2e7d83b969ff46fc87c27637b7b229772dccff0",
+  "triangles": 3524,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 6490
+}

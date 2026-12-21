@@ -1,0 +1,52 @@
+{
+  "axis": "E,U,S",
+  "bytes": 345164,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/rime-1",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "55 · 覆雪": {
+      "kind": 55,
+      "name": "55 · 覆雪",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    8.2808198928833,
+    8.022950172424316,
+    3.654149055480957
+  ],
+  "mikk_loops": 17640,
+  "min": [
+    0.0758996307849884,
+    3.092522144317627,
+    -2.8879427909851074
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "1b4e589792eb0365942e363afef63fa438e2613c86d8b83fd5aed726f04358ab",
+  "source": "Snowspur.blend",
+  "source_sha256": "8b8010093a45bf0923cebb6519030beffacb1e728155c0cc7440695d7836add0",
+  "triangles": 5880,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 6864
+}

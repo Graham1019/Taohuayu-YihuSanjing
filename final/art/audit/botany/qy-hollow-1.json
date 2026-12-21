@@ -1,0 +1,74 @@
+{
+  "axis": "E,U,S",
+  "bytes": 3324268,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/qy-hollow-1",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "32 · 树皮.001": {
+      "kind": 32,
+      "name": "32 · 树皮.001",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "32 · 水杉条裂": {
+      "kind": 32,
+      "name": "32 · 水杉条裂",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "38 · 杉": {
+      "kind": 38,
+      "name": "38 · 杉",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    2.0690882205963135,
+    17.728342056274414,
+    2.4595491886138916
+  ],
+  "mikk_loops": 138426,
+  "min": [
+    -2.574474334716797,
+    -0.7509999871253967,
+    -2.5600647926330566
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "d942372ed39f6c9d23a781f838e47388f17388dba126541a952a72acdb9028be",
+  "source": "WestStand.blend",
+  "source_sha256": "20424149d720df6e3bdc690a974abe9ae66296da30f10b1ff98ef742da624572",
+  "triangles": 46142,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 69263
+}

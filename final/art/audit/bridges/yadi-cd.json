@@ -1,0 +1,52 @@
+{
+  "axis": "E,U,S",
+  "bytes": 127596,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "bridges/yadi-cd",
+  "materials": {
+    "望柱 · 温白": {
+      "kind": 4,
+      "name": "望柱 · 温白",
+      "part": -71.0,
+      "rough_preview": 0.7099999785423279,
+      "srgb": [
+        0.7294117647058823,
+        0.7254901960784313,
+        0.7058823529411765
+      ]
+    },
+    "浅錾 · 归边": {
+      "kind": 4,
+      "name": "浅錾 · 归边",
+      "part": -71.0,
+      "rough_preview": 0.7400000095367432,
+      "srgb": [
+        0.6705882352941176,
+        0.6588235294117647,
+        0.6235294117647059
+      ]
+    }
+  },
+  "max": [
+    0.13224343955516815,
+    0.3914402723312378,
+    0.13211669027805328
+  ],
+  "mikk_loops": 5088,
+  "min": [
+    -0.13229487836360931,
+    0.10230015963315964,
+    -0.13219061493873596
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "0c3492155ba6de1be6447a2c34a09eba237544829f1f67ebbc7c96c34c24442f",
+  "source": "yadi.blend",
+  "source_sha256": "cd7a94ee7514c01c4f6f49090d19d9de0b466a96f195de8c1be3c02b423ebb05",
+  "triangles": 1696,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 2680
+}

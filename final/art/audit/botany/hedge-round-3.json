@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 2348,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/hedge-round-3",
+  "materials": {
+    "39 · 灌丛": {
+      "kind": 39,
+      "name": "39 · 灌丛",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.8463761806488037,
+    0.9244307279586792,
+    0.8321345448493958
+  ],
+  "mikk_loops": 96,
+  "min": [
+    -0.8535602688789368,
+    0.00953606702387333,
+    -0.8316363096237183
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "44a50bc8dd642c6df56ccd9577e4633a046d571855bdface69e2842a9036408a",
+  "source": "Understory.blend",
+  "source_sha256": "b0b0fc9356d32a0a45c8ba2f3bb89729b7bcd0e31fcd6e274684e3369edd9c03",
+  "triangles": 32,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 48
+}

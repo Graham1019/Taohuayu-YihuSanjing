@@ -1,0 +1,5 @@
+    // Isolated raw samples. Keep the original geometry, wind and LOD choice.
+    @CUT@
+    scene=vec4(1.);
+    identity=vec4(0.);
+    return;

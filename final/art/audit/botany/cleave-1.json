@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 18924,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/cleave-1",
+  "materials": {
+    "15 · 岸石": {
+      "kind": 15,
+      "name": "15 · 岸石",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.37854450941085815,
+    0.4463209807872772,
+    0.32479506731033325
+  ],
+  "mikk_loops": 1080,
+  "min": [
+    -0.4630523920059204,
+    -0.3817804157733917,
+    -0.3361088037490845
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "e8b59b9e4c0c7a9c665e2869bd0db1abc9accd67df441d070c9f79d3ad8df7a2",
+  "source": "Armour.blend",
+  "source_sha256": "4f6e00c019a91bf82909ebe2d9409713c3d4bd2993dd2aca5546884598b8fe9e",
+  "triangles": 360,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 364
+}

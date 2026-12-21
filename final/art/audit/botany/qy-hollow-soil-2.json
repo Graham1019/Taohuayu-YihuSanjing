@@ -1,0 +1,63 @@
+{
+  "axis": "E,U,S",
+  "bytes": 51692,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/qy-hollow-soil-2",
+  "materials": {
+    "冲积 • 碎砾": {
+      "kind": 57,
+      "name": "冲积 • 碎砾",
+      "part": 0.0,
+      "rough_preview": 0.8140000104904175,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "林下 • 壤": {
+      "kind": 56,
+      "name": "林下 • 壤",
+      "part": 0.0,
+      "rough_preview": 0.7670000195503235,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "根际 • 木质": {
+      "kind": 32,
+      "name": "根际 • 木质",
+      "part": 0.0,
+      "rough_preview": 0.7940000295639038,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    1.1200000047683716,
+    1.2251572608947754,
+    1.2000000476837158
+  ],
+  "mikk_loops": 3882,
+  "min": [
+    -1.1200000047683716,
+    0.9467364549636841,
+    -1.0399999618530273
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "774bfddfa07d2328584c0c6f4cf7da7a2cf11f6e687f0e01a1ad22c4098e38af",
+  "source": "WestVerge.blend",
+  "source_sha256": "289280eec390281259d9c987cbb138353914b93b56c28a01fc71c910ec4d69f5",
+  "triangles": 1294,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 903
+}

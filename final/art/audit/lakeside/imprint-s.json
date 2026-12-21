@@ -1,0 +1,74 @@
+{
+  "axis": "E,U,S",
+  "bytes": 396908,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "lakeside/imprint-s",
+  "materials": {
+    "浅白罩面 | lime": {
+      "kind": 8,
+      "name": "浅白罩面 | lime",
+      "part": 335.0,
+      "rough_preview": 0.8399999737739563,
+      "srgb": [
+        0.8823529411764706,
+        0.8745098039215686,
+        0.8392156862745098
+      ]
+    },
+    "石踢脚 | wainscot": {
+      "kind": 4,
+      "name": "石踢脚 | wainscot",
+      "part": 335.0,
+      "rough_preview": 0.6100000143051147,
+      "srgb": [
+        0.34509803921568627,
+        0.3333333333333333,
+        0.30196078431372547
+      ]
+    },
+    "花岗岩框 | framing": {
+      "kind": 4,
+      "name": "花岗岩框 | framing",
+      "part": 335.0,
+      "rough_preview": 0.6899999976158142,
+      "srgb": [
+        0.4,
+        0.3568627450980392,
+        0.3137254901960784
+      ]
+    },
+    "麻刀灰 | mortar": {
+      "kind": 4,
+      "name": "麻刀灰 | mortar",
+      "part": 335.0,
+      "rough_preview": 0.7300000190734863,
+      "srgb": [
+        0.2627450980392157,
+        0.25882352941176473,
+        0.24313725490196078
+      ]
+    }
+  },
+  "max": [
+    7.885000228881836,
+    4.2210001945495605,
+    4.419000148773193
+  ],
+  "mikk_loops": 0,
+  "min": [
+    -7.885000228881836,
+    -0.10350000113248825,
+    -4.207000255584717
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "d445210f17b3e13b6c6b3ae801ce98c89056787bc4f3b1438c8002e2e476c8f2",
+  "source": "Imprint.blend",
+  "source_sha256": "b5ee06826b0f98593d51fef03f220e140848bc214d8de2c8158076d955f3d6b4",
+  "triangles": 10532,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 6762
+}

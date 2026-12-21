@@ -1,0 +1,52 @@
+{
+  "axis": "E,U,S",
+  "bytes": 3220,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/shield-2",
+  "materials": {
+    "44 · 荷面": {
+      "kind": 44,
+      "name": "44 · 荷面",
+      "part": 0.0,
+      "rough_preview": 0.4300000071525574,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "50 · 叶柄": {
+      "kind": 50,
+      "name": "50 · 叶柄",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.49392154812812805,
+    1.525031328201294,
+    0.432284951210022
+  ],
+  "mikk_loops": 174,
+  "min": [
+    -0.13346391916275024,
+    -0.14101777970790863,
+    -0.22070348262786865
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "2b53e8a2fba6978ac46315321d766ad71f8ebb0dbb1cb79f3883b4f0dcc8f728",
+  "source": "Marsh.blend",
+  "source_sha256": "df26762860a5b2deab8ea70534508863a4292af20e5e368835c833443b357aaa",
+  "triangles": 58,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 62
+}

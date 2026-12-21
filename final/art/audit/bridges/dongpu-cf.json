@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 87212,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "bridges/dongpu-cf",
+  "materials": {
+    "浅錾 · 归边": {
+      "kind": 4,
+      "name": "浅錾 · 归边",
+      "part": -71.0,
+      "rough_preview": 0.7400000095367432,
+      "srgb": [
+        0.6705882352941176,
+        0.6588235294117647,
+        0.6235294117647059
+      ]
+    }
+  },
+  "max": [
+    0.13199155032634735,
+    0.34500205516815186,
+    0.13240477442741394
+  ],
+  "mikk_loops": 5472,
+  "min": [
+    -0.13231024146080017,
+    0.004800044000148773,
+    -0.13173320889472961
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "8a68b0738db43f2357fc24269ab87ef298c65bf9a28fce27cf52df90db6f0aec",
+  "source": "dongpu.blend",
+  "source_sha256": "8be1b5712c2e8b9ea1c41c37de95c452a99ca369b7a6ef0424ca1a0a5cf6aa4d",
+  "triangles": 1824,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 1632
+}

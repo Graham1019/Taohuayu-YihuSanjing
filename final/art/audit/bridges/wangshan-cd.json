@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 135476,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "bridges/wangshan-cd",
+  "materials": {
+    "望柱 · 温白": {
+      "kind": 4,
+      "name": "望柱 · 温白",
+      "part": -71.0,
+      "rough_preview": 0.7099999785423279,
+      "srgb": [
+        0.7098039215686275,
+        0.7098039215686275,
+        0.6627450980392157
+      ]
+    }
+  },
+  "max": [
+    0.12800058722496033,
+    0.3786937892436981,
+    0.12800058722496033
+  ],
+  "mikk_loops": 0,
+  "min": [
+    -0.12800058722496033,
+    0.006000000052154064,
+    -0.12800058722496033
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "f8d9d0666dec3a1ef271a9bc9d8a009c6fd40354003b62d6b5e4a85807bfd880",
+  "source": "wangshan.blend",
+  "source_sha256": "2a5e6adb5ef8b5b6e0dd374fab9841a76121574ee61a04eeff1fd2ba19c472bb",
+  "triangles": 1306,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 2994
+}

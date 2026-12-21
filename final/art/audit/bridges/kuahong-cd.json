@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 199372,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "bridges/kuahong-cd",
+  "materials": {
+    "望柱 · 温白": {
+      "kind": 4,
+      "name": "望柱 · 温白",
+      "part": -71.0,
+      "rough_preview": 0.7099999785423279,
+      "srgb": [
+        0.6352941176470588,
+        0.6196078431372549,
+        0.5725490196078431
+      ]
+    }
+  },
+  "max": [
+    0.12999999523162842,
+    0.375,
+    0.12999999523162842
+  ],
+  "mikk_loops": 12672,
+  "min": [
+    -0.12999999523162842,
+    0.004000000189989805,
+    -0.12999999523162842
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "c9b85cb2727f6d90e133a7c2cb85a81f0b3e9d7babcc2e20207c892ddfddaf2a",
+  "source": "kuahong.blend",
+  "source_sha256": "ef357d3b014d62f59360092d84d5b3d705d79a8344c0a410c1b1aef6cf44f8d2",
+  "triangles": 4224,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 3716
+}

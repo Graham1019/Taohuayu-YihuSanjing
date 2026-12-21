@@ -1,0 +1,63 @@
+{
+  "axis": "E,U,S",
+  "bytes": 1732428,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/ivory-0",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "43 · 单叶 · 灌丛": {
+      "kind": 43,
+      "name": "43 · 单叶 · 灌丛",
+      "part": 0.0,
+      "rough_preview": 0.4300000071525574,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "54 · 月季花瓣": {
+      "kind": 54,
+      "name": "54 · 月季花瓣",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.8477675318717957,
+    1.2819353342056274,
+    0.5109063386917114
+  ],
+  "mikk_loops": 103296,
+  "min": [
+    -0.3306678235530853,
+    0.24643050134181976,
+    -0.6302019953727722
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "867f789d2477293440fecc0e389d2c30836f2333aabc25d815c1c1f6aaa8c91f",
+  "source": "Ramblers.blend",
+  "source_sha256": "0090fd1f19fda232256aff7fae05ca2e1c39a0763e540a47d50db4e18b1b97d4",
+  "triangles": 34432,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 32980
+}

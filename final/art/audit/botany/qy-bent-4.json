@@ -1,0 +1,74 @@
+{
+  "axis": "E,U,S",
+  "bytes": 161948,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/qy-bent-4",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "32 · 树皮.001": {
+      "kind": 32,
+      "name": "32 · 树皮.001",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "32 · 水杉条裂": {
+      "kind": 32,
+      "name": "32 · 水杉条裂",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "38 · 杉": {
+      "kind": 38,
+      "name": "38 · 杉",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    3.0441503524780273,
+    17.723506927490234,
+    3.0462639331817627
+  ],
+  "mikk_loops": 5136,
+  "min": [
+    -2.915325880050659,
+    -0.7509999871253967,
+    -2.694551706314087
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "b707849565f9b0efd1fd549ea51976d4d6d66cc7f444c1250807c9af4a658261",
+  "source": "WestFork.blend",
+  "source_sha256": "72dacb1f92d4a6f4cbaf01546edf32351a2cb18f5649cabba240c3ccc5413d0b",
+  "triangles": 1712,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 3534
+}

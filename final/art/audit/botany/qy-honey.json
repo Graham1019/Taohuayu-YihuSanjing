@@ -1,0 +1,85 @@
+{
+  "axis": "E,U,S",
+  "bytes": 4741184,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/qy-honey",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "32 · 树皮.001": {
+      "kind": 32,
+      "name": "32 · 树皮.001",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "34 · 金叶": {
+      "kind": 34,
+      "name": "34 · 金叶",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "43 · 单叶 · 金叶": {
+      "kind": 43,
+      "name": "43 · 单叶 · 金叶",
+      "part": 0.0,
+      "rough_preview": 0.4300000071525574,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "43 · 单叶 · 金叶.001": {
+      "kind": 43,
+      "name": "43 · 单叶 · 金叶.001",
+      "part": 0.0,
+      "rough_preview": 0.4300000071525574,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    4.56445837020874,
+    10.88337516784668,
+    4.857288360595703
+  ],
+  "mikk_loops": 276915,
+  "min": [
+    -3.983180284500122,
+    -0.7360000014305115,
+    -4.225837230682373
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "030aa3d507ba4a67b92221c3db0cbb52bf64618564135b934013d45d34a82d69",
+  "source": "Underbranches.blend",
+  "source_sha256": "0ad50e677520f23d660b909c6b5fab5dc69557d72be09bc47cff75b32477a3bb",
+  "triangles": 92305,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 90837
+}

@@ -1,0 +1,63 @@
+{
+  "axis": "E,U,S",
+  "bytes": 2178320,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/qy-reed-2",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "32 · 水杉条裂.002": {
+      "kind": 32,
+      "name": "32 · 水杉条裂.002",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "38 · 杉": {
+      "kind": 38,
+      "name": "38 · 杉",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    2.977734327316284,
+    17.82440757751465,
+    2.5553040504455566
+  ],
+  "mikk_loops": 82929,
+  "min": [
+    -2.5487558841705322,
+    -0.5929056406021118,
+    -3.200195074081421
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "a344289d09c106a8782b756a4784e1385770b1e1e64d83af3f19d40d9b4c7b2c",
+  "source": "QuyuanReed.blend",
+  "source_sha256": "ab8eaf066afe03dda9cddfb6dfe59da9dcc04415856a46c9b103ba90f1fa0939",
+  "triangles": 27643,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 46164
+}

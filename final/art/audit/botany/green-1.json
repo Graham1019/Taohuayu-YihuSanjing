@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 43080,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/green-1",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    2.536449909210205,
+    5.770661354064941,
+    1.864163875579834
+  ],
+  "mikk_loops": 3189,
+  "min": [
+    -1.5829217433929443,
+    -0.25668054819107056,
+    -1.5817797183990479
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "9ab2b7867140145db56d442fff61860ae23e22dd538c8af72198d3e3bc1a17ab",
+  "source": "Allee.blend",
+  "source_sha256": "88defeca5c75d09cee3f764b454615864e4e3b347d78d15653297e40bb5b2e33",
+  "triangles": 1063,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 757
+}

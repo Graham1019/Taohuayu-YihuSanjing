@@ -1,0 +1,96 @@
+{
+  "axis": "E,U,S",
+  "bytes": 140260,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "architecture/jiuyao-s",
+  "materials": {
+    "Cedar | 背板": {
+      "kind": 5,
+      "name": "Cedar | 背板",
+      "part": -1.0,
+      "rough_preview": 0.6899999976158142,
+      "srgb": [
+        0.2823529411764706,
+        0.23921568627450981,
+        0.2235294117647059
+      ]
+    },
+    "Chestnut | 褐色廊柱": {
+      "kind": 5,
+      "name": "Chestnut | 褐色廊柱",
+      "part": -1.0,
+      "rough_preview": 0.47999998927116394,
+      "srgb": [
+        0.4392156862745098,
+        0.30196078431372547,
+        0.2235294117647059
+      ]
+    },
+    "Foundation | 承台麻石": {
+      "kind": 4,
+      "name": "Foundation | 承台麻石",
+      "part": -1.0,
+      "rough_preview": 0.7200000286102295,
+      "srgb": [
+        0.7176470588235294,
+        0.7098039215686275,
+        0.6588235294117647
+      ]
+    },
+    "Gunmetal | 雨槽": {
+      "kind": 9,
+      "name": "Gunmetal | 雨槽",
+      "part": -1.0,
+      "rough_preview": 0.4399999976158142,
+      "srgb": [
+        0.3176470588235294,
+        0.30980392156862746,
+        0.28627450980392155
+      ]
+    },
+    "Pan | 底瓦": {
+      "kind": 7,
+      "name": "Pan | 底瓦",
+      "part": -1.0,
+      "rough_preview": 0.7099999785423279,
+      "srgb": [
+        0.2784313725490196,
+        0.2980392156862745,
+        0.30196078431372547
+      ]
+    },
+    "Stained larch | 深漆梁": {
+      "kind": 5,
+      "name": "Stained larch | 深漆梁",
+      "part": -1.0,
+      "rough_preview": 0.47999998927116394,
+      "srgb": [
+        0.403921568627451,
+        0.27058823529411763,
+        0.2196078431372549
+      ]
+    }
+  },
+  "max": [
+    4.668000221252441,
+    7.730000019073486,
+    3.7054998874664307
+  ],
+  "mikk_loops": 2442,
+  "min": [
+    -4.0985002517700195,
+    -0.0005002021789550781,
+    -3.7054998874664307
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "8c2cefbe683d4d9ed81265a4490ebb98be3a6d94bafb25030e2c639ae18f1e7a",
+  "source": "Jiuyao.blend",
+  "source_sha256": "6ceae3fe25faa532258633d1891f29663369ccc28e492c69e1ab9a632ea9c420",
+  "triangles": 1598,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 3026
+}

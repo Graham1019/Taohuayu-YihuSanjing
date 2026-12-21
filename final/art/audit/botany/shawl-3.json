@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 3916,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/shawl-3",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    3.098141670227051,
+    7.546547889709473,
+    2.433032751083374
+  ],
+  "mikk_loops": 168,
+  "min": [
+    -1.9200721979141235,
+    -0.22515080869197845,
+    -2.5947022438049316
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "4d335545061b10fea7cc1ebc334dfa5ad3391d1d8c770b8559715be1e807ebe1",
+  "source": "Allee.blend",
+  "source_sha256": "88defeca5c75d09cee3f764b454615864e4e3b347d78d15653297e40bb5b2e33",
+  "triangles": 56,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 80
+}

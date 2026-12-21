@@ -1,0 +1,74 @@
+{
+  "axis": "E,U,S",
+  "bytes": 73372,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "lakeside/planter3-1",
+  "materials": {
+    "涩圈 | clay foot": {
+      "kind": 13,
+      "name": "涩圈 | clay foot",
+      "part": 316.0,
+      "rough_preview": 0.7799999713897705,
+      "srgb": [
+        0.5882352941176471,
+        0.40784313725490196,
+        0.29411764705882354
+      ]
+    },
+    "花泥 | compost": {
+      "kind": 15,
+      "name": "花泥 | compost",
+      "part": 317.0,
+      "rough_preview": 0.9200000166893005,
+      "srgb": [
+        0.3176470588235294,
+        0.2,
+        0.15294117647058825
+      ]
+    },
+    "霜痕 | smoke": {
+      "kind": 13,
+      "name": "霜痕 | smoke",
+      "part": 314.0,
+      "rough_preview": 0.3199999928474426,
+      "srgb": [
+        0.9529411764705882,
+        0.9058823529411765,
+        0.8313725490196079
+      ]
+    },
+    "青白釉 | blue-white": {
+      "kind": 13,
+      "name": "青白釉 | blue-white",
+      "part": 313.0,
+      "rough_preview": 0.3199999928474426,
+      "srgb": [
+        0.7490196078431373,
+        0.8117647058823529,
+        0.807843137254902
+      ]
+    }
+  },
+  "max": [
+    0.21632152795791626,
+    0.30751410126686096,
+    0.2157837599515915
+  ],
+  "mikk_loops": 4752,
+  "min": [
+    -0.21567848324775696,
+    0.0,
+    -0.21685467660427094
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "4bef5c2c2b1451ef43a1c47b93052398d16f079b1413339b62d533e684152507",
+  "source": "Fluted.blend",
+  "source_sha256": "e21b5c2e1715c2743b19439cd837c5c50abb3ff7fe03c364d4266b56dfc0f44c",
+  "triangles": 1584,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 1358
+}

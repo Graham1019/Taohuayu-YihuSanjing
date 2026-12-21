@@ -1,0 +1,52 @@
+{
+  "axis": "E,U,S",
+  "bytes": 373092,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "lakeside/beam-d",
+  "materials": {
+    "撞木 · 擦亮箍带": {
+      "kind": 9,
+      "name": "撞木 · 擦亮箍带",
+      "part": -18.0,
+      "rough_preview": 0.3100000023841858,
+      "srgb": [
+        0.5803921568627451,
+        0.4117647058823529,
+        0.21176470588235294
+      ]
+    },
+    "撞木 · 红绳": {
+      "kind": 6,
+      "name": "撞木 · 红绳",
+      "part": -18.0,
+      "rough_preview": 0.6499999761581421,
+      "srgb": [
+        0.7058823529411765,
+        0.1411764705882353,
+        0.07450980392156863
+      ]
+    }
+  },
+  "max": [
+    3.6526107788085938,
+    0.5539999604225159,
+    0.17800000309944153
+  ],
+  "mikk_loops": 0,
+  "min": [
+    1.4479999542236328,
+    0.029999971389770508,
+    -0.2586396336555481
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "37fdfa88fc2eaa7ec530214ba66e61c5b28f7a1676d300a8ae7ea4d545d4b6c8",
+  "source": "JingciBell.blend",
+  "source_sha256": "c094637555cdb34c11bc5fbdfd5f029de12f0a7283993a2d5d515726efd2bc1d",
+  "triangles": 4464,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 7987
+}

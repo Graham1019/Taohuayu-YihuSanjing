@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 4508,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/reedbed-2",
+  "materials": {
+    "46 · 残荷": {
+      "kind": 46,
+      "name": "46 · 残荷",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.29520925879478455,
+    0.6270162463188171,
+    0.44259214401245117
+  ],
+  "mikk_loops": 216,
+  "min": [
+    -0.3435538709163666,
+    -0.1083175465464592,
+    -0.3273392617702484
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "88255a3e9ebd53cb8da495365d3f63e3fdbbc147983c24a2ecd08815a7b16d0b",
+  "source": "Reeds.blend",
+  "source_sha256": "e6848b36a08ac81095e06636794f97f2438e4afbe5f211b270e4c2401793c59c",
+  "triangles": 72,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 90
+}

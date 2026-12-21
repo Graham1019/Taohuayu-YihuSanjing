@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 1332,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/sedge-4",
+  "materials": {
+    "47 · 莎草": {
+      "kind": 47,
+      "name": "47 · 莎草",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.31426921486854553,
+    0.4162757694721222,
+    0.28379178047180176
+  ],
+  "mikk_loops": 42,
+  "min": [
+    -0.3033859431743622,
+    -0.06806804239749908,
+    -0.30235329270362854
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "cfea9602f753d55b3af2525891fc958fd65bd920472a545308f03d27c60ca2db",
+  "source": "Bank.blend",
+  "source_sha256": "89b10655ff39079cba6b57bb2b640967c549c5a8d9c408c28025b356217f895b",
+  "triangles": 14,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 28
+}

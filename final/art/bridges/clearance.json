@@ -1,0 +1,36 @@
+{
+  "east": {
+    "silhouette": {
+      "triangles": 20470,
+      "clearance_pairs": 119,
+      "through_solid_pairs": 36
+    },
+    "complete": {
+      "triangles": 50138,
+      "clearance_pairs": 119,
+      "through_solid_pairs": 36
+    },
+    "walking": {
+      "samples": 3285,
+      "maximum_delta_mm": 67.23,
+      "p95_delta_mm": 28.72
+    }
+  },
+  "west": {
+    "silhouette": {
+      "triangles": 12442,
+      "clearance_pairs": 119,
+      "through_solid_pairs": 2
+    },
+    "complete": {
+      "triangles": 35218,
+      "clearance_pairs": 119,
+      "through_solid_pairs": 2
+    },
+    "walking": {
+      "samples": 1506,
+      "maximum_delta_mm": 60.5,
+      "p95_delta_mm": 45.64
+    }
+  }
+}

@@ -1,6 +1,15 @@
-# Keep checksum-validated anchor data identical on every platform.
-/assets/config/tree_anchors.txt text eol=lf
-# Binary model bytes must never undergo line-ending conversion.
-/assets/models/tree/*.glb -text
-# Keep dependency patch context stable on Windows checkouts.
-/vcpkg-overlay/assimp/*.patch text eol=lf whitespace=-blank-at-eol
+# Preserve asset checksums across Windows and macOS.
+/final/assets/** text=auto eol=lf
+/final/assets/**/*.bin -text
+/final/assets/*.png -text
+/final/vendor/*.tar.gz -text
+/assets/textures/**/*.jpg -text
+/assets/ATTRIBUTION.md text eol=lf
+/final/assets/**/*.stone -text
+
+/final/assets/studio/** -text
+/final/art/**/*.blend -text
+/final/art/**/*.glb -text
+/final/art/**/*.png -text
+/gallery/*.webp -text
+/index.html text eol=lf

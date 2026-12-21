@@ -1,0 +1,52 @@
+{
+  "axis": "E,U,S",
+  "bytes": 169480,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/qy-inlet-3",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "33 · 樟叶": {
+      "kind": 33,
+      "name": "33 · 樟叶",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    8.992218971252441,
+    14.20478343963623,
+    7.544074058532715
+  ],
+  "mikk_loops": 5349,
+  "min": [
+    -6.7335429191589355,
+    -0.4495075047016144,
+    -7.988866806030273
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "03b952d66f57a0a72856d7f19b86d20a9277ea09f205486484bc9bad3acd030c",
+  "source": "Inlet.blend",
+  "source_sha256": "d2a10d9aad14cfcf64e27c801f2584f93f8b2b09a9f7a02cb45e162f58f76c48",
+  "triangles": 1783,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 3701
+}

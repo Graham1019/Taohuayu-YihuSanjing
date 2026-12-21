@@ -1,0 +1,85 @@
+{
+  "axis": "E,U,S",
+  "bytes": 1214924,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "lakeside/moon-s",
+  "materials": {
+    "Reveal | 火门倒棱": {
+      "kind": 4,
+      "name": "Reveal | 火门倒棱",
+      "part": -46.0,
+      "rough_preview": 0.800000011920929,
+      "srgb": [
+        0.7019607843137254,
+        0.5882352941176471,
+        0.44313725490196076
+      ]
+    },
+    "Soot | 烟熏": {
+      "kind": 4,
+      "name": "Soot | 烟熏",
+      "part": -46.0,
+      "rough_preview": 0.8700000047683716,
+      "srgb": [
+        0.4470588235294118,
+        0.3411764705882353,
+        0.2235294117647059
+      ]
+    },
+    "Stone collar | 压脖": {
+      "kind": 4,
+      "name": "Stone collar | 压脖",
+      "part": 46.0,
+      "rough_preview": 0.7599999904632568,
+      "srgb": [
+        0.7098039215686275,
+        0.615686274509804,
+        0.4666666666666667
+      ]
+    },
+    "Sun-bleached stone | 暖灰石": {
+      "kind": 4,
+      "name": "Sun-bleached stone | 暖灰石",
+      "part": 46.0,
+      "rough_preview": 0.7699999809265137,
+      "srgb": [
+        0.7843137254901961,
+        0.7058823529411765,
+        0.5450980392156862
+      ]
+    },
+    "Wet ledge | 苔衣": {
+      "kind": 4,
+      "name": "Wet ledge | 苔衣",
+      "part": 46.0,
+      "rough_preview": 0.5400000214576721,
+      "srgb": [
+        0.5372549019607843,
+        0.4666666666666667,
+        0.33725490196078434
+      ]
+    }
+  },
+  "max": [
+    0.7512134909629822,
+    2.319999933242798,
+    0.7488977313041687
+  ],
+  "mikk_loops": 93660,
+  "min": [
+    -0.7485464215278625,
+    -2.809999942779541,
+    -0.7436619997024536
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "96d3e1a26ec8c5ed955f0bb17e8f569c3f4865c676d0a793f5c68d656c3af943",
+  "source": "ThreePools.blend",
+  "source_sha256": "2dc7fb06c2fae2dda9b01f146b2448419b6bda50514ded2a69809453d16d813a",
+  "triangles": 31220,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 21006
+}

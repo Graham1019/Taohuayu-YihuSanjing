@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 48716,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "bridges/suolan-cm",
+  "materials": {
+    "望柱 · 温白": {
+      "kind": 4,
+      "name": "望柱 · 温白",
+      "part": -71.0,
+      "rough_preview": 0.7099999785423279,
+      "srgb": [
+        0.6823529411764706,
+        0.6666666666666666,
+        0.6235294117647059
+      ]
+    }
+  },
+  "max": [
+    0.14858409762382507,
+    0.4620000123977661,
+    0.14900000393390656
+  ],
+  "mikk_loops": 0,
+  "min": [
+    -0.11769453436136246,
+    -0.004000000189989805,
+    -0.11942263692617416
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "b5f8290993f612c5d146a8a2c32747ff0d743279c0f7e175395124422f2fe5cd",
+  "source": "suolan.blend",
+  "source_sha256": "037f1e3e01a77faf58f6748c4382a405f12c9812320b24c906d2e180f97ef3e6",
+  "triangles": 606,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 1035
+}

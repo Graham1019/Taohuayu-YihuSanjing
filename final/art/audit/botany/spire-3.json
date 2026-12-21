@@ -1,0 +1,52 @@
+{
+  "axis": "E,U,S",
+  "bytes": 585312,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/spire-3",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "38 · 杉": {
+      "kind": 38,
+      "name": "38 · 杉",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    3.3584585189819336,
+    17.73185157775879,
+    3.7631735801696777
+  ],
+  "mikk_loops": 19047,
+  "min": [
+    -3.6021459102630615,
+    -0.7509999871253967,
+    -3.410017490386963
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "300963c06f61c32be56fd846e0d969d451b58b2341e47c0197f18642dc217312",
+  "source": "Grove.blend",
+  "source_sha256": "fc422c95ec1d9799e9981c12d87ff73dd2e3d2a7fd077048a9b8cfd2a889aeb3",
+  "triangles": 6349,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 12727
+}

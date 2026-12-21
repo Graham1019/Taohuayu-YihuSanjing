@@ -1,0 +1,568 @@
+{
+  "date": "2026-12-18",
+  "version": "WL1",
+  "sha256": "58613437cc51ea357576bd1caa8ab028dde2ed46510e55948c777eea3605ad0a",
+  "vertices": 221192,
+  "triangles": 441764,
+  "paths": 4822,
+  "water_m2": 6316453.401,
+  "shore_vertices": 10126,
+  "ground_batches": 329,
+  "draw_vertices": 421635,
+  "draw_triangles": 512078,
+  "decks": 250,
+  "walls": 503,
+  "area": {
+    "main_relation": 6010371.653,
+    "source": 6318882.581,
+    "island": 80239.708,
+    "inner_source": 38657.831,
+    "land_delta": 2429.486
+  },
+  "terrain_sample": {
+    "count": 11966,
+    "max_m": 0.000173
+  },
+  "bai_walks": {
+    "number": 4200,
+    "min_y": 0.928,
+    "max_y": 1.093,
+    "min_bank": 0.645
+  },
+  "yingxun_candidate": {
+    "ref": "w975710351",
+    "building_tag": null,
+    "axes": {
+      "lotus_bridge": {
+        "way": 51714392,
+        "chainage": 18.624808169242876,
+        "line_point": {
+          "longitude": 120.1278215,
+          "latitude": 30.2528643,
+          "x_m": -1653.431,
+          "z_m": -871.763
+        },
+        "computed_delta_m": 3e-05
+      },
+      "lotus_rear": {
+        "way": 51714399,
+        "chainage": 12.417817689162048,
+        "line_point": {
+          "longitude": 120.1266679,
+          "latitude": 30.2529502,
+          "x_m": -1764.469,
+          "z_m": -881.277
+        },
+        "computed_delta_m": 5e-05
+      },
+      "jiuqu_roof": {
+        "way": 51714396,
+        "chainage": 24.75,
+        "line_point": {
+          "longitude": 120.1291124,
+          "latitude": 30.2522035,
+          "x_m": -1529.18,
+          "z_m": -798.513
+        },
+        "computed_delta_m": 0.00383
+      }
+    },
+    "rejected_ref": "w975869949",
+    "rejected_center": {
+      "longitude": 120.1274877,
+      "latitude": 30.2531567,
+      "x_m": -1685.56,
+      "z_m": -904.168
+    },
+    "model_center": {
+      "longitude": 120.1273605,
+      "latitude": 30.2530595,
+      "x_m": -1697.8,
+      "z_m": -893.4
+    },
+    "rejected_distance_m": 16.30196,
+    "guide": "https://apiv4.cst123.cn/cst/news/shareDetail?id=395214228333527040"
+  },
+  "anchors": 78,
+  "wgs_roundtrip_m": 0.0071,
+  "controls": {
+    "leifeng": {
+      "longitude": 120.145,
+      "latitude": 30.2338889,
+      "x_m": 0.0,
+      "z_m": 1231.667,
+      "error_m": 1.45,
+      "url": "https://zh.wikipedia.org/wiki/雷峰塔"
+    },
+    "duan": {
+      "longitude": 120.1469444,
+      "latitude": 30.2608333,
+      "x_m": 187.153,
+      "z_m": -1755.125,
+      "error_m": 11.15,
+      "url": "https://zh.wikipedia.org/wiki/断桥"
+    },
+    "baochu": {
+      "longitude": 120.1436111,
+      "latitude": 30.2633333,
+      "x_m": -133.681,
+      "z_m": -2032.25,
+      "error_m": 22.76,
+      "url": "https://zh.wikipedia.org/wiki/保俶塔"
+    }
+  },
+  "geodesic": {
+    "pairs": 1953,
+    "max": 1.238,
+    "worst": {
+      "start": "tianzhu",
+      "end": "fuxing",
+      "distance_m": 5083.563,
+      "azimuth_deg": 95.84,
+      "geodesic_m": 5084.802,
+      "geodesic_azimuth_deg": 95.825,
+      "projection_delta_m": -1.23831,
+      "azimuth_delta_deg": 0.014325
+    },
+    "max_azimuth": 0.017289
+  },
+  "viewpoints": 57,
+  "walks": [
+    {
+      "route": "bai_NS",
+      "count": 6611,
+      "length_m": 991.471,
+      "min_y": 0.948,
+      "max_y": 4.315,
+      "max_step_m": 0.0257,
+      "max_error_m": 0.000126,
+      "blocked": 0
+    },
+    {
+      "route": "bai_SN",
+      "count": 6611,
+      "length_m": 991.471,
+      "min_y": 0.949,
+      "max_y": 4.315,
+      "max_step_m": 0.0277,
+      "max_error_m": 0.000126,
+      "blocked": 0
+    },
+    {
+      "route": "su_NS",
+      "count": 18000,
+      "length_m": 2699.849,
+      "min_y": 1.06,
+      "max_y": 4.785,
+      "max_step_m": 0.0403,
+      "max_error_m": 0.000136,
+      "blocked": 0
+    },
+    {
+      "route": "su_SN",
+      "count": 18000,
+      "length_m": 2699.849,
+      "min_y": 1.06,
+      "max_y": 4.785,
+      "max_step_m": 0.0403,
+      "max_error_m": 0.000136,
+      "blocked": 0
+    },
+    {
+      "route": "xi_NS",
+      "count": 518,
+      "length_m": 77.455,
+      "min_y": 1.039,
+      "max_y": 4.056,
+      "max_step_m": 0.0232,
+      "max_error_m": 0.000173,
+      "blocked": 0
+    },
+    {
+      "route": "xi_SN",
+      "count": 518,
+      "length_m": 77.455,
+      "min_y": 1.039,
+      "max_y": 4.056,
+      "max_step_m": 0.0174,
+      "max_error_m": 0.000173,
+      "blocked": 0
+    }
+  ],
+  "bridges": [
+    {
+      "id": "yingbo",
+      "name": "映波桥",
+      "axis": "su",
+      "ref": "w30072147",
+      "station_m": 243.75,
+      "azimuth_deg": 338.898,
+      "osm_segment_m": 29.087,
+      "published_clear_m": 7.4,
+      "terrain_gap_m": 8.405,
+      "margin_m": 1.005,
+      "width_m": 7,
+      "top_y": 4.235,
+      "bed_y": -1.288,
+      "refs": "D04/P01/P09"
+    },
+    {
+      "id": "suolan",
+      "name": "锁澜桥",
+      "axis": "su",
+      "ref": "w30072144",
+      "station_m": 737.25,
+      "azimuth_deg": 337.497,
+      "osm_segment_m": 38.803,
+      "published_clear_m": 6.2,
+      "terrain_gap_m": 7.196,
+      "margin_m": 0.996,
+      "width_m": 6.4,
+      "top_y": 4.295,
+      "bed_y": -1.16,
+      "refs": "D04/P01/P09"
+    },
+    {
+      "id": "wangshan",
+      "name": "望山桥",
+      "axis": "su",
+      "ref": "w30072139",
+      "station_m": 1256.1,
+      "azimuth_deg": 345.154,
+      "osm_segment_m": 37.752,
+      "published_clear_m": 4.7,
+      "terrain_gap_m": 5.701,
+      "margin_m": 1.001,
+      "width_m": 7,
+      "top_y": 4.665,
+      "bed_y": -1.075,
+      "refs": "D04/P01/P09"
+    },
+    {
+      "id": "yadi",
+      "name": "压堤桥",
+      "axis": "su",
+      "ref": "w30072130",
+      "station_m": 1825.2,
+      "azimuth_deg": 345.125,
+      "osm_segment_m": 23.696,
+      "published_clear_m": 6.3,
+      "terrain_gap_m": 7.303,
+      "margin_m": 1.003,
+      "width_m": 4,
+      "top_y": 4.355,
+      "bed_y": -1.182,
+      "refs": "D04/P01/P09"
+    },
+    {
+      "id": "dongpu",
+      "name": "东浦桥",
+      "axis": "su",
+      "ref": "w30075392",
+      "station_m": 2314.8,
+      "azimuth_deg": 345.166,
+      "osm_segment_m": 33.874,
+      "published_clear_m": 5.9,
+      "terrain_gap_m": 6.906,
+      "margin_m": 1.006,
+      "width_m": 4.3,
+      "top_y": 4.685,
+      "bed_y": -1.225,
+      "refs": "D04/P01/P09"
+    },
+    {
+      "id": "kuahong",
+      "name": "跨虹桥",
+      "axis": "su",
+      "ref": "w30072125",
+      "station_m": 2563.2,
+      "azimuth_deg": 345.071,
+      "osm_segment_m": 26.639,
+      "published_clear_m": 8.1,
+      "terrain_gap_m": 9.106,
+      "margin_m": 1.006,
+      "width_m": 4.3,
+      "top_y": 4.785,
+      "bed_y": -1.338,
+      "refs": "D04/P01/P09"
+    },
+    {
+      "id": "jindai",
+      "name": "锦带桥",
+      "axis": "bai",
+      "ref": "w28538285",
+      "station_m": 355.95,
+      "azimuth_deg": 36.425,
+      "osm_segment_m": 121.233,
+      "published_clear_m": 5.9,
+      "terrain_gap_m": 6.892,
+      "margin_m": 0.992,
+      "width_m": 8.6,
+      "top_y": 4.245,
+      "bed_y": -1.129,
+      "refs": "D01/O04"
+    },
+    {
+      "id": "duan",
+      "name": "断桥",
+      "axis": "bai",
+      "ref": "w28538289",
+      "station_m": 895.35,
+      "azimuth_deg": 36.699,
+      "osm_segment_m": 122.645,
+      "published_clear_m": 6.1,
+      "terrain_gap_m": 7.11,
+      "margin_m": 1.01,
+      "width_m": 8.6,
+      "top_y": 4.315,
+      "bed_y": -1.163,
+      "refs": "D01/O04/P05"
+    },
+    {
+      "id": "xiling",
+      "name": "西泠桥",
+      "axis": "xi",
+      "ref": "w28538250",
+      "station_m": 38.7,
+      "azimuth_deg": 317.198,
+      "osm_segment_m": 47.455,
+      "published_clear_m": 7.4,
+      "terrain_gap_m": 8.391,
+      "margin_m": 0.991,
+      "width_m": 8.5,
+      "top_y": 4.056,
+      "bed_y": -1.261,
+      "refs": "_K1A1526"
+    }
+  ],
+  "cruise": {
+    "length": 528.808,
+    "samples": 10578,
+    "shallowest_m": 0.85816,
+    "center_min_m": 1.27158,
+    "tower_clearance": [
+      7.32735,
+      7.59436,
+      9.4265
+    ],
+    "docks": [
+      {
+        "name": "小瀛洲",
+        "land_walk_m": 7.998,
+        "min_deck": 0.704,
+        "end_terrain": 0.99,
+        "pier_count": 2737,
+        "pier_land_y": 1.03586,
+        "min_top_gap_m": 0.03609,
+        "land_gap_min_m": 0.08407
+      },
+      {
+        "name": "苏堤",
+        "land_walk_m": 7.998,
+        "min_deck": 0.711,
+        "end_terrain": 1.059,
+        "pier_count": 2737,
+        "pier_land_y": 1.08574,
+        "min_top_gap_m": 0.04269,
+        "land_gap_min_m": 0.09933
+      }
+    ]
+  },
+  "los": [
+    {
+      "view": "shuangfeng",
+      "target": "north",
+      "range_m": 4634.947,
+      "azimuth_deg": 272.416,
+      "az_offset_deg": 27.456,
+      "angle_deg": 3.744,
+      "height_y": 305.5,
+      "bare_min_m": 8.554,
+      "bare_limit_x": -523.523,
+      "bare_limit_z": -131.961,
+      "upper_canopy_gap_deg": 2.554
+    },
+    {
+      "view": "shuangfeng",
+      "target": "south",
+      "range_m": 3280.759,
+      "azimuth_deg": 221.558,
+      "az_offset_deg": -23.402,
+      "angle_deg": 4.311,
+      "height_y": 249.5,
+      "bare_min_m": 9.155,
+      "bare_limit_x": -502.861,
+      "bare_limit_z": -83.366,
+      "upper_canopy_gap_deg": 2.941
+    },
+    {
+      "view": "xiling",
+      "target": "baochu",
+      "range_m": 1700.965,
+      "azimuth_deg": 41.029,
+      "az_offset_deg": -0.799,
+      "angle_deg": 3.572,
+      "height_y": 108.3,
+      "bare_min_m": 6.034,
+      "bare_limit_x": -1250.353,
+      "bare_limit_z": -776.026,
+      "upper_canopy_gap_deg": ""
+    },
+    {
+      "view": "leifeng",
+      "target": "leifeng",
+      "range_m": 539.211,
+      "azimuth_deg": 256.216,
+      "az_offset_deg": -39.058,
+      "angle_deg": 11.421,
+      "height_y": 111.65,
+      "bare_min_m": 6.57,
+      "bare_limit_x": 513.463,
+      "bare_limit_z": 1106.355,
+      "upper_canopy_gap_deg": ""
+    },
+    {
+      "view": "duanqiao",
+      "target": "duan",
+      "range_m": 140.368,
+      "azimuth_deg": 136.614,
+      "az_offset_deg": 13.608,
+      "angle_deg": 0.733,
+      "height_y": 4.315,
+      "bare_min_m": 2.315,
+      "bare_limit_x": 101.052,
+      "bare_limit_z": -1862.45,
+      "upper_canopy_gap_deg": ""
+    },
+    {
+      "view": "sudi",
+      "target": "yadi",
+      "range_m": 117.0,
+      "azimuth_deg": 345.066,
+      "az_offset_deg": 0.009,
+      "angle_deg": 0.83,
+      "height_y": 4.355,
+      "bare_min_m": 1.643,
+      "bare_limit_x": -1091.145,
+      "bare_limit_z": -42.388,
+      "upper_canopy_gap_deg": ""
+    }
+  ],
+  "projection_1526": {
+    "mucai": [
+      64.8,
+      363.1
+    ],
+    "xiling": [
+      333.4,
+      413.0
+    ],
+    "baochu": [
+      414.7,
+      189.3
+    ],
+    "duan": [
+      1245.9,
+      396.1
+    ]
+  },
+  "photo": {
+    "images": 6,
+    "rows": 17
+  },
+  "peripheral_exclusions": [
+    {
+      "ref": "w583655257",
+      "longitude": 120.1162158,
+      "latitude": 30.2572821,
+      "x_m": -2770.477,
+      "z_m": -1361.465,
+      "source_m2": 234.077,
+      "nearest_water_m": 28.574,
+      "rim_min_y": 1.331,
+      "rim_max_y": 1.98,
+      "link": "https://www.openstreetmap.org/way/583655257"
+    },
+    {
+      "ref": "w1576461513",
+      "longitude": 120.129506,
+      "latitude": 30.2545842,
+      "x_m": -1491.302,
+      "z_m": -1062.406,
+      "source_m2": 251.321,
+      "nearest_water_m": 99.245,
+      "rim_min_y": 4.323,
+      "rim_max_y": 6.476,
+      "link": "https://www.openstreetmap.org/way/1576461513"
+    },
+    {
+      "ref": "w975717949",
+      "longitude": 120.1262992,
+      "latitude": 30.2302901,
+      "x_m": -1799.956,
+      "z_m": 1630.593,
+      "source_m2": 271.434,
+      "nearest_water_m": 331.483,
+      "rim_min_y": 12.351,
+      "rim_max_y": 13.281,
+      "link": "https://www.openstreetmap.org/way/975717949"
+    }
+  ],
+  "shore_change": {
+    "source_to_render": {
+      "count": 51244,
+      "normal_count": 50441,
+      "normal_max": 8.9653,
+      "normal_p95": 0.0441,
+      "p50": 0.0064,
+      "p95": 0.0472,
+      "p99": 0.0946,
+      "maximum": 353.217,
+      "max_at": [
+        -1808.17,
+        1639.95
+      ]
+    },
+    "render_to_source": {
+      "count": 51363,
+      "normal_count": 50354,
+      "normal_max": 0.1321,
+      "normal_p95": 0.043,
+      "p50": 0.0064,
+      "p95": 0.0482,
+      "p99": 0.5663,
+      "maximum": 62.634,
+      "max_at": [
+        194.33,
+        -1767.87
+      ]
+    }
+  },
+  "shore_length_m": 76948.213,
+  "tower_island_distances_m": [
+    48.406,
+    54.179,
+    108.786
+  ],
+  "tower_lengths_m": [
+    62.024,
+    62.654,
+    65.819
+  ],
+  "sudi_marker_south_m": 20.071,
+  "bridge_outline_diff_m": {
+    "jindai": 1.5,
+    "duan": 4.339
+  },
+  "regions": 40,
+  "city": {
+    "candidate": 805,
+    "modelled": 804,
+    "by_source": {
+      "design": 707,
+      "OSM levels": 19,
+      "OSM height": 71,
+      "document": 7
+    }
+  }
+}

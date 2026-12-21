@@ -1,0 +1,52 @@
+{
+  "axis": "E,U,S",
+  "bytes": 53132,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/qy-arch-soil-2",
+  "materials": {
+    "林下 • 壤": {
+      "kind": 56,
+      "name": "林下 • 壤",
+      "part": 0.0,
+      "rough_preview": 0.7670000195503235,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "根际 • 木质": {
+      "kind": 32,
+      "name": "根际 • 木质",
+      "part": 0.0,
+      "rough_preview": 0.7940000295639038,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    1.1200000047683716,
+    1.3314340114593506,
+    1.2799999713897705
+  ],
+  "mikk_loops": 4392,
+  "min": [
+    -1.2000000476837158,
+    0.9758976697921753,
+    -1.2799999713897705
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "baccf97c1e9ccf55db1fb0abf1614401fb09d6a68ac66181e661bed80850d6ae",
+  "source": "WestVerge.blend",
+  "source_sha256": "289280eec390281259d9c987cbb138353914b93b56c28a01fc71c910ec4d69f5",
+  "triangles": 1464,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 888
+}

@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 4108,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/heel-3",
+  "materials": {
+    "15 · 岸石": {
+      "kind": 15,
+      "name": "15 · 岸石",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.3097164034843445,
+    0.4973619878292084,
+    0.27711591124534607
+  ],
+  "mikk_loops": 216,
+  "min": [
+    -0.33544865250587463,
+    -0.47755569219589233,
+    -0.2618710398674011
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "9ab8d2de9ae217e51ebaeaf55970c3d488ca111768974a5b77e96f8fcd728f13",
+  "source": "Armour.blend",
+  "source_sha256": "4f6e00c019a91bf82909ebe2d9409713c3d4bd2993dd2aca5546884598b8fe9e",
+  "triangles": 72,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 80
+}

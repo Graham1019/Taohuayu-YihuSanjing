@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 78916,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/gnarl-0",
+  "materials": {
+    "46 · 残荷": {
+      "kind": 46,
+      "name": "46 · 残荷",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.3143479824066162,
+    0.816251277923584,
+    0.27487385272979736
+  ],
+  "mikk_loops": 5568,
+  "min": [
+    -0.1792735606431961,
+    -0.10688606649637222,
+    -0.3416401743888855
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "0037f54db1d84f90a27ea6812b294f452478e6b999a91513c5af89288b440ae5",
+  "source": "Reeds.blend",
+  "source_sha256": "e6848b36a08ac81095e06636794f97f2438e4afbe5f211b270e4c2401793c59c",
+  "triangles": 1856,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 1415
+}

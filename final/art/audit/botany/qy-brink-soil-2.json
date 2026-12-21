@@ -1,0 +1,52 @@
+{
+  "axis": "E,U,S",
+  "bytes": 46460,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/qy-brink-soil-2",
+  "materials": {
+    "林下 • 壤": {
+      "kind": 56,
+      "name": "林下 • 壤",
+      "part": 0.0,
+      "rough_preview": 0.7670000195503235,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "根际 • 木质": {
+      "kind": 32,
+      "name": "根际 • 木质",
+      "part": 0.0,
+      "rough_preview": 0.7940000295639038,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    1.1200000047683716,
+    1.3117761611938477,
+    1.0514287948608398
+  ],
+  "mikk_loops": 3774,
+  "min": [
+    -1.2799999713897705,
+    0.9555339217185974,
+    -1.2000000476837158
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "b86ae1f069aa1a3b4b8372eb320a0f4053b23bfce4c3bae6d85e464d3c06cdc9",
+  "source": "WestVerge.blend",
+  "source_sha256": "289280eec390281259d9c987cbb138353914b93b56c28a01fc71c910ec4d69f5",
+  "triangles": 1258,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 783
+}

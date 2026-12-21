@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 9876,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/schist-2",
+  "materials": {
+    "15 · 岸石": {
+      "kind": 15,
+      "name": "15 · 岸石",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.6211737990379333,
+    0.3025027811527252,
+    0.33496442437171936
+  ],
+  "mikk_loops": 468,
+  "min": [
+    -0.556259274482727,
+    -0.2977907955646515,
+    -0.34669747948646545
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "36b88b04e1d9ddc96ac0c95bcd3e5f2637377fc10f3464e15ac621778b00ef86",
+  "source": "Bank.blend",
+  "source_sha256": "89b10655ff39079cba6b57bb2b640967c549c5a8d9c408c28025b356217f895b",
+  "triangles": 156,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 199
+}

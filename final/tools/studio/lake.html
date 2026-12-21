@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>壶中西湖 · 实机对照册</title>
+<style>
+:root{--paper:#f7f6f1;--ink:#1c3430;--line:#d7dbd2;--quiet:#526964;--leaf:#12594f;--accent:#954926;--song:"Songti SC","STSong","Noto Serif CJK SC","SimSun",serif}
+*{box-sizing:border-box}
+html{font:15px/1.55 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:var(--paper);font-variant-numeric:tabular-nums}
+body{max-width:2050px;margin:auto;padding:0 clamp(16px,3.3vw,64px) 60px}
+h1,h2,h3,p,ul,figure{margin:0}h1,h2,h3{font-family:var(--song);font-weight:700}a{color:var(--leaf);text-decoration-color:#87a49c;text-underline-offset:4px;overflow-wrap:anywhere}
+a:hover{color:var(--accent)}button,input,select{font:inherit;color:inherit;border-radius:4px;background:none;border:0}button,select,summary{cursor:pointer}button{padding:6px 10px;white-space:nowrap}button:hover,summary:hover,button.selected{color:var(--leaf);background:#e3eae3}button:disabled{opacity:.32;cursor:auto}button[aria-pressed=true],button.current{background:var(--leaf);color:white}
+select,input{padding:7px 8px;border:1px solid #c6cec4}input{min-width:0}
+:focus-visible{outline:3px solid #bc874e;outline-offset:2px}small,.sub{font-size:13px;color:var(--quiet)}[hidden]{display:none!important}
+header,.brand,nav,.row,.spread,.actions,.tools,.bar,.strip,.layers{display:flex;align-items:center;gap:10px}
+.spread,header{justify-content:space-between}header{height:85px;border-bottom:1px solid var(--line)}
+.brand svg{width:49px;color:var(--leaf);height:45px}.brand h1{font-size:30px;letter-spacing:.12em;line-height:1.1}.brand small{line-height:20px;letter-spacing:.14em;border-left:1px solid #bdc7bb;padding-left:15px}
+nav{align-self:stretch;gap:clamp(12px,2vw,44px);overflow-x:auto}nav button{color:var(--quiet);border-radius:0;padding:0 3px;height:100%;border-bottom:3px solid transparent;border-top:3px solid transparent}
+nav button[aria-current]{border-bottom-color:var(--leaf);font-weight:650;color:var(--leaf)}nav button:hover{background:none}
+.bar{padding:16px 0;justify-content:space-between;flex-wrap:wrap}
+.bar select,.bar input{background:#fafaf6;font-size:14px;height:36px}.bar input{width:170px}
+.bar .row{gap:7px}#issue{max-width:324px}#place{max-width:156px}
+.outline{box-shadow:inset 0 0 0 1px var(--line);font-size:14px}
+.switches{display:flex;gap:2px;font-size:13px;padding:2px;border-radius:5px;background:#e8ebe3}
+.switches button{padding:5px 10px}.tag{letter-spacing:.08em;color:var(--quiet);font-size:12px}
+#workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(306px,23%);gap:clamp(22px,2.2vw,42px)}
+#viewer{background:#102421;color:#e5ede9;position:relative;border-radius:4px;overflow:hidden;display:flex;flex-direction:column;isolation:isolate}
+#viewer:fullscreen,#viewer.wide{height:100vh;width:100vw;border-radius:0}
+#viewer.wide{position:fixed;inset:0;z-index:9}
+#viewer:fullscreen #stage,#viewer.wide #stage{height:auto;flex:1}
+#stage{height:clamp(375px,calc(100vh - 332px),970px);min-height:0;position:relative;background:#0c1917;display:flex;gap:2px;overflow:hidden;touch-action:none;user-select:none}
+.panel{position:relative;overflow:hidden;flex:1}
+.pixels{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;object-fit:contain;max-width:none;max-height:none}
+#dragger{position:absolute;top:0;left:50%;width:2px;bottom:0;background:white;box-shadow:0 0 8px #0004;outline-offset:0;cursor:ew-resize;z-index:4}
+#dragger::after{content:"";position:absolute;inset:0 -18px}
+#dragbadge{background:#fafaf6;border-radius:50%;width:40px;height:40px;position:absolute;display:grid;place-items:center;top:50%;left:1px;transform:translate(-50%,-50%);box-shadow:0 2px 12px #0005}
+#dragbadge svg{width:24px;stroke:var(--ink)}
+#stage[data-mode=wipe]{cursor:ew-resize}#stage.zoom{cursor:grab}#stage.busy{cursor:grabbing}
+#stage[data-mode=wipe] #old{z-index:2;position:absolute;inset:0}
+#stage[data-mode=wipe] #old img{background:#0c1917}
+#stage[data-mode=now] #old,#stage[data-mode=old] #fresh,#stage:not([data-mode=wipe]) #dragger{display:none}
+.pill{position:absolute;background:#0b1717ba;color:white;font:500 12px/1.5 system-ui;top:13px;left:14px;border:1px solid #fff3;padding:4px 10px;border-radius:3px;z-index:2;pointer-events:none}
+#stage[data-mode=wipe] #fresh .pill{left:auto;right:14px}
+.pin{position:absolute;border-radius:50%;width:26px;height:26px;box-shadow:0 2px 10px #0007,inset 0 2px 9px #0005;border:2px solid #fff;outline:2px solid #993514;transform:translate(-50%,-50%);pointer-events:none}
+.tools{min-height:46px;justify-content:space-between;padding:5px 11px 5px 15px;background:#132825;font-size:13px;gap:8px}
+.tools .row{gap:3px}.tools button{padding:4px 8px;color:#e4ede9}.tools button:hover{background:#34504b;color:white}.tools button[aria-pressed=true]{background:#e0ebe1;color:#163b34}
+.tools output{font-family:ui-monospace,monospace;text-align:center;min-width:42px}
+#caption{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#b9cfc7}
+#loading{position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);z-index:5;font-size:14px;background:#09231cdb;padding:7px 14px;border-radius:5px}
+aside{min-width:0;max-height:clamp(520px,calc(100vh - 190px),1190px);overflow-y:auto;padding:1px 10px 10px 0;scrollbar-width:thin}
+#essay h2{font-size:clamp(24px,1.7vw,36px);line-height:1.32;margin:12px 0 17px;text-wrap:balance}
+#essay p{font-size:14px;line-height:1.74;margin:3px 0 16px}
+#essay h4{font-size:12px;color:var(--quiet);letter-spacing:.08em;margin:13px 0 4px}
+#essay .state{display:inline-block;font-size:12px;color:var(--leaf);font-weight:600;letter-spacing:.04em}
+#essay .open,#essay .open+ p,.open{color:var(--accent)}
+.rule{height:1px;background:var(--line);margin:14px 0}
+details{border-top:1px solid var(--line);padding:12px 0;font-size:13px}
+summary{color:var(--leaf);font-weight:600;padding:2px 0}
+details ul{padding:6px 0 0 18px}details li{padding:4px 0;line-height:1.55;overflow-wrap:anywhere}details div{padding-top:8px}details a{display:inline-block;max-width:100%}
+#essay .data{font-size:12px;color:var(--quiet);overflow-wrap:anywhere;margin:6px 0 0}
+#essay .caption{padding:8px 0 14px}
+.sectionline{font-size:13px;margin:12px 0 9px;gap:8px;flex-wrap:wrap}.sectionline a{margin-left:12px}
+.strip{overflow:auto;scrollbar-width:thin;align-items:flex-start;padding-bottom:5px;gap:12px}
+.strip button{flex:none;position:relative;border-radius:0;padding:0;width:126px;font-size:12px;overflow:hidden;text-overflow:ellipsis;text-align:left;color:var(--quiet)}
+.strip button:hover{background:none;color:var(--leaf)}
+.strip img{display:block;width:100%;height:68px;object-fit:cover;opacity:.84;margin-bottom:5px}
+.strip button[aria-current]{font-weight:650;color:var(--leaf)}.strip button[aria-current] img{box-sizing:border-box;opacity:1;border:2px solid var(--leaf);padding:2px}
+#search label{font-size:13px}.actions,.layers{gap:6px}
+#folio,#performance{padding-top:28px}.pageintro{margin:0 0 24px}.pageintro h2{font-size:31px;margin-bottom:8px}.pageintro p{max-width:900px;font-size:14px;color:var(--quiet);line-height:1.75}
+#filter{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:0 0 14px}#filter input{max-width:100%;width:260px}#filter select{background:#fcfcf8}
+#ledger{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:20px 24px}
+#ledger button{text-align:left;padding:0 0 12px;border-radius:0;border-bottom:1px solid var(--line);white-space:normal}
+#ledger img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:#203c36}
+#ledger .spread{margin:4px 0}
+#ledger b{font-family:var(--song);font-size:20px;line-height:1.5}
+#ledger .note{color:var(--quiet);font-size:13px;display:block}
+.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:12px 24px;padding:14px 0 26px;border-top:1px solid var(--line)}
+.links a{font-size:15px;margin:6px 0}
+#measures{display:grid;grid-template-columns:minmax(320px,1fr) minmax(320px,1fr);gap:30px}
+#measures h3,#performance h3{font-size:22px;margin:20px 0 10px}
+.measure{display:grid;grid-template-columns:108px 1fr 110px;align-items:center;gap:8px;min-height:32px;font-size:13px}
+.bars{display:grid;gap:3px;background:linear-gradient(90deg,transparent 79.7%,#8c8d75 79.7%,#8c8d75 80%,transparent 80%)}
+.bars i{display:block;height:6px;background:#99a9a3}.bars i+ i{background:var(--leaf)}
+#performance video{width:100%;display:block;margin:0 auto;max-height:65vh;background:#101c1a}
+footer{border-top:1px solid var(--line);margin-top:30px;display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;padding-top:15px;color:var(--quiet);font-size:12px}
+@media (min-width:1700px){#essay p{font-size:16px}.tools,small,.sub{font-size:14px}}
+@media(max-width:1100px){body{padding:0 19px 30px}.brand small{display:none}#workspace{grid-template-columns:minmax(0,1fr) 290px;gap:18px}.tools #caption{max-width:34%}#search label{display:none}.bar{padding:12px 0}#issue{max-width:210px}}
+@media(max-width:920px){#workspace{display:flex;flex-direction:column}aside{max-height:none;padding:0}#stage{height:clamp(330px,62vh,770px)}#measures{grid-template-columns:1fr}header{height:70px}.brand h1{font-size:26px}.brand svg{width:38px}.bar .row{flex-wrap:wrap}}
+@media(max-width:685px){body{padding:0 12px 28px}header{height:auto;display:block;padding-top:16px}.brand{margin-bottom:8px}.brand small{display:block}nav{height:44px;justify-content:space-between;gap:5px}nav button{font-size:14px}.bar{gap:9px}#place{max-width:113px}#issue{max-width:none;flex:1;min-width:0}#places,#controls{width:100%}.bar .row{flex-wrap:nowrap}#controls{overflow:auto}#search{flex:1}#search input{width:100%}.bar .outline{padding:6px 9px}
+#stage{height:clamp(290px,54vh,690px)}.tools{flex-wrap:wrap;gap:0;justify-content:center}.tools #caption{max-width:100%;width:100%;text-align:center;font-size:11px}.tools button{font-size:12px}.pill{font-size:11px;padding:2px 6px;top:9px;left:9px}.strip button{width:100px}.strip img{height:55px}.sectionline{font-size:12px}
+#ledger{grid-template-columns:1fr 1fr;gap:18px 10px}#ledger b{font-size:16px}#ledger .spread{flex-wrap:wrap;gap:0}#ledger .note{font-size:12px}#ledger small{font-size:11px}.switches button{padding:5px 8px}.measure{grid-template-columns:94px 1fr 96px;font-size:12px}
+#viewer.wide #stage,#viewer:fullscreen #stage{height:auto;flex:1}}
+</style>
+<header>
+ <div class="brand">
+  <svg viewBox="0 0 55 46" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+   <path d="M27 33C15 21 21 11 27 3c7 9 12 18 0 30ZM27 33C15 31 8 24 8 12c8 2 12 6 14 11M27 33c13-2 19-10 20-21-6 2-12 4-15 11M27 33C16 36 8 32 3 25l10 1M27 33c10 3 20 0 25-8l-10 1M8 39h11m5 0h18m-25 4h15"/>
+  </svg>
+  <h1>壶中西湖</h1><small>实机对照册</small>
+ </div>
+ <nav aria-label="阅览模式">
+  <button data-page="view">同景对照</button><button data-page="sky">风雨朝暮</button>
+  <button data-page="folio">检查记录</button><button data-page="performance">影片与实测</button>
+ </nav>
+</header>
+<main id="gallery">
+ <section class="bar" aria-label="机位选择">
+  <div class="row" id="places">
+   <select id="place" aria-label="景区"></select>
+   <select id="issue" aria-label="检查项目"></select>
+   <button class="outline" id="prev" aria-label="上项" title="上项 [←]">←</button><button class="outline" id="next" aria-label="下项" title="下项 [→]">→</button>
+  </div>
+  <div id="weather" class="row" hidden>
+   <select id="district" aria-label="十景"></select><select id="cloud" aria-label="天气"></select><select id="time" aria-label="时段"></select>
+   <button class="outline" id="advance" title="下一组 [→]">下一组 →</button>
+  </div>
+  <div class="row" id="controls">
+   <div class="switches" aria-label="对照形式"><button data-mode="pair">并排</button><button data-mode="wipe">滑动</button><button data-mode="now">精修</button><button data-mode="old">首轮</button></div>
+   <button class="outline" id="clay" title="切换彩色与灰模 [G]">灰模</button>
+  </div>
+  <form class="row" id="search"><input type="search" name="camera" id="camera" aria-label="搜索全部机位" placeholder="输入机位名" autocomplete="off" list="keys"><datalist id="keys"></datalist><button class="outline">前往</button></form>
+ </section>
+ <section id="workspace">
+  <div style="min-width:0">
+   <figure id="viewer">
+    <div id="stage" data-mode="pair">
+     <div class="panel" id="old"><img class="pixels" alt="首轮实机画面" draggable="false"><span class="pill">首轮</span><i class="pin" hidden></i></div>
+     <div class="panel" id="fresh"><img class="pixels" alt="精修实机画面" draggable="false"><span class="pill">精修</span><i class="pin" hidden></i></div>
+     <div id="dragger" tabindex="0" role="slider" aria-label="分界位置" aria-valuemin="0" aria-valuemax="100"><span id="dragbadge"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg></span></div>
+     <div id="loading" role="status">读取两帧实机图…</div>
+    </div>
+    <div class="tools">
+      <span id="caption"></span>
+      <div class="row"><button id="pinpoint" type="button">标点</button>
+       <button id="less" aria-label="缩小">−</button><output id="ratio">1.0×</output><button id="more" aria-label="放大">＋</button><button id="native">原寸</button><button id="fit">适配</button><button id="full" title="进入或退出全屏 [F]">全屏</button>
+      </div>
+    </div>
+   </figure>
+   <div class="spread sectionline">
+    <span class="sub" id="railname">相关机位</span>
+    <div><a id="orig" target="_blank" rel="noopener">首轮原帧 ↗</a><a id="edit" target="_blank" rel="noopener">精修原帧 ↗</a></div>
+   </div>
+   <div id="strip" class="strip" aria-label="切换补拍机位"></div>
+  </div>
+  <aside id="essay" aria-live="polite"></aside>
+ </section>
+</main>
+<section id="folio" hidden>
+ <div class="pageintro"><h2>逐项查阅</h2><p id="counts"></p></div>
+ <div id="filter">
+  <select aria-label="范围" id="area"></select>
+  <select aria-label="状态" id="status"><option value="">所有进度</option><option value="done">已修复并验证</option><option value="open">缺少具体证据待核</option></select>
+  <input type="search" id="keyword" placeholder="查部件、编号或母文件" aria-label="检索项目">
+  <small id="hits"></small>
+ </div>
+ <div id="ledger"></div>
+</section>
+<section id="performance" hidden>
+ <div class="pageintro"><h2>由壶入湖，循水归来</h2><p id="filmnote"></p></div>
+ <video id="movie" controls playsinline preload="none" aria-label="西湖实机游览短片"></video>
+ <h3>实机帧时间</h3>
+ <p class="sub" id="method"></p>
+ <div id="measures"></div>
+ <h3>交付文件</h3><div class="links" id="downloads"></div><p class="sub" id="limits"></p>
+</section>
+<footer><span id="signature"></span><span>在画面上滚轮缩放，拖动平移。双击适配，按 G 切换灰模，按 F 全屏。</span></footer>
+<noscript>需在浏览器中启用 JavaScript。原图和逐项 CSV 可在同目录中独立打开。</noscript>
+<script type="application/json" id="atlas">__ATLAS__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const atlas=JSON.parse($("atlas").textContent);
+const {items,shots,refs,files,runs}=atlas;
+const all=Object.keys(shots);
+const groups=[...new Map(items.map(a=>[a.group,a.place])).entries()];
+const weather=["晴","雨","雾","雪"],hours=["正午","晚霞","夜间","晨光"];
+let page="view",key="",mode="pair",explicit=false,index=items.findIndex(e=>e.id==="QY-01"),token=0;
+let zoom=1,offset=[0,0],split=.48,showPoint=false,drag=null,lastShot="";
+function el(tag,cls,label){const n=document.createElement(tag);if(cls)n.className=cls;if(label!=null)n.textContent=label;return n}
+function link(text,href){const a=el("a","",text);a.href=href;a.target="_blank";a.rel="noopener noreferrer";return a}
+function options(id,entries){$(id).replaceChildren(...entries.map(([k,v])=>new Option(v,k)))}
+function bind(id,fn){$(id).addEventListener("click",fn)}
+function src(k,s){return "实机/"+s+"/"+encodeURIComponent(k)+".png"}
+function clip(x,a,b){return Math.max(a,Math.min(x,b))}
+function shiftGroup(g){index=items.findIndex(e=>e.group===g);openItem(index)}
+function current(){return items[index]}
+function cameras(r){return [...new Set([r.frame,...r.views])]}
+function stationKey(k){return k.replace(/-clay$/,"")}
+function alternate(k){const c=stationKey(k);return c===k?c+"-clay":c}
+function findIssue(k){
+ const plain=stationKey(k);
+ if(cameras(current()).includes(plain))return index;
+ let i=items.findIndex(x=>x.frame===plain);
+ return i>=0?i:items.findIndex(x=>x.views.includes(plain))
+}
+function note(parent,heading,text,cls=""){parent.append(el("h4",cls,heading),el("p","",text))}
+function more(parent,t){const d=el("details");d.append(el("summary","",t));parent.append(d);return d}
+function stamp(k){
+ const s=shots[k];
+ return [k,s.w+" × "+s.h,Number(s.f).toFixed(2)+"°",weather[s.r]+" · "+hours[s.hr],s.grey?"灰模":""].filter(Boolean).join("　")
+}
+
+function writeEssay(k){
+ const r=current(),s=shots[k],p=$("essay"),related=page==="view"&&cameras(r).includes(stationKey(k));
+ p.replaceChildren();p.scrollTop=0;
+ if(related){
+  const line=el("div","spread");
+  line.append(el("span","tag",r.id+"　"+r.place),el("span","state"+(r.open?" open":""),r.state));
+  p.append(line,el("h2","",r.title));
+  note(p,"首轮观察",r.observation);note(p,"本轮处理",r.work);
+  note(p,"核对方式",r.evidence);
+  note(p,r.open?"还缺什么":"推定与边界",r.uncertain,r.open?"open":"");
+ } else if(page==="sky"){
+  const [_,g,c,t]=k.match(/^m(\d+)-(\d)-(\d)$/);
+  p.append(el("div","tag","十景 / "+g+"　气候对照"),el("h2","",groups[Number(g)-1][1]+" · "+weather[c]+hours[t]));
+  note(p,"看光线如何落到实物上",[
+   "看向阳的瓦脊与檐下的木作，检查亮面和深处的体积，再到水中找相同的轮廓。",
+   "观察檐下避雨、石面变深、积水与水面扰动，检查台阶和接水边缘有没有亮度断层。",
+   "沿近岸、树带和山脊看能见度的变化。远景反差减弱，近景仍应读出孔洞和遮挡。",
+   "从迎雪坡移到背檐，检查积雪是否跟随朝向和遮盖。再看压实的路面、泄水口和湿边。"
+  ][c]);
+  note(p,"拍摄条件","同一景点按原路线复拍四种天气和三个时段。天气切换会连带季节、太阳方向或曝光的变化，两个版本按每个机位分别对齐。");
+  let b=el("button","outline","查看本景检查记录 →");b.onclick=()=>{selectPage("view",false);shiftGroup(groups[Number(g)-1][0])};p.append(b);
+ } else {
+  p.append(el("div","tag","全景复拍 / "+(s.base?"原有机位":"局部补拍")),el("h2","",k));
+  note(p,"自由查帧","本帧保留在实机索引中。可从上方输入框按机位查找，也可从检查记录回到具体部位。");
+ }
+ const f=more(p,"实机参数和绘制量");
+ f.append(el("div","data",stamp(k)),el("div","data","时钟 "+s.t+" 秒　种子 "+s.seed+"　MSAA "+s.ms+"×"),
+          el("div","data","眼点〔东，上，南〕米　"+s.eye.join(" / ")),
+          el("div","data","方向　"+s.dir.join(" / ")),
+          el("div","data","首轮　"+s.a[0]+" 次绘制　"+s.a[1].toLocaleString()+" 三角形"),
+          el("div","data","精修　"+s.b[0]+" 次绘制　"+s.b[1].toLocaleString()+" 三角形"),
+          el("div","data","取自 OpenGL 帧缓冲。多通道提交量包含阴影等重复绘制，不能用来推算帧率。"));
+ if(!related)f.open=true;
+ if(related){
+  const ref=more(p,"照片与读点依据");
+  for(const a of r.references){
+   const e=refs[a],v=el("div");
+   if(/^https?:\/\//.test(e.link))v.append(link(a+" ↗",e.link));else v.append(el("b","",a));
+   v.append(document.createTextNode("　"+e.dim+"　"+e.use),el("p","data",e.rights+" · "+e.who));ref.append(v);
+  }
+  ref.append(el("div","data","用户原片和补图只列索引。补图用于构造和氛围参考，不能单独确定建筑的身份或位置。"));
+  const code=more(p,"可编辑母文件和集成位置");
+  for(const path of [...r.masters,...r.hooks]){
+   const b=el("div");b.append(link(path,"源工程/final/"+path));code.append(b)
+  }
+ }
+}
+function choose(k,manual=false){
+ if(!(k in shots))return;
+ const s=shots[k],r=current(),related=page==="view"&&cameras(r).includes(stationKey(k));
+ const shape=shots[key]&&shots[key].w/shots[key].h,changed=stationKey(k)!==stationKey(key);
+ key=k;if(page==="view")lastShot=k;
+ if(!explicit&&changed)mode=s.w/s.h<1.15?"pair":"wipe";
+ if(changed||Math.abs(shape-s.w/s.h)>.02){zoom=1;offset=[0,0];split=.48}
+ $("camera").setCustomValidity("");$("camera").value=k;$("caption").textContent=stamp(k);$("caption").title=stamp(k);
+ $("pinpoint").disabled=!related||stationKey(k)!==r.frame;
+ $("clay").disabled=!shots[alternate(k)];$("clay").textContent=s.grey?"彩色":"灰模";$("clay").setAttribute("aria-pressed",!!s.grey);
+ const now=++token;
+ $("loading").hidden=false;$("loading").textContent="读取两帧实机图…";
+ let loaded=0;
+ for(const [id,folder,download] of [["old","首轮","orig"],["fresh","精修","edit"]]){
+  const path=src(k,folder),im=$(id).querySelector("img");$(download).href=path;
+  im.style.opacity=0;
+  im.onload=()=>{if(token!==now)return;if(++loaded===2){
+    $("loading").hidden=true;layout();
+    for(const v of document.querySelectorAll(".pixels"))v.style.opacity=1
+  }};
+  im.onerror=()=>{if(token===now)$("loading").textContent="缺少原帧。请保留实机目录并完整解压。"};
+  im.src=path;
+ }
+ let choices=page==="sky"?Array.from({length:12},(_,i)=>k.slice(0,4)+Math.floor(i/3)+"-"+(i%3)):cameras(r);
+ if(page!=="sky"&&!related)choices=[stationKey(k),...choices];
+ $("railname").textContent=page==="sky"?"本景十二组合":"相关机位 · "+choices.length;
+ const strip=$("strip");strip.replaceChildren();
+ for(const name of choices){
+   const image=s.grey&&shots[name+"-clay"]?name+"-clay":name;
+   if(!shots[image])continue;
+   let label=page==="sky"?weather[shots[image].r]+" · "+hours[shots[image].hr]:name;
+   const b=el("button"),preview=el("img");b.title=stamp(image);
+   preview.alt="";preview.loading="lazy";preview.src=src(image,"精修");
+   b.append(preview,document.createTextNode(label));
+   if(image===k)b.setAttribute("aria-current","true");
+   b.onclick=()=>page==="sky"?skyStation(image):choose(image,true);
+   strip.appendChild(b);
+ }
+ const active=strip.querySelector("[aria-current]");if(active)strip.scrollLeft=active.offsetLeft-strip.firstChild.offsetLeft-(strip.clientWidth-active.clientWidth)/2;
+ writeEssay(k);setMode(mode,false);
+ const hash=page==="sky"?"sky/":r.id+"/";
+ history.replaceState(null,"","#"+hash+encodeURIComponent(k));
+}
+function controls(){
+ const r=current();
+ $("place").value=r.group;
+ options("issue",items.map((s,i)=>[i,s]).filter(p=>p[1].group===r.group).map(([i,s])=>[i,s.id+"　"+s.title]));
+ $("issue").value=index;
+}
+function openItem(i,k){
+ index=(i+items.length)%items.length;
+ controls();choose(k||current().frame)
+}
+function skyStation(k){
+ const m=/^m(\d+)-(\d)-(\d)$/.exec(k);
+ $("district").value=Number(m[1]);$("cloud").value=m[2];$("time").value=m[3];
+ choose(k)
+}
+function goSky(){
+ skyStation("m"+$("district").value.padStart(2,"0")+"-"+$("cloud").value+"-"+$("time").value);
+}
+function step(n){
+ if(page==="view")openItem(index+n);
+ else if(page==="sky"){
+  const i=((Number($("district").value)-1)*12+3*Number($("cloud").value)+Number($("time").value)+n+120)%120;
+  $("district").value=Math.floor(i/12)+1;$("cloud").value=Math.floor((i%12)/3);$("time").value=i%3;goSky()
+ }
+}
+function selectPage(to,paint=true){
+ const changed=page!==to;
+ page=to;
+ for(const b of document.querySelectorAll("nav button")){if(b.dataset.page===to)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}
+ $("gallery").hidden=to!=="view"&&to!=="sky";$("places").hidden=to!=="view";$("search").hidden=to!=="view";$("clay").hidden=to!=="view";$("weather").hidden=to!=="sky";
+ $("folio").hidden=to!=="folio";$("performance").hidden=to!=="performance";
+ if(to!=="performance")$("movie").pause();
+ if(changed)window.scrollTo(0,0);
+ if(!paint)return;
+ if(to==="view")openItem(index,lastShot||current().frame);
+ if(to==="sky"){
+  let group=groups.findIndex(x=>x[0]===current().group);
+  if(group>=0&&group<10)$("district").value=group+1;
+  goSky();
+ }
+ if(to==="folio")cards();
+ if(to==="performance"||to==="folio")history.replaceState(null,"","#"+to);
+}
+function seek(query){
+ const k=all.find(s=>s.toLowerCase()===query.toLowerCase());
+ if(!k){$("camera").setCustomValidity("机位名不在本册。请从下拉列表选择。");$("camera").reportValidity();return}
+ if(/^m\d\d-\d-\d$/.test(k)){selectPage("sky",false);skyStation(k);return}
+ const i=findIssue(k);openItem(i>=0?i:index,k)
+}
+
+const stage=$("stage"),viewer=$("viewer"),grip=$("dragger");
+function panelBox(){
+ const s=shots[key],p=$(mode==="old"?"old":"fresh");
+ if(!s||!p.clientWidth||!p.clientHeight)return null;
+ const tw=p.clientWidth,th=p.clientHeight,fit=Math.min(tw/s.w,th/s.h);
+ return {tw,th,fit,w:s.w*fit*zoom,h:s.h*fit*zoom}
+}
+function layout(){
+ const d=panelBox();if(!d)return;
+ const {tw,th,w,h}=d;
+ const dx=Math.max(0,(w-tw)/2),dy=Math.max(0,(h-th)/2);
+ offset=[clip(offset[0],-dx,dx),clip(offset[1],-dy,dy)];
+ const x=(tw-w)/2+offset[0],y=(th-h)/2+offset[1];
+ const pt=current().point;
+ for(const p of stage.querySelectorAll(".panel")){
+  const image=p.querySelector("img"),pin=p.querySelector(".pin");
+  Object.assign(image.style,{width:w+"px",height:h+"px",left:x+"px",top:y+"px"});
+  pin.hidden=!showPoint||$("pinpoint").disabled;
+  pin.style.left=x+pt[0]*w/100+"px";pin.style.top=y+pt[1]*h/100+"px";
+ }
+ $("old").style.clipPath=mode==="wipe"?"inset(0 "+((1-split)*100)+"% 0 0)":"none";
+ grip.style.left=(split*100)+"%";grip.setAttribute("aria-valuenow",Math.round(split*100));
+ stage.classList.toggle("zoom",zoom>1);
+ $("pinpoint").setAttribute("aria-pressed",showPoint&&!$("pinpoint").disabled);
+ $("ratio").value=zoom.toFixed(1)+"×";
+ $("less").disabled=zoom<=1.001;$("more").disabled=zoom>=12;
+}
+function setMode(m,user=true){
+ mode=m;stage.dataset.mode=m;if(user)explicit=true;
+ for(const btn of document.querySelectorAll("button[data-mode]"))btn.setAttribute("aria-pressed",btn.dataset.mode===mode);
+ layout()
+}
+function rescale(value,e){
+ const d=panelBox();if(!d)return;
+ const prev=zoom;zoom=clip(value,1,12);
+ const ratio=zoom/prev;
+ let x=0,y=0;
+ if(e){
+  const rect=(e.target.closest(".panel")||stage).getBoundingClientRect();
+  x=e.clientX-rect.left-rect.width/2;
+  y=e.clientY-rect.top-rect.height/2;
+ }
+ offset=[(offset[0]-x)*ratio+x,(offset[1]-y)*ratio+y];
+ layout();
+}
+function fit(){zoom=1;offset=[0,0];split=.48;layout()}
+function move(e){
+ if(!drag||e.pointerId!==drag.id)return;
+ if(drag.cut){
+  const b=stage.getBoundingClientRect();split=clip((e.clientX-b.left)/b.width,0,1);
+ }else offset=[drag.ox+e.clientX-drag.x,drag.oy+e.clientY-drag.y];
+ layout()
+}
+stage.addEventListener("pointerdown",e=>{
+ if(!e.isPrimary||e.button!==0)return;
+ const cut=mode==="wipe"&&(zoom<=1||grip.contains(e.target)||e.shiftKey);
+ if(!cut&&zoom<=1)return;
+ drag={cut,x:e.clientX,y:e.clientY,ox:offset[0],oy:offset[1],id:e.pointerId};
+ stage.setPointerCapture(e.pointerId);stage.classList.toggle("busy",!cut);move(e)
+});
+stage.addEventListener("pointermove",move);
+stage.addEventListener("lostpointercapture",e=>{
+ if(drag&&drag.id===e.pointerId){drag=null;stage.classList.remove("busy")}
+});
+stage.addEventListener("wheel",e=>{if(e.ctrlKey)return;e.preventDefault();rescale(zoom*Math.exp(-clip(e.deltaY,-160,160)*.0025),e)},{passive:false});
+stage.addEventListener("dblclick",fit);
+grip.addEventListener("keydown",e=>{
+ const change={ArrowLeft:-.025,ArrowRight:.025,Home:-1,End:1}[e.key];
+ if(change){e.preventDefault();e.stopPropagation();split=clip(split+change,0,1);layout()}
+});
+new ResizeObserver(layout).observe(stage);
+function fullUpdate(){
+ $("full").textContent=document.fullscreenElement||viewer.classList.contains("wide")?"退出":"全屏";layout();
+}
+document.addEventListener("fullscreenchange",fullUpdate);
+bind("full",async()=>{
+ if(document.fullscreenElement){await document.exitFullscreen();return}
+ if(viewer.requestFullscreen&&!viewer.classList.contains("wide")){
+  try{await viewer.requestFullscreen();return}catch(e){}
+ }
+ viewer.classList.toggle("wide");fullUpdate();
+});
+bind("less",()=>rescale(zoom/1.4));bind("more",()=>rescale(zoom*1.4));bind("fit",fit);
+bind("native",()=>{const d=panelBox();if(d)rescale(1/d.fit)});
+bind("pinpoint",()=>{showPoint=!showPoint;layout()});
+bind("prev",()=>step(-1));bind("next",()=>step(1));bind("advance",()=>step(1));
+bind("clay",()=>choose(alternate(key)));
+for(const b of document.querySelectorAll("nav button"))b.onclick=()=>selectPage(b.dataset.page);
+for(const b of document.querySelectorAll("button[data-mode]"))b.onclick=()=>setMode(b.dataset.mode);
+window.addEventListener("keydown",e=>{
+ if(e.key==="Escape"&&viewer.classList.contains("wide")){viewer.classList.remove("wide");fullUpdate();return}
+ if(e.metaKey||e.ctrlKey||e.altKey||e.target.closest("select,input,textarea,video")||$("gallery").hidden)return;
+ const k=e.key.toLowerCase();
+ if(k==="arrowleft"||k==="arrowright"){e.preventDefault();step(k==="arrowleft"?-1:1)}
+ if(k==="g"&&page==="view")$("clay").click();
+ if(k==="f")$("full").click()
+});
+function cards(){
+ const area=$("area").value,state=$("status").value,text=$("keyword").value.trim().toLowerCase();
+ const ledger=$("ledger");ledger.replaceChildren();
+ items.forEach((r,i)=>{
+  if((area&&r.group!==area)||(state&&((state==="open")!==r.open)))return;
+  if(text&&!Object.values(r).join(" ").toLowerCase().includes(text))return;
+  const b=el("button"),p=el("img"),cap=el("span","spread");
+  p.alt="";p.loading="lazy";p.src=src(r.frame,"精修");
+  cap.append(el("small","",r.id+" · "+r.place),el("small",r.open?"open":"",r.state));
+  b.append(p,cap,el("b","",r.title),el("span","note",r.observation));
+  b.onclick=()=>{selectPage("view",false);openItem(i)};
+  ledger.append(b)
+ });
+ $("hits").textContent=ledger.children.length?"共 "+ledger.children.length+" 项":"没有匹配项目，试试更短的关键词。"
+}
+function makePerformance(){
+ $("movie").src=atlas.movie;$("movie").poster=src(atlas.poster,"精修");
+ $("method").textContent=atlas.method;$("filmnote").textContent=atlas.filmnote;$("limits").textContent=atlas.limits;
+ for(const [title,path] of files)$("downloads").append(link(title+" ↗",path));
+ const cap=Math.max(36,...runs.map(x=>Math.max(x.baseline,x.p95)*1.04));
+ for(const [key,name] of [["art","艺术"],["eco","均衡"]]){
+  const g=el("div");g.append(el("h3","",name+"档 · 帧时间 P95"));
+  for(const s of runs.filter(r=>r.quality===key)){
+   const line=el("div","measure"),bars=el("div","bars");
+   const cut=100*s.target/cap;
+   bars.style.background="linear-gradient(90deg, transparent "+(cut-.25)+"%,#9a9287 "+(cut-.25)+"%,#9a9287 "+(cut+.25)+"%,transparent "+(cut+.25)+"%)";
+   const fmt=x=>x.toFixed(2);
+   for(const x of [s.baseline,s.p95]){const bar=el("i");bar.style.width=(100*x/cap)+"%";bars.append(bar)}
+   const a=el("span","",fmt(s.baseline)+" / "+fmt(s.p95));
+   const v=el("span","",s.caption);line.title=s.caption+"　首轮 "+fmt(s.baseline)+" ms　精修 "+fmt(s.p95)+" ms";
+   if(s.p95>s.target)a.className="open";
+   line.append(v,bars,a);g.append(line)
+  }
+  $("measures").append(g)
+ }
+}
+options("place",groups);options("area",[["","所有区域"],...groups]);
+options("district",groups.slice(0,10).map((x,i)=>[i+1,x[1]]));
+options("cloud",weather.map((s,i)=>[i,s]));options("time",hours.slice(0,3).map((s,i)=>[i,s]));
+options("keys",all.map(k=>[k,k]));
+$("place").onchange=()=>shiftGroup($("place").value);
+$("issue").onchange=()=>openItem(Number($("issue").value));
+for(const k of ["district","cloud","time"])$(k).onchange=goSky;
+for(const k of ["area","status","keyword"])$(k).oninput=cards;
+$("search").onsubmit=e=>{e.preventDefault();seek($("camera").value.trim())};
+$("camera").oninput=()=>$("camera").setCustomValidity("");
+$("camera").onfocus=()=>$("camera").select();
+const pending=items.filter(r=>r.open).length;
+$("counts").textContent=items.length+" 个原始标点，"+(items.length-pending)+" 项已修复并验证，"+pending+" 项缺少具体证据待核。打开任一条可看相同机位的两版原帧、改变的部件、核对方向和证据边界。";
+$("signature").textContent="OpenGL 实机双帧　"+all.length+" 组 · "+atlas.baseline.slice(0,8)+" / "+atlas.revision.slice(0,8);
+makePerformance();
+function restore(){
+ const [id,k]=location.hash.slice(1).split("/");
+ const i=items.findIndex(x=>x.id===id);
+ if(id==="performance"||id==="folio"){selectPage(id);return}
+ if(id==="sky"&&/^m\d\d-\d-\d$/.test(k)&&Object.hasOwn(shots,k)){selectPage("sky",false);skyStation(k);return}
+ selectPage("view",false);
+ openItem(i<0?index:i,Object.hasOwn(shots,k)&&!/^m\d\d-\d-\d$/.test(k)?k:null)
+}
+window.addEventListener("hashchange",restore);restore()
+</script>

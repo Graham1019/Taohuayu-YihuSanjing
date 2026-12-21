@@ -1,0 +1,10 @@
+West Lake daylight blocks 141/141 file 141 samples 84
+bank.duan nondegenerate triangles with valid UV, normal and part 1432/1432
+lamp base, blocked at 315 mm and open at 424 mm inward 4/4
+edge yingbo 82/82 ticks 78638 blocked_on 0 blocked_off 0 max_jump=0.0096 (2.684,-3.056) max_error=0.0016 (0.963,-2.903) min/max -0.0000/0.0016 off_surface 0/68224
+edge suolan 82/82 ticks 78474 blocked_on 0 blocked_off 0 max_jump=0.0098 (1.782,-2.756) max_error=0.0018 (0.963,-2.067) min/max -0.0000/0.0018 off_surface 0/68060
+edge wangshan 82/82 ticks 78474 blocked_on 0 blocked_off 0 max_jump=0.0109 (2.642,-3.056) max_error=0.0020 (0.963,-0.917) min/max -0.0000/0.0020 off_surface 0/68060
+edge yadi 82/82 ticks 78474 blocked_on 0 blocked_off 0 max_jump=-0.0100 (-1.331,-1.556) max_error=0.0018 (-0.963,-1.245) min/max -0.0000/0.0018 off_surface 0/68060
+edge dongpu 82/82 ticks 78228 blocked_on 0 blocked_off 0 max_jump=0.0110 (2.418,-1.706) max_error=-0.0000 (-3.115,-0.597) min/max -0.0000/0.0000 off_surface 0/67814
+edge kuahong 82/82 ticks 86838 blocked_on 0 blocked_off 0 max_jump=0.0100 (2.520,-1.706) max_error=0.0017 (0.963,-1.109) min/max -0.0000/0.0017 off_surface 0/76424
+edge duan 82/82 ticks 250428 blocked_on 0 blocked_off 0 max_jump=-0.0437 (-60.714,-3.085) max_error=0.0000 (-11.438,-0.771) min/max -0.0000/0.0000 off_surface 0/240014

@@ -1,0 +1,432 @@
+{
+  "edition": "桃花屿-一壶三境",
+  "manifest": "final/assets.json",
+  "root": "source paths relative to repository, runtime paths relative to assets/",
+  "runtime": [
+    {
+      "role": "西湖 · 梁架、栏桥、水岸、园林与小景",
+      "files": ["studio/*/*.wlm"],
+      "origin": "本项目建模。迎薰阁匾字采用朱雀仿宋 0.212 字形，SIL OFL 1.1。Blender 母文件与逐件审计在 final/art，照片仅供观察。",
+      "sources": [
+        "final/tools/studio/export.py", "final/tools/studio/cook.py", "final/tools/studio/build.py",
+        "final/westlake/Studio.cpp", "final/art/panel/LotusCrest.blend",
+        "final/art/architecture/Review.md", "final/art/bridges/Review.md",
+        "final/art/botany/Review.md", "final/art/lakeside/Review.md",
+        "final/art/botany/redwood/README.md", "final/art/botany/landing/landing.py",
+        "final/art/botany/landing/skirts.py", "final/art/botany/landing/ledge.py",
+        "final/art/botany/landing/privet.py", "final/art/botany/QuyuanPrivet.blend",
+        "final/art/botany/landing/verge.py", "final/art/botany/QuyuanVerge.blend",
+        "final/art/botany/landing/README.md", "final/art/architecture/yinxun/court/README.md",
+        "final/art/botany/Waning.blend", "final/art/botany/Underbranches.blend",
+        "final/art/botany/redwood/WestStand.blend", "final/art/botany/redwood/stand.py",
+        "final/art/botany/WestVerge.blend", "final/art/botany/landing/west.py",
+        "final/art/botany/Inlet.blend", "final/art/botany/landing/inlet/README.md",
+        "final/art/botany/Quay.blend", "final/art/botany/landing/quay/README.md",
+        "final/art/architecture/GardenBoard.blend", "final/art/architecture/QuyuanPavilion.blend",
+        "final/art/architecture/yinxun/README.md", "final/art/architecture/gilt/outline.py",
+        "final/art/architecture/gilt/board.py", "final/assets/OFL-Zhuque.txt",
+        "final/art/botany/redwood/WestFork.blend", "final/art/botany/redwood/fork.py",
+        "final/art/botany/Drape.blend", "final/art/botany/landing/drape/README.md",
+        "final/art/architecture/yinxun/court/side_caps/README.md"
+      ]
+    },
+    {
+      "role": "西湖 · 材质与彩绘",
+      "files": ["studio/coats.bin", "studio/scales.bin"],
+      "origin": "本项目 8 层 Cycles 烘焙与 9 层水下鱼纹绘制。着色器按线性数据读取。",
+      "sources": [
+        "final/art/sources/relief.py", "final/art/sources/cast.py", "final/tools/studio/swatches.py",
+        "final/art/lakeside/Carp.blend", "final/art/lakeside/pondpaint.py"
+      ]
+    },
+    {
+      "role": "西湖 · 迎薰阁东檐涂层、木纹、瓦与石作",
+      "files": ["studio/bay.bin"],
+      "origin": "五层自制表面和三层 Poly Haven 素材改编。Fine Grained Wood 来自 Rob Tuytel，Natural Walnut Veneer 来自 Jenelle van Heerden，Granite Tile 03 来自 Charlotte Baglioni，均为 CC0。采用线性数据。",
+      "sources": [
+        "final/art/sources/quyuan/BaySurfaces.blend", "final/art/sources/quyuan/wood/README.md",
+        "final/art/sources/quyuan/carve.py", "final/art/sources/quyuan/master.py",
+        "final/art/sources/quyuan/pack.py", "final/art/sources/quyuan/FibreTests.blend",
+        "final/art/sources/quyuan/fibres.py", "final/art/sources/quyuan/StoneTests.blend",
+        "final/art/sources/quyuan/granite.py", "final/art/sources/quyuan/README.md"
+      ]
+    },
+    {
+      "role": "西湖 · 曲院杉树枝样与根颈地表",
+      "files": ["studio/dawn.bin"],
+      "origin": "本项目的十六组立体枝样、叶色、覆盖率、叶片朝向和树皮。细纤维和土壤分别改编自 Poly Haven 的 Chinese Cedar Bark（Charlotte Baglioni）与 Mud Forest（eye-candy.xyz），均为 CC0。",
+      "sources": [
+        "final/art/sources/quyuan/Feathers.blend", "final/art/sources/quyuan/FibreTests.blend",
+        "final/art/botany/LandingBed.blend", "final/art/botany/LeeBed.blend",
+        "final/art/botany/redwood/bake.py",
+        "final/art/botany/redwood/project.cpp", "final/art/botany/redwood/cortex.py",
+        "final/art/sources/quyuan/dawn.py", "final/art/sources/quyuan/README.md"
+      ]
+    },
+    {
+      "role": "西湖 · 迎薰阁与茶舍檐口反射采样",
+      "files": ["studio/porch.bin"],
+      "origin": "按本项目实景网格计算十三组方向可见度与邻近表面回光。五组位于门环、柱、阶和匾额，八组位于阁楼与茶舍的瓦坡、瓦当和两头山檐。日照与天空颜色在运行时计算。",
+      "sources": [
+        "final/tools/westlake/porch.cpp", "final/tools/westlake/Occlusion.inl",
+        "final/assets/shaders/relief.glsl"
+      ]
+    },
+    {
+      "role": "西湖 · 构件局部遮蔽、间接光与透光率",
+      "files": ["studio/daylight.bin", "studio/court.bin"],
+      "origin": "本场静态建筑和岸边构件的定点光照采样，使用烘焙时的网格和位置匹配。庭院在四个太阳方向测量一次漫反射，天空颜色、天气和强度由实时程序决定。",
+      "sources": ["final/tools/westlake/daylight.cpp", "final/assets/shaders/westSurface.glsl"]
+    },
+    {
+      "role": "月球表面明暗",
+      "files": [
+        "lroc_color_2k.jpg"
+      ],
+      "origin": "NASA Scientific Visualization Studio · CGI Moon Kit，Ernie Wright，LRO / LROC WAC，详见 WestLake-credits.md",
+      "sources": [
+        "final/assets/shaders/westSky.frag",
+        "final/src/WestGPU.inl",
+        "final/src/Visits.inl"
+      ]
+    },
+    {
+      "role": "西湖水陆与园路网格",
+      "files": [
+        "WestLake.bin",
+        "WestLake-credits.md"
+      ],
+      "origin": "© OpenStreetMap contributors ODbL 1.0，Copernicus WorldDEM-30，见 WestLake-credits.md",
+      "sources": [
+        "final/westlake/geo/bake.py",
+        "final/westlake/geo/survey.py",
+        "final/westlake/geo/NOTICE.md"
+      ]
+    },
+    {
+      "role": "西湖风纹频谱",
+      "files": [
+        "WindWaves.bin"
+      ],
+      "origin": "按风向设计频谱并离线逆变换，模型不代表当地实测波候",
+      "sources": [
+        "final/tools/westlake/wind_waves.py",
+        "final/src/WindWaveTexture.inl",
+        "final/assets/shaders/westLake.frag"
+      ]
+    },
+    {
+      "role": "亭廊桥塔的半球天空遮蔽",
+      "files": [
+        "Skylight.bin"
+      ],
+      "origin": "从本作建筑网格离线追踪上半球方向。地理基底与建筑锚点来源见 WestLake-credits.md",
+      "sources": [
+        "final/tools/westlake/skylight.cpp",
+        "final/westlake/SkyVolume.hpp",
+        "final/westlake/architecture/Architecture.cpp"
+      ]
+    },
+    {
+      "role": "西湖亭额与题碑字形",
+      "files": [
+        "plaques.png",
+        "OFL-WenKai.txt",
+        "OFL-Zhuque.txt"
+      ],
+      "origin": "迎薰阁采用朱雀仿宋 0.212，其余匾额与钟铭用霞鹜文楷 Medium。均按 SIL OFL 1.1 使用。",
+      "sources": [
+        "final/tools/plaques.py", "final/tools/imprint.py"
+      ]
+    },
+    {
+      "role": "气象、植被、湖面、色彩、投影、深度、成像、拾取、云气和界面",
+      "files": [
+        "shaders/*"
+      ],
+      "origin": "项目 GLSL，含多通道共享的着色函数"
+    },
+    {
+      "role": "桃花源阴刻岩石",
+      "files": [
+        "stone/spring.stone"
+      ],
+      "origin": "项目手绘矢量轮廓与离线高度场",
+      "sources": [
+        "final/tools/stone/lettering.py",
+        "final/tools/stone/bake.py",
+        "final/tools/stone/evidence.py",
+        "final/src/Stone.cpp"
+      ]
+    },
+    {
+      "role": "中英文、标点与数字",
+      "files": [
+        "type.png",
+        "type.txt",
+        "OFL-NotoSansSC.txt"
+      ],
+      "origin": "Noto Sans SC，SIL OFL 1.1，字形映射逐行列出 Unicode 十进制码位、图集位置和进宽",
+      "sources": [
+        "final/tools/atlas.py",
+        "final/src/Overlay.cpp",
+        "final/vendor/README.md"
+      ]
+    },
+    {
+      "role": "硬地与草地微纹理、天光底图",
+      "files": [
+        "textures/grass/*.jpg",
+        "textures/sky/*.jpg",
+        "ATTRIBUTION.md"
+      ],
+      "origin": "一张天光全景和三张地面纹理均来自 Poly Haven，采用 CC0。作者与来源见 ATTRIBUTION.md。"
+    }
+  ],
+  "generated": [
+    {
+      "role": "岛体与水下地形、远近岩岸、草甸小径、石崖藤本、花丛、前景坡岸",
+      "sources": [
+        "final/src/Scene.cpp",
+        "final/src/Meadow.cpp",
+        "final/src/World.cpp",
+        "final/src/Shelter.inl"
+      ]
+    },
+    {
+      "role": "桃树、枝、花苞、花蕊、五瓣、萼与叶片、多级细节与摆动",
+      "sources": [
+        "final/src/Botany.cpp",
+        "final/src/World.cpp",
+        "final/assets/shaders/wind.glsl"
+      ]
+    },
+    {
+      "role": "古树根干与层冠、伴树、灌丛、草花、浮叶和荷花",
+      "sources": [
+        "final/src/Arbor.cpp",
+        "final/src/Scene.cpp"
+      ]
+    },
+    {
+      "role": "六角攒尖亭、筒瓦、藻井、栏凳、茶具、风铃、石阶",
+      "sources": [
+        "final/src/Pavilion.cpp"
+      ]
+    },
+    {
+      "role": "双鹭、翼羽与飞行",
+      "sources": [
+        "final/src/Egret.cpp"
+      ]
+    },
+    {
+      "role": "日光、云层、四时、雾与覆盖、落叶与积雪",
+      "sources": [
+        "final/include/Environment.hpp",
+        "final/assets/shaders/day.glsl",
+        "final/assets/shaders/sky.frag",
+        "final/assets/shaders/garden.frag",
+        "final/src/Drift.inl"
+      ]
+    },
+    {
+      "role": "水面网格、倒影、浅滩、脉冲和漂瓣",
+      "sources": [
+        "final/src/Lake.cpp",
+        "final/assets/shaders/lake.glsl",
+        "final/assets/shaders/lake.frag",
+        "final/src/Wind.cpp",
+        "final/src/PetalJourney.cpp",
+        "final/src/GardenTargets.inl"
+      ]
+    },
+    {
+      "role": "原创实时合成音景，未使用外部采样或曲目",
+      "sources": [
+        "final/src/Audio.cpp",
+        "final/include/Audio.hpp"
+      ]
+    },
+    {
+      "role": "三境驻留和独立压力场、物件可见面归属、目的地提示与云气过渡",
+      "sources": [
+        "final/include/Portal.hpp",
+        "final/src/Visits.inl",
+        "final/src/InputTrack.inl",
+        "final/assets/shaders/selection.frag",
+        "final/assets/shaders/finish.frag",
+        "final/assets/shaders/overlay.vert",
+        "final/src/Overlay.cpp",
+        "final/src/Prime.inl",
+        "final/src/Restore.inl",
+        "final/src/LakeVisitor.inl",
+        "final/src/GardenTargets.inl"
+      ]
+    },
+    {
+      "role": "相机、导览、留影、交互、后处理与测量",
+      "sources": [
+        "final/src/Main.cpp",
+        "final/src/Visitor.inl",
+        "final/src/Tour.cpp",
+        "final/src/Controls.cpp",
+        "final/src/Photo.cpp",
+        "final/src/Renderer.cpp",
+        "final/src/Experiment.cpp"
+      ]
+    },
+    {
+      "role": "西湖地形、近岸、堤路、林带、杭州天际线与岸灯定位",
+      "sources": [
+        "final/westlake/geo/Geo.cpp",
+        "final/westlake/geo/Geo.hpp",
+        "final/westlake/geo/Anchors.inl",
+        "final/westlake/geo/City.inl",
+        "final/westlake/geo/ShoreLamps.inl",
+        "final/westlake/geo/Skyline.inl",
+        "final/westlake/geo/skyline.py",
+        "final/westlake/Promenade.cpp"
+      ]
+    },
+    {
+      "role": "堤桥、御书楼与月波亭、曲院、雷峰塔、净慈寺、三潭与花港",
+      "sources": [
+        "final/westlake/architecture/Architecture.cpp",
+        "final/westlake/architecture/ArchitectureViews.inl",
+        "final/westlake/architecture/Causeways.inl",
+        "final/westlake/architecture/GardenWalk.inl",
+        "final/westlake/architecture/Yudai.inl",
+        "final/westlake/architecture/Yingxun.inl",
+        "final/westlake/architecture/ImprintHall.inl",
+        "final/westlake/architecture/BeishanSeat.inl",
+        "final/westlake/architecture/DragonSteps.inl",
+        "final/westlake/architecture/Gardens.inl",
+        "final/westlake/architecture/Guardian.inl",
+        "final/westlake/architecture/Islands.inl",
+        "final/westlake/architecture/SpringAvenue.inl",
+        "final/westlake/architecture/Temple.inl",
+        "final/westlake/architecture/Threshold.inl",
+        "final/westlake/architecture/Timberwork.inl",
+        "final/westlake/architecture/Towers.inl"
+      ]
+    },
+    {
+      "role": "植物原型、冠层与花期、风雨、堤岸地被、框景枫树与荷塘",
+      "sources": [
+        "final/westlake/flora/Flora.cpp",
+        "final/westlake/flora/BoatTree.inl",
+        "final/westlake/flora/LakeBanks.inl",
+        "final/westlake/flora/BankTrees.inl",
+        "final/westlake/flora/WinterBank.inl",
+        "final/westlake/flora/Courtyard.inl",
+        "final/westlake/flora/Groundcover.inl",
+        "final/westlake/flora/Landings.inl",
+        "final/westlake/flora/Landmarks.inl",
+        "final/westlake/flora/LeafAtlas.inl",
+        "final/westlake/flora/Maple.inl",
+        "final/westlake/flora/Plane.inl",
+        "final/westlake/flora/Planting.inl",
+        "final/westlake/flora/Pond.inl",
+        "final/westlake/flora/Ponds.inl",
+        "final/westlake/flora/Shapes.inl",
+        "final/westlake/flora/Shore.inl",
+        "final/westlake/flora/TeaMaple.inl",
+        "final/westlake/flora/Terrace.inl",
+        "final/westlake/flora/Topiary.inl",
+        "final/westlake/flora/Trees.inl",
+        "final/westlake/flora/Verge.inl",
+        "final/westlake/flora/WindowMaple.inl",
+        "final/westlake/flora/Woodland.inl",
+        "final/westlake/flora/plantFragment.glsl",
+        "final/westlake/flora/plantVertex.glsl"
+      ]
+    },
+    {
+      "role": "四时天光、相机轨迹、步行、水路与钟声事件",
+      "sources": [
+        "final/westlake/West.cpp",
+        "final/westlake/West.hpp",
+        "final/westlake/CameraRails.inl",
+        "final/westlake/FramePlates.hpp",
+        "final/westlake/RidgeShadow.hpp",
+        "final/westlake/SkyVolume.hpp",
+        "final/westlake/CloudField.inl",
+        "final/westlake/Model.hpp"
+      ]
+    },
+    {
+      "role": "鸟、猫与鱼、漂叶、游船与摇橹",
+      "sources": [
+        "final/westlake/Life.cpp",
+        "final/westlake/Drift.cpp",
+        "final/westlake/Tabby.inl",
+        "final/westlake/LakeTraffic.inl",
+        "final/westlake/Moorings.inl",
+        "final/westlake/Scull.inl",
+        "final/westlake/Watchers.inl",
+        "final/westlake/Overlooks.inl",
+        "final/westlake/FerryTender.inl",
+        "final/westlake/ReedShade.inl",
+        "final/westlake/LandingCycle.inl",
+        "final/westlake/SmallMesh.inl"
+      ]
+    },
+    {
+      "role": "分块上传、可见性、投影、灯光、贴花、树冠遮蔽与水面",
+      "sources": [
+        "final/src/WestGPU.inl",
+        "final/src/RootLight.inl",
+        "final/src/PondFlux.inl",
+        "final/src/RippleGrid.inl",
+        "final/src/WindWaveTexture.inl",
+        "final/src/ProbeTextures.inl",
+        "final/src/LampFlux.inl",
+        "final/westlake/Light.cpp",
+        "final/assets/shaders/west.frag",
+        "final/assets/shaders/west.vert",
+        "final/assets/shaders/westAir.frag",
+        "final/assets/shaders/westDepth.frag",
+        "final/assets/shaders/westGlow.frag",
+        "final/assets/shaders/pondFlux.vert",
+        "final/assets/shaders/pondFlux.frag",
+        "final/assets/shaders/sunprint.glsl",
+        "final/assets/shaders/westWave.glsl",
+        "final/assets/shaders/waterline.glsl",
+        "final/assets/shaders/westLake.frag",
+        "final/assets/shaders/westLake.vert",
+        "final/assets/shaders/westPuddles.frag",
+        "final/assets/shaders/westShape.glsl",
+        "final/assets/shaders/westSky.frag",
+        "final/assets/shaders/westSky.vert",
+        "final/assets/shaders/westSurface.glsl",
+        "final/assets/shaders/westTea.glsl",
+        "final/assets/shaders/atmosphere.glsl"
+      ]
+    },
+    {
+      "role": "十景游览、湖山图、操作卡、光学机位复拍",
+      "sources": [
+        "final/src/LakeChart.inl",
+        "final/src/LakeHelp.inl",
+        "final/src/LakeFinder.inl",
+        "final/src/LakePhoto.inl",
+        "final/src/LakeStudio.inl",
+        "final/src/LakeOverlay.inl",
+        "final/src/LakePanel.inl",
+        "final/src/LakeSurvey.inl",
+        "final/src/LakeVisitor.inl"
+      ]
+    },
+    {
+      "role": "应用图标和 Windows 资源",
+      "sources": [
+        "final/app/Emblem.svg",
+        "final/app/emblem.cjs",
+        "final/app/Windows.rc",
+        "final/app/WestLake.ico",
+        "final/app/WestLake.icns"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "axis": "E,U,S",
+  "bytes": 2170188,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "lakeside/imprint-d",
+  "materials": {
+    "临水石栏 | limestone": {
+      "kind": 4,
+      "name": "临水石栏 | limestone",
+      "part": 335.0,
+      "rough_preview": 0.7099999785423279,
+      "srgb": [
+        0.5764705882352941,
+        0.5294117647058824,
+        0.45098039215686275
+      ]
+    },
+    "墨色勾字 | inscription": {
+      "kind": 4,
+      "name": "墨色勾字 | inscription",
+      "part": 336.0,
+      "rough_preview": 0.7300000190734863,
+      "srgb": [
+        0.1450980392156863,
+        0.12156862745098039,
+        0.10588235294117647
+      ]
+    },
+    "托梁 | tie": {
+      "kind": 5,
+      "name": "托梁 | tie",
+      "part": 335.0,
+      "rough_preview": 0.6499999761581421,
+      "srgb": [
+        0.28627450980392155,
+        0.2,
+        0.16862745098039217
+      ]
+    },
+    "花岗岩框 | framing": {
+      "kind": 4,
+      "name": "花岗岩框 | framing",
+      "part": 335.0,
+      "rough_preview": 0.6899999976158142,
+      "srgb": [
+        0.4,
+        0.3568627450980392,
+        0.3137254901960784
+      ]
+    }
+  },
+  "max": [
+    7.883394718170166,
+    4.379300117492676,
+    4.392894744873047
+  ],
+  "mikk_loops": 0,
+  "min": [
+    -7.883394718170166,
+    0.34200000762939453,
+    -3.696500062942505
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "98e8f2929ac0cf24ac8e4b63cae267d79c5c485049da2d57cba9ace8fa96cb90",
+  "source": "Imprint.blend",
+  "source_sha256": "b5ee06826b0f98593d51fef03f220e140848bc214d8de2c8158076d955f3d6b4",
+  "triangles": 23912,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 47080
+}

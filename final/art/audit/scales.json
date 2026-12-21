@@ -1,0 +1,68 @@
+{
+  "canvases": [
+    {
+      "name": "锦鳞 00 · 红莲",
+      "pattern": 0,
+      "layer": 8,
+      "bytes": 1048576,
+      "sha256": "a4aa930b20d5b59edee696e0e6a21747833a0681ecbd0d3832a4c3f550519c96"
+    },
+    {
+      "name": "锦鳞 01 · 丹顶",
+      "pattern": 1,
+      "layer": 9,
+      "bytes": 1048576,
+      "sha256": "b3ddbcaea2c5619ce7fad6cef64b7e13028ecfa5680a0372a80d5967b1095781"
+    },
+    {
+      "name": "锦鳞 02 · 墨川",
+      "pattern": 2,
+      "layer": 10,
+      "bytes": 1048576,
+      "sha256": "eb37f6c9a6107c720f3ad87da7933c39828eb5626226c00781cb3d7b6ed96e63"
+    },
+    {
+      "name": "锦鳞 03 · 金杏",
+      "pattern": 3,
+      "layer": 11,
+      "bytes": 1048576,
+      "sha256": "8de26dff00fd3dd7c79c119aa9e5aa469d6ca62af5dc413cb93049422fe90b23"
+    },
+    {
+      "name": "锦鳞 04 · 秋朱",
+      "pattern": 4,
+      "layer": 12,
+      "bytes": 1048576,
+      "sha256": "9c99db60ff9cddcb2b666731f2bcbb166915ee11dc6e84e74c637556622e999f"
+    },
+    {
+      "name": "锦鳞 05 · 琉璃红",
+      "pattern": 5,
+      "layer": 13,
+      "bytes": 1048576,
+      "sha256": "e7e14c7fefa7473a06d39c8d8658c4cc510369d6b8d3212e7f1da3e49a8d553e"
+    },
+    {
+      "name": "锦鳞 06 · 云绶",
+      "pattern": 6,
+      "layer": 14,
+      "bytes": 1048576,
+      "sha256": "be5e85ae5b525b4aca070a4fe42921dd148b9e0edc4dde069cf90b4884a9a5f1"
+    },
+    {
+      "name": "锦鳞 07 · 落枫",
+      "pattern": 7,
+      "layer": 15,
+      "bytes": 1048576,
+      "sha256": "554fc8fef394e796334d4399e139d645a728ecad284a5e8bac9a83190469b3cc"
+    },
+    {
+      "name": "锦鳞 08 · 月白",
+      "pattern": 8,
+      "layer": 16,
+      "bytes": 1048576,
+      "sha256": "a5ee76d8b6c9ee5bb4b96a10ad6d6c3d2aa93d48e6eb7639637bb58c639be164"
+    }
+  ],
+  "sha256": "88adc6a37dd0bea7d87b50b8a1108a25caf1cfca89eb37ff0755f4d56875e931"
+}

@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 22900,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/wisp-1",
+  "materials": {
+    "46 · 残荷": {
+      "kind": 46,
+      "name": "46 · 残荷",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.3465639352798462,
+    0.80767822265625,
+    0.25810444355010986
+  ],
+  "mikk_loops": 1464,
+  "min": [
+    -0.2702764570713043,
+    -0.10692526400089264,
+    -0.274835467338562
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "d94e5e65f3bed29122c5ffa78ebabb88995f954d0a0499cf6609176cf611d02c",
+  "source": "Reeds.blend",
+  "source_sha256": "e6848b36a08ac81095e06636794f97f2438e4afbe5f211b270e4c2401793c59c",
+  "triangles": 488,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 425
+}

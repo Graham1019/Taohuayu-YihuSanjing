@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 1478372,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "lakeside/beishan-drift",
+  "materials": {
+    "椅面积雪 · 双姿态": {
+      "kind": 26,
+      "name": "椅面积雪 · 双姿态",
+      "part": 337.0,
+      "rough_preview": 0.9200000166893005,
+      "srgb": [
+        0.9490196078431372,
+        0.9686274509803922,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    20.0,
+    0.059168919920921326,
+    2.483677864074707
+  ],
+  "mikk_loops": 0,
+  "min": [
+    -20.0,
+    -0.05108985677361488,
+    -2.388532876968384
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "fd98444993b6a42cfe29d50b8adc11f9a0ab9da6b95fe5f98a49f00c8a68549c",
+  "source": "NorthQuay.blend",
+  "source_sha256": "c48d923f878bcef42d9d706b30cb004f048a669d0fe3c0ec77e6131018eb8118",
+  "triangles": 15424,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 32331
+}

@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 1724,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/rush-4",
+  "materials": {
+    "47 · 莎草": {
+      "kind": 47,
+      "name": "47 · 莎草",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.38483211398124695,
+    0.8648149967193604,
+    0.5562264323234558
+  ],
+  "mikk_loops": 60,
+  "min": [
+    -0.4011452794075012,
+    -0.08331660181283951,
+    -0.39578136801719666
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "7158d821a9e0b7eea75dc54531db94892537211a26a315d5bca605f27e44bbb9",
+  "source": "Bank.blend",
+  "source_sha256": "89b10655ff39079cba6b57bb2b640967c549c5a8d9c408c28025b356217f895b",
+  "triangles": 20,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 36
+}

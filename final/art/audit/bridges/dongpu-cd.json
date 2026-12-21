@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 167468,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "bridges/dongpu-cd",
+  "materials": {
+    "望柱 · 温白": {
+      "kind": 4,
+      "name": "望柱 · 温白",
+      "part": -71.0,
+      "rough_preview": 0.7099999785423279,
+      "srgb": [
+        0.7137254901960784,
+        0.7058823529411765,
+        0.6549019607843137
+      ]
+    }
+  },
+  "max": [
+    0.13079999387264252,
+    0.3529999852180481,
+    0.13079999387264252
+  ],
+  "mikk_loops": 6336,
+  "min": [
+    -0.13079999387264252,
+    0.0010000000474974513,
+    -0.13079999387264252
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "a254fb6fa0de4443e34676b9b2772ec7d16b85b1944e77116cd92451713e7128",
+  "source": "dongpu.blend",
+  "source_sha256": "8be1b5712c2e8b9ea1c41c37de95c452a99ca369b7a6ef0424ca1a0a5cf6aa4d",
+  "triangles": 2112,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 3552
+}

@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 6996,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/toe-2",
+  "materials": {
+    "15 · 岸石": {
+      "kind": 15,
+      "name": "15 · 岸石",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.3886761963367462,
+    0.2051481306552887,
+    0.32700780034065247
+  ],
+  "mikk_loops": 468,
+  "min": [
+    -0.3726123869419098,
+    -0.20184342563152313,
+    -0.32350555062294006
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "7e2d16206802962573351d7b70ac89e6d821df486434d810df5f66b65641a170",
+  "source": "Bank.blend",
+  "source_sha256": "89b10655ff39079cba6b57bb2b640967c549c5a8d9c408c28025b356217f895b",
+  "triangles": 156,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 127
+}

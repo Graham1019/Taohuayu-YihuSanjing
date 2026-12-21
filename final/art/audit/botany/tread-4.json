@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 2356,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/tread-4",
+  "materials": {
+    "15 · 岸石": {
+      "kind": 15,
+      "name": "15 · 岸石",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.5313402414321899,
+    0.2593976557254791,
+    0.3284425437450409
+  ],
+  "mikk_loops": 108,
+  "min": [
+    -0.4957716763019562,
+    -0.28609973192214966,
+    -0.2677608132362366
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "1ddca5fcc00e705c9422684b0a3da4a50693b6a7c29372f7b657756a6ea94028",
+  "source": "Armour.blend",
+  "source_sha256": "4f6e00c019a91bf82909ebe2d9409713c3d4bd2993dd2aca5546884598b8fe9e",
+  "triangles": 36,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 47
+}

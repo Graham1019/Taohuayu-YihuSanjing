@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 3212,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/tuft-3",
+  "materials": {
+    "47 · 莎草": {
+      "kind": 47,
+      "name": "47 · 莎草",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.2895280420780182,
+    0.18898272514343262,
+    0.42208606004714966
+  ],
+  "mikk_loops": 132,
+  "min": [
+    -0.3677527606487274,
+    -0.06603898108005524,
+    -0.22217312455177307
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "2753a9f566d534ea82ee1916b1d499114bcb06fa075d42a82784310f1bf9bf9e",
+  "source": "Bank.blend",
+  "source_sha256": "89b10655ff39079cba6b57bb2b640967c549c5a8d9c408c28025b356217f895b",
+  "triangles": 44,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 66
+}

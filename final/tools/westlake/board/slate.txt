@@ -1,0 +1,42 @@
+# Reference board  /  exact optical pairs: LIVE and GREY
+## frame view season weather time_of_day grey seconds [eye XYZ, target XYZ, FOV-Y] [hour-to hour seconds]
+plate-01-live sudi 0 0 3 0 5
+plate-01-grey sudi 0 0 3 1 5
+plate-02-live quyuan-lotus 1 0 0 0 4
+plate-02-grey quyuan-lotus 1 0 0 1 4
+plate-03-live pinghu 2 0 1 0 14 hour-to 2 1.162
+plate-03-grey pinghu 2 0 1 1 14 hour-to 2 1.162
+plate-04-live duanqiao 3 3 0 0 3.6
+plate-04-grey duanqiao 3 3 0 1 3.6
+plate-05-live liulang 0 0 0 0 2.4
+plate-05-grey liulang 0 0 0 1 2.4
+plate-06-live huagang 2 0 0 0 1
+plate-06-grey huagang 2 0 0 1 1
+plate-07-live leifeng 2 0 1 0 1
+plate-07-grey leifeng 2 0 1 1 1
+plate-08-live shuangfeng 0 2 3 0 2
+plate-08-grey shuangfeng 0 2 3 1 2
+plate-09-live jingci 2 0 1 0 8.5
+plate-09-grey jingci 2 0 1 1 8.5
+plate-10-live santan 2 0 0 0 3
+plate-10-grey santan 2 0 0 1 3
+plate-11-live xiling 2 0 0 0 3.6
+plate-11-grey xiling 2 0 0 1 3.6
+plate-12-live @ 2 0 0 0 4 -1726.8 2.8 -778 -1671 6.75 -900 16.8
+plate-12-grey @ 2 0 0 1 4 -1726.8 2.8 -778 -1671 6.75 -900 16.8
+plate-13-live yudai 2 0 1 0 5
+plate-13-grey yudai 2 0 1 1 5
+plate-14-live @ 2 2 0 0 4 -460.77 2.98 544.43 -475.53 3.75 566.92 52
+plate-14-grey @ 2 2 0 1 4 -460.77 2.98 544.43 -475.53 3.75 566.92 52
+plate-15-live jingci-aerial 2 0 1 0 4
+plate-15-grey jingci-aerial 2 0 1 1 4
+plate-16-live @ 2 0 1 0 4 69 79 1284 1.417 72 1231.969 54
+plate-16-grey @ 2 0 1 1 4 69 79 1284 1.417 72 1231.969 54
+plate-17-live pinghu-fret 2 0 0 0 6
+plate-17-grey pinghu-fret 2 0 0 1 6
+plate-18-live pinghu-portrait 2 0 0 0 2.4
+plate-18-grey pinghu-portrait 2 0 0 1 2.4
+plate-19-live canal 2 0 1 0 1
+plate-19-grey canal 2 0 1 1 1
+plate-20-live huagang-maple 2 0 0 0 4
+plate-20-grey huagang-maple 2 0 0 1 4

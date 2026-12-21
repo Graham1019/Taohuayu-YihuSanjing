@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 1364,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/float-3",
+  "materials": {
+    "44 · 荷面": {
+      "kind": 44,
+      "name": "44 · 荷面",
+      "part": 0.0,
+      "rough_preview": 0.4300000071525574,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.2819284498691559,
+    0.05367682874202728,
+    0.24623459577560425
+  ],
+  "mikk_loops": 30,
+  "min": [
+    -0.20020297169685364,
+    0.02019999921321869,
+    -0.19282405078411102
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "65377397df4dd764d1804f2f30209f6578128f3f123ab2c910ca6719b9d396ce",
+  "source": "Marsh.blend",
+  "source_sha256": "df26762860a5b2deab8ea70534508863a4292af20e5e368835c833443b357aaa",
+  "triangles": 10,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 30
+}

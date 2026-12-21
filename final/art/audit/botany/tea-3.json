@@ -1,0 +1,63 @@
+{
+  "axis": "E,U,S",
+  "bytes": 49660,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/tea-3",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "43 · 单叶 · 灌丛": {
+      "kind": 43,
+      "name": "43 · 单叶 · 灌丛",
+      "part": 0.0,
+      "rough_preview": 0.4300000071525574,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "54 · 月季花瓣": {
+      "kind": 54,
+      "name": "54 · 月季花瓣",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.8572653532028198,
+    1.0729621648788452,
+    0.627675473690033
+  ],
+  "mikk_loops": 2364,
+  "min": [
+    -0.3943057358264923,
+    0.24711698293685913,
+    -0.4475041329860687
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "acd99a35f674b714ebbace16f0f55b1cdc8b9f6aa17aba1f08657dc26cedc564",
+  "source": "Ramblers.blend",
+  "source_sha256": "0090fd1f19fda232256aff7fae05ca2e1c39a0763e540a47d50db4e18b1b97d4",
+  "triangles": 788,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 1004
+}

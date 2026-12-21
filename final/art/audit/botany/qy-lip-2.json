@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 27708,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/qy-lip-2",
+  "materials": {
+    "林下 • 壤": {
+      "kind": 56,
+      "name": "林下 • 壤",
+      "part": 0.0,
+      "rough_preview": 0.7670000195503235,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    1.2000000476837158,
+    0.7870000004768372,
+    1.0399999618530273
+  ],
+  "mikk_loops": 2316,
+  "min": [
+    -0.8799999952316284,
+    -0.29499998688697815,
+    -1.1200000047683716
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "b8e30d35883088185043f9bae7e388b835b7ecf581e0d48e4cd597effc9a66ac",
+  "source": "LeeBed.blend",
+  "source_sha256": "b46ca154f5fe3b7551080409701de91bd70f9d33005a3193d42f6f7f3b639276",
+  "triangles": 772,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 460
+}

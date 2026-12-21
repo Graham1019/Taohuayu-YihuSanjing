@@ -1,0 +1,52 @@
+{
+  "axis": "E,U,S",
+  "bytes": 59652,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/qy-privet-4",
+  "materials": {
+    "32 · 树皮": {
+      "kind": 32,
+      "name": "32 · 树皮",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "43 · 单叶 · 灌丛": {
+      "kind": 43,
+      "name": "43 · 单叶 · 灌丛",
+      "part": 0.0,
+      "rough_preview": 0.4300000071525574,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.4569702446460724,
+    0.7784321308135986,
+    0.5262566208839417
+  ],
+  "mikk_loops": 2322,
+  "min": [
+    -0.5226578116416931,
+    -0.12600000202655792,
+    -0.422313928604126
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "ea92f8a700def81cc6f3f86ea137b7f4d71761388c83aa9b8dea6cb725bcfdd1",
+  "source": "QuyuanPrivet.blend",
+  "source_sha256": "3b629423518272a5cdd13f2f4058373a2d23ec5ce101e488052815bafbb7148c",
+  "triangles": 774,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 1258
+}

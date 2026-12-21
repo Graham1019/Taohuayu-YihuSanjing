@@ -1,0 +1,52 @@
+{
+  "axis": "E,U,S",
+  "bytes": 852,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/bud-4",
+  "materials": {
+    "44 · 荷面": {
+      "kind": 44,
+      "name": "44 · 荷面",
+      "part": 0.0,
+      "rough_preview": 0.4300000071525574,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "50 · 叶柄": {
+      "kind": 50,
+      "name": "50 · 叶柄",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.14027191698551178,
+    0.8114476799964905,
+    -0.0
+  ],
+  "mikk_loops": 42,
+  "min": [
+    -0.03762178495526314,
+    -0.13049213588237762,
+    -0.1315847635269165
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "4432599a192168576d0fd9df3026472610263608fff139a8b9da8c7b19d2735e",
+  "source": "Marsh.blend",
+  "source_sha256": "df26762860a5b2deab8ea70534508863a4292af20e5e368835c833443b357aaa",
+  "triangles": 14,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 16
+}

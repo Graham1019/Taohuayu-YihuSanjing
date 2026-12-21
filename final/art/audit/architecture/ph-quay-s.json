@@ -1,0 +1,63 @@
+{
+  "axis": "E,U,S",
+  "bytes": 110540,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "architecture/ph-quay-s",
+  "materials": {
+    "Cap | 望柱顶": {
+      "kind": 4,
+      "name": "Cap | 望柱顶",
+      "part": -1.0,
+      "rough_preview": 0.7200000286102295,
+      "srgb": [
+        0.7803921568627451,
+        0.7647058823529411,
+        0.7058823529411765
+      ]
+    },
+    "Foot | 坐凳底": {
+      "kind": 4,
+      "name": "Foot | 坐凳底",
+      "part": -1.0,
+      "rough_preview": 0.7400000095367432,
+      "srgb": [
+        0.6745098039215687,
+        0.6627450980392157,
+        0.6078431372549019
+      ]
+    },
+    "Mortar | 砌缝": {
+      "kind": 4,
+      "name": "Mortar | 砌缝",
+      "part": -1.0,
+      "rough_preview": 0.8500000238418579,
+      "srgb": [
+        0.4196078431372549,
+        0.4235294117647059,
+        0.403921568627451
+      ]
+    }
+  },
+  "max": [
+    11.633000373840332,
+    0.7459999918937683,
+    16.630001068115234
+  ],
+  "mikk_loops": 72,
+  "min": [
+    -11.633000373840332,
+    -1.5095000267028809,
+    5.519999980926514
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "342fb810ce9c73e4bfe23fb4d75a59747c0ce4d2a98bfe30f162a6fdd4704e86",
+  "source": "MoonQuay.blend",
+  "source_sha256": "9258bcac3658f2d3c3ffee395a434e11713de8bcd2595529e4651d6d7943151a",
+  "triangles": 1368,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 2352
+}

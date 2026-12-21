@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 72348,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/flax-0",
+  "materials": {
+    "46 · 残荷": {
+      "kind": 46,
+      "name": "46 · 残荷",
+      "part": 0.0,
+      "rough_preview": 0.8199999928474426,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.32973039150238037,
+    0.8240441679954529,
+    0.27204495668411255
+  ],
+  "mikk_loops": 4896,
+  "min": [
+    -0.4173433780670166,
+    -0.10707004368305206,
+    -0.39411479234695435
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "3bcc21e1f9f8d2cf691840d1ada20d1190bc9a14ea13ca3ccefbdd6e2e633765",
+  "source": "Reeds.blend",
+  "source_sha256": "e6848b36a08ac81095e06636794f97f2438e4afbe5f211b270e4c2401793c59c",
+  "triangles": 1632,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 1318
+}

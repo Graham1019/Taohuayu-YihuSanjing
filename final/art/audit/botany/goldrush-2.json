@@ -1,0 +1,41 @@
+{
+  "axis": "E,U,S",
+  "bytes": 35780,
+  "coincident_triangles": 0,
+  "degenerate_rejected": 0,
+  "id": "botany/goldrush-2",
+  "materials": {
+    "47 · 莎草": {
+      "kind": 47,
+      "name": "47 · 莎草",
+      "part": 0.0,
+      "rough_preview": 0.6700000166893005,
+      "srgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "max": [
+    0.5723939538002014,
+    1.3787635564804077,
+    0.5266066193580627
+  ],
+  "mikk_loops": 1614,
+  "min": [
+    -0.40962573885917664,
+    -0.07702390849590302,
+    -0.5943379402160645
+  ],
+  "mirrored_objects": 0,
+  "opposed_normals": 0,
+  "sha256": "be1f55a12520f27ac8bed43df70259b08aec6bc363e92f90b5739e0f4930b9dd",
+  "source": "Reedbank.blend",
+  "source_sha256": "becc65ab4af948d50aff9537cde11551a8aa6f9c28c6ac36fcd052669b861f98",
+  "triangles": 538,
+  "unit": "m",
+  "uv_flat": 0,
+  "uv_repaired": 0,
+  "vertex_count": 732
+}
