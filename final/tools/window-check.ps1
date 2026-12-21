@@ -19,13 +19,28 @@ public static class GroveWindow {
 $log="$WorkingFolder/win-input.csv"
 $exeOptions='--eco --width 640 --height 360 --album photos --log win-input.csv --seconds 450 --no-vsync'
 $p=Start-Process -FilePath $Executable -WorkingDirectory $WorkingFolder -ArgumentList $exeOptions -PassThru -RedirectStandardOutput "$WorkingFolder/win-input-out.txt" -RedirectStandardError "$WorkingFolder/win-input-error.txt"
-$elapsed=[Diagnostics.Stopwatch]::StartNew()
+# The window is shown before the driver primes the island and lake pipelines.
+# On llvmpipe this can take over a minute. The viewer starts its --seconds
+# clock only after Meter writes the launch metadata, so time input separately.
+$startup=[Diagnostics.Stopwatch]::StartNew()
 do {
     Start-Sleep -Milliseconds 250
     $p.Refresh()
-    if($p.HasExited -or $elapsed.Elapsed.TotalSeconds -gt 25){throw "Windows loop did not reach startup"}
-} until ($p.MainWindowHandle -ne 0 -and (Test-Path "$log.txt"))
+    if($p.HasExited){
+        Get-Content "$WorkingFolder/win-input-out.txt", "$WorkingFolder/win-input-error.txt"
+        throw "Viewer exited before startup with code $($p.ExitCode)"
+    }
+    if($startup.Elapsed.TotalSeconds -gt 240){
+        $p.Kill()
+        $p.WaitForExit()
+        Get-Content "$WorkingFolder/win-input-out.txt", "$WorkingFolder/win-input-error.txt"
+        throw 'Timed out waiting for the viewer window and launch metadata after 240 seconds'
+    }
+} until ($p.MainWindowHandle -ne 0 -and (Test-Path "$log.txt") -and
+         (Select-String -LiteralPath "$log.txt" -Pattern '^boot_ms=' -Quiet))
 $handle=$p.MainWindowHandle
+$elapsed=[Diagnostics.Stopwatch]::StartNew()
+Write-Output ("Viewer ready in {0:N1} s. Starting Win32 input checks." -f $startup.Elapsed.TotalSeconds)
 function Send-TestEvent([uint32]$Type,[long]$Word,[long]$Param) {
     [GroveWindow]::Post($handle,$p.Id,$Type,$Word,$Param)
 }
